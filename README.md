@@ -33,13 +33,15 @@ Use the validator on an existing EMI 0.1.0 report directory that you control.
 
 Validation compares the two report artifacts with the sizes and SHA-256 hashes in the manifest and checks the checksum list. It accepts completed or partial reports with intact artifacts. The command returns JSON with a result code. Exit code 0 indicates integrity checks passed, 4 indicates a report could not be validated, and 2 indicates incorrect usage. Integrity checks do not prove who generated a report. Validation is limited to 256 MiB per artifact and does not perform full JSON Schema validation.
 
+Use `--profile` with `quick`, `standard`, `full`, `deep`, `security`, `iis`, `application`, `database`, `network`, `performance` or `filesystem`. Repeat `--module ID` to create a custom selection. Profiles currently select modules only. `deep` uses the full module set while profile-specific budgets and consent handling are pending. Pending collectors appear in the plan with `NotSupported` availability.
+
 ## Roadmap status
 
 Track active work, module ownership and validation in [DEVELOPMENT-STATUS.md](DEVELOPMENT-STATUS.md). Contributors follow [AGENTS.md](AGENTS.md).
 
 | Phase | Current scope |
 |---|---|
-| P01 Foundation | Modular .NET 10 solution, typed collector contract, CLI catalog and planning, synthetic scan-to-report tests, static reports and Windows smoke-test workflow. Plain CLI composition is used to keep the initial build dependency-free. Generic Host, interactive UI, remaining profiles and compatibility evidence are pending. |
+| P01 Foundation | Modular .NET 10 solution, typed collector contract, CLI catalog and planning, synthetic scan-to-report tests, static reports and Windows smoke-test workflow. Plain CLI composition is used to keep the initial build dependency-free. Generic Host, interactive UI, profile-specific budgets and compatibility evidence are pending. |
 | P02 Execution and security | Current token elevation and effective administrator check, sanitized collector errors and private output ACL. Capability probes, scoped inputs, consent, audit, encryption policy and permission-matrix evidence are pending. |
 | P03 System inventory | OS version, selected registry fields including the reported install date, estimated boot time, logical CPU count, usable and available RAM, fixed-drive capacity, current runtime, registered .NET Framework 4 Full release and local clock. Detailed hardware and storage topology, runtime inventory and Windows time synchronization status are pending. |
 | P04–P14 | Identity, networking, software, services, processes, IIS, applications, databases, logs, file intelligence, findings and expanded reporting remain pending. |

@@ -8,7 +8,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Area | Status | Evidence and remaining work |
 |---|---|---|
-| P01 foundation | Partial | .NET 10 solution, collector contract, sequential scan, 40-module catalog, CLI planning, versioned JSON, offline HTML and integrity manifest. Generic Host, interactive UI, remaining profiles and compatibility gates are pending. |
+| P01 foundation | Partial | .NET 10 solution, collector contract, sequential scan, 40-module catalog, CLI planning, versioned JSON, offline HTML and integrity manifest. Generic Host, interactive UI, profile-specific budgets and compatibility gates are pending. |
 | P02 security and execution | Partial | Token elevation, effective administrator check, sanitized collector errors and private output ACL implemented. Capability probes, scoped I/O, consent, audit, permission matrix and native timeouts are pending. |
 | P03 inventory | Partial | Modules 01/02/03/04/31/38 collect limited local metadata. See module completion tasks below. |
 | P04–P14 | Planned | Modules beyond the six baseline collectors appear in the catalog as unsupported. |
@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| CORE-05A | Codex profile task | 2026-12-08 | `Catalog.cs`, CLI profile parsing and help in `Program.cs`, profile fixtures, shared test runner and README. Coordinate changes to catalog IDs or CLI. | Collector implementation, reporting and policy can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -34,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-03 | Partial | Add isolated hard timeouts for unresponsive synchronous native calls and remaining scheduler budgets. | CORE-03A baseline |
 | CORE-04A | Verified (portable) | Add a read-only integrity check for 0.1.0 report folders. Expose `emi validate --report`, check the manifest against artifact sizes and hashes, and test tampering and malformed input. | Existing report fixtures |
 | CORE-04 | Partial | Add full JSON Schema validation and Windows ACL test evidence. Portable artifact integrity, escaped values and partial report checks are covered. | CORE-04A delivered; Windows runner required for ACL tests |
-| CORE-05A | In progress | Add named profiles and explicit custom selection from Master Plan §5.2, keeping platform and operation gates intact. | CORE-01 delivered |
+| CORE-05A | Verified (portable) | Add named profiles and explicit custom selection from Master Plan §5.2, keeping platform and operation gates intact. | CORE-01 delivered |
 | CORE-05 | Partial | Add the interactive workflow and profile-specific budgets and consent integration. | CORE-05A and CORE-02 |
 | WIN-01 | Partial | Token type, integrity and effective privileges. Capability probes use CORE-02. | Local token metadata can proceed |
 | WIN-02A | Verified (portable) | Separate OS inventory and add recorded install time and inferred boot time. Preserve version, edition and architecture evidence. | Local APIs |
@@ -79,3 +77,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | WIN-02A | Added an independent OS collector with the registry-reported install time, inferred boot time, and explicit missing, denied and unresolved registry statuses. | Release build passed with zero warnings, 56 portable assertions passed, CLI plan verified. Windows smoke coverage added; actual Windows execution remains pending. |
 | 2026-12-08 | CORE-03A | Added cooperative per-collector deadlines and overrun classification. User cancellation is separate, and the next collector waits for current work to return. | Release build passed with zero warnings and 59 portable assertions passed. Hard timeouts for blocked native calls remain pending. |
 | 2026-12-08 | WIN-31A | Module 31 now reports the registered .NET Framework 4 Full release and an inferred minimum version separately from the active EMI runtime. | Release build passed with zero warnings, 68 portable assertions passed, CLI selection verified. Live Windows registry verification remains pending. |
+| 2026-12-08 | CORE-05A | Enabled all 11 named plan profiles plus explicit custom module selection. Existing collectors and permission gates determine availability. | Release build passed with zero warnings, 79 portable assertions passed, CLI selection and conflicting flag errors verified. Interactive workflow, profile budgets and consent handling are pending. |

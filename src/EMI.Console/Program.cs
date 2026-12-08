@@ -12,9 +12,9 @@ using EMI.Reporting;
 const string help = """
 Enterprise Machine Inspector 0.1.0
 
-  emi modules [--profile quick|full]
-  emi plan [--profile quick|full | --module ID ...]
-  emi scan [--profile quick|full | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
+  emi modules [--profile NAME]
+  emi plan [--profile NAME | --module ID ...]
+  emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
   emi validate --report DIRECTORY
   emi permissions [--json]
   emi version
@@ -22,11 +22,14 @@ Enterprise Machine Inspector 0.1.0
 Scans collect local Windows metadata only. Reports are written to a new private directory
 under the selected output directory or the current user's Local Application Data directory.
 Plan and dry-run print the selected scope without reading Windows inventory.
+Use --module ID for a custom selection.
+Profiles select modules. They do not enable additional collection permissions.
 """;
 
 if (args.Length == 0 || args is ["--help"] or ["-h"])
 {
     Console.WriteLine(help);
+    Console.WriteLine($"Profiles: {string.Join(", ", Catalog.NamedProfiles)}.");
     return 0;
 }
 if (args is ["version"])
@@ -82,7 +85,7 @@ for (int i = 1; i < args.Length; i++)
     switch (args[i])
     {
         case "--profile" when profile is null && i + 1 < args.Length:
-            profile = args[++i];
+            profile = args[++i].ToLowerInvariant();
             break;
         case "--module" when command != "modules" && i + 1 < args.Length:
             modules.Add(args[++i]);
@@ -98,7 +101,7 @@ for (int i = 1; i < args.Length; i++)
     }
 }
 
-if (profile is not (null or "quick" or "full") || (profile is not null && modules.Count > 0) ||
+if ((profile is not null && (!Catalog.IsNamedProfile(profile) || modules.Count > 0)) ||
     modules.Any(id => !Catalog.All.Any(module => module.Id == id)))
     return InvalidArguments();
 
