@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-01B | Codex local capability task | 2026-12-08 | Module 01 collector and fixtures, opening helper in module 09, Windows smoke and README. Coordinate other changes to execution context and SCM access. | Other collectors, reporting, and policy design can proceed. |
 
 ## Parallel implementation queue
 
@@ -36,7 +38,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-05A | Verified (portable) | Add named profiles and explicit custom selection from Master Plan §5.2, keeping platform and operation gates intact. | CORE-01 delivered |
 | CORE-05 | Partial | Add the interactive workflow and profile-specific budgets and consent integration. | CORE-05A and CORE-02 |
 | WIN-01A | Verified (Windows CI) | Separate execution context and report effective token elevation type and integrity label. | Local read APIs |
-| WIN-01 | Partial | Add scoped capability probes and effective privilege details. | CORE-02 and Windows permission matrix |
+| WIN-01B | In progress | Add read-only capability observations for a fixed registry key, SCM enumeration access and the machine root store. | Local read APIs |
+| WIN-01 | Partial | Add remaining scoped capability probes and effective privilege details. | CORE-02 and Windows permission matrix |
 | WIN-02A | Verified (portable) | Separate OS inventory and add recorded install time and inferred boot time. Preserve version, edition and architecture evidence. | Local APIs |
 | WIN-02 | Partial | Boot mode, lifecycle, activation, features and security posture remain pending. | Local APIs |
 | WIN-03A | Verified (portable) | Separate hardware inventory and add selected system, board and BIOS metadata with source and coverage. | Local APIs |
