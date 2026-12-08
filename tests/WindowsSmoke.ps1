@@ -4,16 +4,26 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $root = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) "EMI-$([guid]::NewGuid())")
 try {
-    $stdout = & $Executable scan --module 01 --module 02 --module 03 --module 04 --module 31 --module 38 --output $root.FullName
+    $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '31', '38'
+    $scanArgs = foreach ($id in $moduleIds) { '--module'; $id }
+    $stdout = & $Executable scan @scanArgs --output $root.FullName
     if ($LASTEXITCODE -ne 1) { throw "Expected partial scan exit 1, got $LASTEXITCODE." }
     $result = $stdout | ConvertFrom-Json
     $report = Get-Content -Raw (Join-Path $result.output 'summary.json') | ConvertFrom-Json
-    if ($report.status -ne 'Partial' -or $report.runs.Count -ne 6) { throw 'Incorrect scan coverage.' }
+    if ($report.status -ne 'Partial' -or
+        ($report.runs.collector.id -join ',') -ne ($moduleIds -join ',')) {
+        throw 'Incorrect scan coverage or module order.'
+    }
 
+    $observationsByModule = @{}
     foreach ($run in $report.runs) {
         if ($run.result.status -ne 'Partial' -or $run.result.observations.Count -eq 0) {
             throw "Module $($run.collector.id) produced no observations."
         }
+        if ($run.result.errorCode -eq 'CollectorTimeout') {
+            throw "Module $($run.collector.id) exceeded its time budget."
+        }
+        $observationsByModule[$run.collector.id] = $run.result.observations
     }
 
     $fields = @{}
@@ -67,6 +77,57 @@ try {
         throw 'Time collector did not report the configured Windows Time mode.'
     }
 
+    $interfaces = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()
+    $networkNames = $observationsByModule['06'] | Where-Object { $_.field -eq 'name' -and $_.valueStatus -eq 'Present' }
+    if (!($networkNames | Where-Object { $interfaces.Id -contains ($_.entity -replace '^adapter:', '') })) {
+        throw 'Network inventory did not contain a local adapter identity.'
+    }
+
+    $software = $observationsByModule['08']
+    $machineSources = $software | Where-Object {
+        $_.field -eq 'sourceReadable' -and $_.entity -like 'Registry:HKLM*' -and $_.value -eq $true
+    }
+    $products = $software | Where-Object {
+        $_.field -eq 'displayName' -and $_.source -like 'Registry:HKLM*' -and $_.valueStatus -eq 'Present'
+    }
+    if (!$machineSources -or !$products) { throw 'Installed software inventory had no readable machine products.' }
+
+    $eventLog = Get-Service -Name 'EventLog'
+    $service = $observationsByModule['09'] | Where-Object {
+        $_.entity -eq $eventLog.Name -and $_.field -eq 'state'
+    }
+    if ($service.valueStatus -ne 'Present' -or $service.value -ne $eventLog.Status.ToString()) {
+        throw 'SCM inventory did not match the Windows Event Log service state.'
+    }
+
+    # The scanner itself remains alive throughout its process snapshot and is always visible to itself.
+    $scannerProcess = $observationsByModule['10'] | Where-Object {
+        $_.field -eq 'processId' -and $_.value -eq $fields['pid']
+    }
+    $scannerWorkingSet = $observationsByModule['10'] | Where-Object {
+        $_.entity -eq $scannerProcess.entity -and $_.field -eq 'workingSet'
+    }
+    if (!$scannerProcess -or $scannerWorkingSet.valueStatus -ne 'Present' -or
+        $scannerWorkingSet.value -le 0 -or $scannerWorkingSet.unit -ne 'bytes') {
+        throw 'Process inventory did not contain the scanner and its working set.'
+    }
+
+    $rootFingerprints = $observationsByModule['17'] | Where-Object {
+        $_.field -eq 'sha256' -and $_.entity -like 'X509Store:LocalMachine/Root/*' -and
+        $_.value -match '^[A-Fa-f0-9]{64}$'
+    }
+    $rootCertificate = Get-ChildItem Cert:\LocalMachine\Root | Select-Object -First 1
+    if (!$rootCertificate) { throw 'The Windows smoke fixture requires a local-machine root certificate.' }
+    try {
+        $rootFingerprint = $rootCertificate.GetCertHashString([System.Security.Cryptography.HashAlgorithmName]::SHA256)
+        if ($rootFingerprints.value -notcontains $rootFingerprint) {
+            throw 'Certificate inventory did not match the Windows root store.'
+        }
+    }
+    finally {
+        $rootCertificate.Dispose()
+    }
+
     $acl = Get-Acl -LiteralPath $result.output
     $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
     $rules = $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])
@@ -81,6 +142,16 @@ try {
             (Get-Item -LiteralPath $path).Length -ne $artifact.sizeBytes) {
             throw "Artifact integrity check failed for $($artifact.path)."
         }
+    }
+    $validated = & $Executable validate --report $result.output
+    if ($LASTEXITCODE -ne 0 -or !($validated | ConvertFrom-Json).valid) {
+        throw 'Integrity CLI rejected the intact report.'
+    }
+
+    Add-Content -LiteralPath (Join-Path $result.output 'index.html') -Value 'Windows smoke integrity fixture'
+    $rejected = & $Executable validate --report $result.output
+    if ($LASTEXITCODE -ne 4 -or ($rejected | ConvertFrom-Json).code -ne 'ArtifactSizeMismatch') {
+        throw 'Integrity CLI did not reject the changed report.'
     }
 }
 finally {

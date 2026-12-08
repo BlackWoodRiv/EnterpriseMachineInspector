@@ -59,4 +59,4 @@ Track active work, module ownership and validation in [DEVELOPMENT-STATUS.md](DE
 
 Collection uses strict compile-time registrations and local read APIs. It does not read discovered application files, start diagnostics or open connections. The sequential scanner requests cancellation after 30 seconds per collector and marks the result Partial with `CollectorTimeout` if the deadline expires. It waits for the collector to return before starting the next one. Hard interruption of unresponsive native calls remains pending.
 
-Run [WindowsSmoke.ps1](tests/WindowsSmoke.ps1) against a Windows build to check actual observations and report ACLs. The Windows CI lane covers a single Server 2022 runner. Release compatibility requires the full matrix in the master plan.
+Run [WindowsSmoke.ps1](tests/WindowsSmoke.ps1) against a Windows build to check actual observations, report ACLs, and integrity validation before and after modifying an owned test artifact. The Windows CI lane covers a single Server 2022 runner. Release compatibility requires the full matrix in the master plan.

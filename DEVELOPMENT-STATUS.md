@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| RELEASE-01A | Codex Windows smoke task | 2026-12-08 | `tests/WindowsSmoke.ps1` and README. Coordinate changes to the report contract, CLI validation behavior and Windows smoke. | Independent collectors, fixture tests and release tooling can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -65,7 +63,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
 | ANALYSIS-32, ANALYSIS-33, ANALYSIS-34, ANALYSIS-35, ANALYSIS-40 | Ready for fixtures | App health, evidence graph, offline advisory matching, system health and versioned compliance rules. | Use synthetic normalized observations first; live correlation depends only on relevant producers |
 | REPORT-36, REPORT-39 | Ready for fixtures | Drift and comparison with partial coverage, integrity and version compatibility. | CORE-04 for live artifact validation |
-| RELEASE-01A | In progress | Expand the existing portable Windows smoke test across the new collectors and the report integrity CLI. | Windows runner for execution |
+| RELEASE-01A | Implemented; Windows run pending | Expand the existing portable Windows smoke test across the new collectors and the report integrity CLI. | Windows runner for execution |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
@@ -100,3 +98,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | WIN-06A | Added bounded, passive local network interface, IPv4/IPv6 prefix, gateway and DNS metadata. | Release build passed with zero warnings, 108 portable assertions passed, CLI network profile verified. Live Windows reads, route tables and endpoint ownership remain pending. |
 | 2026-12-08 | WIN-10A | Added bounded local process identity and memory snapshots. Reports preserve missing and inaccessible fields and distinguish working set from private memory. | Release build passed with zero warnings, 113 portable assertions passed, CLI selection verified. Live Windows reads, CPU sampling and I/O remain pending. |
 | 2026-12-08 | WIN-17A | Added bounded, read-only public certificate fingerprint and validity inventory for selected machine stores. | Release build passed with zero warnings, 118 portable assertions passed, CLI selection verified. Live Windows store validation and trust/binding analysis remain pending. |
+| 2026-12-08 | RELEASE-01A | Expanded Windows smoke checks to all 11 currently registered collectors and report integrity CLI validation before and after changing an owned fixture artifact. | Release build and 118 portable assertions passed, PowerShell parsed the script, and self-contained win-x64 cross-publish succeeded. Actual Windows execution remains pending. |
