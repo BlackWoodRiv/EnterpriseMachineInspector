@@ -11,14 +11,12 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | P01 foundation | Partial | .NET 10 solution, collector contract, sequential scan, 40-module catalog, CLI planning, versioned JSON, offline HTML and integrity manifest. Plain interactive console menu is implemented. Generic Host, profile-specific budgets, and compatibility gates are pending. |
 | P02 security and execution | Partial | Token elevation, effective administrator check, sanitized collector errors and private output ACL implemented. Capability probes, scoped I/O, consent, audit, permission matrix and native timeouts are pending. |
 | P03 inventory | Partial | Modules 01/02/03/04/31/38 collect limited local metadata. See module completion tasks below. |
-| P04–P14 | Planned | Modules 06, 08, 09, 10, 17 and 23 have partial interface, uninstall-registry, SCM, process, certificate and restart-marker coverage. Other modules beyond the initial system collectors remain pending. |
+| P04–P14 | Planned | Modules 06, 08, 09, 10, 17, 23 and 27 have partial interface, uninstall-registry, SCM, process, certificate, restart-marker and Remote Desktop coverage. Other modules beyond the initial system collectors remain pending. |
 | P15 delivery | Partial | Cross-published a self-contained win-x64 console executable. Release build and 17 synthetic assertions passed in the onboarding Linux workspace. Windows smoke coverage is configured in CI. The smoke test subsequently passed on Windows Server 2022. The broader OS and privilege matrix, performance, signing, SBOM and UAT remain outstanding. |
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| WIN-27A | Codex Remote Desktop configuration task | 2026-12-08 | New collector and fixtures under `Collectors/27/`, registration in `WindowsInventory.cs`, shared fixture runner, Windows smoke and README. Coordinate other registry wiring and shared tests. | Other independent collectors, reporting and policy can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -65,7 +63,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-11, WIN-18 | Ready | IIS topology and authorized event data. | Explicit scope gate for extra event channels or ETW, IIS fixture for live verification |
 | WIN-23A | Verified (Windows CI) | Add read-only Windows restart-marker inventory with source-specific results. | Local registry reads |
 | WIN-23 | Partial | Add installed KB, update history, support and policy metadata. | Local servicing and history APIs |
-| WIN-27A | In progress | Read local Remote Desktop settings and Group Policy values, retaining distinct sources. | Local registry reads only |
+| WIN-27A | Verified (Windows CI) | Read local Remote Desktop settings and Group Policy values, retaining distinct sources. | Local registry reads only |
 | WIN-27 | Partial | Add local listener evidence, firewall associations and WinRM configuration. | Local read APIs and scoped policy |
 | WIN-20, WIN-21, WIN-22, WIN-24, WIN-26, WIN-28, WIN-37 | Ready | Separate collectors for scheduled tasks, startup, security posture, shares, drivers, virtualization and licenses. | Local read APIs; scoped capabilities where required |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
@@ -118,3 +116,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | WIN-23A handoff | Work paused after reservation to prioritize the requested console menu. | No implementation changes were present; restart-marker inventory remains ready. |
 | 2026-12-08 | CORE-05B | Added the interactive console menu for profile/custom scans, scope preview, module availability, permissions and report validation. Existing commands retain redirected output and exit codes. | Release build and 132 portable assertions passed, Linux pseudo-terminal integration passed, and the self-contained Windows executable was rebuilt. [GitHub Actions run 48156603572](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48156603572) passed the terminal test on Linux and scan regression on Windows. The Windows job drove the CLI without opening the menu. |
 | 2026-12-08 | WIN-23A | Added registry presence checks for three restart markers and an aggregate that preserves inaccessible results. Pending file rename paths are excluded. | Release build and 136 portable assertions passed, CLI and menu regression checks passed, and the win-x64 package was rebuilt. The direct Windows registry comparison passed on Windows Server 2022 in [GitHub Actions run 48156903296](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48156903296). |
+| 2026-12-08 | WIN-27A | Added passive Remote Desktop configuration with separate local and policy values, explicit unknown states and Restricted classification. | Release build and 141 portable assertions passed, CLI and menu regression checks passed, and the registry smoke check passed on Windows Server 2022 in [GitHub Actions run 48157711342](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48157711342). Listener and WinRM evidence remain pending. |
