@@ -138,6 +138,14 @@ try {
         throw 'SCM inventory did not match the Windows Event Log service state.'
     }
 
+    $startMode = $observationsByModule['09'] | Where-Object {
+        $_.entity -eq $eventLog.Name -and $_.field -eq 'startModeCode'
+    }
+    if ($startMode.valueStatus -ne 'Present' -or
+        $startMode.evidenceType -ne 'Configured' -or $startMode.value -ne [int]$eventLog.StartType) {
+        throw 'SCM start mode did not match the Windows Event Log service configuration.'
+    }
+
     # The scanner itself remains alive throughout its process snapshot and is always visible to itself.
     $stage = 'Process inventory'
     $scannerProcess = $observationsByModule['10'] | Where-Object {

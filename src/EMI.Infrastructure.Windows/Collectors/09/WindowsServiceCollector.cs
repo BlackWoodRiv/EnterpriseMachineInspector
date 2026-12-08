@@ -1,4 +1,6 @@
+using System.Buffers.Binary;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using EMI.Abstractions;
 using EMI.Domain;
 
@@ -7,11 +9,16 @@ namespace EMI.Infrastructure.Windows.Collectors;
 public sealed partial class WindowsServiceCollector : ICollector
 {
     private const int BufferSize = 256 * 1024;
+    private const int MaximumConfigQueries = 256;
+    private const int MaximumConfigBytes = 8192;
+    private const uint QueryConfigAccess = 0x0001;
     private const uint EnumerateServiceAccess = 0x0004;
     private const uint Win32Services = 0x0030;
     private const uint AllStates = 0x0003;
     private const int ErrorAccessDenied = 5;
     private const int ErrorMoreData = 234;
+    private const int ErrorServiceDoesNotExist = 1060;
+    private const string ConfigSource = "Service Control Manager:QueryServiceConfigW";
     private const string Source = "Service Control Manager:EnumServicesStatusExW";
 
     private readonly Func<bool> isSupported;
@@ -60,13 +67,34 @@ public sealed partial class WindowsServiceCollector : ICollector
             observations.Add(new Observation(service.Name, "stateCode", service.State, Source, snapshot.ObservedAtUtc));
             observations.Add(new Observation(service.Name, "processId", processId, Source, snapshot.ObservedAtUtc,
                 ValueStatus: processId.HasValue ? "Present" : service.State == 1 ? "NotApplicable" : "Unresolved"));
+
+            var config = service.StartConfig;
+            string? mode = config?.Code switch
+            {
+                0 => "Boot",
+                1 => "System",
+                2 => "Automatic",
+                3 => "Manual",
+                4 => "Disabled",
+                _ => null
+            };
+            var readAt = config?.ObservedAtUtc ?? snapshot.ObservedAtUtc;
+            string configStatus = config?.Status ?? "NotCollected";
+            observations.Add(new Observation(service.Name, "startModeCode", config?.Code, ConfigSource, readAt,
+                ValueStatus: configStatus, EvidenceType: "Configured"));
+            observations.Add(new Observation(service.Name, "startMode", mode, ConfigSource, readAt,
+                ValueStatus: mode is null && configStatus == "Present" ? "Unresolved" : configStatus,
+                EvidenceType: "Configured"));
         }
 
+        if (snapshot.ConfigLimited)
+            observations.Add(new Observation("scm", "configurationLimitReached", true, ConfigSource, snapshot.ObservedAtUtc));
+
         string coverage = snapshot.Truncated
-            ? "The local SCM buffer limit was reached. Configuration and drivers were excluded."
-            : "Local Win32 services visible to this process. Configuration and drivers were excluded.";
+            ? "The local SCM enumeration limit was reached. Start modes are read for a bounded set of visible services."
+            : "Local Win32 service state and bounded start mode coverage. Drivers and delayed automatic start are pending.";
         return Task.FromResult(new Collection(RunStatus.Partial, coverage, observations,
-            snapshot.Truncated ? "ServiceEnumerationLimit" : null));
+            snapshot.Truncated ? "ServiceEnumerationLimit" : snapshot.ConfigLimited ? "ServiceConfigurationLimit" : null));
     }
 
     private static ServiceSnapshot ReadLocalServices(CancellationToken token)
@@ -102,7 +130,14 @@ public sealed partial class WindowsServiceCollector : ICollector
                             entry.State, entry.ProcessId));
                     }
                 }
-                return new ServiceSnapshot(services, observedAt, error == ErrorMoreData);
+                var ordered = services.OrderBy(service => service.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+                for (int i = 0; i < Math.Min(ordered.Length, MaximumConfigQueries); i++)
+                {
+                    token.ThrowIfCancellationRequested();
+                    ordered[i] = ordered[i] with { StartConfig = QueryStartConfiguration(manager, ordered[i].Name) };
+                }
+                return new ServiceSnapshot(ordered, observedAt, error == ErrorMoreData,
+                    ConfigLimited: ordered.Length > MaximumConfigQueries);
             }
             finally
             {
@@ -114,6 +149,41 @@ public sealed partial class WindowsServiceCollector : ICollector
             CloseServiceHandle(manager);
         }
     }
+
+    private static unsafe StartConfiguration QueryStartConfiguration(IntPtr manager, string name)
+    {
+        var observedAt = DateTimeOffset.UtcNow;
+        IntPtr service = OpenService(manager, name, QueryConfigAccess);
+        if (service == IntPtr.Zero)
+            return FailedConfiguration(Marshal.GetLastPInvokeError(), observedAt);
+
+        Span<byte> buffer = stackalloc byte[MaximumConfigBytes];
+        try
+        {
+            fixed (byte* pointer = buffer)
+            {
+                if (!QueryServiceConfig(service, pointer, MaximumConfigBytes, out _))
+                    return FailedConfiguration(Marshal.GetLastPInvokeError(), observedAt);
+            }
+
+            // QUERY_SERVICE_CONFIGW begins with dwServiceType and dwStartType. No pointer fields are needed.
+            uint startType = BinaryPrimitives.ReadUInt32LittleEndian(buffer[sizeof(uint)..]);
+            return new StartConfiguration(startType, "Present", observedAt);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(buffer);
+            CloseServiceHandle(service);
+        }
+    }
+
+    private static StartConfiguration FailedConfiguration(int error, DateTimeOffset observedAt) =>
+        new(null, error switch
+        {
+            ErrorAccessDenied => "NotAccessible",
+            ErrorServiceDoesNotExist => "Missing",
+            _ => "Unresolved"
+        }, observedAt);
 
     internal static bool ProbeEnumerationAccess()
     {
@@ -168,10 +238,20 @@ public sealed partial class WindowsServiceCollector : ICollector
     private static partial bool EnumServicesStatusEx(IntPtr manager, uint infoLevel, uint serviceType, uint serviceState,
         IntPtr buffer, uint size, out uint bytesNeeded, out uint count, ref uint resume, string? groupName);
 
+    [LibraryImport("advapi32.dll", EntryPoint = "OpenServiceW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
+    private static partial IntPtr OpenService(IntPtr manager, string name, uint access);
+
+    [LibraryImport("advapi32.dll", EntryPoint = "QueryServiceConfigW", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static unsafe partial bool QueryServiceConfig(IntPtr service, byte* buffer, uint size, out uint bytesNeeded);
+
     [LibraryImport("advapi32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool CloseServiceHandle(IntPtr manager);
 
-    internal sealed record ServiceEntry(string Name, string DisplayName, uint State, uint ProcessId);
-    internal sealed record ServiceSnapshot(IReadOnlyList<ServiceEntry> Services, DateTimeOffset ObservedAtUtc, bool Truncated);
+    internal sealed record StartConfiguration(uint? Code, string Status, DateTimeOffset ObservedAtUtc);
+    internal sealed record ServiceEntry(string Name, string DisplayName, uint State, uint ProcessId,
+        StartConfiguration? StartConfig = null);
+    internal sealed record ServiceSnapshot(IReadOnlyList<ServiceEntry> Services, DateTimeOffset ObservedAtUtc, bool Truncated,
+        bool ConfigLimited = false);
 }
