@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| CORE-02A | Codex report classification task | 2026-12-08 | Observation classification constants in `Scan.cs`, network collector, report writer, fixture runner, network fixtures, Windows smoke and README. Coordinate changes to the report manifest or module 06. | Other collectors and independent policy design can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -29,7 +27,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | CORE-01 | Verified (portable) | Centralize trusted registration and derive availability from registered collectors. Validate duplicate/unknown IDs, maintain deterministic scan order and add one integration point for each provider. | Existing contract |
-| CORE-02A | In progress | Mark topology observations as Restricted and propagate the maximum sensitivity to generated HTML and manifest artifacts. | Existing private report ACL |
+| CORE-02A | Verified (Windows CI) | Mark topology observations as Restricted and propagate the maximum sensitivity to generated HTML and manifest artifacts. | Existing private report ACL |
 | CORE-02 | Ready | Add capability results, consent and audit contracts, scoped adapter enforcement and path boundary tests. | Live scoped features depend on this |
 | CORE-03A | Verified (portable) | Apply a cooperative deadline per collector, distinguish user cancellation from deadline expiry and preserve sequential isolation. | Synthetic fixtures |
 | CORE-03 | Partial | Add isolated hard timeouts for unresponsive synchronous native calls and remaining scheduler budgets. | CORE-03A baseline |
@@ -107,3 +105,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | RELEASE-01A Windows run | GitHub Actions run 48108382549 built the win-x64 package. | Windows smoke step failed with exit 1. Public job annotations did not include the failing assertion; triage continues in RELEASE-01B. |
 | 2026-12-08 | RELEASE-01B | Added CI failure phase diagnostics and corrected PowerShell propagation of expected native exit codes. | Both portable and Windows Server 2022 jobs passed in [GitHub Actions run 48109124909](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48109124909) at `fbfb4af`. The portable package scanned all 11 registered collectors, verified report ACLs and accepted intact and rejected altered artifacts. |
 | 2026-12-08 | WIN-01A | Extracted module 01 and added effective token elevation type and integrity RID with explicit unknown and inaccessible states. | Release build passed with zero warnings, 125 portable assertions passed, and the native Windows token smoke check passed in [GitHub Actions run 48109865249](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48109865249). The broader permission matrix remains pending. |
+| 2026-12-08 | CORE-02A | Classified network topology observations and report bundles that contain them as Restricted. Retained exact values and existing private output ACL. | Release build passed with zero warnings, 130 portable assertions passed, restricted output and ACL verified in [GitHub Actions run 48110551339](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48110551339). Additional sensitive collectors and conditional encryption policy remain pending. |
