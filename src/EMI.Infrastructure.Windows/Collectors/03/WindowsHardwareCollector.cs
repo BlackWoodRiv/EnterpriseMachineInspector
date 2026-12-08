@@ -9,31 +9,34 @@ namespace EMI.Infrastructure.Windows.Collectors;
 public sealed partial class WindowsHardwareCollector : ICollector
 {
     private const string BiosPath = @"HARDWARE\DESCRIPTION\System\BIOS";
-    private static readonly (string Entity, string Field, string RegistryName)[] HardwareFields =
+    private const string ProcessorZeroPath = @"HARDWARE\DESCRIPTION\System\CentralProcessor\0";
+    private static readonly (string Entity, string Field, string Path, string RegistryName)[] HardwareFields =
     [
-        ("system", "manufacturer", "SystemManufacturer"),
-        ("system", "productName", "SystemProductName"),
-        ("board", "manufacturer", "BaseBoardManufacturer"),
-        ("board", "productName", "BaseBoardProduct"),
-        ("bios", "vendor", "BIOSVendor"),
-        ("bios", "version", "BIOSVersion"),
-        ("bios", "releaseDateLabel", "BIOSReleaseDate")
+        ("system", "manufacturer", BiosPath, "SystemManufacturer"),
+        ("system", "productName", BiosPath, "SystemProductName"),
+        ("board", "manufacturer", BiosPath, "BaseBoardManufacturer"),
+        ("board", "productName", BiosPath, "BaseBoardProduct"),
+        ("bios", "vendor", BiosPath, "BIOSVendor"),
+        ("bios", "version", BiosPath, "BIOSVersion"),
+        ("bios", "releaseDateLabel", BiosPath, "BIOSReleaseDate"),
+        ("cpu:0", "modelName", ProcessorZeroPath, "ProcessorNameString"),
+        ("cpu:0", "vendorIdentifier", ProcessorZeroPath, "VendorIdentifier")
     ];
 
     private readonly Func<bool> isSupported;
     private readonly Func<(ulong Total, ulong Available)?> readMemory;
-    private readonly Func<string, object?> readFirmware;
+    private readonly Func<string, string, object?> readRegistry;
 
-    public WindowsHardwareCollector() : this(OperatingSystem.IsWindows, ReadMemory, ReadFirmware)
+    public WindowsHardwareCollector() : this(OperatingSystem.IsWindows, ReadMemory, ReadRegistry)
     {
     }
 
     internal WindowsHardwareCollector(Func<bool> isSupported, Func<(ulong Total, ulong Available)?> readMemory,
-        Func<string, object?> readFirmware)
+        Func<string, string, object?> readRegistry)
     {
         this.isSupported = isSupported;
         this.readMemory = readMemory;
-        this.readFirmware = readFirmware;
+        this.readRegistry = readRegistry;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("03", "Hardware");
@@ -56,14 +59,14 @@ public sealed partial class WindowsHardwareCollector : ICollector
                 memory is null ? "NotAccessible" : "Present")
         };
 
-        foreach (var (entity, field, registryName) in HardwareFields)
+        foreach (var (entity, field, path, registryName) in HardwareFields)
         {
             cancellationToken.ThrowIfCancellationRequested();
             string? value = null;
             string status;
             try
             {
-                object? raw = readFirmware(registryName);
+                object? raw = readRegistry(path, registryName);
                 value = raw as string;
                 status = raw is null ? "Missing" : value is null ? "Unresolved" : "Present";
             }
@@ -72,13 +75,13 @@ public sealed partial class WindowsHardwareCollector : ICollector
                 status = "NotAccessible";
             }
 
-            // Preserve firmware's registry label verbatim. It may be a vendor placeholder.
-            observations.Add(new Observation(entity, field, value, $@"Registry:HKLM\{BiosPath}\{registryName}",
+            // Preserve the registry label verbatim. It may be a vendor placeholder.
+            observations.Add(new Observation(entity, field, value, $@"Registry:HKLM\{path}\{registryName}",
                 DateTimeOffset.UtcNow, ValueStatus: status, EvidenceType: "Configured"));
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Process-visible logical CPUs, usable RAM and selected firmware registry metadata.",
+            "Process-visible logical CPUs, usable RAM, logical processor 0 labels and selected firmware registry metadata.",
             observations));
     }
 
@@ -88,12 +91,12 @@ public sealed partial class WindowsHardwareCollector : ICollector
         return GlobalMemoryStatusEx(ref memory) ? (memory.TotalPhysical, memory.AvailablePhysical) : null;
     }
 
-    private static object? ReadFirmware(string name)
+    private static object? ReadRegistry(string path, string name)
     {
         if (!OperatingSystem.IsWindows())
             throw new PlatformNotSupportedException();
         using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-        using var key = machine.OpenSubKey(BiosPath, writable: false);
+        using var key = machine.OpenSubKey(path, writable: false);
         return key?.GetValue(name, defaultValue: null, RegistryValueOptions.DoNotExpandEnvironmentNames);
     }
 

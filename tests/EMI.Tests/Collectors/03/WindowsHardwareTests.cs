@@ -6,10 +6,12 @@ internal static class WindowsHardwareTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
-        var collector = new WindowsHardwareCollector(() => true, () => (4096UL, 0UL), name => name switch
+        var collector = new WindowsHardwareCollector(() => true, () => (4096UL, 0UL), (path, name) => name switch
         {
             "SystemManufacturer" => "Test Manufacturer",
             "SystemProductName" => "Fixture Model",
+            "ProcessorNameString" when path.EndsWith(@"CentralProcessor\0") => "  Fixture CPU  ",
+            "VendorIdentifier" when path.EndsWith(@"CentralProcessor\0") => "FixtureVendor",
             "BIOSReleaseDate" => "12/08/2026",
             "BIOSVersion" => 15,
             "BIOSVendor" => throw new UnauthorizedAccessException(),
@@ -31,7 +33,12 @@ internal static class WindowsHardwareTests
             Find("board", "manufacturer") is { Value: null, ValueStatus: "Missing" },
             "Firmware labels and distinct failure statuses are retained");
 
-        var noMemory = new WindowsHardwareCollector(() => true, () => null, _ => "fixture");
+        check(Find("cpu:0", "modelName") is { Value: "  Fixture CPU  " } model &&
+            model.Source.EndsWith(@"CentralProcessor\0\ProcessorNameString", StringComparison.Ordinal) &&
+            Find("cpu:0", "vendorIdentifier").Value is "FixtureVendor",
+            "Processor 0 labels retain their location and exact registry text");
+
+        var noMemory = new WindowsHardwareCollector(() => true, () => null, (_, _) => "fixture");
         var missingMemory = await noMemory.CollectAsync(default);
         check(missingMemory.Observations.Single(item => item.Field == "usablePhysical") is
             { Value: null, ValueStatus: "NotAccessible" } &&
@@ -39,7 +46,7 @@ internal static class WindowsHardwareTests
             "Missing physical memory data does not discard firmware observations");
 
         var unsupported = new WindowsHardwareCollector(() => false, () => throw new InvalidOperationException(),
-            _ => throw new InvalidOperationException());
+            (_, _) => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "03") is WindowsHardwareCollector,
             "Module 03 registers an independent platform-guarded collector");

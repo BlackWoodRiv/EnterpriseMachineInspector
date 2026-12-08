@@ -72,6 +72,15 @@ try {
         }
     }
 
+    $stage = 'Logical processor registry identity'
+    $processor = $observationsByModule['03'] | Where-Object { $_.entity -eq 'cpu:0' }
+    $processorKey = Get-Item -LiteralPath 'HKLM:\HARDWARE\DESCRIPTION\System\CentralProcessor\0'
+    $expectedModel = $processorKey.GetValue('ProcessorNameString')
+    $model = $processor | Where-Object { $_.field -eq 'modelName' }
+    if ($expectedModel -is [string] -and ($model.valueStatus -ne 'Present' -or $model.value -cne $expectedModel)) {
+        throw 'Reported processor model did not match the hardware registry.'
+    }
+
     $stage = 'System volume identity'
     $storage = $report.runs | Where-Object { $_.collector.id -eq '04' }
     $systemVolume = $storage.result.observations | Where-Object { $_.entity -eq "$env:SystemDrive\" }
