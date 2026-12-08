@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-38A | Codex Windows Time task | 2026-12-08 | New collector under `src/EMI.Infrastructure.Windows/Collectors/38/`, registration in `WindowsInventory.cs`, module fixtures under `tests/EMI.Tests/Collectors/38/`, the test project/runner and Windows smoke test. Coordinate other registration or shared test edits. | Other collector implementations in their own directories, reporting and policy work can proceed. |
 
 ## Parallel implementation queue
 
@@ -37,7 +39,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-03 | Partial | CPU model/topology, DIMM, board/BIOS and GPU inventory. | Local APIs |
 | WIN-04 | Partial | Disk, partition, volume GUID and mount topology. | Local APIs |
 | WIN-31 | Partial | Runtime inventory and approved environment metadata. | Route environment values through the CORE-02 policy |
-| WIN-38 | Partial | Local Windows Time service configuration and synchronization evidence. | Local read APIs |
+| WIN-38A | In progress | Separate module 38 and collect locally configured Windows Time mode, peers and client settings with source and coverage. | Local registry reads |
+| WIN-38 | Partial | Obtain live Windows Time synchronization source and last-sync evidence. | Read-only Windows validation |
 | WIN-05, WIN-06, WIN-07, WIN-08, WIN-09 | Ready | Separate collectors for users/groups, local network metadata, firewall policy, installed software and SCM services. | Read-only APIs; no network sweep or active probing |
 | WIN-10, WIN-11, WIN-17, WIN-18 | Ready | Process identity/bounded samples, IIS topology, public certificate metadata and authorized event data. | Explicit scope gate for extra event channels or ETW, IIS fixture for live verification |
 | WIN-20, WIN-21, WIN-22, WIN-23, WIN-24, WIN-26, WIN-27, WIN-28, WIN-37 | Ready | Separate collectors for scheduled tasks, startup, security posture, updates, shares, drivers, remote-access configuration, virtualization and licenses. | Local read APIs; scoped capabilities where required |
