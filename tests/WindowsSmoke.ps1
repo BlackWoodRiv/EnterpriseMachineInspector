@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $root = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) "EMI-$([guid]::NewGuid())")
 try {
+    $stage = 'Portable scan and coverage'
     $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '31', '38'
     $scanArgs = foreach ($id in $moduleIds) { '--module'; $id }
     $stdout = & $Executable scan @scanArgs --output $root.FullName
@@ -26,6 +27,7 @@ try {
         $observationsByModule[$run.collector.id] = $run.result.observations
     }
 
+    $stage = 'Native baseline observations'
     $fields = @{}
     foreach ($run in $report.runs) {
         foreach ($observation in $run.result.observations) {
@@ -40,6 +42,7 @@ try {
         throw 'Expected native Windows inventory observations were absent or invalid.'
     }
 
+    $stage = 'System volume identity'
     $storage = $report.runs | Where-Object { $_.collector.id -eq '04' }
     $systemVolume = $storage.result.observations | Where-Object { $_.entity -eq "$env:SystemDrive\" }
     $guid = $systemVolume | Where-Object { $_.field -eq 'volumeGuidPath' }
@@ -51,6 +54,7 @@ try {
         throw 'Fixed system volume identity or available space was missing.'
     }
 
+    $stage = 'OS registry evidence'
     $os = $report.runs | Where-Object { $_.collector.id -eq '02' }
     $boot = $os.result.observations | Where-Object { $_.field -eq 'estimatedBootTimeUtc' }
     $install = $os.result.observations | Where-Object { $_.field -eq 'registryReportedInstallTimeUtc' }
@@ -66,6 +70,7 @@ try {
         throw 'OS install time did not match the registry record.'
     }
 
+    $stage = 'Windows Time registry evidence'
     $time = $report.runs | Where-Object { $_.collector.id -eq '38' }
     $registry = $time.result.observations | Where-Object { $_.entity -eq 'windowsTime.local' }
     $mode = $registry | Where-Object { $_.field -eq 'syncMode' }
@@ -77,12 +82,14 @@ try {
         throw 'Time collector did not report the configured Windows Time mode.'
     }
 
+    $stage = 'Network adapter inventory'
     $interfaces = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()
     $networkNames = $observationsByModule['06'] | Where-Object { $_.field -eq 'name' -and $_.valueStatus -eq 'Present' }
     if (!($networkNames | Where-Object { $interfaces.Id -contains ($_.entity -replace '^adapter:', '') })) {
         throw 'Network inventory did not contain a local adapter identity.'
     }
 
+    $stage = 'Software inventory'
     $software = $observationsByModule['08']
     $machineSources = $software | Where-Object {
         $_.field -eq 'sourceReadable' -and $_.entity -like 'Registry:HKLM*' -and $_.value -eq $true
@@ -92,6 +99,7 @@ try {
     }
     if (!$machineSources -or !$products) { throw 'Installed software inventory had no readable machine products.' }
 
+    $stage = 'Service inventory'
     $eventLog = Get-Service -Name 'EventLog'
     $service = $observationsByModule['09'] | Where-Object {
         $_.entity -eq $eventLog.Name -and $_.field -eq 'state'
@@ -101,6 +109,7 @@ try {
     }
 
     # The scanner itself remains alive throughout its process snapshot and is always visible to itself.
+    $stage = 'Process inventory'
     $scannerProcess = $observationsByModule['10'] | Where-Object {
         $_.field -eq 'processId' -and $_.value -eq $fields['pid']
     }
@@ -112,6 +121,7 @@ try {
         throw 'Process inventory did not contain the scanner and its working set.'
     }
 
+    $stage = 'Certificate inventory'
     $rootFingerprints = $observationsByModule['17'] | Where-Object {
         $_.field -eq 'sha256' -and $_.entity -like 'X509Store:LocalMachine/Root/*' -and
         $_.value -match '^[A-Fa-f0-9]{64}$'
@@ -128,6 +138,7 @@ try {
         $rootCertificate.Dispose()
     }
 
+    $stage = 'Report directory ACL'
     $acl = Get-Acl -LiteralPath $result.output
     $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
     $rules = $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])
@@ -135,6 +146,7 @@ try {
         throw 'The scan directory ACL was not private.'
     }
 
+    $stage = 'Artifact hashes'
     $manifest = Get-Content -Raw (Join-Path $result.output 'manifest.json') | ConvertFrom-Json
     foreach ($artifact in $manifest.artifacts) {
         $path = Join-Path $result.output $artifact.path
@@ -143,16 +155,25 @@ try {
             throw "Artifact integrity check failed for $($artifact.path)."
         }
     }
+    $stage = 'Validate intact report'
     $validated = & $Executable validate --report $result.output
     if ($LASTEXITCODE -ne 0 -or !($validated | ConvertFrom-Json).valid) {
         throw 'Integrity CLI rejected the intact report.'
     }
 
+    $stage = 'Reject changed report'
     Add-Content -LiteralPath (Join-Path $result.output 'index.html') -Value 'Windows smoke integrity fixture'
     $rejected = & $Executable validate --report $result.output
     if ($LASTEXITCODE -ne 4 -or ($rejected | ConvertFrom-Json).code -ne 'ArtifactSizeMismatch') {
         throw 'Integrity CLI did not reject the changed report.'
     }
+}
+catch {
+    $location = $_.InvocationInfo.ScriptLineNumber
+    $errorType = $_.Exception.GetType().Name
+    Write-Output ("::error title=EMI Windows smoke::{0} failed at script line {1} ({2}). Last native exit code {3}." -f
+        $stage, $location, $errorType, $LASTEXITCODE)
+    throw
 }
 finally {
     Remove-Item -LiteralPath $root.FullName -Recurse -Force
