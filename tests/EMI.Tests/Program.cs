@@ -101,6 +101,7 @@ await WindowsCertificateTests.RunAsync(Check);
 await WindowsContextTests.RunAsync(Check);
 await WindowsUpdateTests.RunAsync(Check);
 await WindowsRemoteAccessTests.RunAsync(Check);
+await WindowsSecurityPostureTests.RunAsync(Check);
 
 var resultWriter = emitFixture ? Console.Error : Console.Out;
 resultWriter.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");

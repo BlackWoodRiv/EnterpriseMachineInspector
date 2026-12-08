@@ -7,7 +7,7 @@ $stage = 'Create smoke output directory'
 try {
     $root = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) "EMI-$([guid]::NewGuid())")
     $stage = 'Portable scan and coverage'
-    $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '23', '27', '31', '38'
+    $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '22', '23', '27', '31', '38'
     $scanArgs = foreach ($id in $moduleIds) { '--module'; $id }
     $stdout = & $Executable scan @scanArgs --output $root.FullName
     if ($LASTEXITCODE -ne 1) { throw "Expected partial scan exit 1, got $LASTEXITCODE." }
@@ -166,6 +166,20 @@ try {
     }
     finally {
         $rootCertificate.Dispose()
+    }
+
+    $stage = 'Windows security posture'
+    $posture = $observationsByModule['22']
+    $enableLua = $posture | Where-Object { $_.field -eq 'configuredEnableLua' }
+    $expectedLua = (Get-Item -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System').GetValue('EnableLUA')
+    if ($enableLua.evidenceType -ne 'Configured' -or $enableLua.classification -ne 'Restricted' -or
+        ($expectedLua -in @(0, 1) -and ($enableLua.valueStatus -ne 'Present' -or $enableLua.value -ne ($expectedLua -eq 1)))) {
+        throw 'UAC posture did not match the Windows registry.'
+    }
+    $secureBoot = $posture | Where-Object { $_.field -eq 'registryReportedEnabled' }
+    if ($secureBoot.evidenceType -ne 'Observed' -or $secureBoot.classification -ne 'Restricted' -or
+        ($secureBoot.valueStatus -eq 'Present' -and $secureBoot.value -isnot [bool])) {
+        throw 'Secure Boot registry evidence was missing or malformed.'
     }
 
     $stage = 'Windows restart markers'
