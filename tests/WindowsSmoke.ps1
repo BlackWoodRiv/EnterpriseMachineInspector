@@ -7,7 +7,7 @@ $stage = 'Create smoke output directory'
 try {
     $root = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) "EMI-$([guid]::NewGuid())")
     $stage = 'Portable scan and coverage'
-    $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '31', '38'
+    $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '23', '31', '38'
     $scanArgs = foreach ($id in $moduleIds) { '--module'; $id }
     $stdout = & $Executable scan @scanArgs --output $root.FullName
     if ($LASTEXITCODE -ne 1) { throw "Expected partial scan exit 1, got $LASTEXITCODE." }
@@ -166,6 +166,15 @@ try {
     }
     finally {
         $rootCertificate.Dispose()
+    }
+
+    $stage = 'Windows restart markers'
+    $restart = $observationsByModule['23']
+    $updateMarker = $restart | Where-Object { $_.field -eq 'windowsUpdateRebootMarker' }
+    $expectedUpdateMarker = Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired'
+    if ($updateMarker.valueStatus -ne 'Present' -or $updateMarker.value -isnot [bool] -or
+        $updateMarker.value -ne $expectedUpdateMarker) {
+        throw 'Windows Update restart marker did not match the registry observation.'
     }
 
     $stage = 'Report directory ACL'

@@ -11,14 +11,12 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | P01 foundation | Partial | .NET 10 solution, collector contract, sequential scan, 40-module catalog, CLI planning, versioned JSON, offline HTML and integrity manifest. Plain interactive console menu is implemented. Generic Host, profile-specific budgets, and compatibility gates are pending. |
 | P02 security and execution | Partial | Token elevation, effective administrator check, sanitized collector errors and private output ACL implemented. Capability probes, scoped I/O, consent, audit, permission matrix and native timeouts are pending. |
 | P03 inventory | Partial | Modules 01/02/03/04/31/38 collect limited local metadata. See module completion tasks below. |
-| P04–P14 | Planned | Modules 06, 08, 09, 10 and 17 have partial interface, uninstall-registry, SCM, process and certificate coverage. Other modules beyond the initial system collectors remain pending. |
+| P04–P14 | Planned | Modules 06, 08, 09, 10, 17 and 23 have partial interface, uninstall-registry, SCM, process, certificate and restart-marker coverage. Other modules beyond the initial system collectors remain pending. |
 | P15 delivery | Partial | Cross-published a self-contained win-x64 console executable. Release build and 17 synthetic assertions passed in the onboarding Linux workspace. Windows smoke coverage is configured in CI. The smoke test subsequently passed on Windows Server 2022. The broader OS and privilege matrix, performance, signing, SBOM and UAT remain outstanding. |
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| WIN-23A | Codex restart-marker task | 2026-12-08 | New collector and fixtures under `Collectors/23/`, registration in `WindowsInventory.cs`, shared fixture runner, Windows smoke and README. Coordinate other registry wiring and shared tests. | Other independent collectors, reporting and policy can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -63,7 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-17A | Verified (portable) | Read selected LocalMachine certificate stores and report public fingerprints and validity metadata. | Local read APIs |
 | WIN-17 | Partial | Add store coverage, key usage and offline-safe trust or binding analysis in later scopes. | WIN-17A and policy |
 | WIN-11, WIN-18 | Ready | IIS topology and authorized event data. | Explicit scope gate for extra event channels or ETW, IIS fixture for live verification |
-| WIN-23A | In progress | Add read-only Windows restart-marker inventory with source-specific results. | Local registry reads |
+| WIN-23A | Verified (portable); Windows run pending | Add read-only Windows restart-marker inventory with source-specific results. | Local registry reads |
 | WIN-23 | Partial | Add installed KB, update history, support and policy metadata. | Local servicing and history APIs |
 | WIN-20, WIN-21, WIN-22, WIN-24, WIN-26, WIN-27, WIN-28, WIN-37 | Ready | Separate collectors for scheduled tasks, startup, security posture, shares, drivers, remote-access configuration, virtualization and licenses. | Local read APIs; scoped capabilities where required |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
@@ -115,3 +113,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | WIN-01B | Added resource-specific read capability probes for the OS registry key, SCM enumeration access and the machine root store, with independent result states. | Release build passed with zero warnings, 132 portable assertions passed, PowerShell syntax checked, and win-x64 cross-publish succeeded. [Windows run 48111328161](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48111328161) passed the native probes on Windows Server 2022. |
 | 2026-12-08 | WIN-23A handoff | Work paused after reservation to prioritize the requested console menu. | No implementation changes were present; restart-marker inventory remains ready. |
 | 2026-12-08 | CORE-05B | Added the interactive console menu for profile/custom scans, scope preview, module availability, permissions and report validation. Existing commands retain redirected output and exit codes. | Release build and 132 portable assertions passed, Linux pseudo-terminal integration passed, and the self-contained Windows executable was rebuilt. Direct interactive Windows terminal test remains pending. |
+| 2026-12-08 | WIN-23A | Added registry presence checks for three restart markers and an aggregate that preserves inaccessible results. Pending file rename paths are excluded. | Release build and 136 portable assertions passed, CLI and menu regression checks passed, and the win-x64 package was rebuilt. A direct Windows registry comparison was added to CI. |

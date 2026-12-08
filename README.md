@@ -47,6 +47,8 @@ Module `17` reads SHA-256 fingerprints and validity dates from selected local-ma
 
 Module `01` reports the effective administrator role, elevation, elevation type and integrity label of the token used by EMI. Use `emi permissions --json` to inspect these fields and the local registry, SCM enumeration and machine root store read probes. Results apply only to the named resource and requested access.
 
+Module `23` records selected Windows restart markers from the local registry. It checks whether the Windows Update and servicing keys exist and whether Session Manager lists the pending file rename value. It does not read the file paths or perform an update search. A marker is evidence for review and may persist without an active reboot requirement.
+
 ## Roadmap status
 
 Track active work, module ownership and validation in [DEVELOPMENT-STATUS.md](DEVELOPMENT-STATUS.md). Contributors follow [AGENTS.md](AGENTS.md).
