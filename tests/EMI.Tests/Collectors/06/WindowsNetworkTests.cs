@@ -1,0 +1,60 @@
+using System.Net;
+using System.Net.NetworkInformation;
+using EMI.Domain;
+using EMI.Infrastructure.Windows;
+using EMI.Infrastructure.Windows.Collectors;
+using Adapter = EMI.Infrastructure.Windows.Collectors.WindowsNetworkCollector.AdapterProbe;
+using Address = EMI.Infrastructure.Windows.Collectors.WindowsNetworkCollector.AddressEntry;
+
+internal static class WindowsNetworkTests
+{
+    internal static async Task RunAsync(Action<bool, string> check)
+    {
+        var adapter = new Adapter("fixture", "Test Adapter", NetworkInterfaceType.Ethernet, OperationalStatus.Up,
+            1_000_000_000, () =>
+            [
+                new Address("unicast", IPAddress.Parse("192.0.2.10"), 24),
+                new Address("unicast", IPAddress.Parse("fe80::1%12"), 64),
+                new Address("gateway", IPAddress.Parse("192.0.2.1")),
+                new Address("dns", IPAddress.Parse("192.0.2.53"))
+            ]);
+        var inaccessible = adapter with { Id = "denied", Speed = -1,
+            ReadAddresses = () => throw new NetworkInformationException() };
+        var collector = new WindowsNetworkCollector(() => true, () => [inaccessible, adapter]);
+        var result = await collector.CollectAsync(default);
+        Observation Find(string entity, string field) =>
+            result.Observations.Single(item => item.Entity == entity && item.Field == field);
+
+        check(result.Status == RunStatus.Partial && Find("adapter:fixture", "operationalStatus").Value is "Up" &&
+            Find("adapter:fixture", "linkSpeed") is { Value: 1_000_000_000L, Unit: "bits/second" },
+            "Local link status and link-speed units remain explicit");
+        check(Find("adapter:fixture/unicast/192.0.2.10", "prefixLength").Value is 24 &&
+            Find("adapter:fixture/unicast/fe80::1%12", "addressFamily").Value is "InterNetworkV6" &&
+            Find("adapter:fixture/unicast/fe80::1%12", "prefixLength").Value is 64,
+            "IPv4 and scoped IPv6 addresses preserve their prefixes and families");
+        check(Find("adapter:fixture/gateway/192.0.2.1", "address").Value is "192.0.2.1" &&
+            Find("adapter:fixture/dns/192.0.2.53", "address").Value is "192.0.2.53",
+            "Gateway and DNS metadata retain distinct roles");
+        check(Find("adapter:denied", "ipConfiguration").ValueStatus == "NotAccessible" &&
+            Find("adapter:denied", "linkSpeed").ValueStatus == "Unresolved",
+            "An adapter IP-read failure does not hide its identity or independent adapters");
+
+        var many = new WindowsNetworkCollector(() => true, () =>
+        [
+            adapter with
+            {
+                ReadAddresses = () => Enumerable.Range(0, WindowsNetworkCollector.MaximumAddressesPerAdapter + 1)
+                    .Select(index => new Address("unicast", new IPAddress(new byte[] { 192, 0, (byte)(index / 256), (byte)index }), 24))
+            }
+        ]);
+        var capped = await many.CollectAsync(default);
+        check(capped.ErrorCode == "NetworkInventoryLimit" &&
+            capped.Observations.Count(item => item.Field == "address") == WindowsNetworkCollector.MaximumAddressesPerAdapter,
+            "Address budget truncates output and records the limit");
+
+        var unsupported = new WindowsNetworkCollector(() => false, () => throw new InvalidOperationException());
+        check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
+            WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "06") is WindowsNetworkCollector,
+            "Independent network collector is registered and platform-guarded");
+    }
+}
