@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-06A | Codex network inventory task | 2026-12-08 | New collector and fixtures under `Collectors/06/`, entry in `WindowsInventory.cs`, shared fixture runner and README. Coordinate other registry wiring and shared test edits. | Other collectors, reporting and policy can proceed independently. |
 
 ## Parallel implementation queue
 
@@ -49,7 +51,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-08 | Partial | MSIX/AppX and expanded runtime inventory remain pending. | Local read APIs |
 | WIN-09A | Verified (portable) | Enumerate Win32 services and their observed states and process IDs through SCM. | Local read APIs |
 | WIN-09 | Partial | Add service config, types and relationship details after baseline SCM enumeration. | Local read APIs |
-| WIN-05, WIN-06, WIN-07 | Ready | Separate collectors for users/groups, local network metadata and firewall policy. | Read-only APIs; no network sweep or active probing |
+| WIN-06A | In progress | Read local interface identities and IP configuration, preserving prefixes, address families and per-adapter coverage. | Passive local APIs |
+| WIN-06 | Partial | Add route, endpoint and additional network metadata after interface inventory. | Local read APIs only |
+| WIN-05, WIN-07 | Ready | Separate collectors for users/groups and firewall policy. | Read-only APIs; no network sweep or active probing |
 | WIN-10, WIN-11, WIN-17, WIN-18 | Ready | Process identity/bounded samples, IIS topology, public certificate metadata and authorized event data. | Explicit scope gate for extra event channels or ETW, IIS fixture for live verification |
 | WIN-20, WIN-21, WIN-22, WIN-23, WIN-24, WIN-26, WIN-27, WIN-28, WIN-37 | Ready | Separate collectors for scheduled tasks, startup, security posture, updates, shares, drivers, remote-access configuration, virtualization and licenses. | Local read APIs; scoped capabilities where required |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
