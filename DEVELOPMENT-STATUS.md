@@ -8,7 +8,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Area | Status | Evidence and remaining work |
 |---|---|---|
-| P01 foundation | Partial | .NET 10 solution, collector contract, sequential scan, 40-module catalog, CLI planning, versioned JSON, offline HTML and integrity manifest. Generic Host, interactive UI, profile-specific budgets and compatibility gates are pending. |
+| P01 foundation | Partial | .NET 10 solution, collector contract, sequential scan, 40-module catalog, CLI planning, versioned JSON, offline HTML and integrity manifest. Plain interactive console menu is implemented. Generic Host, profile-specific budgets, and compatibility gates are pending. |
 | P02 security and execution | Partial | Token elevation, effective administrator check, sanitized collector errors and private output ACL implemented. Capability probes, scoped I/O, consent, audit, permission matrix and native timeouts are pending. |
 | P03 inventory | Partial | Modules 01/02/03/04/31/38 collect limited local metadata. See module completion tasks below. |
 | P04–P14 | Planned | Modules 06, 08, 09, 10 and 17 have partial interface, uninstall-registry, SCM, process and certificate coverage. Other modules beyond the initial system collectors remain pending. |
@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| CORE-05B | Codex console menu task | 2026-12-08 | `Program.cs`, new `ConsoleMenu.cs`, console integration test and Linux CI wiring, README. Coordinate other CLI edits while the menu is integrated. | Independent collectors, including WIN-23A, can proceed in their owned directories. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -36,7 +34,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-04A | Verified (portable) | Add a read-only integrity check for 0.1.0 report folders. Expose `emi validate --report`, check the manifest against artifact sizes and hashes, and test tampering and malformed input. | Existing report fixtures |
 | CORE-04 | Partial | Add full JSON Schema validation and Windows ACL test evidence. Portable artifact integrity, escaped values and partial report checks are covered. | CORE-04A delivered; Windows runner required for ACL tests |
 | CORE-05A | Verified (portable) | Add named profiles and explicit custom selection from Master Plan §5.2, keeping platform and operation gates intact. | CORE-01 delivered |
-| CORE-05B | In progress | Add interactive console navigation backed by the existing commands and preserve predictable behavior for automation. | CORE-05A |
+| CORE-05B | Verified (Linux terminal and cross-build) | Add interactive console navigation backed by the existing commands and preserve predictable behavior for automation. | CORE-05A |
 | CORE-05 | Partial | Add profile-specific budgets and consent integration. | CORE-05A and CORE-02 |
 | WIN-01A | Verified (Windows CI) | Separate execution context and report effective token elevation type and integrity label. | Local read APIs |
 | WIN-01B | Verified (Windows CI) | Add read-only capability observations for a fixed registry key, SCM enumeration access and the machine root store. | Local read APIs |
@@ -114,3 +112,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | CORE-02A | Classified network topology observations and report bundles that contain them as Restricted. Retained exact values and existing private output ACL. | Release build passed with zero warnings, 130 portable assertions passed, restricted output and ACL verified in [GitHub Actions run 48110551339](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48110551339). Additional sensitive collectors and conditional encryption policy remain pending. |
 | 2026-12-08 | WIN-01B | Added resource-specific read capability probes for the OS registry key, SCM enumeration access and the machine root store, with independent result states. | Release build passed with zero warnings, 132 portable assertions passed, PowerShell syntax checked, and win-x64 cross-publish succeeded. [Windows run 48111328161](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48111328161) passed the native probes on Windows Server 2022. |
 | 2026-12-08 | WIN-23A handoff | Work paused after reservation to prioritize the requested console menu. | No implementation changes were present; restart-marker inventory remains ready. |
+| 2026-12-08 | CORE-05B | Added the interactive console menu for profile/custom scans, scope preview, module availability, permissions and report validation. Existing commands retain redirected output and exit codes. | Release build and 132 portable assertions passed, Linux pseudo-terminal integration passed, and the self-contained Windows executable was rebuilt. Direct interactive Windows terminal test remains pending. |

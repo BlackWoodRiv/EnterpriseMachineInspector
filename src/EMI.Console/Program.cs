@@ -9,155 +9,199 @@ using EMI.Domain;
 using EMI.Infrastructure.Windows;
 using EMI.Reporting;
 
-const string help = """
-Enterprise Machine Inspector 0.1.0
-
-  emi modules [--profile NAME]
-  emi plan [--profile NAME | --module ID ...]
-  emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
-  emi validate --report DIRECTORY
-  emi permissions [--json]
-  emi version
-
-Scans collect local Windows metadata only. Reports are written to a new private directory
-under the selected output directory or the current user's Local Application Data directory.
-Plan and dry-run print the selected scope without reading Windows inventory.
-Use --module ID for a custom selection.
-Profiles select modules. They do not enable additional collection permissions.
-""";
-
-if (args.Length == 0 || args is ["--help"] or ["-h"])
+bool isTerminal = !Console.IsInputRedirected && !Console.IsOutputRedirected;
+if (args is ["menu"] || (args.Length == 0 && isTerminal))
 {
-    Console.WriteLine(help);
-    Console.WriteLine($"Profiles: {string.Join(", ", Catalog.NamedProfiles)}.");
-    return 0;
+    if (!isTerminal)
+    {
+        Console.Error.WriteLine("The menu requires an interactive console. Run emi --help for scriptable commands.");
+        return 2;
+    }
+
+    return await ConsoleMenu.RunAsync(RunCommandAsync);
 }
-if (args is ["version"])
-{
-    Console.WriteLine("0.1.0");
-    return 0;
-}
+return await RunCommandAsync(args, false);
 
-if (args[0] == "validate")
+static async Task<int> RunCommandAsync(string[] args, bool interactive)
 {
-    if (args is not ["validate", "--report", var reportPath] || string.IsNullOrWhiteSpace(reportPath))
+    const string help = """
+    Enterprise Machine Inspector 0.1.0
+
+      emi menu
+      emi modules [--profile NAME]
+      emi plan [--profile NAME | --module ID ...]
+      emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
+      emi validate --report DIRECTORY
+      emi permissions [--json]
+      emi version
+
+    Scans collect local Windows metadata only. Reports are written to a new private directory
+    under the selected output directory or the current user's Local Application Data directory.
+    Plan and dry-run print the selected scope without reading Windows inventory.
+    Use --module ID for a custom selection.
+    Profiles select modules. They do not enable additional collection permissions.
+    """;
+
+    if (args.Length == 0 || args is ["--help"] or ["-h"])
+    {
+        Console.WriteLine(help);
+        Console.WriteLine($"Profiles: {string.Join(", ", Catalog.NamedProfiles)}.");
+        return 0;
+    }
+    if (args is ["version"])
+    {
+        Console.WriteLine("0.1.0");
+        return 0;
+    }
+
+    if (args[0] == "validate")
+    {
+        if (args is not ["validate", "--report", var reportPath] || string.IsNullOrWhiteSpace(reportPath))
+            return InvalidArguments();
+
+        ReportValidation validation;
+        try
+        {
+            var directory = OperatingSystem.IsWindows()
+                ? ValidateOutputParent(reportPath)
+                : new DirectoryInfo(reportPath);
+            validation = ReportValidator.Validate(directory);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+            System.Security.SecurityException or NotSupportedException)
+        {
+            validation = new ReportValidation(false, "InvalidReportDirectory");
+        }
+        Console.WriteLine(interactive ? $"Report integrity: {validation.Code}" :
+            JsonSerializer.Serialize(validation, ReportWriter.Json));
+        return validation.Valid ? 0 : 4;
+    }
+
+    string command = args[0];
+    var registry = new CollectorRegistry(WindowsInventory.CreateCollectors());
+    if (command == "permissions" && args.Length <= 2 && (args.Length == 1 || args[1] == "--json"))
+    {
+        if (!OperatingSystem.IsWindows())
+            return UnsupportedPlatform();
+        var descriptor = Catalog.All.Single(module => module.Id == "01");
+        var report = await new Scanner(registry, TimeProvider.System).ScanAsync(
+            MachineId(), "permissions", [descriptor], default);
+        var context = report.Runs[0].Result;
+        if (interactive)
+        {
+            foreach (var observation in context.Observations)
+                Console.WriteLine($"{observation.Field}: {observation.Value ?? observation.ValueStatus}");
+            Console.WriteLine(context.Coverage);
+        }
+        else
+        {
+            Console.WriteLine(JsonSerializer.Serialize(context, ReportWriter.Json));
+        }
+        return report.Status == RunStatus.Success ? 0 : 1;
+    }
+
+    if (command is not ("scan" or "plan" or "modules"))
         return InvalidArguments();
 
-    ReportValidation validation;
+    string? profile = null;
+    string? output = null;
+    bool dryRun = false;
+    var modules = new List<string>();
+    for (int i = 1; i < args.Length; i++)
+    {
+        switch (args[i])
+        {
+            case "--profile" when profile is null && i + 1 < args.Length:
+                profile = args[++i].ToLowerInvariant();
+                break;
+            case "--module" when command != "modules" && i + 1 < args.Length:
+                modules.Add(args[++i]);
+                break;
+            case "--output" when command == "scan" && output is null && i + 1 < args.Length:
+                output = args[++i];
+                break;
+            case "--dry-run" when command == "scan" && !dryRun:
+                dryRun = true;
+                break;
+            default:
+                return InvalidArguments();
+        }
+    }
+
+    if ((profile is not null && (!Catalog.IsNamedProfile(profile) || modules.Count > 0)) ||
+        modules.Any(id => !Catalog.All.Any(module => module.Id == id)))
+        return InvalidArguments();
+
+    var selectedProfile = profile ?? (modules.Count > 0 ? "custom" : command == "modules" ? "full" : "quick");
+    var plan = selectedProfile == "custom"
+        ? Catalog.All.Where(module => modules.Contains(module.Id)).ToArray()
+        : Catalog.ForProfile(selectedProfile);
+
+    if (command != "scan" || dryRun)
+    {
+        var availability = plan.Select(module =>
+        {
+            var registered = registry.Find(module.Id);
+            var descriptor = registered?.Descriptor ?? module;
+            return new
+            {
+                descriptor.Id, descriptor.Name, descriptor.Version,
+                availability = registered is null ? "NotSupported" : "Partial"
+            };
+        });
+        if (interactive)
+        {
+            foreach (var item in availability)
+                Console.WriteLine($"  {item.Id}  {item.Name,-32} {item.availability}");
+        }
+        else
+        {
+            Console.WriteLine(JsonSerializer.Serialize(availability, ReportWriter.Json));
+        }
+        return 0;
+    }
+
+    if (!OperatingSystem.IsWindows())
+        return UnsupportedPlatform();
+
+    using var cancellation = new CancellationTokenSource();
+    ConsoleCancelEventHandler handler = (_, eventArgs) =>
+    {
+        eventArgs.Cancel = !cancellation.IsCancellationRequested;
+        cancellation.Cancel();
+    };
+    Console.CancelKeyPress += handler;
     try
     {
-        var directory = OperatingSystem.IsWindows()
-            ? ValidateOutputParent(reportPath)
-            : new DirectoryInfo(reportPath);
-        validation = ReportValidator.Validate(directory);
+        var parent = ValidateOutputParent(output ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        var scanner = new Scanner(registry, TimeProvider.System);
+        var report = await scanner.ScanAsync(MachineId(), selectedProfile, plan, cancellation.Token);
+        var destination = CreatePrivateDirectory(parent, report.ScanId);
+        ReportWriter.Write(report, destination);
+        if (interactive)
+        {
+            Console.WriteLine($"Scan status: {report.Status}");
+            Console.WriteLine($"Report: {destination.FullName}");
+        }
+        else
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                report.ScanId, report.Status, output = destination.FullName
+            }, ReportWriter.Json));
+        }
+        return cancellation.IsCancellationRequested ? 130 : report.Status == RunStatus.Success ? 0 : 1;
     }
     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
         System.Security.SecurityException or NotSupportedException)
     {
-        validation = new ReportValidation(false, "InvalidReportDirectory");
+        Console.Error.WriteLine("Could not write the report to a private local directory.");
+        return 4;
     }
-    Console.WriteLine(JsonSerializer.Serialize(validation, ReportWriter.Json));
-    return validation.Valid ? 0 : 4;
-}
-
-string command = args[0];
-var registry = new CollectorRegistry(WindowsInventory.CreateCollectors());
-if (command == "permissions" && args.Length <= 2 && (args.Length == 1 || args[1] == "--json"))
-{
-    if (!OperatingSystem.IsWindows())
-        return UnsupportedPlatform();
-    var descriptor = Catalog.All.Single(module => module.Id == "01");
-    var report = await new Scanner(registry, TimeProvider.System).ScanAsync(
-        MachineId(), "permissions", [descriptor], default);
-    Console.WriteLine(JsonSerializer.Serialize(report.Runs[0].Result, ReportWriter.Json));
-    return report.Status == RunStatus.Success ? 0 : 1;
-}
-
-if (command is not ("scan" or "plan" or "modules"))
-    return InvalidArguments();
-
-string? profile = null;
-string? output = null;
-bool dryRun = false;
-var modules = new List<string>();
-for (int i = 1; i < args.Length; i++)
-{
-    switch (args[i])
+    finally
     {
-        case "--profile" when profile is null && i + 1 < args.Length:
-            profile = args[++i].ToLowerInvariant();
-            break;
-        case "--module" when command != "modules" && i + 1 < args.Length:
-            modules.Add(args[++i]);
-            break;
-        case "--output" when command == "scan" && output is null && i + 1 < args.Length:
-            output = args[++i];
-            break;
-        case "--dry-run" when command == "scan" && !dryRun:
-            dryRun = true;
-            break;
-        default:
-            return InvalidArguments();
+        Console.CancelKeyPress -= handler;
     }
-}
-
-if ((profile is not null && (!Catalog.IsNamedProfile(profile) || modules.Count > 0)) ||
-    modules.Any(id => !Catalog.All.Any(module => module.Id == id)))
-    return InvalidArguments();
-
-var selectedProfile = profile ?? (modules.Count > 0 ? "custom" : command == "modules" ? "full" : "quick");
-var plan = selectedProfile == "custom"
-    ? Catalog.All.Where(module => modules.Contains(module.Id)).ToArray()
-    : Catalog.ForProfile(selectedProfile);
-
-if (command != "scan" || dryRun)
-{
-    var availability = plan.Select(module =>
-    {
-        var registered = registry.Find(module.Id);
-        var descriptor = registered?.Descriptor ?? module;
-        return new
-        {
-            descriptor.Id, descriptor.Name, descriptor.Version,
-            availability = registered is null ? "NotSupported" : "Partial"
-        };
-    });
-    Console.WriteLine(JsonSerializer.Serialize(availability, ReportWriter.Json));
-    return 0;
-}
-
-if (!OperatingSystem.IsWindows())
-    return UnsupportedPlatform();
-
-using var cancellation = new CancellationTokenSource();
-ConsoleCancelEventHandler handler = (_, eventArgs) =>
-{
-    eventArgs.Cancel = !cancellation.IsCancellationRequested;
-    cancellation.Cancel();
-};
-Console.CancelKeyPress += handler;
-try
-{
-    var parent = ValidateOutputParent(output ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
-    var scanner = new Scanner(registry, TimeProvider.System);
-    var report = await scanner.ScanAsync(MachineId(), selectedProfile, plan, cancellation.Token);
-    var destination = CreatePrivateDirectory(parent, report.ScanId);
-    ReportWriter.Write(report, destination);
-    Console.WriteLine(JsonSerializer.Serialize(new
-    {
-        report.ScanId, report.Status, output = destination.FullName
-    }, ReportWriter.Json));
-    return cancellation.IsCancellationRequested ? 130 : report.Status == RunStatus.Success ? 0 : 1;
-}
-catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
-    System.Security.SecurityException or NotSupportedException)
-{
-    Console.Error.WriteLine("Could not write the report to a private local directory.");
-    return 4;
-}
-finally
-{
-    Console.CancelKeyPress -= handler;
 }
 
 static int InvalidArguments()

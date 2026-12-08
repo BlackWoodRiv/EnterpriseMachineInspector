@@ -12,7 +12,7 @@ dotnet run --project tests/EMI.Tests -c Release --no-build
 dotnet publish src/EMI.Console -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:DebugType=none -o artifacts/win-x64
 ```
 
-On Windows x64, copy the contents of the publish directory. Open a console and run the executable from that directory.
+On Windows x64, copy the contents of the publish directory. Open a console and run `.\emi.exe` without arguments to open the interactive menu. You can also use `.\emi.exe menu`. The menu previews and starts profile or custom scans, lists modules, checks permissions and validates report folders. When output or input is redirected, running without arguments prints help. For scripts, use the commands below to get structured output and exit codes.
 
 ```powershell
 .\emi.exe modules
