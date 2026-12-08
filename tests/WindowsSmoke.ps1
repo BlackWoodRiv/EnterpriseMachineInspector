@@ -30,6 +30,17 @@ try {
         throw 'Expected native Windows inventory observations were absent or invalid.'
     }
 
+    $storage = $report.runs | Where-Object { $_.collector.id -eq '04' }
+    $systemVolume = $storage.result.observations | Where-Object { $_.entity -eq "$env:SystemDrive\" }
+    $guid = $systemVolume | Where-Object { $_.field -eq 'volumeGuidPath' }
+    $available = $systemVolume | Where-Object { $_.field -eq 'availableToCaller' }
+    if ($guid.valueStatus -ne 'Present' -or
+        $guid.value -notlike '\\?\Volume{*}\' -or
+        $available.valueStatus -ne 'Present' -or $available.unit -ne 'bytes' -or
+        $available.value -lt 0) {
+        throw 'Fixed system volume identity or available space was missing.'
+    }
+
     $os = $report.runs | Where-Object { $_.collector.id -eq '02' }
     $boot = $os.result.observations | Where-Object { $_.field -eq 'estimatedBootTimeUtc' }
     $install = $os.result.observations | Where-Object { $_.field -eq 'registryReportedInstallTimeUtc' }

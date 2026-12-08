@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| WIN-04A | Codex storage inventory task | 2026-12-08 | New collector and fixtures under `Collectors/04/`, `WindowsInventory.cs` registration, shared test runner, Windows smoke test and README. Coordinate other registration and shared test edits. | Other collectors in their own directories, reporting and policy can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -40,7 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-02A | Verified (portable) | Separate OS inventory and add recorded install time and inferred boot time. Preserve version, edition and architecture evidence. | Local APIs |
 | WIN-02 | Partial | Boot mode, lifecycle, activation, features and security posture remain pending. | Local APIs |
 | WIN-03 | Partial | CPU model/topology, DIMM, board/BIOS and GPU inventory. | Local APIs |
-| WIN-04A | In progress | Separate the fixed-volume collector and add volume GUID, label, free/used capacity and provenance. | Local Windows read APIs |
+| WIN-04A | Verified (portable) | Separate the fixed-volume collector and add volume GUID, label, free/used capacity and provenance. | Local Windows read APIs |
 | WIN-04 | Partial | Physical disks, partitions, mount-only volumes and BitLocker coverage remain pending. | Local APIs |
 | WIN-31A | Verified (portable) | Separate module 31 and add local .NET Framework 4 Full release evidence with conservative version mapping. | Local registry reads |
 | WIN-31 | Partial | SDK/shared runtime inventory and approved environment metadata. | Route environment values through the CORE-02 policy |
@@ -81,3 +79,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | CORE-03A | Added cooperative per-collector deadlines and overrun classification. User cancellation is separate, and the next collector waits for current work to return. | Release build passed with zero warnings and 59 portable assertions passed. Hard timeouts for blocked native calls remain pending. |
 | 2026-12-08 | WIN-31A | Module 31 now reports the registered .NET Framework 4 Full release and an inferred minimum version separately from the active EMI runtime. | Release build passed with zero warnings, 68 portable assertions passed, CLI selection verified. Live Windows registry verification remains pending. |
 | 2026-12-08 | CORE-05A | Enabled all 11 named plan profiles plus explicit custom module selection. Existing collectors and permission gates determine availability. | Release build passed with zero warnings, 79 portable assertions passed, CLI selection and conflicting flag errors verified. Interactive workflow, profile budgets and consent handling are pending. |
+| 2026-12-08 | WIN-04A | Extracted module 04 and added fixed-volume GUID paths, labels, caller-available space and inferred used bytes. | Release build passed with zero warnings, 87 portable assertions passed, CLI selection verified. Added Windows smoke coverage for the system volume; live Windows execution is pending. |

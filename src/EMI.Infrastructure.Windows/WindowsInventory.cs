@@ -28,7 +28,7 @@ public static partial class WindowsInventory
         new LocalCollector("01", "Execution context", _ => ExecutionContext()),
         new WindowsOsCollector(),
         new LocalCollector("03", "Hardware", _ => Hardware()),
-        new LocalCollector("04", "Storage", Storage),
+        new WindowsVolumeCollector(),
         new WindowsRuntimeCollector(),
         new WindowsTimeCollector()
     ];
@@ -67,33 +67,6 @@ public static partial class WindowsInventory
             Observed("memory", "availablePhysical", available ? memory.AvailablePhysical : null, "GlobalMemoryStatusEx",
                 "bytes", available ? "Present" : "NotAccessible")
         ]);
-    }
-
-    private static Collection Storage(CancellationToken token)
-    {
-        var observations = new List<Observation>();
-        foreach (var drive in DriveInfo.GetDrives())
-        {
-            token.ThrowIfCancellationRequested();
-            if (drive.DriveType != DriveType.Fixed)
-                continue;
-
-            const string source = "System.IO.DriveInfo";
-            try
-            {
-                observations.Add(Observed(drive.Name, "fileSystem", drive.DriveFormat, source));
-                observations.Add(Observed(drive.Name, "capacity", drive.TotalSize, source, "bytes"));
-                observations.Add(Observed(drive.Name, "free", drive.TotalFreeSpace, source, "bytes"));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                observations.Add(Observed(drive.Name, "volumeDetails", null, source,
-                    valueStatus: "NotAccessible"));
-            }
-        }
-
-        return new Collection(RunStatus.Partial, "Fixed drive letters only; disk topology and mount points are pending.",
-            observations);
     }
 
     private static Observation Observed(string entity, string field, object? value, string source,

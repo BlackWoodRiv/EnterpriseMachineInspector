@@ -80,6 +80,7 @@ await WindowsOsTests.RunAsync(Check);
 await ScannerBudgetTests.RunAsync(Check);
 await WindowsRuntimeTests.RunAsync(Check);
 ProfileTests.Run(Check);
+await WindowsVolumeTests.RunAsync(Check);
 
 Console.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
 
