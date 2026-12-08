@@ -18,7 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-23A | Codex restart-marker task | 2026-12-08 | New collector and fixtures under `Collectors/23/`, registration in `WindowsInventory.cs`, shared fixture runner, Windows smoke and README. Coordinate other registry wiring and shared tests. | Other independent collectors, reporting and policy can proceed. |
+| CORE-05B | Codex console menu task | 2026-12-08 | `Program.cs`, new `ConsoleMenu.cs`, console integration test and Linux CI wiring, README. Coordinate other CLI edits while the menu is integrated. | Independent collectors, including WIN-23A, can proceed in their owned directories. |
 
 ## Parallel implementation queue
 
@@ -36,7 +36,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-04A | Verified (portable) | Add a read-only integrity check for 0.1.0 report folders. Expose `emi validate --report`, check the manifest against artifact sizes and hashes, and test tampering and malformed input. | Existing report fixtures |
 | CORE-04 | Partial | Add full JSON Schema validation and Windows ACL test evidence. Portable artifact integrity, escaped values and partial report checks are covered. | CORE-04A delivered; Windows runner required for ACL tests |
 | CORE-05A | Verified (portable) | Add named profiles and explicit custom selection from Master Plan §5.2, keeping platform and operation gates intact. | CORE-01 delivered |
-| CORE-05 | Partial | Add the interactive workflow and profile-specific budgets and consent integration. | CORE-05A and CORE-02 |
+| CORE-05B | In progress | Add interactive console navigation backed by the existing commands and preserve predictable behavior for automation. | CORE-05A |
+| CORE-05 | Partial | Add profile-specific budgets and consent integration. | CORE-05A and CORE-02 |
 | WIN-01A | Verified (Windows CI) | Separate execution context and report effective token elevation type and integrity label. | Local read APIs |
 | WIN-01B | Verified (Windows CI) | Add read-only capability observations for a fixed registry key, SCM enumeration access and the machine root store. | Local read APIs |
 | WIN-01 | Partial | Add remaining scoped capability probes and effective privilege details. | CORE-02 and Windows permission matrix |
@@ -62,7 +63,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-17A | Verified (portable) | Read selected LocalMachine certificate stores and report public fingerprints and validity metadata. | Local read APIs |
 | WIN-17 | Partial | Add store coverage, key usage and offline-safe trust or binding analysis in later scopes. | WIN-17A and policy |
 | WIN-11, WIN-18 | Ready | IIS topology and authorized event data. | Explicit scope gate for extra event channels or ETW, IIS fixture for live verification |
-| WIN-23A | In progress | Add read-only Windows restart-marker inventory with source-specific results. | Local registry reads |
+| WIN-23A | Ready | Add read-only Windows restart-marker inventory with source-specific results. | Local registry reads |
 | WIN-23 | Partial | Add installed KB, update history, support and policy metadata. | Local servicing and history APIs |
 | WIN-20, WIN-21, WIN-22, WIN-24, WIN-26, WIN-27, WIN-28, WIN-37 | Ready | Separate collectors for scheduled tasks, startup, security posture, shares, drivers, remote-access configuration, virtualization and licenses. | Local read APIs; scoped capabilities where required |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
@@ -112,3 +113,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | WIN-01A | Extracted module 01 and added effective token elevation type and integrity RID with explicit unknown and inaccessible states. | Release build passed with zero warnings, 125 portable assertions passed, and the native Windows token smoke check passed in [GitHub Actions run 48109865249](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48109865249). The broader permission matrix remains pending. |
 | 2026-12-08 | CORE-02A | Classified network topology observations and report bundles that contain them as Restricted. Retained exact values and existing private output ACL. | Release build passed with zero warnings, 130 portable assertions passed, restricted output and ACL verified in [GitHub Actions run 48110551339](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48110551339). Additional sensitive collectors and conditional encryption policy remain pending. |
 | 2026-12-08 | WIN-01B | Added resource-specific read capability probes for the OS registry key, SCM enumeration access and the machine root store, with independent result states. | Release build passed with zero warnings, 132 portable assertions passed, PowerShell syntax checked, and win-x64 cross-publish succeeded. [Windows run 48111328161](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48111328161) passed the native probes on Windows Server 2022. |
+| 2026-12-08 | WIN-23A handoff | Work paused after reservation to prioritize the requested console menu. | No implementation changes were present; restart-marker inventory remains ready. |
