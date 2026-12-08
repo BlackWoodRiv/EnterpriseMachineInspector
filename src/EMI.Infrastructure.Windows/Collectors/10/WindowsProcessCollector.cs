@@ -1,0 +1,104 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using EMI.Abstractions;
+using EMI.Domain;
+
+namespace EMI.Infrastructure.Windows.Collectors;
+
+public sealed class WindowsProcessCollector : ICollector
+{
+    internal const int MaximumProcesses = 2048;
+
+    private readonly Func<bool> isSupported;
+    private readonly Func<CancellationToken, ProcessSnapshot> takeSnapshot;
+
+    public WindowsProcessCollector() : this(OperatingSystem.IsWindows, ReadLocalProcesses)
+    {
+    }
+
+    internal WindowsProcessCollector(Func<bool> isSupported, Func<CancellationToken, ProcessSnapshot> takeSnapshot)
+    {
+        this.isSupported = isSupported;
+        this.takeSnapshot = takeSnapshot;
+    }
+
+    public CollectorDescriptor Descriptor { get; } = new("10", "Processes and performance");
+
+    public Task<Collection> CollectAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!isSupported())
+            return Task.FromResult(new Collection(RunStatus.NotSupported, "Live collection requires Windows.", []));
+
+        var snapshot = takeSnapshot(cancellationToken);
+        var observations = new List<Observation>();
+        foreach (var process in snapshot.Entries)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            string pid = process.Id.ToString(CultureInfo.InvariantCulture);
+            string entity = process.StartTime.Value is DateTimeOffset start
+                ? $"process:{pid}@{start.ToUniversalTime():O}" : $"process:{pid}";
+            observations.Add(new Observation(entity, "processId", process.Id, "Process.Id", process.ObservedAtUtc));
+            observations.Add(new Observation(entity, "name", process.Name.Value, "Process.ProcessName", process.ObservedAtUtc,
+                ValueStatus: process.Name.Status));
+            observations.Add(new Observation(entity, "startTimeUtc", process.StartTime.Value, "Process.StartTime",
+                process.ObservedAtUtc, ValueStatus: process.StartTime.Status));
+            observations.Add(new Observation(entity, "workingSet", process.WorkingSet.Value, "Process.WorkingSet64",
+                process.ObservedAtUtc, "bytes", process.WorkingSet.Status));
+            observations.Add(new Observation(entity, "privateMemory", process.PrivateMemory.Value, "Process.PrivateMemorySize64",
+                process.ObservedAtUtc, "bytes", process.PrivateMemory.Status));
+        }
+
+        return Task.FromResult(new Collection(RunStatus.Partial,
+            "Local process identity and memory snapshots. CPU sampling, I/O and network attribution are pending.",
+            observations, snapshot.Truncated ? "ProcessEnumerationLimit" : null));
+    }
+
+    private static ProcessSnapshot ReadLocalProcesses(CancellationToken token)
+    {
+        var processes = Process.GetProcesses();
+        try
+        {
+            var entries = new List<ProcessEntry>();
+            foreach (var process in processes.OrderBy(process => process.Id).Take(MaximumProcesses))
+            {
+                token.ThrowIfCancellationRequested();
+                entries.Add(new ProcessEntry(process.Id, DateTimeOffset.UtcNow,
+                    ReadField<string?>(() => process.ProcessName),
+                    ReadField<DateTimeOffset?>(() => new DateTimeOffset(process.StartTime).ToUniversalTime()),
+                    ReadField<long?>(() => process.WorkingSet64),
+                    ReadField<long?>(() => process.PrivateMemorySize64)));
+            }
+
+            return new ProcessSnapshot(entries, processes.Length > MaximumProcesses);
+        }
+        finally
+        {
+            foreach (var process in processes)
+                process.Dispose();
+        }
+    }
+
+    private static Field<T> ReadField<T>(Func<T> read)
+    {
+        try
+        {
+            return new Field<T>(read(), "Present");
+        }
+        catch (Win32Exception error) when (error.NativeErrorCode == 5)
+        {
+            return new Field<T>(default, "NotAccessible");
+        }
+        catch (Exception error) when (error is InvalidOperationException or Win32Exception)
+        {
+            // A process can exit between enumeration and property access.
+            return new Field<T>(default, "Unresolved");
+        }
+    }
+
+    internal sealed record Field<T>(T? Value, string Status);
+    internal sealed record ProcessEntry(int Id, DateTimeOffset ObservedAtUtc, Field<string?> Name,
+        Field<DateTimeOffset?> StartTime, Field<long?> WorkingSet, Field<long?> PrivateMemory);
+    internal sealed record ProcessSnapshot(IReadOnlyList<ProcessEntry> Entries, bool Truncated);
+}

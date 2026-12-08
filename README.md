@@ -41,6 +41,8 @@ Module `08` reads software display names, versions and publishers from the machi
 
 Module `09` enumerates visible Win32 services through the local Service Control Manager. It records display names, current states and PIDs when valid for the reported state. It does not open a service for modification or collect service configuration.
 
+Module `10` records a bounded local process snapshot with PID, name, start time, working set and private memory. Missing or inaccessible fields remain explicit. CPU sampling, I/O and endpoint attribution are pending.
+
 ## Roadmap status
 
 Track active work, module ownership and validation in [DEVELOPMENT-STATUS.md](DEVELOPMENT-STATUS.md). Contributors follow [AGENTS.md](AGENTS.md).

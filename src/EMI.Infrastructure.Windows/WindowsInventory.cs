@@ -32,6 +32,7 @@ public static partial class WindowsInventory
         new WindowsNetworkCollector(),
         new WindowsSoftwareCollector(),
         new WindowsServiceCollector(),
+        new WindowsProcessCollector(),
         new WindowsRuntimeCollector(),
         new WindowsTimeCollector()
     ];
