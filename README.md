@@ -37,6 +37,8 @@ Use `--profile` with `quick`, `standard`, `full`, `deep`, `security`, `iis`, `ap
 
 Module `08` reads software display names, versions and publishers from the machine and current-user uninstall registry keys. Machine registry views remain separate. The report identifies the source and indicates whether the limit of 1,024 entries per source was reached. It does not invoke uninstall commands or query Windows Installer.
 
+Module `09` enumerates visible Win32 services through the local Service Control Manager. It records display names, current states and PIDs when valid for the reported state. It does not open a service for modification or collect service configuration.
+
 ## Roadmap status
 
 Track active work, module ownership and validation in [DEVELOPMENT-STATUS.md](DEVELOPMENT-STATUS.md). Contributors follow [AGENTS.md](AGENTS.md).

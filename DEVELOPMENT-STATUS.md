@@ -11,14 +11,12 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | P01 foundation | Partial | .NET 10 solution, collector contract, sequential scan, 40-module catalog, CLI planning, versioned JSON, offline HTML and integrity manifest. Generic Host, interactive UI, profile-specific budgets and compatibility gates are pending. |
 | P02 security and execution | Partial | Token elevation, effective administrator check, sanitized collector errors and private output ACL implemented. Capability probes, scoped I/O, consent, audit, permission matrix and native timeouts are pending. |
 | P03 inventory | Partial | Modules 01/02/03/04/31/38 collect limited local metadata. See module completion tasks below. |
-| P04–P14 | Planned | Module 08 has partial uninstall-registry coverage. Other modules beyond the initial system collectors remain pending. |
+| P04–P14 | Planned | Modules 08 and 09 have partial uninstall-registry and SCM coverage. Other modules beyond the initial system collectors remain pending. |
 | P15 delivery | Partial | Cross-published a self-contained win-x64 console executable. Release build and 17 synthetic assertions passed in the onboarding Linux workspace. Windows smoke coverage is configured in CI. Actual Windows run, privilege matrix, performance, signing, SBOM and UAT evidence remain outstanding in this record. |
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| WIN-09A | Codex service inventory task | 2026-12-08 | New collector and fixtures under `Collectors/09/`, registry wiring in `WindowsInventory.cs`, shared fixture runner and README. Coordinate other registry wiring and shared tests. | Other collector modules, reporting and policy can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -49,7 +47,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-38 | Partial | Obtain live Windows Time synchronization source and last-sync evidence. Local and Group Policy configuration are collected separately. | Read-only Windows validation |
 | WIN-08A | Verified (portable) | Add machine and current-user uninstall registry inventory with source coverage. | Local registry reads |
 | WIN-08 | Partial | MSIX/AppX and expanded runtime inventory remain pending. | Local read APIs |
-| WIN-09A | In progress | Enumerate Win32 services and their observed states and process IDs through SCM. | Local read APIs |
+| WIN-09A | Verified (portable) | Enumerate Win32 services and their observed states and process IDs through SCM. | Local read APIs |
 | WIN-09 | Partial | Add service config, types and relationship details after baseline SCM enumeration. | Local read APIs |
 | WIN-05, WIN-06, WIN-07 | Ready | Separate collectors for users/groups, local network metadata and firewall policy. | Read-only APIs; no network sweep or active probing |
 | WIN-10, WIN-11, WIN-17, WIN-18 | Ready | Process identity/bounded samples, IIS topology, public certificate metadata and authorized event data. | Explicit scope gate for extra event channels or ETW, IIS fixture for live verification |
@@ -89,3 +87,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | WIN-04A | Extracted module 04 and added fixed-volume GUID paths, labels, caller-available space and inferred used bytes. | Release build passed with zero warnings, 87 portable assertions passed, CLI selection verified. Added Windows smoke coverage for the system volume; live Windows execution is pending. |
 | 2026-12-08 | WIN-03A | Extracted module 03 and added system, board and BIOS metadata from explicit registry values while preserving CPU and RAM collection. | Release build passed with zero warnings, 92 portable assertions passed, CLI selection verified. Live Windows firmware reads are pending verification. |
 | 2026-12-08 | WIN-08A | Added bounded machine and current-user uninstall registry display inventory and source coverage. | Release build passed with zero warnings, 97 portable assertions passed, CLI selection verified. Live Windows inventory and MSIX/AppX remain pending. |
+| 2026-12-08 | WIN-09A | Added bounded, read-only local SCM service enumeration with documented state and PID semantics. | Release build passed with zero warnings, 102 portable assertions passed, CLI selection verified. Live Windows SCM validation, driver inventory and full service configuration remain pending. |
