@@ -29,6 +29,7 @@ public static partial class WindowsInventory
         new WindowsOsCollector(),
         new WindowsHardwareCollector(),
         new WindowsVolumeCollector(),
+        new WindowsSoftwareCollector(),
         new WindowsRuntimeCollector(),
         new WindowsTimeCollector()
     ];

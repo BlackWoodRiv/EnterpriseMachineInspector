@@ -35,6 +35,8 @@ Validation compares the two report artifacts with the sizes and SHA-256 hashes i
 
 Use `--profile` with `quick`, `standard`, `full`, `deep`, `security`, `iis`, `application`, `database`, `network`, `performance` or `filesystem`. Repeat `--module ID` to create a custom selection. Profiles currently select modules only. `deep` uses the full module set while profile-specific budgets and consent handling are pending. Pending collectors appear in the plan with `NotSupported` availability.
 
+Module `08` reads software display names, versions and publishers from the machine and current-user uninstall registry keys. Machine registry views remain separate. The report identifies the source and indicates whether the limit of 1,024 entries per source was reached. It does not invoke uninstall commands or query Windows Installer.
+
 ## Roadmap status
 
 Track active work, module ownership and validation in [DEVELOPMENT-STATUS.md](DEVELOPMENT-STATUS.md). Contributors follow [AGENTS.md](AGENTS.md).

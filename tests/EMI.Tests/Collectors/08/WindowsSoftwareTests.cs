@@ -1,0 +1,52 @@
+using EMI.Domain;
+using EMI.Infrastructure.Windows;
+using EMI.Infrastructure.Windows.Collectors;
+using Registration = EMI.Infrastructure.Windows.Collectors.WindowsSoftwareCollector.Registration;
+using RegistrySource = EMI.Infrastructure.Windows.Collectors.WindowsSoftwareCollector.RegistrySource;
+
+internal static class WindowsSoftwareTests
+{
+    internal static async Task RunAsync(Action<bool, string> check)
+    {
+        var collector = new WindowsSoftwareCollector(() => true, () =>
+        [
+            new RegistrySource("machine", _ =>
+            [
+                new Registration("id", "Product", "1.0", "Vendor"),
+                new Registration("unnamed", null, null, null),
+                new Registration("denied", null, null, null, "NotAccessible")
+            ]),
+            new RegistrySource("unreadable", _ => throw new UnauthorizedAccessException()),
+            new RegistrySource("current-user", _ => [new Registration("id", "Product", null, null)])
+        ]);
+        var result = await collector.CollectAsync(default);
+        Observation Find(string entity, string field) =>
+            result.Observations.Single(item => item.Entity == entity && item.Field == field);
+
+        check(result.Status == RunStatus.Partial && Find(@"machine\id", "displayVersion") is
+            { Value: "1.0", EvidenceType: "Configured" } && Find(@"current-user\id", "displayVersion").ValueStatus == "Missing",
+            "Identical key names in distinct scopes retain independent evidence");
+        check(result.Observations.All(item => item.Entity != @"machine\unnamed") &&
+            Find("machine", "readableSoftwareCount").Value is 1,
+            "Unnamed registrations do not become installed software");
+        check(Find(@"machine\denied", "registration").ValueStatus == "NotAccessible" &&
+            Find("unreadable", "sourceReadable").ValueStatus == "NotAccessible" &&
+            Find("current-user", "readableSoftwareCount").Value is 1,
+            "A denial is distinct from an empty source and does not stop independent scopes");
+
+        var many = new WindowsSoftwareCollector(() => true, () =>
+        [
+            new RegistrySource("fixture", _ => Enumerable.Range(0, WindowsSoftwareCollector.MaximumEntriesPerSource + 1)
+                .Select(index => new Registration(index.ToString(), "Product", null, null)))
+        ]);
+        var capped = await many.CollectAsync(default);
+        check(capped.Observations.Single(item => item.Field == "entryLimitReached").Value is true &&
+            capped.Observations.Count(item => item.Field == "displayName") == WindowsSoftwareCollector.MaximumEntriesPerSource,
+            "Software enumeration reports when its entry budget truncates results");
+
+        var unsupported = new WindowsSoftwareCollector(() => false, () => throw new InvalidOperationException());
+        check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
+            WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "08") is WindowsSoftwareCollector,
+            "Software module uses the independent platform-guarded collector");
+    }
+}
