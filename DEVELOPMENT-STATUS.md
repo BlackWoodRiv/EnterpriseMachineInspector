@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| WIN-31A | Codex runtime inventory task | 2026-12-08 | New collector and fixture under `Collectors/31/`, registration in `WindowsInventory.cs`, shared fixture runner and README. Coordinate concurrent registrations and edits to shared tests. | Other collector work, report validation and policy can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -40,7 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-02 | Partial | Boot mode, lifecycle, activation, features and security posture remain pending. | Local APIs |
 | WIN-03 | Partial | CPU model/topology, DIMM, board/BIOS and GPU inventory. | Local APIs |
 | WIN-04 | Partial | Disk, partition, volume GUID and mount topology. | Local APIs |
-| WIN-31A | In progress | Separate module 31 and add local .NET Framework 4 Full release evidence with conservative version mapping. | Local registry reads |
+| WIN-31A | Verified (portable) | Separate module 31 and add local .NET Framework 4 Full release evidence with conservative version mapping. | Local registry reads |
 | WIN-31 | Partial | SDK/shared runtime inventory and approved environment metadata. | Route environment values through the CORE-02 policy |
 | WIN-38A | Verified (portable) | Separate module 38 and collect locally configured Windows Time mode, peers and client settings with source and coverage. | Local registry reads |
 | WIN-38 | Partial | Obtain live Windows Time synchronization source and last-sync evidence. Local and Group Policy configuration are collected separately. | Read-only Windows validation |
@@ -77,3 +75,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | WIN-38A | Module 38 is an independent collector. It reports local time, UTC offset and configured Windows Time mode, peers and client settings with registry provenance. | Release build passed with zero warnings, 48 portable assertions passed, CLI plan verified. Windows smoke coverage added; actual Windows execution and live synchronization telemetry remain pending. |
 | 2026-12-08 | WIN-02A | Added an independent OS collector with the registry-reported install time, inferred boot time, and explicit missing, denied and unresolved registry statuses. | Release build passed with zero warnings, 56 portable assertions passed, CLI plan verified. Windows smoke coverage added; actual Windows execution remains pending. |
 | 2026-12-08 | CORE-03A | Added cooperative per-collector deadlines and overrun classification. User cancellation is separate, and the next collector waits for current work to return. | Release build passed with zero warnings and 59 portable assertions passed. Hard timeouts for blocked native calls remain pending. |
+| 2026-12-08 | WIN-31A | Module 31 now reports the registered .NET Framework 4 Full release and an inferred minimum version separately from the active EMI runtime. | Release build passed with zero warnings, 68 portable assertions passed, CLI selection verified. Live Windows registry verification remains pending. |

@@ -78,6 +78,7 @@ finally
 await WindowsTimeTests.RunAsync(Check);
 await WindowsOsTests.RunAsync(Check);
 await ScannerBudgetTests.RunAsync(Check);
+await WindowsRuntimeTests.RunAsync(Check);
 
 Console.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
 

@@ -29,7 +29,7 @@ public static partial class WindowsInventory
         new WindowsOsCollector(),
         new LocalCollector("03", "Hardware", _ => Hardware()),
         new LocalCollector("04", "Storage", Storage),
-        new LocalCollector("31", "Environment", _ => Runtime()),
+        new WindowsRuntimeCollector(),
         new WindowsTimeCollector()
     ];
 
@@ -95,13 +95,6 @@ public static partial class WindowsInventory
         return new Collection(RunStatus.Partial, "Fixed drive letters only; disk topology and mount points are pending.",
             observations);
     }
-
-    private static Collection Runtime() => new(RunStatus.Partial, "Current EMI runtime only.",
-    [
-        Observed("runtime", "framework", RuntimeInformation.FrameworkDescription, "RuntimeInformation.FrameworkDescription"),
-        Observed("runtime", "processArchitecture", RuntimeInformation.ProcessArchitecture.ToString(),
-            "RuntimeInformation.ProcessArchitecture")
-    ]);
 
     private static Observation Observed(string entity, string field, object? value, string source,
         string? unit = null, string valueStatus = "Present") =>

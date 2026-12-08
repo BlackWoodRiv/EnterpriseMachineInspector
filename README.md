@@ -41,7 +41,7 @@ Track active work, module ownership and validation in [DEVELOPMENT-STATUS.md](DE
 |---|---|
 | P01 Foundation | Modular .NET 10 solution, typed collector contract, CLI catalog and planning, synthetic scan-to-report tests, static reports and Windows smoke-test workflow. Plain CLI composition is used to keep the initial build dependency-free. Generic Host, interactive UI, remaining profiles and compatibility evidence are pending. |
 | P02 Execution and security | Current token elevation and effective administrator check, sanitized collector errors and private output ACL. Capability probes, scoped inputs, consent, audit, encryption policy and permission-matrix evidence are pending. |
-| P03 System inventory | OS version, selected registry fields including the reported install date, estimated boot time, logical CPU count, usable and available RAM, fixed-drive capacity, current runtime and local clock. Detailed hardware and storage topology, runtime inventory and Windows time synchronization status are pending. |
+| P03 System inventory | OS version, selected registry fields including the reported install date, estimated boot time, logical CPU count, usable and available RAM, fixed-drive capacity, current runtime, registered .NET Framework 4 Full release and local clock. Detailed hardware and storage topology, runtime inventory and Windows time synchronization status are pending. |
 | P04–P14 | Identity, networking, software, services, processes, IIS, applications, databases, logs, file intelligence, findings and expanded reporting remain pending. |
 | P15 Release | Windows version and privilege matrix, performance, security review, SBOM, signing and UAT remain pending. |
 
