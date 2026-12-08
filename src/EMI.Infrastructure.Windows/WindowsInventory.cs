@@ -17,6 +17,7 @@ public static class WindowsInventory
         new WindowsProcessCollector(),
         new WindowsCertificateCollector(),
         new WindowsUpdateCollector(),
+        new WindowsRemoteAccessCollector(),
         new WindowsRuntimeCollector(),
         new WindowsTimeCollector()
     ];

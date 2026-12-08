@@ -49,6 +49,8 @@ Module `01` reports the effective administrator role, elevation, elevation type 
 
 Module `23` records selected Windows restart markers from the local registry. It checks whether the Windows Update and servicing keys exist and whether Session Manager lists the pending file rename value. It does not read the file paths or perform an update search. A marker is evidence for review and may persist without an active reboot requirement.
 
+Module `27` reports configured Remote Desktop denial, Network Level Authentication and port values. Local and Group Policy observations are reported separately and marked Restricted. They describe configuration only and do not establish listener state or reachability.
+
 ## Roadmap status
 
 Track active work, module ownership and validation in [DEVELOPMENT-STATUS.md](DEVELOPMENT-STATUS.md). Contributors follow [AGENTS.md](AGENTS.md).
