@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EMI.Abstractions/EMI.Abstractions.csproj" />
+    <Project Path="src/EMI.Application/EMI.Application.csproj" />
+    <Project Path="src/EMI.Console/EMI.Console.csproj" />
+    <Project Path="src/EMI.Domain/EMI.Domain.csproj" />
+    <Project Path="src/EMI.Infrastructure.Windows/EMI.Infrastructure.Windows.csproj" />
+    <Project Path="src/EMI.Reporting/EMI.Reporting.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EMI.Tests/EMI.Tests.csproj" />
+  </Folder>
+</Solution>

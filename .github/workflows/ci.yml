@@ -1,0 +1,31 @@
+name: EMI CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  portable-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build EMI.slnx -c Release
+      - run: dotnet run --project tests/EMI.Tests -c Release --no-build
+
+  windows-smoke:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet publish src/EMI.Console -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:DebugType=none -o artifacts/win-x64
+      - name: Run the portable package against the Windows runner
+        shell: pwsh
+        run: ./tests/WindowsSmoke.ps1 -Executable ./artifacts/win-x64/emi.exe

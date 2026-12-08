@@ -1,0 +1,40 @@
+# Enterprise Machine Inspector
+
+EMI is a portable console tool for read-only local Windows inventory. This foundation build implements a first pass at P01 and limited collection from P02–P03 of the [master plan](EMI-MASTER-PLAN-v1.0.0.md). The module catalog lists all 40 planned modules. Reports show partial coverage for the six available baseline collectors and mark pending collectors `NotSupported`.
+
+## Build and run
+
+The SDK pin is in [global.json](global.json). Only the build machine needs the .NET SDK.
+
+```powershell
+dotnet build EMI.slnx -c Release
+dotnet run --project tests/EMI.Tests -c Release --no-build
+dotnet publish src/EMI.Console -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:DebugType=none -o artifacts/win-x64
+```
+
+On Windows x64, copy the contents of the publish directory. Open a console and run the executable from that directory.
+
+```powershell
+.\emi.exe modules
+.\emi.exe plan --profile quick
+.\emi.exe scan --profile quick
+.\emi.exe scan --module 01 --module 02 --module 03 --module 04 --module 31 --module 38
+```
+
+Use `--output` to select an existing directory on a fixed local drive. By default, the tool uses the current user's Local Application Data directory. It creates a new report directory with a protected ACL for the current identity. Use an output parent controlled by your account. The report includes [a versioned `summary.json`](schemas/summary-0.1.0.schema.json), an offline `index.html`, `manifest.json` and `checksums.sha256`. Treat the contents as internal inventory. The machine ID is derived from the Windows machine name and can collide across machines with the same name.
+
+Exit code 1 means partial coverage and can accompany a successfully written report. Exit codes 2, 4 and 5 indicate invalid arguments, an output failure and unsupported live-collection platform, respectively. Ctrl+C requests cooperative cancellation between collector operations and exits with 130 after writing available results. A second Ctrl+C terminates the process.
+
+## Roadmap status
+
+| Phase | Current scope |
+|---|---|
+| P01 Foundation | Modular .NET 10 solution, typed collector contract, CLI catalog and planning, synthetic scan-to-report tests, static reports and Windows smoke-test workflow. Plain CLI composition is used to keep the initial build dependency-free. Generic Host, interactive UI, remaining profiles and compatibility evidence are pending. |
+| P02 Execution and security | Current token elevation and effective administrator check, sanitized collector errors and private output ACL. Capability probes, scoped inputs, consent, audit, encryption policy and permission-matrix evidence are pending. |
+| P03 System inventory | Basic OS version and registry fields, logical CPU count, usable and available RAM, fixed-drive capacity, current runtime and local clock. Detailed hardware and storage topology, runtime inventory and Windows time synchronization status are pending. |
+| P04–P14 | Identity, networking, software, services, processes, IIS, applications, databases, logs, file intelligence, findings and expanded reporting remain pending. |
+| P15 Release | Windows version and privilege matrix, performance, security review, SBOM, signing and UAT remain pending. |
+
+Collection uses strict compile-time registrations and local read APIs. It does not read discovered application files, start diagnostics or open connections. The sequential scanner supports cooperative cancellation. Native call isolation and per-collector timeouts remain required before production use.
+
+Run [WindowsSmoke.ps1](tests/WindowsSmoke.ps1) against a Windows build to check actual observations and report ACLs. The Windows CI lane covers a single Server 2022 runner. Release compatibility requires the full matrix in the master plan.

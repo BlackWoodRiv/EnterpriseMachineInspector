@@ -1,0 +1,87 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using EMI.Abstractions;
+using EMI.Application;
+using EMI.Domain;
+using EMI.Reporting;
+
+const string unsafeText = "<script>alert(1)</script>";
+const string providerSecret = "synthetic-provider-secret";
+var descriptors = Catalog.ForProfile("quick");
+var success = new Fixture(descriptors[0], _ => new Collection(RunStatus.Success, "Fixture scope",
+[
+    new Observation("fixture", "value", unsafeText, "Synthetic", DateTimeOffset.UtcNow),
+    new Observation("fixture", "unknown", null, "Synthetic", DateTimeOffset.UtcNow, ValueStatus: "NotAccessible")
+]));
+var failure = new Fixture(descriptors[1], _ => throw new IOException(providerSecret));
+var denied = new Fixture(descriptors[2], _ => throw new UnauthorizedAccessException(providerSecret));
+var scanner = new Scanner([success, failure, denied], TimeProvider.System);
+
+var report = await scanner.ScanAsync("fixture", "quick", descriptors, default);
+Check(report.Status == RunStatus.Partial, "Incomplete plan reports Partial");
+Check(report.Runs.Count == descriptors.Count && Catalog.All.Count == 40, "Every selected module is represented");
+Check(report.Runs[0].Result.Status == RunStatus.Success, "Fixture result preserved");
+Check(report.Runs[1].Result is { Status: RunStatus.Failed, ErrorCode: "CollectorFailure" }, "Provider failure isolated");
+Check(report.Runs[2].Result.Status == RunStatus.AccessDenied, "Read denial classified");
+Check(report.Runs.Skip(3).All(run => run.Result.Status == RunStatus.NotSupported), "Pending coverage explicit");
+
+var complete = await scanner.ScanAsync("fixture", "custom", [success.Descriptor], default);
+Check(complete.Status == RunStatus.Success, "Successful plan reports Success");
+var cancelled = await scanner.ScanAsync("fixture", "quick", descriptors, new CancellationToken(true));
+Check(cancelled.Status == RunStatus.Cancelled &&
+    cancelled.Runs.All(run => run.Result.Status == RunStatus.Cancelled), "Pre-cancelled plan does not collect");
+
+var directory = Directory.CreateTempSubdirectory("emi-test-");
+try
+{
+    ReportWriter.Write(report, directory);
+    string Read(string name) => File.ReadAllText(Path.Combine(directory.FullName, name));
+    using var summary = JsonDocument.Parse(Read("summary.json"));
+    var observations = summary.RootElement.GetProperty("runs")[0].GetProperty("result").GetProperty("observations");
+    Check(observations[0].GetProperty("value").GetString() == unsafeText, "Canonical JSON preserves values");
+    Check(observations[1].GetProperty("value").ValueKind == JsonValueKind.Null &&
+        observations[1].GetProperty("valueStatus").GetString() == "NotAccessible", "Unknown value has explicit status");
+    var html = Read("index.html");
+    Check(html.Contains("&lt;script&gt;") && !html.Contains(unsafeText), "Report escapes inspected values");
+    Check(html.Contains("default-src 'none'"), "Offline dashboard forbids network resources");
+    using var manifest = JsonDocument.Parse(Read("manifest.json"));
+    Check(manifest.RootElement.GetProperty("scanId").GetGuid() == report.ScanId, "Manifest matches scan");
+    var artifacts = manifest.RootElement.GetProperty("artifacts");
+    Check(artifacts.GetArrayLength() == 2, "Manifest tracks both report artifacts");
+    foreach (var artifact in artifacts.EnumerateArray())
+    {
+        string name = artifact.GetProperty("path").GetString()!;
+        var bytes = File.ReadAllBytes(Path.Combine(directory.FullName, name));
+        string hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+        Check(artifact.GetProperty("sha256").GetString() == hash &&
+            artifact.GetProperty("sizeBytes").GetInt32() == bytes.Length &&
+            Read("checksums.sha256").Contains($"{hash}  {name}"), "Manifest and checksum file match written bytes");
+    }
+    Check(directory.EnumerateFiles().All(file => !File.ReadAllText(file.FullName).Contains(providerSecret)),
+        "Provider exception text never appears in reports");
+}
+finally
+{
+    directory.Delete(recursive: true);
+}
+
+Console.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
+
+static void Check(bool condition, string description)
+{
+    if (!condition)
+        throw new InvalidOperationException(description);
+    CheckCount.Value++;
+}
+
+sealed class Fixture(CollectorDescriptor descriptor, Func<CancellationToken, Collection> collect) : ICollector
+{
+    public CollectorDescriptor Descriptor => descriptor;
+    public Task<Collection> CollectAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(collect(cancellationToken));
+}
+
+static class CheckCount
+{
+    public static int Value { get; set; }
+}

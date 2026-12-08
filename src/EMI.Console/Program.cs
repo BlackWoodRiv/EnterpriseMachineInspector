@@ -1,0 +1,189 @@
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using System.Text;
+using System.Text.Json;
+using EMI.Application;
+using EMI.Domain;
+using EMI.Infrastructure.Windows;
+using EMI.Reporting;
+
+const string help = """
+Enterprise Machine Inspector 0.1.0
+
+  emi modules [--profile quick|full]
+  emi plan [--profile quick|full | --module ID ...]
+  emi scan [--profile quick|full | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
+  emi permissions [--json]
+  emi version
+
+Scans collect local Windows metadata only. Reports are written to a new private directory
+under the selected output directory or the current user's Local Application Data directory.
+Plan and dry-run print the selected scope without reading Windows inventory.
+""";
+
+if (args.Length == 0 || args is ["--help"] or ["-h"])
+{
+    Console.WriteLine(help);
+    return 0;
+}
+if (args is ["version"])
+{
+    Console.WriteLine("0.1.0");
+    return 0;
+}
+
+string command = args[0];
+if (command == "permissions" && args.Length <= 2 && (args.Length == 1 || args[1] == "--json"))
+{
+    if (!OperatingSystem.IsWindows())
+        return UnsupportedPlatform();
+    var collector = WindowsInventory.CreateCollectors()[0];
+    var report = await new Scanner([collector], TimeProvider.System).ScanAsync(
+        MachineId(), "permissions", [collector.Descriptor], default);
+    Console.WriteLine(JsonSerializer.Serialize(report.Runs[0].Result, ReportWriter.Json));
+    return report.Status == RunStatus.Success ? 0 : 1;
+}
+
+if (command is not ("scan" or "plan" or "modules"))
+    return InvalidArguments();
+
+string? profile = null;
+string? output = null;
+bool dryRun = false;
+var modules = new List<string>();
+for (int i = 1; i < args.Length; i++)
+{
+    switch (args[i])
+    {
+        case "--profile" when profile is null && i + 1 < args.Length:
+            profile = args[++i];
+            break;
+        case "--module" when command != "modules" && i + 1 < args.Length:
+            modules.Add(args[++i]);
+            break;
+        case "--output" when command == "scan" && output is null && i + 1 < args.Length:
+            output = args[++i];
+            break;
+        case "--dry-run" when command == "scan" && !dryRun:
+            dryRun = true;
+            break;
+        default:
+            return InvalidArguments();
+    }
+}
+
+if (profile is not (null or "quick" or "full") || (profile is not null && modules.Count > 0) ||
+    modules.Any(id => !Catalog.All.Any(module => module.Id == id)))
+    return InvalidArguments();
+
+var selectedProfile = profile ?? (modules.Count > 0 ? "custom" : command == "modules" ? "full" : "quick");
+var plan = selectedProfile == "custom"
+    ? Catalog.All.Where(module => modules.Contains(module.Id)).ToArray()
+    : Catalog.ForProfile(selectedProfile);
+
+if (command != "scan" || dryRun)
+{
+    Console.WriteLine(JsonSerializer.Serialize(plan.Select(module => new
+    {
+        module.Id, module.Name, module.Version,
+        availability = Catalog.Implemented.Contains(module.Id) ? "Partial" : "NotSupported"
+    }), ReportWriter.Json));
+    return 0;
+}
+
+if (!OperatingSystem.IsWindows())
+    return UnsupportedPlatform();
+
+using var cancellation = new CancellationTokenSource();
+ConsoleCancelEventHandler handler = (_, eventArgs) =>
+{
+    eventArgs.Cancel = !cancellation.IsCancellationRequested;
+    cancellation.Cancel();
+};
+Console.CancelKeyPress += handler;
+try
+{
+    var parent = ValidateOutputParent(output ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+    var scanner = new Scanner(WindowsInventory.CreateCollectors(), TimeProvider.System);
+    var report = await scanner.ScanAsync(MachineId(), selectedProfile, plan, cancellation.Token);
+    var destination = CreatePrivateDirectory(parent, report.ScanId);
+    ReportWriter.Write(report, destination);
+    Console.WriteLine(JsonSerializer.Serialize(new
+    {
+        report.ScanId, report.Status, output = destination.FullName
+    }, ReportWriter.Json));
+    return cancellation.IsCancellationRequested ? 130 : report.Status == RunStatus.Success ? 0 : 1;
+}
+catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+    System.Security.SecurityException or NotSupportedException)
+{
+    Console.Error.WriteLine("Could not write the report to a private local directory.");
+    return 4;
+}
+finally
+{
+    Console.CancelKeyPress -= handler;
+}
+
+static int InvalidArguments()
+{
+    Console.Error.WriteLine("Invalid arguments. Run emi --help.");
+    return 2;
+}
+
+static int UnsupportedPlatform()
+{
+    Console.Error.WriteLine("Live collection requires Windows.");
+    return 5;
+}
+
+static string MachineId() => Convert.ToHexStringLower(
+    SHA256.HashData(Encoding.UTF8.GetBytes(Environment.MachineName.ToUpperInvariant())));
+
+[SupportedOSPlatform("windows")]
+static DirectoryInfo ValidateOutputParent(string path)
+{
+    if (string.IsNullOrWhiteSpace(path))
+        throw new ArgumentException("An output directory is required.");
+    var parent = new DirectoryInfo(Path.GetFullPath(path));
+    var root = parent.Root.FullName;
+    if (root.Length != 3 || root[1] != ':' || new DriveInfo(root).DriveType != DriveType.Fixed)
+        throw new IOException("Reports require a fixed local drive.");
+    for (DirectoryInfo? current = parent; current is not null; current = current.Parent)
+    {
+        if (!current.Exists || current.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            throw new IOException("Output directory is missing or is a reparse point.");
+    }
+
+    return parent;
+}
+
+[SupportedOSPlatform("windows")]
+static DirectoryInfo CreatePrivateDirectory(DirectoryInfo parent, Guid scanId)
+{
+    using var identity = WindowsIdentity.GetCurrent();
+    var user = identity.User ?? throw new UnauthorizedAccessException();
+    var directory = new DirectoryInfo(Path.Combine(parent.FullName, $"EMI-{scanId:N}"));
+    if (Directory.Exists(directory.FullName) || File.Exists(directory.FullName))
+        throw new IOException("Report destination already exists.");
+
+    var security = new DirectorySecurity();
+    security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+    security.AddAccessRule(new FileSystemAccessRule(user, FileSystemRights.FullControl,
+        InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+        PropagationFlags.None, AccessControlType.Allow));
+    directory.Create(security);
+
+    var actual = directory.GetAccessControl();
+    var rules = actual.GetAccessRules(includeExplicit: true, includeInherited: true,
+        targetType: typeof(SecurityIdentifier));
+    if (directory.Attributes.HasFlag(FileAttributes.ReparsePoint) || !actual.AreAccessRulesProtected ||
+        rules.Count != 1 || rules[0] is not FileSystemAccessRule rule || !rule.IdentityReference.Equals(user) ||
+        rule.AccessControlType != AccessControlType.Allow || rule.FileSystemRights != FileSystemRights.FullControl ||
+        rule.InheritanceFlags != (InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit))
+        throw new UnauthorizedAccessException();
+
+    return directory;
+}

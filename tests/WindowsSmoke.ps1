@@ -1,0 +1,51 @@
+param([Parameter(Mandatory)][string]$Executable)
+
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
+$root = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) "EMI-$([guid]::NewGuid())")
+try {
+    $stdout = & $Executable scan --module 01 --module 02 --module 03 --module 04 --module 31 --module 38 --output $root.FullName
+    if ($LASTEXITCODE -ne 1) { throw "Expected partial scan exit 1, got $LASTEXITCODE." }
+    $result = $stdout | ConvertFrom-Json
+    $report = Get-Content -Raw (Join-Path $result.output 'summary.json') | ConvertFrom-Json
+    if ($report.status -ne 'Partial' -or $report.runs.Count -ne 6) { throw 'Incorrect scan coverage.' }
+
+    foreach ($run in $report.runs) {
+        if ($run.result.status -ne 'Partial' -or $run.result.observations.Count -eq 0) {
+            throw "Module $($run.collector.id) produced no observations."
+        }
+    }
+
+    $fields = @{}
+    foreach ($run in $report.runs) {
+        foreach ($observation in $run.result.observations) {
+            if ($observation.valueStatus -eq 'Present') {
+                $fields[$observation.field] = $observation.value
+            }
+        }
+    }
+    if ($fields['pid'] -le 0 -or $fields['architecture'] -ne 'X64' -or
+        $fields['usablePhysical'] -le 0 -or $fields['capacity'] -le 0 -or
+        $fields['isElevated'] -isnot [bool] -or !$fields['framework'] -or !$fields['timeZone']) {
+        throw 'Expected native Windows inventory observations were absent or invalid.'
+    }
+
+    $acl = Get-Acl -LiteralPath $result.output
+    $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+    $rules = $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])
+    if (!$acl.AreAccessRulesProtected -or $rules.Count -ne 1 -or $rules[0].IdentityReference -ne $sid) {
+        throw 'The scan directory ACL was not private.'
+    }
+
+    $manifest = Get-Content -Raw (Join-Path $result.output 'manifest.json') | ConvertFrom-Json
+    foreach ($artifact in $manifest.artifacts) {
+        $path = Join-Path $result.output $artifact.path
+        if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $artifact.sha256 -or
+            (Get-Item -LiteralPath $path).Length -ne $artifact.sizeBytes) {
+            throw "Artifact integrity check failed for $($artifact.path)."
+        }
+    }
+}
+finally {
+    Remove-Item -LiteralPath $root.FullName -Recurse -Force
+}
