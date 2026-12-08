@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-03A | Codex hardware inventory task | 2026-12-08 | New collector and fixtures under `Collectors/03/`, registration in `WindowsInventory.cs`, shared fixture runner and README. Coordinate other registry wiring and shared tests. | Other collectors, reporting and policy can proceed. |
 
 ## Parallel implementation queue
 
@@ -37,7 +39,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-01 | Partial | Token type, integrity and effective privileges. Capability probes use CORE-02. | Local token metadata can proceed |
 | WIN-02A | Verified (portable) | Separate OS inventory and add recorded install time and inferred boot time. Preserve version, edition and architecture evidence. | Local APIs |
 | WIN-02 | Partial | Boot mode, lifecycle, activation, features and security posture remain pending. | Local APIs |
-| WIN-03 | Partial | CPU model/topology, DIMM, board/BIOS and GPU inventory. | Local APIs |
+| WIN-03A | In progress | Separate hardware inventory and add selected system, board and BIOS metadata with source and coverage. | Local APIs |
+| WIN-03 | Partial | CPU topology, DIMM, GPU, sensor and physical disk inventory remain pending. | Local APIs |
 | WIN-04A | Verified (portable) | Separate the fixed-volume collector and add volume GUID, label, free/used capacity and provenance. | Local Windows read APIs |
 | WIN-04 | Partial | Physical disks, partitions, mount-only volumes and BitLocker coverage remain pending. | Local APIs |
 | WIN-31A | Verified (portable) | Separate module 31 and add local .NET Framework 4 Full release evidence with conservative version mapping. | Local registry reads |
