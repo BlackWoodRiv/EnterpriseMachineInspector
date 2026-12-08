@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-31A | Codex runtime inventory task | 2026-12-08 | New collector and fixture under `Collectors/31/`, registration in `WindowsInventory.cs`, shared fixture runner and README. Coordinate concurrent registrations and edits to shared tests. | Other collector work, report validation and policy can proceed. |
 
 ## Parallel implementation queue
 
@@ -38,7 +40,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-02 | Partial | Boot mode, lifecycle, activation, features and security posture remain pending. | Local APIs |
 | WIN-03 | Partial | CPU model/topology, DIMM, board/BIOS and GPU inventory. | Local APIs |
 | WIN-04 | Partial | Disk, partition, volume GUID and mount topology. | Local APIs |
-| WIN-31 | Partial | Runtime inventory and approved environment metadata. | Route environment values through the CORE-02 policy |
+| WIN-31A | In progress | Separate module 31 and add local .NET Framework 4 Full release evidence with conservative version mapping. | Local registry reads |
+| WIN-31 | Partial | SDK/shared runtime inventory and approved environment metadata. | Route environment values through the CORE-02 policy |
 | WIN-38A | Verified (portable) | Separate module 38 and collect locally configured Windows Time mode, peers and client settings with source and coverage. | Local registry reads |
 | WIN-38 | Partial | Obtain live Windows Time synchronization source and last-sync evidence. Local and Group Policy configuration are collected separately. | Read-only Windows validation |
 | WIN-05, WIN-06, WIN-07, WIN-08, WIN-09 | Ready | Separate collectors for users/groups, local network metadata, firewall policy, installed software and SCM services. | Read-only APIs; no network sweep or active probing |
