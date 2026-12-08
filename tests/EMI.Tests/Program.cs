@@ -69,6 +69,7 @@ try
     Check(directory.EnumerateFiles().All(file => !File.ReadAllText(file.FullName).Contains(providerSecret)),
         "Provider exception text never appears in reports");
     CheckReportValidation(directory);
+    CheckReportClassification(report, directory);
 }
 finally
 {
@@ -90,6 +91,37 @@ await WindowsCertificateTests.RunAsync(Check);
 await WindowsContextTests.RunAsync(Check);
 
 Console.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
+
+static void CheckReportClassification(ScanReport original, DirectoryInfo directory)
+{
+    using var baseline = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory.FullName, "manifest.json")));
+    Check(baseline.RootElement.GetProperty("classification").GetString() == DataClassification.Internal,
+        "An internal-only bundle retains its classification");
+
+    var first = original.Runs[0];
+    const string fixtureIp = "192.0.2.10";
+    var observation = new Observation("network", "address", fixtureIp, "Synthetic", DateTimeOffset.UtcNow,
+        Classification: DataClassification.Restricted);
+    var modified = first with { Result = first.Result with { Observations = [.. first.Result.Observations, observation] } };
+    var restricted = original with { Runs = [modified, .. original.Runs.Skip(1)] };
+    var output = directory.CreateSubdirectory("restricted");
+    ReportWriter.Write(restricted, output);
+
+    using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(output.FullName, "manifest.json")));
+    Check(manifest.RootElement.GetProperty("classification").GetString() == DataClassification.Restricted &&
+        manifest.RootElement.GetProperty("artifacts").EnumerateArray().All(
+            artifact => artifact.GetProperty("classification").GetString() == DataClassification.Restricted),
+        "A single Restricted observation classifies the entire bundle and its data artifacts");
+
+    using var summary = JsonDocument.Parse(File.ReadAllText(Path.Combine(output.FullName, "summary.json")));
+    var observations = summary.RootElement.GetProperty("runs")[0].GetProperty("result").GetProperty("observations");
+    Check(observations[2].GetProperty("classification").GetString() == DataClassification.Restricted &&
+        observations[2].GetProperty("value").GetString() == fixtureIp,
+        "Restricted JSON observations retain the classification and the original value");
+    var html = File.ReadAllText(Path.Combine(output.FullName, "index.html"));
+    Check(html.Contains("Classification: Restricted") && html.Contains(fixtureIp) && ReportValidator.Validate(output).Valid,
+        "HTML discloses classification and the resulting bundle still validates");
+}
 
 static void CheckReportValidation(DirectoryInfo directory)
 {

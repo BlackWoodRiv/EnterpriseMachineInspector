@@ -41,35 +41,38 @@ public sealed class WindowsNetworkCollector : ICollector
             cancellationToken.ThrowIfCancellationRequested();
             string entity = "adapter:" + adapter.Id;
             var observedAt = DateTimeOffset.UtcNow;
-            observations.Add(new Observation(entity, "name", adapter.Name, InterfaceSource, observedAt));
-            observations.Add(new Observation(entity, "interfaceType", adapter.Type.ToString(), InterfaceSource, observedAt));
-            observations.Add(new Observation(entity, "operationalStatus", adapter.Status.ToString(), InterfaceSource, observedAt));
-            observations.Add(new Observation(entity, "linkSpeed", adapter.Speed >= 0 ? adapter.Speed : null,
-                "NetworkInterface.Speed", observedAt, "bits/second", adapter.Speed >= 0 ? "Present" : "Unresolved"));
+            Add(entity, "name", adapter.Name, InterfaceSource);
+            Add(entity, "interfaceType", adapter.Type.ToString(), InterfaceSource);
+            Add(entity, "operationalStatus", adapter.Status.ToString(), InterfaceSource);
+            Add(entity, "linkSpeed", adapter.Speed >= 0 ? adapter.Speed : null,
+                "NetworkInterface.Speed", "bits/second", adapter.Speed >= 0 ? "Present" : "Unresolved");
 
             try
             {
                 var addresses = adapter.ReadAddresses().Take(MaximumAddressesPerAdapter + 1).ToArray();
                 bool addressLimit = addresses.Length > MaximumAddressesPerAdapter;
                 truncated |= addressLimit;
-                observations.Add(new Observation(entity, "addressLimitReached", addressLimit, AddressSource, observedAt));
+                Add(entity, "addressLimitReached", addressLimit, AddressSource);
                 foreach (var entry in addresses.Take(MaximumAddressesPerAdapter))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     string address = entry.Address.ToString();
                     string addressEntity = $"{entity}/{entry.Role}/{address}";
-                    observations.Add(new Observation(addressEntity, "address", address, AddressSource, observedAt));
-                    observations.Add(new Observation(addressEntity, "addressFamily", entry.Address.AddressFamily.ToString(),
-                        AddressSource, observedAt));
+                    Add(addressEntity, "address", address, AddressSource);
+                    Add(addressEntity, "addressFamily", entry.Address.AddressFamily.ToString(), AddressSource);
                     if (entry.PrefixLength is int prefix)
-                        observations.Add(new Observation(addressEntity, "prefixLength", prefix, AddressSource, observedAt, "bits"));
+                        Add(addressEntity, "prefixLength", prefix, AddressSource, "bits");
                 }
             }
             catch (Exception ex) when (ex is NetworkInformationException or UnauthorizedAccessException)
             {
-                observations.Add(new Observation(entity, "ipConfiguration", null, AddressSource,
-                    DateTimeOffset.UtcNow, ValueStatus: "NotAccessible"));
+                Add(entity, "ipConfiguration", null, AddressSource, valueStatus: "NotAccessible");
             }
+
+            void Add(string recordEntity, string field, object? value, string source, string? unit = null,
+                string valueStatus = "Present") =>
+                observations.Add(new Observation(recordEntity, field, value, source, observedAt, unit, valueStatus,
+                    Classification: DataClassification.Restricted));
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,

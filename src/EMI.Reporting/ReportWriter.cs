@@ -19,17 +19,21 @@ public static class ReportWriter
     // The caller supplies a new, empty, access-controlled directory.
     public static void Write(ScanReport report, DirectoryInfo directory)
     {
+        string classification = report.Runs.Any(run => run.Result.Observations.Any(
+            observation => observation.Classification == DataClassification.Restricted))
+            ? DataClassification.Restricted
+            : DataClassification.Internal;
         var artifacts = new Dictionary<string, byte[]>
         {
             ["summary.json"] = JsonSerializer.SerializeToUtf8Bytes(report, Json),
-            ["index.html"] = Encoding.UTF8.GetBytes(RenderHtml(report))
+            ["index.html"] = Encoding.UTF8.GetBytes(RenderHtml(report, classification))
         };
         var checksums = new StringBuilder();
         var entries = artifacts.Select(artifact =>
         {
             string sha256 = Convert.ToHexStringLower(SHA256.HashData(artifact.Value));
             checksums.Append(sha256).Append("  ").Append(artifact.Key).Append('\n');
-            return new { path = artifact.Key, sizeBytes = artifact.Value.Length, sha256, classification = "Internal" };
+            return new { path = artifact.Key, sizeBytes = artifact.Value.Length, sha256, classification };
         }).ToArray();
 
         foreach (var artifact in artifacts)
@@ -38,7 +42,7 @@ public static class ReportWriter
         WriteAtomic(directory, "manifest.json", JsonSerializer.SerializeToUtf8Bytes(new
         {
             report.SchemaVersion, report.ToolVersion, report.ScanId, report.MachineId, report.Profile,
-            report.Status, generatedAtUtc = DateTimeOffset.UtcNow, artifacts = entries
+            report.Status, classification, generatedAtUtc = DateTimeOffset.UtcNow, artifacts = entries
         }, Json));
     }
 
@@ -53,7 +57,7 @@ public static class ReportWriter
         File.Move(temporary, Path.Combine(directory.FullName, name));
     }
 
-    private static string RenderHtml(ScanReport report)
+    private static string RenderHtml(ScanReport report, string classification)
     {
         static string Html(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
         var page = new StringBuilder("""
@@ -70,6 +74,7 @@ public static class ReportWriter
             """);
         page.Append("<p>Profile ").Append(Html(report.Profile)).Append(" · ").Append(report.Status)
             .Append(" · ").Append(report.CompletedAtUtc.ToString("O", CultureInfo.InvariantCulture)).Append("</p>");
+        page.Append("<p>Classification: ").Append(Html(classification)).Append("</p>");
         foreach (var run in report.Runs)
         {
             page.Append("<details><summary>").Append(Html(run.Collector.Id)).Append(" · ")

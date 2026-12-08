@@ -170,6 +170,10 @@ try {
 
     $stage = 'Artifact hashes'
     $manifest = Get-Content -Raw (Join-Path $result.output 'manifest.json') | ConvertFrom-Json
+    if ($manifest.classification -ne 'Restricted' -or
+        ($manifest.artifacts | Where-Object { $_.classification -ne 'Restricted' })) {
+        throw 'Network topology did not classify the report bundle as Restricted.'
+    }
     foreach ($artifact in $manifest.artifacts) {
         $path = Join-Path $result.output $artifact.path
         if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $artifact.sha256 -or

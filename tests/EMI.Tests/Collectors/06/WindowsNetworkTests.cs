@@ -39,6 +39,9 @@ internal static class WindowsNetworkTests
             Find("adapter:denied", "linkSpeed").ValueStatus == "Unresolved",
             "An adapter IP-read failure does not hide its identity or independent adapters");
 
+        check(result.Observations.All(item => item.Classification == DataClassification.Restricted),
+            "Network topology and adapter observations are marked Restricted");
+
         var many = new WindowsNetworkCollector(() => true, () =>
         [
             adapter with
