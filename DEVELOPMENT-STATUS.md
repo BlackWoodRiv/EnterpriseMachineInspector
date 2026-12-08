@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| WIN-28A | Codex virtualization task | 2026-12-08 | New Collectors/28 source and fixtures, WindowsInventory.cs, shared test runner, Windows smoke and README. Coordinate registry and test edits. | Other independent collectors and reporting can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -71,7 +69,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-27 | Partial | Add local listener evidence, firewall associations and WinRM configuration. | Local read APIs and scoped policy |
 | WIN-22A | Verified (Windows CI) | Read selected UAC settings and the Secure Boot registry indicator, preserving source and uncertainty. | Local registry reads only |
 | WIN-22 | Partial | Add Defender, TPM, BitLocker, VBS and additional posture evidence. | Local security APIs and scoped policy |
-| WIN-28A | In progress | Report Windows-visible CPU virtualization feature flags. | Local Windows API |
+| WIN-28A | Verified (Windows CI) | Report Windows-visible CPU virtualization feature flags. | Local Windows API |
 | WIN-28 | Partial | Hypervisor and VM inventory remain pending. | Local read APIs |
 | WIN-20, WIN-21, WIN-24, WIN-26, WIN-37 | Ready | Separate collectors for scheduled tasks, startup, shares, drivers and licenses. | Local read APIs; scoped capabilities where required |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
@@ -128,3 +126,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | CORE-04B | Added a CI check against Draft 2020-12 for a generated synthetic summary. It rejects bad schema versions, statuses, UUIDs, timestamps and non-scalar observation values. | Release build and 141 portable assertions passed, the actual synthetic report passed schema validation, all five mutations were rejected, and the menu regression passed. [GitHub Actions run 48159744792](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48159744792) passed. The runtime integrity command retains its existing scope. |
 | 2026-12-08 | WIN-22A | Added selected UAC settings and the Windows Secure Boot registry indicator as Restricted evidence. Missing, denied and malformed values remain distinct. | Release build and 146 portable assertions passed, schema and menu regression passed, and the registry smoke check passed on Windows Server 2022 in [GitHub Actions run 48160092437](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48160092437). Broader posture coverage remains pending. |
 | 2026-12-08 | WIN-09B | Added bounded, read-only SCM startup mode queries with independent status and configuration evidence. No service command lines or account data are emitted. | Release build and 149 portable assertions passed, menu regression passed, and the Windows Event Log service start mode matched the native result on Windows Server 2022 in [GitHub Actions run 48162118877](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48162118877). Delayed start and dependency details remain pending. |
+| 2026-12-08 | WIN-28A | Added processor virtualization capability observations from the Windows API. | Release build and 152 portable assertions passed, menu regression passed, and both feature reads were verified on Windows Server 2022 in [GitHub Actions run 48162785633](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48162785633). Hypervisor and VM inventory remain pending. |
