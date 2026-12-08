@@ -17,6 +17,7 @@ Use the [Master Plan](EMI-MASTER-PLAN-v1.0.0.md) for product requirements and th
 4. Work on one reserved task at a time. If its ownership or conflict scope grows, publish the updated reservation before editing the extra shared paths. An agent may implement an independent collector and its fixtures while a registry task is reserved, then wait to register it.
 5. Verify the work on the latest integrated code. In the delivery commit, clear your active reservation, update its queue status, and add an entry with verification evidence, remaining gaps and any follow-up task. If you have to stop with unfinished work, publish a handoff that names the blocker and releases the paths other agents can use.
 6. Push the delivery commit. Fetch GitHub again and confirm that the delivery is present on `main`. Integrate newer work before starting the reservation cycle for the next task.
+7. Under an active development objective, start the next independent ready task after synchronization. Record blocked tasks and continue with other ready work. Ask the user only when a scope decision or external prerequisite prevents further useful progress.
 
 ## Code and comments
 
