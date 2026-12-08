@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| WIN-01A | Codex execution context task | 2026-12-08 | New collector and fixtures under `Collectors/01/`, registration in `WindowsInventory.cs`, shared fixture runner, Windows smoke and README. Coordinate other registry wiring and shared tests. | Other independent collectors, reporting and policy can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -36,7 +34,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-04 | Partial | Add full JSON Schema validation and Windows ACL test evidence. Portable artifact integrity, escaped values and partial report checks are covered. | CORE-04A delivered; Windows runner required for ACL tests |
 | CORE-05A | Verified (portable) | Add named profiles and explicit custom selection from Master Plan §5.2, keeping platform and operation gates intact. | CORE-01 delivered |
 | CORE-05 | Partial | Add the interactive workflow and profile-specific budgets and consent integration. | CORE-05A and CORE-02 |
-| WIN-01A | In progress | Separate execution context and report effective token elevation type and integrity label. | Local read APIs |
+| WIN-01A | Verified (Windows CI) | Separate execution context and report effective token elevation type and integrity label. | Local read APIs |
 | WIN-01 | Partial | Add scoped capability probes and effective privilege details. | CORE-02 and Windows permission matrix |
 | WIN-02A | Verified (portable) | Separate OS inventory and add recorded install time and inferred boot time. Preserve version, edition and architecture evidence. | Local APIs |
 | WIN-02 | Partial | Boot mode, lifecycle, activation, features and security posture remain pending. | Local APIs |
@@ -105,3 +103,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | RELEASE-01A | Expanded Windows smoke checks to all 11 currently registered collectors and report integrity CLI validation before and after changing an owned fixture artifact. | Release build and 118 portable assertions passed, PowerShell parsed the script, and self-contained win-x64 cross-publish succeeded. Actual Windows execution remains pending. |
 | 2026-12-08 | RELEASE-01A Windows run | GitHub Actions run 48108382549 built the win-x64 package. | Windows smoke step failed with exit 1. Public job annotations did not include the failing assertion; triage continues in RELEASE-01B. |
 | 2026-12-08 | RELEASE-01B | Added CI failure phase diagnostics and corrected PowerShell propagation of expected native exit codes. | Both portable and Windows Server 2022 jobs passed in [GitHub Actions run 48109124909](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48109124909) at `fbfb4af`. The portable package scanned all 11 registered collectors, verified report ACLs and accepted intact and rejected altered artifacts. |
+| 2026-12-08 | WIN-01A | Extracted module 01 and added effective token elevation type and integrity RID with explicit unknown and inaccessible states. | Release build passed with zero warnings, 125 portable assertions passed, and the native Windows token smoke check passed in [GitHub Actions run 48109865249](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48109865249). The broader permission matrix remains pending. |
