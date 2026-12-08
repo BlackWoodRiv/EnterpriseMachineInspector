@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| WIN-02A | Codex Windows OS task | 2026-12-08 | New collector and fixtures under `Collectors/02/`, its entry in `WindowsInventory.cs`, the shared test runner and Windows smoke test, and README coverage. Coordinate concurrent registrations, shared test or README edits. | Other collector implementations, reporting, and policy work can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -35,7 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-04 | Partial | Add full JSON Schema validation and Windows ACL test evidence. Portable artifact integrity, escaped values and partial report checks are covered. | CORE-04A delivered; Windows runner required for ACL tests |
 | CORE-05 | Ready | Extend CLI profiles and interactive workflow against synthetic plans, then integrate with registered modules. | CORE-01 for profile integration |
 | WIN-01 | Partial | Token type, integrity and effective privileges. Capability probes use CORE-02. | Local token metadata can proceed |
-| WIN-02A | In progress | Separate OS inventory and add recorded install time and inferred boot time. Preserve version, edition and architecture evidence. | Local APIs |
+| WIN-02A | Verified (portable) | Separate OS inventory and add recorded install time and inferred boot time. Preserve version, edition and architecture evidence. | Local APIs |
 | WIN-02 | Partial | Boot mode, lifecycle, activation, features and security posture remain pending. | Local APIs |
 | WIN-03 | Partial | CPU model/topology, DIMM, board/BIOS and GPU inventory. | Local APIs |
 | WIN-04 | Partial | Disk, partition, volume GUID and mount topology. | Local APIs |
@@ -73,3 +71,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | CORE-01 | Shared collector registry now drives CLI availability and execution. Duplicate and unknown IDs are rejected, and scan order follows the plan. | Release build passed with zero warnings, 23 portable assertions passed, and catalog/custom CLI plans were checked. Live Windows verification remains pending. |
 | 2026-12-08 | CORE-04A | Added `emi validate --report` for report 0.1.0 manifests, artifact sizes, SHA-256 hashes and checksum lists. | Release build passed with zero warnings, 36 portable assertions passed, CLI exit codes 0/2/4 verified. Live Windows validation and full JSON Schema checks are pending. |
 | 2026-12-08 | WIN-38A | Module 38 is an independent collector. It reports local time, UTC offset and configured Windows Time mode, peers and client settings with registry provenance. | Release build passed with zero warnings, 48 portable assertions passed, CLI plan verified. Windows smoke coverage added; actual Windows execution and live synchronization telemetry remain pending. |
+| 2026-12-08 | WIN-02A | Added an independent OS collector with the registry-reported install time, inferred boot time, and explicit missing, denied and unresolved registry statuses. | Release build passed with zero warnings, 56 portable assertions passed, CLI plan verified. Windows smoke coverage added; actual Windows execution remains pending. |

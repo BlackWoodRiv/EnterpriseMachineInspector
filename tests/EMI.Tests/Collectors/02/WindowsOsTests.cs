@@ -1,0 +1,70 @@
+using System.Runtime.InteropServices;
+using EMI.Domain;
+using EMI.Infrastructure.Windows;
+using EMI.Infrastructure.Windows.Collectors;
+
+internal static class WindowsOsTests
+{
+    internal static async Task RunAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
+        var installTime = now.AddDays(-30);
+        var runtime = new WindowsOsCollector.RuntimeSnapshot(new Version(10, 0, 26100), Architecture.X64,
+            345_678, now);
+        var collector = new WindowsOsCollector(() => runtime, field => field switch
+        {
+            "ProductName" => "Registry product label",
+            "InstallDate" => (int)installTime.ToUnixTimeSeconds(),
+            "DisplayVersion" => null,
+            "UBR" => "invalid revision",
+            "EditionID" => throw new UnauthorizedAccessException(),
+            _ => "fixture"
+        });
+
+        var result = await collector.CollectAsync(default);
+        Observation Find(string field) => result.Observations.Single(item => item.Field == field);
+
+        check(result.Status == RunStatus.Partial && Find("version").Value is "10.0.26100" &&
+            Find("architecture").Value is "X64", "OS runtime facts survive incomplete registry coverage");
+        check(Find("estimatedBootTimeUtc") is { Value: DateTimeOffset boot, EvidenceType: "Inferred" } &&
+            boot == now.AddMilliseconds(-345_678) && Find("uptime") is { Value: 345_678L, Unit: "milliseconds" },
+            "Boot estimate preserves the uptime unit and inference status");
+        check(Find("registryReportedInstallTimeUtc") is { Value: DateTimeOffset installed, EvidenceType: "Configured" } install &&
+            installed == installTime && install.Source.EndsWith(@"\InstallDate", StringComparison.Ordinal),
+            "InstallDate converts to UTC with its registry provenance");
+        check(Find("ProductName") is { Value: "Registry product label", EvidenceType: "Configured" } &&
+            Find("version").EvidenceType == "Observed", "Configured label stays separate from observed version");
+        check(Find("EditionID") is { Value: null, ValueStatus: "NotAccessible" } &&
+            Find("DisplayVersion") is { Value: null, ValueStatus: "Missing" } &&
+            Find("UBR") is { Value: null, ValueStatus: "Unresolved" }, "Registry failure states remain distinct");
+
+        var zero = new WindowsOsCollector(() => runtime, _ => 0);
+        var zeroResult = await zero.CollectAsync(default);
+        check(zeroResult.Observations.Single(item => item.Field == "registryReportedInstallTimeUtc") is
+            { Value: null, ValueStatus: "Unresolved" }, "A zero install timestamp does not become 1970");
+
+        var unsupported = new WindowsOsCollector(() => null, _ =>
+            throw new InvalidOperationException("Unsupported platforms must not read the registry."));
+        check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
+            WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "02") is WindowsOsCollector,
+            "The registered module uses the independent, Windows-guarded collector");
+
+        using var cancellation = new CancellationTokenSource();
+        int reads = 0;
+        var cancellable = new WindowsOsCollector(() => runtime, _ =>
+        {
+            reads++;
+            cancellation.Cancel();
+            return null;
+        });
+        try
+        {
+            await cancellable.CollectAsync(cancellation.Token);
+            check(false, "OS collection should honor cancellation between reads");
+        }
+        catch (OperationCanceledException)
+        {
+            check(reads == 1, "Cancellation prevents further OS registry reads");
+        }
+    }
+}

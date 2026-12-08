@@ -1,0 +1,103 @@
+using System.Runtime.InteropServices;
+using System.Security;
+using EMI.Abstractions;
+using EMI.Domain;
+using Microsoft.Win32;
+
+namespace EMI.Infrastructure.Windows.Collectors;
+
+public sealed class WindowsOsCollector : ICollector
+{
+    internal const string VersionKey = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+    private static readonly string[] RegistryFields =
+        ["EditionID", "DisplayVersion", "CurrentBuild", "UBR", "InstallationType", "ProductName", "InstallDate"];
+
+    private readonly Func<RuntimeSnapshot?> readRuntime;
+    private readonly Func<string, object?> readRegistry;
+
+    public WindowsOsCollector() : this(ReadRuntime, ReadRegistry)
+    {
+    }
+
+    internal WindowsOsCollector(Func<RuntimeSnapshot?> readRuntime, Func<string, object?> readRegistry)
+    {
+        this.readRuntime = readRuntime;
+        this.readRegistry = readRegistry;
+    }
+
+    public CollectorDescriptor Descriptor { get; } = new("02", "Operating system");
+
+    public Task<Collection> CollectAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var runtime = readRuntime();
+        if (runtime is null)
+            return Task.FromResult(new Collection(RunStatus.NotSupported, "Live collection requires Windows.", []));
+
+        var observations = new List<Observation>
+        {
+            new("os", "version", runtime.Version.ToString(), "Environment.OSVersion", runtime.ObservedAtUtc),
+            new("os", "architecture", runtime.Architecture.ToString(), "RuntimeInformation.OSArchitecture", runtime.ObservedAtUtc),
+            new("os", "uptime", runtime.UptimeMilliseconds, "Environment.TickCount64", runtime.ObservedAtUtc, "milliseconds"),
+            // Wall-clock adjustments and Windows startup behavior can affect this estimate.
+            new("os", "estimatedBootTimeUtc", runtime.ObservedAtUtc.AddMilliseconds(-runtime.UptimeMilliseconds),
+                "DateTimeOffset.UtcNow - Environment.TickCount64", runtime.ObservedAtUtc,
+                EvidenceType: "Inferred", Confidence: "Medium")
+        };
+
+        foreach (string field in RegistryFields)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            object? value = null;
+            string status;
+            try
+            {
+                object? raw = readRegistry(field);
+                value = field switch
+                {
+                    "InstallDate" when raw is int seconds && seconds != 0 =>
+                        DateTimeOffset.FromUnixTimeSeconds(unchecked((uint)seconds)),
+                    "UBR" when raw is int revision && revision >= 0 => revision,
+                    not ("InstallDate" or "UBR") when raw is string text => text,
+                    _ => null
+                };
+                status = value is not null ? "Present" : raw is null ? "Missing" : "Unresolved";
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException)
+            {
+                status = "NotAccessible";
+            }
+
+            // Windows can update InstallDate during an upgrade. It describes the registry record.
+            observations.Add(new Observation("os", field == "InstallDate" ? "registryReportedInstallTimeUtc" : field,
+                value, $@"Registry:HKLM\{VersionKey}\{field}", DateTimeOffset.UtcNow, ValueStatus: status,
+                EvidenceType: "Configured"));
+        }
+
+        return Task.FromResult(new Collection(RunStatus.Partial,
+            "OS version, architecture, estimated boot time and selected registry metadata. The installer record may reflect an upgrade.",
+            observations));
+    }
+
+    private static RuntimeSnapshot? ReadRuntime()
+    {
+        if (!OperatingSystem.IsWindows())
+            return null;
+
+        var now = DateTimeOffset.UtcNow;
+        return new RuntimeSnapshot(Environment.OSVersion.Version, RuntimeInformation.OSArchitecture,
+            Environment.TickCount64, now);
+    }
+
+    private static object? ReadRegistry(string field)
+    {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException();
+        using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+        using var key = machine.OpenSubKey(VersionKey, writable: false);
+        return key?.GetValue(field, defaultValue: null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+    }
+
+    internal sealed record RuntimeSnapshot(
+        Version Version, Architecture Architecture, long UptimeMilliseconds, DateTimeOffset ObservedAtUtc);
+}

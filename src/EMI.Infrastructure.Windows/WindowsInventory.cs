@@ -3,7 +3,6 @@ using System.Security.Principal;
 using EMI.Abstractions;
 using EMI.Domain;
 using EMI.Infrastructure.Windows.Collectors;
-using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
 namespace EMI.Infrastructure.Windows;
@@ -27,7 +26,7 @@ public static partial class WindowsInventory
     public static IReadOnlyList<ICollector> CreateCollectors() =>
     [
         new LocalCollector("01", "Execution context", _ => ExecutionContext()),
-        new LocalCollector("02", "Operating system", _ => ReadOperatingSystem()),
+        new WindowsOsCollector(),
         new LocalCollector("03", "Hardware", _ => Hardware()),
         new LocalCollector("04", "Storage", Storage),
         new LocalCollector("31", "Environment", _ => Runtime()),
@@ -53,29 +52,6 @@ public static partial class WindowsInventory
             Observed("process", "isElevated", hasElevation ? elevation != 0 : null, "GetTokenInformation(TokenElevation)",
                 valueStatus: hasElevation ? "Present" : "NotAccessible")
         ]);
-    }
-
-    private static Collection ReadOperatingSystem()
-    {
-        if (!OperatingSystem.IsWindows())
-            return WindowsRequired();
-
-        const string keyPath = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
-        using var registry = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-        using var key = registry.OpenSubKey(keyPath, writable: false);
-        var observations = new List<Observation>
-        {
-            Observed("os", "version", Environment.OSVersion.Version.ToString(), "Environment.OSVersion"),
-            Observed("os", "architecture", RuntimeInformation.OSArchitecture.ToString(), "RuntimeInformation.OSArchitecture"),
-            Observed("os", "uptime", Environment.TickCount64, "Environment.TickCount64", "milliseconds")
-        };
-        foreach (var name in new[] { "EditionID", "DisplayVersion", "CurrentBuild", "UBR", "InstallationType" })
-        {
-            object? value = key?.GetValue(name);
-            observations.Add(Observed("os", name, value, $@"Registry:HKLM\{keyPath}\{name}",
-                valueStatus: value is null ? "Missing" : "Present") with { EvidenceType = "Configured" });
-        }
-        return new Collection(RunStatus.Partial, "Version, architecture, uptime and selected registry fields.", observations);
     }
 
     private static Collection Hardware()

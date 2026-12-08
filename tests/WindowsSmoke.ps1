@@ -30,6 +30,21 @@ try {
         throw 'Expected native Windows inventory observations were absent or invalid.'
     }
 
+    $os = $report.runs | Where-Object { $_.collector.id -eq '02' }
+    $boot = $os.result.observations | Where-Object { $_.field -eq 'estimatedBootTimeUtc' }
+    $install = $os.result.observations | Where-Object { $_.field -eq 'registryReportedInstallTimeUtc' }
+    $osKey = Get-Item -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+    $expectedInstall = $osKey.GetValue('InstallDate')
+    if ($boot.evidenceType -ne 'Inferred' -or $boot.valueStatus -ne 'Present' -or
+        $install.evidenceType -ne 'Configured') {
+        throw 'OS evidence provenance was missing.'
+    }
+    if ($expectedInstall -is [int] -and $expectedInstall -gt 0 -and
+        ($install.valueStatus -ne 'Present' -or
+         ([DateTimeOffset]$install.value).ToUnixTimeSeconds() -ne $expectedInstall)) {
+        throw 'OS install time did not match the registry record.'
+    }
+
     $time = $report.runs | Where-Object { $_.collector.id -eq '38' }
     $registry = $time.result.observations | Where-Object { $_.entity -eq 'windowsTime.local' }
     $mode = $registry | Where-Object { $_.field -eq 'syncMode' }
