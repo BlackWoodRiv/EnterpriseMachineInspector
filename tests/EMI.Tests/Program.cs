@@ -86,6 +86,7 @@ await WindowsSoftwareTests.RunAsync(Check);
 await WindowsServiceTests.RunAsync(Check);
 await WindowsNetworkTests.RunAsync(Check);
 await WindowsProcessTests.RunAsync(Check);
+await WindowsCertificateTests.RunAsync(Check);
 
 Console.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
 

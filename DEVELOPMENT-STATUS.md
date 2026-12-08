@@ -11,14 +11,12 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | P01 foundation | Partial | .NET 10 solution, collector contract, sequential scan, 40-module catalog, CLI planning, versioned JSON, offline HTML and integrity manifest. Generic Host, interactive UI, profile-specific budgets and compatibility gates are pending. |
 | P02 security and execution | Partial | Token elevation, effective administrator check, sanitized collector errors and private output ACL implemented. Capability probes, scoped I/O, consent, audit, permission matrix and native timeouts are pending. |
 | P03 inventory | Partial | Modules 01/02/03/04/31/38 collect limited local metadata. See module completion tasks below. |
-| P04–P14 | Planned | Modules 06, 08, 09 and 10 have partial interface, uninstall-registry, SCM and process coverage. Other modules beyond the initial system collectors remain pending. |
+| P04–P14 | Planned | Modules 06, 08, 09, 10 and 17 have partial interface, uninstall-registry, SCM, process and certificate coverage. Other modules beyond the initial system collectors remain pending. |
 | P15 delivery | Partial | Cross-published a self-contained win-x64 console executable. Release build and 17 synthetic assertions passed in the onboarding Linux workspace. Windows smoke coverage is configured in CI. Actual Windows run, privilege matrix, performance, signing, SBOM and UAT evidence remain outstanding in this record. |
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| WIN-17A | Codex certificate inventory task | 2026-12-08 | New certificate collector and fixtures under `Collectors/17/`, registration in `WindowsInventory.cs`, shared fixture runner and README. Coordinate other registry wiring and shared tests. | Other independent collectors, reporting and policy can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -56,7 +54,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-05, WIN-07 | Ready | Separate collectors for users/groups and firewall policy. | Read-only APIs; no network sweep or active probing |
 | WIN-10A | Verified (portable) | Add bounded, read-only local process identity and memory snapshots. | Local process APIs |
 | WIN-10 | Partial | Add timed CPU sampling, process I/O and endpoint correlation. | WIN-10A and authorization for active diagnostics |
-| WIN-17A | In progress | Read selected LocalMachine certificate stores and report public fingerprints and validity metadata. | Local read APIs |
+| WIN-17A | Verified (portable) | Read selected LocalMachine certificate stores and report public fingerprints and validity metadata. | Local read APIs |
 | WIN-17 | Partial | Add store coverage, key usage and offline-safe trust or binding analysis in later scopes. | WIN-17A and policy |
 | WIN-11, WIN-18 | Ready | IIS topology and authorized event data. | Explicit scope gate for extra event channels or ETW, IIS fixture for live verification |
 | WIN-20, WIN-21, WIN-22, WIN-23, WIN-24, WIN-26, WIN-27, WIN-28, WIN-37 | Ready | Separate collectors for scheduled tasks, startup, security posture, updates, shares, drivers, remote-access configuration, virtualization and licenses. | Local read APIs; scoped capabilities where required |
@@ -98,3 +96,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | WIN-09A | Added bounded, read-only local SCM service enumeration with documented state and PID semantics. | Release build passed with zero warnings, 102 portable assertions passed, CLI selection verified. Live Windows SCM validation, driver inventory and full service configuration remain pending. |
 | 2026-12-08 | WIN-06A | Added bounded, passive local network interface, IPv4/IPv6 prefix, gateway and DNS metadata. | Release build passed with zero warnings, 108 portable assertions passed, CLI network profile verified. Live Windows reads, route tables and endpoint ownership remain pending. |
 | 2026-12-08 | WIN-10A | Added bounded local process identity and memory snapshots. Reports preserve missing and inaccessible fields and distinguish working set from private memory. | Release build passed with zero warnings, 113 portable assertions passed, CLI selection verified. Live Windows reads, CPU sampling and I/O remain pending. |
+| 2026-12-08 | WIN-17A | Added bounded, read-only public certificate fingerprint and validity inventory for selected machine stores. | Release build passed with zero warnings, 118 portable assertions passed, CLI selection verified. Live Windows store validation and trust/binding analysis remain pending. |
