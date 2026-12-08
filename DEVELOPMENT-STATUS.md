@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| CORE-04A | Codex report integrity task | 2026-12-08 | New `src/EMI.Reporting/ReportValidator.cs` and report validation fixtures, plus `src/EMI.Console/Program.cs`, `tests/EMI.Tests/Program.cs` and README wiring. Coordinate concurrent CLI or report format changes. | Module collectors and their fixtures, scheduler internals, and schema validation fixtures can proceed independently. |
 
 ## Parallel implementation queue
 
@@ -29,6 +31,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-01 | Verified (portable) | Centralize trusted registration and derive availability from registered collectors. Validate duplicate/unknown IDs, maintain deterministic scan order and add one integration point for each provider. | Existing contract |
 | CORE-02 | Ready | Add capability results, consent and audit contracts, scoped adapter enforcement and path boundary tests. | Live scoped features depend on this |
 | CORE-03 | Ready | Add timeouts and budgets, measuring cancellation and failure isolation including synchronous native calls. | Use synthetic collectors before live tests |
+| CORE-04A | In progress | Add a read-only integrity check for 0.1.0 report folders. Expose `emi validate --report`, check the manifest against artifact sizes and hashes, and test tampering and malformed input. | Existing report fixtures |
 | CORE-04 | Ready | Validate reports against schema and strengthen integrity/ACL tests, including escaped values and partial runs. | Existing report fixtures |
 | CORE-05 | Ready | Extend CLI profiles and interactive workflow against synthetic plans, then integrate with registered modules. | CORE-01 for profile integration |
 | WIN-01 | Partial | Token type, integrity and effective privileges. Capability probes use CORE-02. | Local token metadata can proceed |
