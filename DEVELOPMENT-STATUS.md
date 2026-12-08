@@ -12,13 +12,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | P02 security and execution | Partial | Token elevation, effective administrator check, sanitized collector errors and private output ACL implemented. Capability probes, scoped I/O, consent, audit, permission matrix and native timeouts are pending. |
 | P03 inventory | Partial | Modules 01/02/03/04/31/38 collect limited local metadata. See module completion tasks below. |
 | P04–P14 | Planned | Modules 06, 08, 09, 10 and 17 have partial interface, uninstall-registry, SCM, process and certificate coverage. Other modules beyond the initial system collectors remain pending. |
-| P15 delivery | Partial | Cross-published a self-contained win-x64 console executable. Release build and 17 synthetic assertions passed in the onboarding Linux workspace. Windows smoke coverage is configured in CI. Actual Windows run, privilege matrix, performance, signing, SBOM and UAT evidence remain outstanding in this record. |
+| P15 delivery | Partial | Cross-published a self-contained win-x64 console executable. Release build and 17 synthetic assertions passed in the onboarding Linux workspace. Windows smoke coverage is configured in CI. The smoke test subsequently passed on Windows Server 2022. The broader OS and privilege matrix, performance, signing, SBOM and UAT remain outstanding. |
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| RELEASE-01B | Codex Windows CI triage | 2026-12-08 | `tests/WindowsSmoke.ps1`, plus any proven failure path only after expanding this reservation. Coordinate concurrent CI and smoke-test edits. | Collector development and portable fixture tests can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -65,8 +63,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
 | ANALYSIS-32, ANALYSIS-33, ANALYSIS-34, ANALYSIS-35, ANALYSIS-40 | Ready for fixtures | App health, evidence graph, offline advisory matching, system health and versioned compliance rules. | Use synthetic normalized observations first; live correlation depends only on relevant producers |
 | REPORT-36, REPORT-39 | Ready for fixtures | Drift and comparison with partial coverage, integrity and version compatibility. | CORE-04 for live artifact validation |
-| RELEASE-01A | Implemented; Windows smoke failed | Expand the existing portable Windows smoke test across the new collectors and the report integrity CLI. | Windows runner for execution |
-| RELEASE-01B | In progress | Diagnose the Windows smoke failure and make its test failures visible in CI annotations. | GitHub-hosted Windows runner |
+| RELEASE-01A | Verified (Windows CI) | Expand the existing portable Windows smoke test across the new collectors and the report integrity CLI. | Windows runner for execution |
+| RELEASE-01B | Verified (Windows CI) | Diagnose the Windows smoke failure and make its test failures visible in CI annotations. | GitHub-hosted Windows runner |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
@@ -103,3 +101,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | WIN-17A | Added bounded, read-only public certificate fingerprint and validity inventory for selected machine stores. | Release build passed with zero warnings, 118 portable assertions passed, CLI selection verified. Live Windows store validation and trust/binding analysis remain pending. |
 | 2026-12-08 | RELEASE-01A | Expanded Windows smoke checks to all 11 currently registered collectors and report integrity CLI validation before and after changing an owned fixture artifact. | Release build and 118 portable assertions passed, PowerShell parsed the script, and self-contained win-x64 cross-publish succeeded. Actual Windows execution remains pending. |
 | 2026-12-08 | RELEASE-01A Windows run | GitHub Actions run 48108382549 built the win-x64 package. | Windows smoke step failed with exit 1. Public job annotations did not include the failing assertion; triage continues in RELEASE-01B. |
+| 2026-12-08 | RELEASE-01B | Added CI failure phase diagnostics and corrected PowerShell propagation of expected native exit codes. | Both portable and Windows Server 2022 jobs passed in [GitHub Actions run 48109124909](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48109124909) at `fbfb4af`. The portable package scanned all 11 registered collectors, verified report ACLs and accepted intact and rejected altered artifacts. |
