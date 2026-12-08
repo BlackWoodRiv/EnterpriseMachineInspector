@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| WIN-09B | Codex service startup task | 2026-12-08 | Module 09 collector and fixtures, Windows smoke and README. Coordinate changes to the SCM reader and service report fields. | Other independent collectors, reporting and policy can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -55,7 +53,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-08A | Verified (portable) | Add machine and current-user uninstall registry inventory with source coverage. | Local registry reads |
 | WIN-08 | Partial | MSIX/AppX and expanded runtime inventory remain pending. | Local read APIs |
 | WIN-09A | Verified (portable) | Enumerate Win32 services and their observed states and process IDs through SCM. | Local read APIs |
-| WIN-09B | In progress | Read bounded per-service start mode through SCM and distinguish configuration from observed runtime state. | Local SERVICE_QUERY_CONFIG access |
+| WIN-09B | Verified (Windows CI) | Read bounded per-service start mode through SCM and distinguish configuration from observed runtime state. | Local SERVICE_QUERY_CONFIG access |
 | WIN-09 | Partial | Add delayed start, service types and relationship details. | Local read APIs |
 | WIN-06A | Verified (portable) | Read local interface identities and IP configuration, preserving prefixes, address families and per-adapter coverage. | Passive local APIs |
 | WIN-06 | Partial | Add route, endpoint and additional network metadata after interface inventory. | Local read APIs only |
@@ -125,3 +123,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | WIN-27A | Added passive Remote Desktop configuration with separate local and policy values, explicit unknown states and Restricted classification. | Release build and 141 portable assertions passed, CLI and menu regression checks passed, and the registry smoke check passed on Windows Server 2022 in [GitHub Actions run 48157711342](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48157711342). Listener and WinRM evidence remain pending. |
 | 2026-12-08 | CORE-04B | Added a CI check against Draft 2020-12 for a generated synthetic summary. It rejects bad schema versions, statuses, UUIDs, timestamps and non-scalar observation values. | Release build and 141 portable assertions passed, the actual synthetic report passed schema validation, all five mutations were rejected, and the menu regression passed. [GitHub Actions run 48159744792](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48159744792) passed. The runtime integrity command retains its existing scope. |
 | 2026-12-08 | WIN-22A | Added selected UAC settings and the Windows Secure Boot registry indicator as Restricted evidence. Missing, denied and malformed values remain distinct. | Release build and 146 portable assertions passed, schema and menu regression passed, and the registry smoke check passed on Windows Server 2022 in [GitHub Actions run 48160092437](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48160092437). Broader posture coverage remains pending. |
+| 2026-12-08 | WIN-09B | Added bounded, read-only SCM startup mode queries with independent status and configuration evidence. No service command lines or account data are emitted. | Release build and 149 portable assertions passed, menu regression passed, and the Windows Event Log service start mode matched the native result on Windows Server 2022 in [GitHub Actions run 48162118877](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48162118877). Delayed start and dependency details remain pending. |
