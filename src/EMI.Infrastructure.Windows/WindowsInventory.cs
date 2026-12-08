@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Runtime.Versioning;
 using System.Security.Principal;
 using EMI.Abstractions;
 using EMI.Domain;
@@ -8,7 +7,6 @@ using Microsoft.Win32.SafeHandles;
 
 namespace EMI.Infrastructure.Windows;
 
-[SupportedOSPlatform("windows")]
 public static partial class WindowsInventory
 {
     private sealed class LocalCollector(
@@ -19,6 +17,8 @@ public static partial class WindowsInventory
         public Task<Collection> CollectAsync(CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (!OperatingSystem.IsWindows())
+                return Task.FromResult(WindowsRequired());
             return Task.FromResult(read(cancellationToken));
         }
     }
@@ -26,15 +26,21 @@ public static partial class WindowsInventory
     public static IReadOnlyList<ICollector> CreateCollectors() =>
     [
         new LocalCollector("01", "Execution context", _ => ExecutionContext()),
-        new LocalCollector("02", "Operating system", _ => OperatingSystem()),
+        new LocalCollector("02", "Operating system", _ => ReadOperatingSystem()),
         new LocalCollector("03", "Hardware", _ => Hardware()),
         new LocalCollector("04", "Storage", Storage),
         new LocalCollector("31", "Environment", _ => Runtime()),
         new LocalCollector("38", "Time synchronization", _ => Time())
     ];
 
+    private static Collection WindowsRequired() =>
+        new(RunStatus.NotSupported, "Live collection requires Windows.", []);
+
     private static Collection ExecutionContext()
     {
+        if (!OperatingSystem.IsWindows())
+            return WindowsRequired();
+
         using var identity = WindowsIdentity.GetCurrent();
         var principal = new WindowsPrincipal(identity);
         bool hasElevation = GetTokenInformation(identity.AccessToken, 20, out int elevation, sizeof(int), out _);
@@ -48,8 +54,11 @@ public static partial class WindowsInventory
         ]);
     }
 
-    private static Collection OperatingSystem()
+    private static Collection ReadOperatingSystem()
     {
+        if (!OperatingSystem.IsWindows())
+            return WindowsRequired();
+
         const string keyPath = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
         using var registry = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
         using var key = registry.OpenSubKey(keyPath, writable: false);

@@ -35,13 +35,14 @@ if (args is ["version"])
 }
 
 string command = args[0];
+var registry = new CollectorRegistry(WindowsInventory.CreateCollectors());
 if (command == "permissions" && args.Length <= 2 && (args.Length == 1 || args[1] == "--json"))
 {
     if (!OperatingSystem.IsWindows())
         return UnsupportedPlatform();
-    var collector = WindowsInventory.CreateCollectors()[0];
-    var report = await new Scanner([collector], TimeProvider.System).ScanAsync(
-        MachineId(), "permissions", [collector.Descriptor], default);
+    var descriptor = Catalog.All.Single(module => module.Id == "01");
+    var report = await new Scanner(registry, TimeProvider.System).ScanAsync(
+        MachineId(), "permissions", [descriptor], default);
     Console.WriteLine(JsonSerializer.Serialize(report.Runs[0].Result, ReportWriter.Json));
     return report.Status == RunStatus.Success ? 0 : 1;
 }
@@ -85,11 +86,17 @@ var plan = selectedProfile == "custom"
 
 if (command != "scan" || dryRun)
 {
-    Console.WriteLine(JsonSerializer.Serialize(plan.Select(module => new
+    var availability = plan.Select(module =>
     {
-        module.Id, module.Name, module.Version,
-        availability = Catalog.Implemented.Contains(module.Id) ? "Partial" : "NotSupported"
-    }), ReportWriter.Json));
+        var registered = registry.Find(module.Id);
+        var descriptor = registered?.Descriptor ?? module;
+        return new
+        {
+            descriptor.Id, descriptor.Name, descriptor.Version,
+            availability = registered is null ? "NotSupported" : "Partial"
+        };
+    });
+    Console.WriteLine(JsonSerializer.Serialize(availability, ReportWriter.Json));
     return 0;
 }
 
@@ -106,7 +113,7 @@ Console.CancelKeyPress += handler;
 try
 {
     var parent = ValidateOutputParent(output ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
-    var scanner = new Scanner(WindowsInventory.CreateCollectors(), TimeProvider.System);
+    var scanner = new Scanner(registry, TimeProvider.System);
     var report = await scanner.ScanAsync(MachineId(), selectedProfile, plan, cancellation.Token);
     var destination = CreatePrivateDirectory(parent, report.ScanId);
     ReportWriter.Write(report, destination);

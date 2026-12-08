@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| CORE-01 | Codex registry task | 2026-12-08 | `src/EMI.Application/{Catalog,Scanner,CollectorRegistry}.cs`, `src/EMI.Console/Program.cs`, `src/EMI.Infrastructure.Windows/WindowsInventory.cs` and registry checks in `tests/EMI.Tests/Program.cs`. Registry/profile/CLI integration and edits to the existing Windows factory overlap. Coordinate updates to this status file at delivery. | Implement collectors and test fixtures in their module directories. CORE-02 policy contracts, CORE-04 reporting and fixture-only application/analysis work can proceed. Defer touching reserved files or coordinate with the owner. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -28,7 +26,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| CORE-01 | In progress | Centralize trusted registration and derive availability from registered collectors. Validate duplicate/unknown IDs, maintain deterministic scan order and add one integration point for each provider. | Existing contract |
+| CORE-01 | Verified (portable) | Centralize trusted registration and derive availability from registered collectors. Validate duplicate/unknown IDs, maintain deterministic scan order and add one integration point for each provider. | Existing contract |
 | CORE-02 | Ready | Add capability results, consent and audit contracts, scoped adapter enforcement and path boundary tests. | Live scoped features depend on this |
 | CORE-03 | Ready | Add timeouts and budgets, measuring cancellation and failure isolation including synchronous native calls. | Use synthetic collectors before live tests |
 | CORE-04 | Ready | Validate reports against schema and strengthen integrity/ACL tests, including escaped values and partial runs. | Existing report fixtures |
@@ -56,7 +54,7 @@ Ready collectors can land separately. To complete one, validate its own outputs 
 1. Reuse the catalog ID from the Master Plan and implement `ICollector` in a module-specific file. Keep Windows read APIs in the infrastructure project. Return `Collection` with typed observations, source, UTC time, units and explicit coverage. Do not have a collector invoke another collector.
 2. Keep provider creation free of machine I/O. Perform work inside `CollectAsync`, honor cancellation, release native handles and keep intermediate state scoped to the current run. Shared prerequisites should come from immutable inputs or the orchestrator. Run cross-module correlation on normalized observations after collection.
 3. Add a synthetic fixture and a failure-path test. When feasible, also prove that another selected collector still runs after the new collector fails. Test actual Windows behavior separately.
-4. Integration owner adds the provider in `WindowsInventory.CreateCollectors()` and updates `Catalog.Implemented` while the current two-list design is in place. CORE-01 replaces the duplicate availability list with a single registry decision. New catalog IDs, profile membership and schema changes require separate coordination.
+4. The integration owner adds one provider entry in `WindowsInventory.CreateCollectors()`. `CollectorRegistry` validates the ID and provides the same registration data to planning and scan execution. New catalog IDs, profile membership and schema changes require separate coordination.
 5. Verify `emi modules`, `emi plan --module <ID>` and `emi scan --module <ID>` on Windows. The same renderer handles any module returning the current contract. Verify a combined scan with at least one existing module and report coverage honestly.
 
 ## Update after each change
@@ -67,3 +65,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 |---|---|---|---|
 | 2026-12-08 | P01–P03 baseline | Portable inventory skeleton and six partial collectors in `35be930` | Linux build and 17 synthetic assertions passed. Windows smoke evidence pending. |
 | 2026-12-08 | Development workflow | Added task ownership, integration procedure and development/verification rules | Documentation checked against the current collector contract and CLI. Implementation status remains at the documented baseline. |
+| 2026-12-08 | CORE-01 | Shared collector registry now drives CLI availability and execution. Duplicate and unknown IDs are rejected, and scan order follows the plan. | Release build passed with zero warnings, 23 portable assertions passed, and catalog/custom CLI plans were checked. Live Windows verification remains pending. |

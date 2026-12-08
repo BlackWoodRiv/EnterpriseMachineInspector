@@ -4,10 +4,8 @@ using EMI.Domain;
 
 namespace EMI.Application;
 
-public sealed class Scanner(IEnumerable<ICollector> collectors, TimeProvider clock)
+public sealed class Scanner(CollectorRegistry registry, TimeProvider clock)
 {
-    private readonly Dictionary<string, ICollector> registry =
-        collectors.ToDictionary(collector => collector.Descriptor.Id, StringComparer.Ordinal);
 
     public async Task<ScanReport> ScanAsync(
         string machineId, string profile, IReadOnlyList<CollectorDescriptor> plan,
@@ -19,8 +17,9 @@ public sealed class Scanner(IEnumerable<ICollector> collectors, TimeProvider clo
         {
             var runStarted = clock.GetUtcNow();
             var timer = Stopwatch.StartNew();
-            var result = await RunAsync(descriptor, cancellationToken);
-            runs.Add(new CollectorRun(Guid.NewGuid(), descriptor, runStarted, clock.GetUtcNow(),
+            var collector = registry.Find(descriptor.Id);
+            var result = await RunAsync(collector, cancellationToken);
+            runs.Add(new CollectorRun(Guid.NewGuid(), collector?.Descriptor ?? descriptor, runStarted, clock.GetUtcNow(),
                 timer.Elapsed.TotalMilliseconds, result));
         }
 
@@ -31,11 +30,11 @@ public sealed class Scanner(IEnumerable<ICollector> collectors, TimeProvider clo
             started, clock.GetUtcNow(), status, runs);
     }
 
-    private async Task<Collection> RunAsync(CollectorDescriptor descriptor, CancellationToken token)
+    private async Task<Collection> RunAsync(ICollector? collector, CancellationToken token)
     {
         if (token.IsCancellationRequested)
             return new Collection(RunStatus.Cancelled, "Cancelled before collection.", []);
-        if (!registry.TryGetValue(descriptor.Id, out var collector))
+        if (collector is null)
             return new Collection(RunStatus.NotSupported, "Collector is pending in the roadmap.", []);
 
         try

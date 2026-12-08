@@ -8,18 +8,27 @@ using EMI.Reporting;
 const string unsafeText = "<script>alert(1)</script>";
 const string providerSecret = "synthetic-provider-secret";
 var descriptors = Catalog.ForProfile("quick");
-var success = new Fixture(descriptors[0], _ => new Collection(RunStatus.Success, "Fixture scope",
+var success = new Fixture(descriptors[0] with { Version = "fixture-version" }, _ => new Collection(RunStatus.Success, "Fixture scope",
 [
     new Observation("fixture", "value", unsafeText, "Synthetic", DateTimeOffset.UtcNow),
     new Observation("fixture", "unknown", null, "Synthetic", DateTimeOffset.UtcNow, ValueStatus: "NotAccessible")
 ]));
 var failure = new Fixture(descriptors[1], _ => throw new IOException(providerSecret));
 var denied = new Fixture(descriptors[2], _ => throw new UnauthorizedAccessException(providerSecret));
-var scanner = new Scanner([success, failure, denied], TimeProvider.System);
+var registry = new CollectorRegistry([denied, success, failure]);
+var scanner = new Scanner(registry, TimeProvider.System);
+Check(ReferenceEquals(registry.Find(success.Descriptor.Id), success), "Registry resolves a registered collector");
+Check(registry.Find("40") is null, "A catalog entry alone does not register a collector");
+RejectRegistration([success, success], "already registered");
+RejectRegistration([new Fixture(new CollectorDescriptor("99", "Unknown"), _ =>
+    throw new InvalidOperationException("Registration must not run a collector."))], "absent");
 
 var report = await scanner.ScanAsync("fixture", "quick", descriptors, default);
 Check(report.Status == RunStatus.Partial, "Incomplete plan reports Partial");
 Check(report.Runs.Count == descriptors.Count && Catalog.All.Count == 40, "Every selected module is represented");
+Check(report.Runs.Select(run => run.Collector.Id).SequenceEqual(descriptors.Select(module => module.Id)),
+    "Scan order follows the plan regardless of registration order");
+Check(report.Runs[0].Collector.Version == "fixture-version", "Report records the version of the executed collector");
 Check(report.Runs[0].Result.Status == RunStatus.Success, "Fixture result preserved");
 Check(report.Runs[1].Result is { Status: RunStatus.Failed, ErrorCode: "CollectorFailure" }, "Provider failure isolated");
 Check(report.Runs[2].Result.Status == RunStatus.AccessDenied, "Read denial classified");
@@ -66,6 +75,20 @@ finally
 }
 
 Console.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
+
+static void RejectRegistration(ICollector[] registrations, string expectedMessage)
+{
+    try
+    {
+        _ = new CollectorRegistry(registrations);
+    }
+    catch (ArgumentException error) when (error.Message.Contains(expectedMessage, StringComparison.Ordinal))
+    {
+        CheckCount.Value++;
+        return;
+    }
+    throw new InvalidOperationException("Expected invalid collector registration to be rejected.");
+}
 
 static void Check(bool condition, string description)
 {

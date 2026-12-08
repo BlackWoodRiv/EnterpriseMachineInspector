@@ -21,9 +21,6 @@ public static class Catalog
         Names.Select((name, index) => new CollectorDescriptor((index + 1).ToString("D2",
             System.Globalization.CultureInfo.InvariantCulture), name)).ToArray());
 
-    public static IReadOnlyList<string> Implemented { get; } = Array.AsReadOnly(
-        new[] { "01", "02", "03", "04", "31", "38" });
-
     private static readonly string[] Quick = ["01", "02", "03", "04", "06", "08", "09", "35"];
 
     public static IReadOnlyList<CollectorDescriptor> ForProfile(string profile) => profile switch
