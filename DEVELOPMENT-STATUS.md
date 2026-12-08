@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-10A | Codex process inventory task | 2026-12-08 | New collector and fixtures under `Collectors/10/`, registration in `WindowsInventory.cs`, shared fixture runner and README. Coordinate shared registration and test edits. | Other independent collectors, reporting and policy can proceed. |
 
 ## Parallel implementation queue
 
@@ -52,7 +54,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-06A | Verified (portable) | Read local interface identities and IP configuration, preserving prefixes, address families and per-adapter coverage. | Passive local APIs |
 | WIN-06 | Partial | Add route, endpoint and additional network metadata after interface inventory. | Local read APIs only |
 | WIN-05, WIN-07 | Ready | Separate collectors for users/groups and firewall policy. | Read-only APIs; no network sweep or active probing |
-| WIN-10, WIN-11, WIN-17, WIN-18 | Ready | Process identity/bounded samples, IIS topology, public certificate metadata and authorized event data. | Explicit scope gate for extra event channels or ETW, IIS fixture for live verification |
+| WIN-10A | In progress | Add bounded, read-only local process identity and memory snapshots. | Local process APIs |
+| WIN-10 | Partial | Add timed CPU sampling, process I/O and endpoint correlation. | WIN-10A and authorization for active diagnostics |
+| WIN-11, WIN-17, WIN-18 | Ready | IIS topology, public certificate metadata and authorized event data. | Explicit scope gate for extra event channels or ETW, IIS fixture for live verification |
 | WIN-20, WIN-21, WIN-22, WIN-23, WIN-24, WIN-26, WIN-27, WIN-28, WIN-37 | Ready | Separate collectors for scheduled tasks, startup, security posture, updates, shares, drivers, remote-access configuration, virtualization and licenses. | Local read APIs; scoped capabilities where required |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
 | APP-12, APP-13, APP-14, APP-15, APP-16 | Ready for fixtures | Application discovery, config precedence, passive DB connection metadata, dependencies/SBOM, log parsing and analytics. Develop separately from synthetic roots and inputs. | CORE-02 for live file access; distinct approval for active DB |
