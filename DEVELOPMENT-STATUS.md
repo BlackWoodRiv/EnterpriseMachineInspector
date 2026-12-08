@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| CORE-04B | Codex report schema task | 2026-12-08 | New Python schema test and test-only requirements, `tests/EMI.Tests/Program.cs`, Linux CI and README. Coordinate shared test runner or workflow changes. | Collector development, scoped policy and report reader work can proceed. |
 
 ## Parallel implementation queue
 
@@ -32,7 +34,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-03A | Verified (portable) | Apply a cooperative deadline per collector, distinguish user cancellation from deadline expiry and preserve sequential isolation. | Synthetic fixtures |
 | CORE-03 | Partial | Add isolated hard timeouts for unresponsive synchronous native calls and remaining scheduler budgets. | CORE-03A baseline |
 | CORE-04A | Verified (portable) | Add a read-only integrity check for 0.1.0 report folders. Expose `emi validate --report`, check the manifest against artifact sizes and hashes, and test tampering and malformed input. | Existing report fixtures |
-| CORE-04 | Partial | Add full JSON Schema validation and Windows ACL test evidence. Portable artifact integrity, escaped values and partial report checks are covered. | CORE-04A delivered; Windows runner required for ACL tests |
+| CORE-04B | In progress | Gate generated synthetic report summaries against the versioned JSON Schema and verify malformed examples are rejected. | Existing fixtures and Linux CI |
+| CORE-04 | Partial | Extend report validation beyond the tested schema fixture and Windows output ACL smoke. | CORE-04A and CORE-04B |
 | CORE-05A | Verified (portable) | Add named profiles and explicit custom selection from Master Plan §5.2, keeping platform and operation gates intact. | CORE-01 delivered |
 | CORE-05B | Verified (Linux terminal and cross-build) | Add interactive console navigation backed by the existing commands and preserve predictable behavior for automation. | CORE-05A |
 | CORE-05 | Partial | Add profile-specific budgets and consent integration. | CORE-05A and CORE-02 |
