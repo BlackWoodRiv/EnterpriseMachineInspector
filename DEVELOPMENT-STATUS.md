@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-08A | Codex software inventory task | 2026-12-08 | New collector and fixtures under `Collectors/08/`, registration in `WindowsInventory.cs`, shared fixture runner and README. Coordinate other registry wiring and shared tests. | Other collector modules, reporting and policy can proceed. |
 
 ## Parallel implementation queue
 
@@ -45,7 +47,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-31 | Partial | SDK/shared runtime inventory and approved environment metadata. | Route environment values through the CORE-02 policy |
 | WIN-38A | Verified (portable) | Separate module 38 and collect locally configured Windows Time mode, peers and client settings with source and coverage. | Local registry reads |
 | WIN-38 | Partial | Obtain live Windows Time synchronization source and last-sync evidence. Local and Group Policy configuration are collected separately. | Read-only Windows validation |
-| WIN-05, WIN-06, WIN-07, WIN-08, WIN-09 | Ready | Separate collectors for users/groups, local network metadata, firewall policy, installed software and SCM services. | Read-only APIs; no network sweep or active probing |
+| WIN-08A | In progress | Add machine and current-user uninstall registry inventory with source coverage. | Local registry reads |
+| WIN-08 | Partial | MSIX/AppX and expanded runtime inventory remain pending. | Local read APIs |
+| WIN-05, WIN-06, WIN-07, WIN-09 | Ready | Separate collectors for users/groups, local network metadata, firewall policy and SCM services. | Read-only APIs; no network sweep or active probing |
 | WIN-10, WIN-11, WIN-17, WIN-18 | Ready | Process identity/bounded samples, IIS topology, public certificate metadata and authorized event data. | Explicit scope gate for extra event channels or ETW, IIS fixture for live verification |
 | WIN-20, WIN-21, WIN-22, WIN-23, WIN-24, WIN-26, WIN-27, WIN-28, WIN-37 | Ready | Separate collectors for scheduled tasks, startup, security posture, updates, shares, drivers, remote-access configuration, virtualization and licenses. | Local read APIs; scoped capabilities where required |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
