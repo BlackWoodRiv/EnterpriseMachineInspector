@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-28A | Codex virtualization task | 2026-12-08 | New Collectors/28 source and fixtures, WindowsInventory.cs, shared test runner, Windows smoke and README. Coordinate registry and test edits. | Other independent collectors and reporting can proceed. |
 
 ## Parallel implementation queue
 
@@ -69,7 +71,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-27 | Partial | Add local listener evidence, firewall associations and WinRM configuration. | Local read APIs and scoped policy |
 | WIN-22A | Verified (Windows CI) | Read selected UAC settings and the Secure Boot registry indicator, preserving source and uncertainty. | Local registry reads only |
 | WIN-22 | Partial | Add Defender, TPM, BitLocker, VBS and additional posture evidence. | Local security APIs and scoped policy |
-| WIN-20, WIN-21, WIN-24, WIN-26, WIN-28, WIN-37 | Ready | Separate collectors for scheduled tasks, startup, shares, drivers, virtualization and licenses. | Local read APIs; scoped capabilities where required |
+| WIN-28A | In progress | Report Windows-visible CPU virtualization feature flags. | Local Windows API |
+| WIN-28 | Partial | Hypervisor and VM inventory remain pending. | Local read APIs |
+| WIN-20, WIN-21, WIN-24, WIN-26, WIN-37 | Ready | Separate collectors for scheduled tasks, startup, shares, drivers and licenses. | Local read APIs; scoped capabilities where required |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
 | APP-12, APP-13, APP-14, APP-15, APP-16 | Ready for fixtures | Application discovery, config precedence, passive DB connection metadata, dependencies/SBOM, log parsing and analytics. Develop separately from synthetic roots and inputs. | CORE-02 for live file access; distinct approval for active DB |
 | FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
