@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-04A | Codex storage inventory task | 2026-12-08 | New collector and fixtures under `Collectors/04/`, `WindowsInventory.cs` registration, shared test runner, Windows smoke test and README. Coordinate other registration and shared test edits. | Other collectors in their own directories, reporting and policy can proceed. |
 
 ## Parallel implementation queue
 
@@ -38,7 +40,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-02A | Verified (portable) | Separate OS inventory and add recorded install time and inferred boot time. Preserve version, edition and architecture evidence. | Local APIs |
 | WIN-02 | Partial | Boot mode, lifecycle, activation, features and security posture remain pending. | Local APIs |
 | WIN-03 | Partial | CPU model/topology, DIMM, board/BIOS and GPU inventory. | Local APIs |
-| WIN-04 | Partial | Disk, partition, volume GUID and mount topology. | Local APIs |
+| WIN-04A | In progress | Separate the fixed-volume collector and add volume GUID, label, free/used capacity and provenance. | Local Windows read APIs |
+| WIN-04 | Partial | Physical disks, partitions, mount-only volumes and BitLocker coverage remain pending. | Local APIs |
 | WIN-31A | Verified (portable) | Separate module 31 and add local .NET Framework 4 Full release evidence with conservative version mapping. | Local registry reads |
 | WIN-31 | Partial | SDK/shared runtime inventory and approved environment metadata. | Route environment values through the CORE-02 policy |
 | WIN-38A | Verified (portable) | Separate module 38 and collect locally configured Windows Time mode, peers and client settings with source and coverage. | Local registry reads |
