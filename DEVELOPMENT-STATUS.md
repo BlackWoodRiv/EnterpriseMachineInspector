@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-03B | Codex CPU identity task | 2026-12-08 | Module 03 collector and fixtures, Windows smoke and README. Coordinate changes to the hardware reader. | Other independent collectors and reporting can proceed. |
 
 ## Parallel implementation queue
 
@@ -43,6 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-02A | Verified (portable) | Separate OS inventory and add recorded install time and inferred boot time. Preserve version, edition and architecture evidence. | Local APIs |
 | WIN-02 | Partial | Boot mode, lifecycle, activation, features and security posture remain pending. | Local APIs |
 | WIN-03A | Verified (portable) | Separate hardware inventory and add selected system, board and BIOS metadata with source and coverage. | Local APIs |
+| WIN-03B | In progress | Read processor 0 model and vendor labels from the Windows hardware registry. | Local read APIs |
 | WIN-03 | Partial | CPU topology, DIMM, GPU, sensor and physical disk inventory remain pending. | Local APIs |
 | WIN-04A | Verified (portable) | Separate the fixed-volume collector and add volume GUID, label, free/used capacity and provenance. | Local Windows read APIs |
 | WIN-04 | Partial | Physical disks, partitions, mount-only volumes and BitLocker coverage remain pending. | Local APIs |
