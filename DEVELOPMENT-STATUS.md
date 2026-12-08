@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-01A | Codex execution context task | 2026-12-08 | New collector and fixtures under `Collectors/01/`, registration in `WindowsInventory.cs`, shared fixture runner, Windows smoke and README. Coordinate other registry wiring and shared tests. | Other independent collectors, reporting and policy can proceed. |
 
 ## Parallel implementation queue
 
@@ -34,7 +36,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-04 | Partial | Add full JSON Schema validation and Windows ACL test evidence. Portable artifact integrity, escaped values and partial report checks are covered. | CORE-04A delivered; Windows runner required for ACL tests |
 | CORE-05A | Verified (portable) | Add named profiles and explicit custom selection from Master Plan §5.2, keeping platform and operation gates intact. | CORE-01 delivered |
 | CORE-05 | Partial | Add the interactive workflow and profile-specific budgets and consent integration. | CORE-05A and CORE-02 |
-| WIN-01 | Partial | Token type, integrity and effective privileges. Capability probes use CORE-02. | Local token metadata can proceed |
+| WIN-01A | In progress | Separate execution context and report effective token elevation type and integrity label. | Local read APIs |
+| WIN-01 | Partial | Add scoped capability probes and effective privilege details. | CORE-02 and Windows permission matrix |
 | WIN-02A | Verified (portable) | Separate OS inventory and add recorded install time and inferred boot time. Preserve version, edition and architecture evidence. | Local APIs |
 | WIN-02 | Partial | Boot mode, lifecycle, activation, features and security posture remain pending. | Local APIs |
 | WIN-03A | Verified (portable) | Separate hardware inventory and add selected system, board and BIOS metadata with source and coverage. | Local APIs |
