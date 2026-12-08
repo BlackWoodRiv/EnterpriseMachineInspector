@@ -71,12 +71,7 @@ public sealed partial class WindowsServiceCollector : ICollector
 
     private static ServiceSnapshot ReadLocalServices(CancellationToken token)
     {
-        // Null machine and database select the active service database on the local machine.
-        IntPtr manager = OpenSCManager(null, null, EnumerateServiceAccess);
-        if (manager == IntPtr.Zero)
-        {
-            throw EnumerationError(Marshal.GetLastPInvokeError());
-        }
+        IntPtr manager = OpenLocalManagerForEnumeration();
 
         try
         {
@@ -118,6 +113,26 @@ public sealed partial class WindowsServiceCollector : ICollector
         {
             CloseServiceHandle(manager);
         }
+    }
+
+    internal static bool ProbeEnumerationAccess()
+    {
+        IntPtr manager = OpenLocalManagerForEnumeration();
+        CloseServiceHandle(manager);
+        return true;
+    }
+
+    private static IntPtr OpenLocalManagerForEnumeration()
+    {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException();
+
+        // Null machine and database select the active service database on the local machine.
+        IntPtr manager = OpenSCManager(null, null, EnumerateServiceAccess);
+        if (manager == IntPtr.Zero)
+            throw EnumerationError(Marshal.GetLastPInvokeError());
+
+        return manager;
     }
 
     private static Exception EnumerationError(int error)

@@ -45,7 +45,7 @@ Module `10` records a bounded local process snapshot with PID, name, start time,
 
 Module `17` reads SHA-256 fingerprints and validity dates from selected local-machine certificate stores. The date comparison only describes the certificate's validity period. It does not evaluate trust, contact revocation endpoints or read private keys.
 
-Module `01` reports the effective administrator role, elevation, elevation type and integrity label of the token used by EMI. Use `emi permissions --json` to inspect these fields directly.
+Module `01` reports the effective administrator role, elevation, elevation type and integrity label of the token used by EMI. Use `emi permissions --json` to inspect these fields and the local registry, SCM enumeration and machine root store read probes. Results apply only to the named resource and requested access.
 
 ## Roadmap status
 

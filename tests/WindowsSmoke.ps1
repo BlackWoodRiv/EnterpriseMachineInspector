@@ -64,6 +64,14 @@ try {
         $identity.Dispose()
     }
 
+    $stage = 'Local read capability probes'
+    foreach ($probe in @('registryRead', 'serviceEnumeration', 'machineRootStoreRead')) {
+        $capability = $token | Where-Object { $_.entity -eq 'capability' -and $_.field -eq $probe }
+        if ($capability.value -ne 'Available' -or $capability.valueStatus -ne 'Present') {
+            throw 'An expected read capability was unavailable on the Windows smoke fixture.'
+        }
+    }
+
     $stage = 'System volume identity'
     $storage = $report.runs | Where-Object { $_.collector.id -eq '04' }
     $systemVolume = $storage.result.observations | Where-Object { $_.entity -eq "$env:SystemDrive\" }

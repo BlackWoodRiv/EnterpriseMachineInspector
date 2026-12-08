@@ -2,8 +2,12 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Principal;
+using System.Security;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using EMI.Abstractions;
 using EMI.Domain;
+using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
 namespace EMI.Infrastructure.Windows.Collectors;
@@ -14,13 +18,28 @@ public sealed partial class WindowsExecutionContextCollector : ICollector
     private const int TokenElevation = 20;
     private const int TokenIntegrityLevel = 25;
     private const string IntegritySidPrefix = "S-1-16-";
-    private readonly Func<ContextSnapshot?> read;
+    private const string RegistryProbePath = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+    private const int FileNotFound = unchecked((int)0x80070002);
+    private const int AccessDenied = unchecked((int)0x80070005);
+    private const int CryptographicObjectNotFound = unchecked((int)0x80092004);
 
-    public WindowsExecutionContextCollector() : this(ReadContext)
+    private readonly Func<ContextSnapshot?> read;
+    private readonly IReadOnlyList<CapabilityProbe> probes;
+
+    public WindowsExecutionContextCollector() : this(ReadContext,
+    [
+        new("registryRead", $@"Registry:HKLM\{RegistryProbePath}", ProbeRegistryRead),
+        new("serviceEnumeration", "OpenSCManagerW(SC_MANAGER_ENUMERATE_SERVICE)", WindowsServiceCollector.ProbeEnumerationAccess),
+        new("machineRootStoreRead", "X509Store:LocalMachine/Root", ProbeMachineRootStore)
+    ])
     {
     }
 
-    internal WindowsExecutionContextCollector(Func<ContextSnapshot?> read) => this.read = read;
+    internal WindowsExecutionContextCollector(Func<ContextSnapshot?> read, IReadOnlyList<CapabilityProbe>? probes = null)
+    {
+        this.read = read;
+        this.probes = probes ?? [];
+    }
 
     public CollectorDescriptor Descriptor { get; } = new("01", "Execution context");
 
@@ -49,8 +68,8 @@ public sealed partial class WindowsExecutionContextCollector : ICollector
             0x5000 => "ProtectedProcess",
             _ => null
         };
-        return Task.FromResult(new Collection(RunStatus.Partial, "Current effective token only. Capability probes are pending.",
-        [
+        var observations = new List<Observation>
+        {
             Observed("pid", context.ProcessId, "Environment.ProcessId"),
             Observed("effectiveAdministrator", context.EffectiveAdministrator, "WindowsPrincipal.IsInRole"),
             Observed("isElevated", context.IsElevated, "GetTokenInformation(TokenElevation)"),
@@ -60,11 +79,66 @@ public sealed partial class WindowsExecutionContextCollector : ICollector
             Observed("integrityRid", context.IntegrityRid, "GetTokenInformation(TokenIntegrityLevel)"),
             Observed("integrityLevel", integrity, "GetTokenInformation(TokenIntegrityLevel)",
                 context.IntegrityRid.HasValue ? "Unresolved" : "NotAccessible")
-        ]));
+        };
+
+        foreach (var probe in probes)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            observations.Add(new Observation("capability", probe.Name, ReadCapability(probe.Check),
+                probe.Source, DateTimeOffset.UtcNow));
+        }
+
+        return Task.FromResult(new Collection(RunStatus.Partial,
+            "Current effective token and selected local read probes. A probe covers only the named resource and access.", observations));
 
         Observation Observed(string field, object? value, string source, string missingStatus = "NotAccessible") =>
             new("process", field, value, source, context.ObservedAtUtc,
                 ValueStatus: value is null ? missingStatus : "Present");
+    }
+
+    private static string ReadCapability(Func<bool> check)
+    {
+        try
+        {
+            return check() ? "Available" : "Missing";
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException)
+        {
+            return "AccessDenied";
+        }
+        catch (CryptographicException ex) when (ex.HResult == AccessDenied)
+        {
+            return "AccessDenied";
+        }
+        catch (CryptographicException ex) when (ex.HResult is FileNotFound or CryptographicObjectNotFound)
+        {
+            return "Missing";
+        }
+        catch (PlatformNotSupportedException)
+        {
+            return "NotSupported";
+        }
+        catch (Exception ex) when (ex is CryptographicException or IOException)
+        {
+            return "Unresolved";
+        }
+    }
+
+    private static bool ProbeRegistryRead()
+    {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException();
+
+        using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+        using var key = machine.OpenSubKey(RegistryProbePath, writable: false);
+        return key is not null;
+    }
+
+    private static bool ProbeMachineRootStore()
+    {
+        using var store = new X509Store(StoreName.Root, StoreLocation.LocalMachine);
+        store.Open(OpenFlags.ReadOnly | OpenFlags.OpenExistingOnly);
+        return true;
     }
 
     private static ContextSnapshot? ReadContext()
@@ -121,6 +195,8 @@ public sealed partial class WindowsExecutionContextCollector : ICollector
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetTokenBuffer(
         SafeAccessTokenHandle token, int informationClass, IntPtr information, int size, out int returnedSize);
+
+    internal sealed record CapabilityProbe(string Name, string Source, Func<bool> Check);
 
     internal sealed record ContextSnapshot(int ProcessId, bool EffectiveAdministrator, bool? IsElevated,
         int? ElevationType, uint? IntegrityRid, DateTimeOffset ObservedAtUtc);

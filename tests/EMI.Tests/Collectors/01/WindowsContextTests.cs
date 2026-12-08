@@ -32,6 +32,22 @@ internal static class WindowsContextTests
             unknown["isElevated"] is { Value: null, ValueStatus: "NotAccessible" },
             "Unknown raw values are retained and failed reads are not reported as false");
 
+        bool continued = false;
+        var probes = new WindowsExecutionContextCollector(() => new Context(13, false, false, 1, 0x2000, time),
+        [
+            new("denied", "fixture registry", () => throw new UnauthorizedAccessException("fixture detail")),
+            new("missing", "fixture store", () => false),
+            new("unresolved", "fixture SCM", () => throw new IOException("fixture detail")),
+            new("available", "fixture", () => continued = true)
+        ]);
+        var capabilities = (await probes.CollectAsync(default)).Observations.Where(item => item.Entity == "capability")
+            .ToDictionary(item => item.Field);
+        check(capabilities["denied"] is { Value: "AccessDenied", Source: "fixture registry" } &&
+            capabilities["missing"].Value is "Missing" && capabilities["unresolved"].Value is "Unresolved",
+            "Local access probes distinguish denied, missing and unresolved resources");
+        check(continued && capabilities["available"].Value is "Available",
+            "A failed probe does not prevent subsequent independent probes");
+
         var unsupported = new WindowsExecutionContextCollector(() => null);
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "01") is WindowsExecutionContextCollector,
