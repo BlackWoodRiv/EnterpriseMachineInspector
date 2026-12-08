@@ -44,6 +44,26 @@ try {
         throw 'Expected native Windows inventory observations were absent or invalid.'
     }
 
+    $stage = 'Effective token observations'
+    $token = $observationsByModule['01']
+    $elevationType = $token | Where-Object { $_.field -eq 'elevationType' }
+    $integrityRid = $token | Where-Object { $_.field -eq 'integrityRid' }
+    $effectiveAdmin = $token | Where-Object { $_.field -eq 'effectiveAdministrator' }
+    $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+    try {
+        $principal = [System.Security.Principal.WindowsPrincipal]::new($identity)
+        $expectedAdmin = $principal.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)
+        if ($elevationType.valueStatus -ne 'Present' -or
+            $elevationType.value -notin @('Default', 'Full', 'Limited') -or
+            $integrityRid.valueStatus -ne 'Present' -or
+            $effectiveAdmin.value -ne $expectedAdmin) {
+            throw 'Token metadata did not match the Windows smoke process context.'
+        }
+    }
+    finally {
+        $identity.Dispose()
+    }
+
     $stage = 'System volume identity'
     $storage = $report.runs | Where-Object { $_.collector.id -eq '04' }
     $systemVolume = $storage.result.observations | Where-Object { $_.entity -eq "$env:SystemDrive\" }
