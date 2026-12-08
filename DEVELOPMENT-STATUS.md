@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-22A | Codex security posture task | 2026-12-08 | New collector and fixtures under `Collectors/22/`, registration in `WindowsInventory.cs`, shared fixture runner, Windows smoke and README. Coordinate other registry wiring and shared tests. | Other independent collectors, reporting and policy can proceed. |
 
 ## Parallel implementation queue
 
@@ -66,7 +68,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-23 | Partial | Add installed KB, update history, support and policy metadata. | Local servicing and history APIs |
 | WIN-27A | Verified (Windows CI) | Read local Remote Desktop settings and Group Policy values, retaining distinct sources. | Local registry reads only |
 | WIN-27 | Partial | Add local listener evidence, firewall associations and WinRM configuration. | Local read APIs and scoped policy |
-| WIN-20, WIN-21, WIN-22, WIN-24, WIN-26, WIN-28, WIN-37 | Ready | Separate collectors for scheduled tasks, startup, security posture, shares, drivers, virtualization and licenses. | Local read APIs; scoped capabilities where required |
+| WIN-22A | In progress | Read selected UAC settings and the Secure Boot registry indicator, preserving source and uncertainty. | Local registry reads only |
+| WIN-22 | Partial | Add Defender, TPM, BitLocker, VBS and additional posture evidence. | Local security APIs and scoped policy |
+| WIN-20, WIN-21, WIN-24, WIN-26, WIN-28, WIN-37 | Ready | Separate collectors for scheduled tasks, startup, shares, drivers, virtualization and licenses. | Local read APIs; scoped capabilities where required |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
 | APP-12, APP-13, APP-14, APP-15, APP-16 | Ready for fixtures | Application discovery, config precedence, passive DB connection metadata, dependencies/SBOM, log parsing and analytics. Develop separately from synthetic roots and inputs. | CORE-02 for live file access; distinct approval for active DB |
 | FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
