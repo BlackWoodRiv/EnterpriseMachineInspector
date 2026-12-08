@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| CORE-03A | Codex scheduler task | 2026-12-08 | `Scanner.cs`, its new scheduler fixtures, the shared fixture runner and README. Coordinate other scheduler changes. | Collector implementation, schema work and reports can continue. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -30,8 +28,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 |---|---|---|---|
 | CORE-01 | Verified (portable) | Centralize trusted registration and derive availability from registered collectors. Validate duplicate/unknown IDs, maintain deterministic scan order and add one integration point for each provider. | Existing contract |
 | CORE-02 | Ready | Add capability results, consent and audit contracts, scoped adapter enforcement and path boundary tests. | Live scoped features depend on this |
-| CORE-03A | In progress | Apply a cooperative deadline per collector, distinguish user cancellation from deadline expiry and preserve sequential isolation. | Synthetic fixtures |
-| CORE-03 | Ready | Add isolated hard timeouts for unresponsive synchronous native calls and remaining scheduler budgets. | CORE-03A baseline |
+| CORE-03A | Verified (portable) | Apply a cooperative deadline per collector, distinguish user cancellation from deadline expiry and preserve sequential isolation. | Synthetic fixtures |
+| CORE-03 | Partial | Add isolated hard timeouts for unresponsive synchronous native calls and remaining scheduler budgets. | CORE-03A baseline |
 | CORE-04A | Verified (portable) | Add a read-only integrity check for 0.1.0 report folders. Expose `emi validate --report`, check the manifest against artifact sizes and hashes, and test tampering and malformed input. | Existing report fixtures |
 | CORE-04 | Partial | Add full JSON Schema validation and Windows ACL test evidence. Portable artifact integrity, escaped values and partial report checks are covered. | CORE-04A delivered; Windows runner required for ACL tests |
 | CORE-05 | Ready | Extend CLI profiles and interactive workflow against synthetic plans, then integrate with registered modules. | CORE-01 for profile integration |
@@ -75,3 +73,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | CORE-04A | Added `emi validate --report` for report 0.1.0 manifests, artifact sizes, SHA-256 hashes and checksum lists. | Release build passed with zero warnings, 36 portable assertions passed, CLI exit codes 0/2/4 verified. Live Windows validation and full JSON Schema checks are pending. |
 | 2026-12-08 | WIN-38A | Module 38 is an independent collector. It reports local time, UTC offset and configured Windows Time mode, peers and client settings with registry provenance. | Release build passed with zero warnings, 48 portable assertions passed, CLI plan verified. Windows smoke coverage added; actual Windows execution and live synchronization telemetry remain pending. |
 | 2026-12-08 | WIN-02A | Added an independent OS collector with the registry-reported install time, inferred boot time, and explicit missing, denied and unresolved registry statuses. | Release build passed with zero warnings, 56 portable assertions passed, CLI plan verified. Windows smoke coverage added; actual Windows execution remains pending. |
+| 2026-12-08 | CORE-03A | Added cooperative per-collector deadlines and overrun classification. User cancellation is separate, and the next collector waits for current work to return. | Release build passed with zero warnings and 59 portable assertions passed. Hard timeouts for blocked native calls remain pending. |

@@ -45,6 +45,6 @@ Track active work, module ownership and validation in [DEVELOPMENT-STATUS.md](DE
 | P04–P14 | Identity, networking, software, services, processes, IIS, applications, databases, logs, file intelligence, findings and expanded reporting remain pending. |
 | P15 Release | Windows version and privilege matrix, performance, security review, SBOM, signing and UAT remain pending. |
 
-Collection uses strict compile-time registrations and local read APIs. It does not read discovered application files, start diagnostics or open connections. The sequential scanner supports cooperative cancellation. Native call isolation and per-collector timeouts remain required before production use.
+Collection uses strict compile-time registrations and local read APIs. It does not read discovered application files, start diagnostics or open connections. The sequential scanner requests cancellation after 30 seconds per collector and marks the result Partial with `CollectorTimeout` if the deadline expires. It waits for the collector to return before starting the next one. Hard interruption of unresponsive native calls remains pending.
 
 Run [WindowsSmoke.ps1](tests/WindowsSmoke.ps1) against a Windows build to check actual observations and report ACLs. The Windows CI lane covers a single Server 2022 runner. Release compatibility requires the full matrix in the master plan.

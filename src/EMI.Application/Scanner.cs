@@ -4,8 +4,20 @@ using EMI.Domain;
 
 namespace EMI.Application;
 
-public sealed class Scanner(CollectorRegistry registry, TimeProvider clock)
+public sealed class Scanner
 {
+    private readonly CollectorRegistry registry;
+    private readonly TimeProvider clock;
+    private readonly TimeSpan collectorBudget;
+
+    public Scanner(CollectorRegistry registry, TimeProvider clock, TimeSpan? collectorBudget = null)
+    {
+        this.registry = registry;
+        this.clock = clock;
+        this.collectorBudget = collectorBudget ?? TimeSpan.FromSeconds(30);
+        if (this.collectorBudget <= TimeSpan.Zero || this.collectorBudget > TimeSpan.FromMilliseconds(uint.MaxValue - 1))
+            throw new ArgumentOutOfRangeException(nameof(collectorBudget));
+    }
 
     public async Task<ScanReport> ScanAsync(
         string machineId, string profile, IReadOnlyList<CollectorDescriptor> plan,
@@ -37,22 +49,35 @@ public sealed class Scanner(CollectorRegistry registry, TimeProvider clock)
         if (collector is null)
             return new Collection(RunStatus.NotSupported, "Collector is pending in the roadmap.", []);
 
+        long started = clock.GetTimestamp();
+        using var deadline = new CancellationTokenSource(collectorBudget, clock);
+        using var requested = CancellationTokenSource.CreateLinkedTokenSource(token, deadline.Token);
+
+        Collection result;
         try
         {
-            return await collector.CollectAsync(token);
+            result = await collector.CollectAsync(requested.Token);
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        catch (OperationCanceledException) when (requested.IsCancellationRequested)
         {
-            return new Collection(RunStatus.Cancelled, "Cancelled during collection.", []);
+            result = new Collection(RunStatus.Cancelled, "Collection acknowledged cancellation.", []);
         }
         catch (UnauthorizedAccessException)
         {
-            return new Collection(RunStatus.AccessDenied, "Read access was denied.", [], "AccessDenied");
+            result = new Collection(RunStatus.AccessDenied, "Read access was denied.", [], "AccessDenied");
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             // Provider exception text can include sensitive values.
-            return new Collection(RunStatus.Failed, "The collector could not complete.", [], "CollectorFailure");
+            result = new Collection(RunStatus.Failed, "The collector could not complete.", [], "CollectorFailure");
         }
+
+        // Wait for the collector to return so timed-out work cannot overlap the next collector.
+        if (token.IsCancellationRequested)
+            return new Collection(RunStatus.Cancelled, "Cancelled during collection.", result.Observations);
+        if (deadline.IsCancellationRequested || clock.GetElapsedTime(started) >= collectorBudget)
+            return new Collection(RunStatus.Partial, "Collector time budget exceeded.", result.Observations, "CollectorTimeout");
+
+        return result;
     }
 }
