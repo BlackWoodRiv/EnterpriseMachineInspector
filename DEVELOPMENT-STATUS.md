@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| CORE-04A | Codex report integrity task | 2026-12-08 | New `src/EMI.Reporting/ReportValidator.cs` and report validation fixtures, plus `src/EMI.Console/Program.cs`, `tests/EMI.Tests/Program.cs` and README wiring. Coordinate concurrent CLI or report format changes. | Module collectors and their fixtures, scheduler internals, and schema validation fixtures can proceed independently. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -31,8 +29,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-01 | Verified (portable) | Centralize trusted registration and derive availability from registered collectors. Validate duplicate/unknown IDs, maintain deterministic scan order and add one integration point for each provider. | Existing contract |
 | CORE-02 | Ready | Add capability results, consent and audit contracts, scoped adapter enforcement and path boundary tests. | Live scoped features depend on this |
 | CORE-03 | Ready | Add timeouts and budgets, measuring cancellation and failure isolation including synchronous native calls. | Use synthetic collectors before live tests |
-| CORE-04A | In progress | Add a read-only integrity check for 0.1.0 report folders. Expose `emi validate --report`, check the manifest against artifact sizes and hashes, and test tampering and malformed input. | Existing report fixtures |
-| CORE-04 | Ready | Validate reports against schema and strengthen integrity/ACL tests, including escaped values and partial runs. | Existing report fixtures |
+| CORE-04A | Verified (portable) | Add a read-only integrity check for 0.1.0 report folders. Expose `emi validate --report`, check the manifest against artifact sizes and hashes, and test tampering and malformed input. | Existing report fixtures |
+| CORE-04 | Partial | Add full JSON Schema validation and Windows ACL test evidence. Portable artifact integrity, escaped values and partial report checks are covered. | CORE-04A delivered; Windows runner required for ACL tests |
 | CORE-05 | Ready | Extend CLI profiles and interactive workflow against synthetic plans, then integrate with registered modules. | CORE-01 for profile integration |
 | WIN-01 | Partial | Token type, integrity and effective privileges. Capability probes use CORE-02. | Local token metadata can proceed |
 | WIN-02 | Partial | OS identity, boot, lifecycle and install evidence. Record provenance for missing or ambiguous values. | Local APIs |
@@ -69,3 +67,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | P01–P03 baseline | Portable inventory skeleton and six partial collectors in `35be930` | Linux build and 17 synthetic assertions passed. Windows smoke evidence pending. |
 | 2026-12-08 | Development workflow | Added task ownership, integration procedure and development/verification rules | Documentation checked against the current collector contract and CLI. Implementation status remains at the documented baseline. |
 | 2026-12-08 | CORE-01 | Shared collector registry now drives CLI availability and execution. Duplicate and unknown IDs are rejected, and scan order follows the plan. | Release build passed with zero warnings, 23 portable assertions passed, and catalog/custom CLI plans were checked. Live Windows verification remains pending. |
+| 2026-12-08 | CORE-04A | Added `emi validate --report` for report 0.1.0 manifests, artifact sizes, SHA-256 hashes and checksum lists. | Release build passed with zero warnings, 36 portable assertions passed, CLI exit codes 0/2/4 verified. Live Windows validation and full JSON Schema checks are pending. |

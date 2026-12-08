@@ -25,6 +25,14 @@ Use `--output` to select an existing directory on a fixed local drive. By defaul
 
 Exit code 1 means partial coverage and can accompany a successfully written report. Exit codes 2, 4 and 5 indicate invalid arguments, an output failure and unsupported live-collection platform, respectively. Ctrl+C requests cooperative cancellation between collector operations and exits with 130 after writing available results. A second Ctrl+C terminates the process.
 
+Use the validator on an existing EMI 0.1.0 report directory that you control.
+
+```powershell
+.\emi.exe validate --report C:\Reports\EMI-example
+```
+
+Validation compares the two report artifacts with the sizes and SHA-256 hashes in the manifest and checks the checksum list. It accepts completed or partial reports with intact artifacts. The command returns JSON with a result code. Exit code 0 indicates integrity checks passed, 4 indicates a report could not be validated, and 2 indicates incorrect usage. Integrity checks do not prove who generated a report. Validation is limited to 256 MiB per artifact and does not perform full JSON Schema validation.
+
 ## Roadmap status
 
 Track active work, module ownership and validation in [DEVELOPMENT-STATUS.md](DEVELOPMENT-STATUS.md). Contributors follow [AGENTS.md](AGENTS.md).

@@ -68,6 +68,7 @@ try
     }
     Check(directory.EnumerateFiles().All(file => !File.ReadAllText(file.FullName).Contains(providerSecret)),
         "Provider exception text never appears in reports");
+    CheckReportValidation(directory);
 }
 finally
 {
@@ -75,6 +76,59 @@ finally
 }
 
 Console.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
+
+static void CheckReportValidation(DirectoryInfo directory)
+{
+    string PathTo(string name) => Path.Combine(directory.FullName, name);
+    void Expect(string code) =>
+        Check(ReportValidator.Validate(directory) == new ReportValidation(code == "Valid", code),
+            $"Report validator returns {code}");
+
+    Expect("Valid");
+
+    var htmlPath = PathTo("index.html");
+    byte[] originalHtml = File.ReadAllBytes(htmlPath);
+    byte[] tamperedHtml = (byte[])originalHtml.Clone();
+    tamperedHtml[0] ^= 1;
+    File.WriteAllBytes(htmlPath, tamperedHtml);
+    Expect("ArtifactHashMismatch");
+    File.AppendAllText(htmlPath, "extra");
+    Expect("ArtifactSizeMismatch");
+    File.Delete(htmlPath);
+    Expect("ReportReadFailed");
+    File.WriteAllBytes(htmlPath, originalHtml);
+
+    var checksumsPath = PathTo("checksums.sha256");
+    var originalChecksums = File.ReadAllText(checksumsPath);
+    File.WriteAllText(checksumsPath, "tampered");
+    Expect("ChecksumListMismatch");
+    File.WriteAllText(checksumsPath, originalChecksums);
+
+    var manifestPath = PathTo("manifest.json");
+    var originalManifest = File.ReadAllText(manifestPath);
+    foreach (var alternative in new[] { "../index.html", "summary.json", "INDEX.HTML" })
+    {
+        File.WriteAllText(manifestPath, originalManifest.Replace("index.html", alternative, StringComparison.Ordinal));
+        Expect("InvalidArtifactList");
+    }
+    File.WriteAllText(manifestPath, originalManifest.Replace("\"schemaVersion\": \"0.1.0\"", "\"schemaVersion\": \"9.0.0\"", StringComparison.Ordinal));
+    Expect("UnsupportedSchema");
+    File.WriteAllText(manifestPath, "{ malformed");
+    Expect("InvalidManifest");
+    File.WriteAllText(manifestPath, new string(' ', 17 * 1024));
+    Expect("InvalidReportFile");
+    File.WriteAllText(manifestPath, originalManifest);
+
+    if (OperatingSystem.IsLinux())
+    {
+        File.Delete(htmlPath);
+        File.CreateSymbolicLink(htmlPath, PathTo("summary.json"));
+        Expect("InvalidReportFile");
+        File.Delete(htmlPath);
+        File.WriteAllBytes(htmlPath, originalHtml);
+    }
+    Expect("Valid");
+}
 
 static void RejectRegistration(ICollector[] registrations, string expectedMessage)
 {

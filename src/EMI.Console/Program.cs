@@ -15,6 +15,7 @@ Enterprise Machine Inspector 0.1.0
   emi modules [--profile quick|full]
   emi plan [--profile quick|full | --module ID ...]
   emi scan [--profile quick|full | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
+  emi validate --report DIRECTORY
   emi permissions [--json]
   emi version
 
@@ -32,6 +33,28 @@ if (args is ["version"])
 {
     Console.WriteLine("0.1.0");
     return 0;
+}
+
+if (args[0] == "validate")
+{
+    if (args is not ["validate", "--report", var reportPath] || string.IsNullOrWhiteSpace(reportPath))
+        return InvalidArguments();
+
+    ReportValidation validation;
+    try
+    {
+        var directory = OperatingSystem.IsWindows()
+            ? ValidateOutputParent(reportPath)
+            : new DirectoryInfo(reportPath);
+        validation = ReportValidator.Validate(directory);
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+        System.Security.SecurityException or NotSupportedException)
+    {
+        validation = new ReportValidation(false, "InvalidReportDirectory");
+    }
+    Console.WriteLine(JsonSerializer.Serialize(validation, ReportWriter.Json));
+    return validation.Valid ? 0 : 4;
 }
 
 string command = args[0];
