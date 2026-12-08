@@ -31,7 +31,7 @@ Use the validator on an existing EMI 0.1.0 report directory that you control.
 .\emi.exe validate --report C:\Reports\EMI-example
 ```
 
-Validation compares the two report artifacts with the sizes and SHA-256 hashes in the manifest and checks the checksum list. It accepts completed or partial reports with intact artifacts. The command returns JSON with a result code. Exit code 0 indicates integrity checks passed, 4 indicates a report could not be validated, and 2 indicates incorrect usage. Integrity checks do not prove who generated a report. Validation is limited to 256 MiB per artifact and does not perform full JSON Schema validation.
+Validation compares the two report artifacts with the sizes and SHA-256 hashes in the manifest and checks the checksum list. It accepts completed or partial reports with intact artifacts. The command returns JSON with a result code. Exit code 0 indicates integrity checks passed, 4 indicates a report could not be validated, and 2 indicates incorrect usage. Integrity checks do not prove who generated a report. Validation is limited to 256 MiB per artifact. CI separately validates a generated synthetic summary against the versioned JSON Schema and checks rejection of malformed reports.
 
 Use `--profile` with `quick`, `standard`, `full`, `deep`, `security`, `iis`, `application`, `database`, `network`, `performance` or `filesystem`. Repeat `--module ID` to create a custom selection. Profiles currently select modules only. `deep` uses the full module set while profile-specific budgets and consent handling are pending. Pending collectors appear in the plan with `NotSupported` availability.
 

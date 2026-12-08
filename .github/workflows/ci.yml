@@ -16,7 +16,13 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet build EMI.slnx -c Release
-      - run: dotnet run --project tests/EMI.Tests -c Release --no-build
+      - name: Run portable tests and capture the synthetic report
+        run: dotnet run --project tests/EMI.Tests -c Release --no-build -- --emit-summary > "$RUNNER_TEMP/emi-summary.json"
+      - name: Validate the generated report against JSON Schema
+        run: |
+          python3 -m venv "$RUNNER_TEMP/emi-schema"
+          "$RUNNER_TEMP/emi-schema/bin/python" -m pip install -r tests/schema-requirements.txt
+          "$RUNNER_TEMP/emi-schema/bin/python" tests/ReportSchemaSmoke.py "$RUNNER_TEMP/emi-summary.json"
       - run: python3 tests/ConsoleMenuSmoke.py dotnet src/EMI.Console/bin/Release/net10.0/emi.dll
 
   windows-smoke:

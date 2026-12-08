@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| CORE-04B | Codex report schema task | 2026-12-08 | New Python schema test and test-only requirements, `tests/EMI.Tests/Program.cs`, Linux CI and README. Coordinate shared test runner or workflow changes. | Collector development, scoped policy and report reader work can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -34,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-03A | Verified (portable) | Apply a cooperative deadline per collector, distinguish user cancellation from deadline expiry and preserve sequential isolation. | Synthetic fixtures |
 | CORE-03 | Partial | Add isolated hard timeouts for unresponsive synchronous native calls and remaining scheduler budgets. | CORE-03A baseline |
 | CORE-04A | Verified (portable) | Add a read-only integrity check for 0.1.0 report folders. Expose `emi validate --report`, check the manifest against artifact sizes and hashes, and test tampering and malformed input. | Existing report fixtures |
-| CORE-04B | In progress | Gate generated synthetic report summaries against the versioned JSON Schema and verify malformed examples are rejected. | Existing fixtures and Linux CI |
+| CORE-04B | Verified (portable) | Gate generated synthetic report summaries against the versioned JSON Schema and verify malformed examples are rejected. | Existing fixtures and Linux CI |
 | CORE-04 | Partial | Extend report validation beyond the tested schema fixture and Windows output ACL smoke. | CORE-04A and CORE-04B |
 | CORE-05A | Verified (portable) | Add named profiles and explicit custom selection from Master Plan §5.2, keeping platform and operation gates intact. | CORE-01 delivered |
 | CORE-05B | Verified (Linux terminal and cross-build) | Add interactive console navigation backed by the existing commands and preserve predictable behavior for automation. | CORE-05A |
@@ -120,3 +118,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | CORE-05B | Added the interactive console menu for profile/custom scans, scope preview, module availability, permissions and report validation. Existing commands retain redirected output and exit codes. | Release build and 132 portable assertions passed, Linux pseudo-terminal integration passed, and the self-contained Windows executable was rebuilt. [GitHub Actions run 48156603572](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48156603572) passed the terminal test on Linux and scan regression on Windows. The Windows job drove the CLI without opening the menu. |
 | 2026-12-08 | WIN-23A | Added registry presence checks for three restart markers and an aggregate that preserves inaccessible results. Pending file rename paths are excluded. | Release build and 136 portable assertions passed, CLI and menu regression checks passed, and the win-x64 package was rebuilt. The direct Windows registry comparison passed on Windows Server 2022 in [GitHub Actions run 48156903296](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48156903296). |
 | 2026-12-08 | WIN-27A | Added passive Remote Desktop configuration with separate local and policy values, explicit unknown states and Restricted classification. | Release build and 141 portable assertions passed, CLI and menu regression checks passed, and the registry smoke check passed on Windows Server 2022 in [GitHub Actions run 48157711342](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48157711342). Listener and WinRM evidence remain pending. |
+| 2026-12-08 | CORE-04B | Added a CI check against Draft 2020-12 for a generated synthetic summary. It rejects bad schema versions, statuses, UUIDs, timestamps and non-scalar observation values. | Release build and 141 portable assertions passed, the actual synthetic report passed schema validation, all five mutations were rejected, and the menu regression passed. The runtime integrity command retains its existing scope. |

@@ -5,13 +5,20 @@ using EMI.Application;
 using EMI.Domain;
 using EMI.Reporting;
 
+bool emitFixture = args is ["--emit-summary"];
+if (args.Length != 0 && !emitFixture)
+    throw new ArgumentException("Expected no arguments or --emit-summary.");
+
+string? summaryFixture = null;
 const string unsafeText = "<script>alert(1)</script>";
 const string providerSecret = "synthetic-provider-secret";
 var descriptors = Catalog.ForProfile("quick");
 var success = new Fixture(descriptors[0] with { Version = "fixture-version" }, _ => new Collection(RunStatus.Success, "Fixture scope",
 [
     new Observation("fixture", "value", unsafeText, "Synthetic", DateTimeOffset.UtcNow),
-    new Observation("fixture", "unknown", null, "Synthetic", DateTimeOffset.UtcNow, ValueStatus: "NotAccessible")
+    new Observation("fixture", "unknown", null, "Synthetic", DateTimeOffset.UtcNow, ValueStatus: "NotAccessible"),
+    new Observation("fixture", "byteCount", 100L, "Synthetic", DateTimeOffset.UtcNow, "bytes"),
+    new Observation("fixture", "available", false, "Synthetic", DateTimeOffset.UtcNow)
 ]));
 var failure = new Fixture(descriptors[1], _ => throw new IOException(providerSecret));
 var denied = new Fixture(descriptors[2], _ => throw new UnauthorizedAccessException(providerSecret));
@@ -45,7 +52,10 @@ try
 {
     ReportWriter.Write(report, directory);
     string Read(string name) => File.ReadAllText(Path.Combine(directory.FullName, name));
-    using var summary = JsonDocument.Parse(Read("summary.json"));
+    string summaryJson = Read("summary.json");
+    if (emitFixture)
+        summaryFixture = summaryJson;
+    using var summary = JsonDocument.Parse(summaryJson);
     var observations = summary.RootElement.GetProperty("runs")[0].GetProperty("result").GetProperty("observations");
     Check(observations[0].GetProperty("value").GetString() == unsafeText, "Canonical JSON preserves values");
     Check(observations[1].GetProperty("value").ValueKind == JsonValueKind.Null &&
@@ -92,7 +102,10 @@ await WindowsContextTests.RunAsync(Check);
 await WindowsUpdateTests.RunAsync(Check);
 await WindowsRemoteAccessTests.RunAsync(Check);
 
-Console.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
+var resultWriter = emitFixture ? Console.Error : Console.Out;
+resultWriter.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
+if (emitFixture)
+    Console.WriteLine(summaryFixture);
 
 static void CheckReportClassification(ScanReport original, DirectoryInfo directory)
 {
@@ -117,8 +130,9 @@ static void CheckReportClassification(ScanReport original, DirectoryInfo directo
 
     using var summary = JsonDocument.Parse(File.ReadAllText(Path.Combine(output.FullName, "summary.json")));
     var observations = summary.RootElement.GetProperty("runs")[0].GetProperty("result").GetProperty("observations");
-    Check(observations[2].GetProperty("classification").GetString() == DataClassification.Restricted &&
-        observations[2].GetProperty("value").GetString() == fixtureIp,
+    var address = observations.EnumerateArray().Single(item => item.GetProperty("field").GetString() == "address");
+    Check(address.GetProperty("classification").GetString() == DataClassification.Restricted &&
+        address.GetProperty("value").GetString() == fixtureIp,
         "Restricted JSON observations retain the classification and the original value");
     var html = File.ReadAllText(Path.Combine(output.FullName, "index.html"));
     Check(html.Contains("Classification: Restricted") && html.Contains(fixtureIp) && ReportValidator.Validate(output).Valid,
