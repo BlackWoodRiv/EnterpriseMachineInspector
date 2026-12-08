@@ -2,8 +2,10 @@ param([Parameter(Mandatory)][string]$Executable)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
-$root = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) "EMI-$([guid]::NewGuid())")
+$root = $null
+$stage = 'Create smoke output directory'
 try {
+    $root = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) "EMI-$([guid]::NewGuid())")
     $stage = 'Portable scan and coverage'
     $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '31', '38'
     $scanArgs = foreach ($id in $moduleIds) { '--module'; $id }
@@ -171,10 +173,17 @@ try {
 catch {
     $location = $_.InvocationInfo.ScriptLineNumber
     $errorType = $_.Exception.GetType().Name
-    Write-Output ("::error title=EMI Windows smoke::{0} failed at script line {1} ({2}). Last native exit code {3}." -f
-        $stage, $location, $errorType, $LASTEXITCODE)
+    $diagnostic = '{0} failed at script line {1} ({2}). Last native exit code {3}.' -f
+        $stage, $location, $errorType, $LASTEXITCODE
+    Write-Host "::error title=EMI Windows smoke::$diagnostic"
+    if ($env:GITHUB_STEP_SUMMARY) {
+        Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "EMI Windows smoke: $diagnostic"
+    }
     throw
 }
 finally {
-    Remove-Item -LiteralPath $root.FullName -Recurse -Force
+    if ($root) { Remove-Item -LiteralPath $root.FullName -Recurse -Force }
 }
+
+# The expected negative integrity test leaves a nonzero native code in PowerShell.
+exit 0
