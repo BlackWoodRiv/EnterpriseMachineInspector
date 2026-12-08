@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Security.Principal;
 using EMI.Abstractions;
 using EMI.Domain;
+using EMI.Infrastructure.Windows.Collectors;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
@@ -30,7 +31,7 @@ public static partial class WindowsInventory
         new LocalCollector("03", "Hardware", _ => Hardware()),
         new LocalCollector("04", "Storage", Storage),
         new LocalCollector("31", "Environment", _ => Runtime()),
-        new LocalCollector("38", "Time synchronization", _ => Time())
+        new WindowsTimeCollector()
     ];
 
     private static Collection WindowsRequired() =>
@@ -125,17 +126,6 @@ public static partial class WindowsInventory
         Observed("runtime", "processArchitecture", RuntimeInformation.ProcessArchitecture.ToString(),
             "RuntimeInformation.ProcessArchitecture")
     ]);
-
-    private static Collection Time()
-    {
-        var local = DateTimeOffset.Now;
-        return new Collection(RunStatus.Partial, "Local clock and timezone only; synchronization status is pending.",
-        [
-            Observed("clock", "localTime", local, "DateTimeOffset.Now"),
-            Observed("clock", "utcTime", local.ToUniversalTime(), "DateTimeOffset.Now.ToUniversalTime"),
-            Observed("clock", "timeZone", TimeZoneInfo.Local.Id, "TimeZoneInfo.Local.Id")
-        ]);
-    }
 
     private static Observation Observed(string entity, string field, object? value, string source,
         string? unit = null, string valueStatus = "Present") =>

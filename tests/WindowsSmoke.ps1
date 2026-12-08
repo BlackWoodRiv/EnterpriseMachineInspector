@@ -30,6 +30,17 @@ try {
         throw 'Expected native Windows inventory observations were absent or invalid.'
     }
 
+    $time = $report.runs | Where-Object { $_.collector.id -eq '38' }
+    $registry = $time.result.observations | Where-Object { $_.entity -eq 'windowsTime.local' }
+    $mode = $registry | Where-Object { $_.field -eq 'syncMode' }
+    $timeKey = Get-Item -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\W32Time\Parameters'
+    $expectedMode = $timeKey.GetValue('Type')
+    if ($mode.evidenceType -ne 'Configured' -or
+        ($null -ne $expectedMode -and ($mode.valueStatus -ne 'Present' -or $mode.value -ne $expectedMode)) -or
+        ($null -eq $expectedMode -and $mode.valueStatus -ne 'Missing')) {
+        throw 'Time collector did not report the configured Windows Time mode.'
+    }
+
     $acl = Get-Acl -LiteralPath $result.output
     $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
     $rules = $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])

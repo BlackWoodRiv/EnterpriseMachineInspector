@@ -75,6 +75,8 @@ finally
     directory.Delete(recursive: true);
 }
 
+await WindowsTimeTests.RunAsync(Check);
+
 Console.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
 
 static void CheckReportValidation(DirectoryInfo directory)
