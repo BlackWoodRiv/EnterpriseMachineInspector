@@ -14,6 +14,12 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | P04–P14 | Planned | Modules beyond the six baseline collectors appear in the catalog as unsupported. |
 | P15 delivery | Partial | Cross-published a self-contained win-x64 console executable. Release build and 17 synthetic assertions passed in the onboarding Linux workspace. Windows smoke coverage is configured in CI. Actual Windows run, privilege matrix, performance, signing, SBOM and UAT evidence remain outstanding in this record. |
 
+## Active reservations
+
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| CORE-01 | Codex registry task | 2026-12-08 | `src/EMI.Application/{Catalog,Scanner,CollectorRegistry}.cs`, `src/EMI.Console/Program.cs`, `src/EMI.Infrastructure.Windows/WindowsInventory.cs` and registry checks in `tests/EMI.Tests/Program.cs`. Registry/profile/CLI integration and edits to the existing Windows factory overlap. Coordinate updates to this status file at delivery. | Implement collectors and test fixtures in their module directories. CORE-02 policy contracts, CORE-04 reporting and fixture-only application/analysis work can proceed. Defer touching reserved files or coordinate with the owner. |
+
 ## Parallel implementation queue
 
 **Ready** work can begin from the current baseline. A dependency listed in **Gate** applies to the stated integration or live test. Jobs gated for live I/O can still develop pure contracts and synthetic fixtures within their own directories. Each comma-separated module ID is a separate task unless the row names a shared platform task.
@@ -22,7 +28,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| CORE-01 | Ready | Centralize trusted registration and derive availability from registered collectors. Validate duplicate/unknown IDs, maintain deterministic scan order and add one integration point for each provider. | Existing contract |
+| CORE-01 | In progress | Centralize trusted registration and derive availability from registered collectors. Validate duplicate/unknown IDs, maintain deterministic scan order and add one integration point for each provider. | Existing contract |
 | CORE-02 | Ready | Add capability results, consent and audit contracts, scoped adapter enforcement and path boundary tests. | Live scoped features depend on this |
 | CORE-03 | Ready | Add timeouts and budgets, measuring cancellation and failure isolation including synchronous native calls. | Use synthetic collectors before live tests |
 | CORE-04 | Ready | Validate reports against schema and strengthen integrity/ACL tests, including escaped values and partial runs. | Existing report fixtures |

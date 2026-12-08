@@ -9,6 +9,15 @@ Use the [Master Plan](EMI-MASTER-PLAN-v1.0.0.md) for product requirements and th
 - Use an existing isolated checkout. For multiple concurrent agents, assign disjoint files or separate branches/checkouts when available. Create worktrees only when the user requests them. Preserve changes owned by others.
 - Put dependencies on the exact contract or behavior required. Use synthetic data before a live producer exists. Analysis modules consume normalized results and preserve missing coverage.
 
+## Reserve, deliver and synchronize each task
+
+1. Fetch GitHub `main` and integrate the latest changes before picking work. Check active reservations in [DEVELOPMENT-STATUS.md](DEVELOPMENT-STATUS.md) and choose an unclaimed task with a clear scope.
+2. Before editing implementation files, add an active reservation with task ID, owner, start date, owned paths, shared paths that could conflict, and work other agents can proceed with. Mark its queue status `In progress`. Commit and push this reservation to `main`. A local commit alone does not reserve a task.
+3. If a push is rejected because `main` advanced, fetch the remote and reconcile work without force-pushing. Recheck reservations before publishing yours. If another agent already claimed the task or a shared path, coordinate the overlap or pick independent work. Keep both agents' unrelated updates.
+4. Work on one reserved task at a time. If its ownership or conflict scope grows, publish the updated reservation before editing the extra shared paths. An agent may implement an independent collector and its fixtures while a registry task is reserved, then wait to register it.
+5. Verify the work on the latest integrated code. In the delivery commit, clear your active reservation, update its queue status, and add an entry with verification evidence, remaining gaps and any follow-up task. If you have to stop with unfinished work, publish a handoff that names the blocker and releases the paths other agents can use.
+6. Push the delivery commit. Fetch GitHub again and confirm that the delivery is present on `main`. Integrate newer work before starting the reservation cycle for the next task.
+
 ## Code and comments
 
 - Use descriptive names, simple control flow and small methods with clear responsibilities. Keep platform calls in adapters, scan policy in orchestration and formatting in reporting. Reuse existing contracts unless a scoped design change is needed.
