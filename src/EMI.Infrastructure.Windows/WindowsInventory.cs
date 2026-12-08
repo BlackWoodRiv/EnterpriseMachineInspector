@@ -19,6 +19,7 @@ public static class WindowsInventory
         new WindowsSecurityPostureCollector(),
         new WindowsUpdateCollector(),
         new WindowsRemoteAccessCollector(),
+        new WindowsVirtualizationCollector(),
         new WindowsRuntimeCollector(),
         new WindowsTimeCollector()
     ];

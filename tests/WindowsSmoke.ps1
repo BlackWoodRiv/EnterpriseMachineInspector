@@ -7,7 +7,7 @@ $stage = 'Create smoke output directory'
 try {
     $root = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) "EMI-$([guid]::NewGuid())")
     $stage = 'Portable scan and coverage'
-    $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '22', '23', '27', '31', '38'
+    $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '22', '23', '27', '28', '31', '38'
     $scanArgs = foreach ($id in $moduleIds) { '--module'; $id }
     $stdout = & $Executable scan @scanArgs --output $root.FullName
     if ($LASTEXITCODE -ne 1) { throw "Expected partial scan exit 1, got $LASTEXITCODE." }
@@ -208,6 +208,14 @@ try {
         ($expectedPort -is [int] -and $expectedPort -ge 1 -and $expectedPort -le 65535 -and
          ($port.valueStatus -ne 'Present' -or $port.value -ne $expectedPort))) {
         throw 'Remote Desktop configured port did not match its registry source.'
+    }
+
+    $stage = 'Processor virtualization capabilities'
+    foreach ($field in @('secondLevelAddressTranslationReported', 'firmwareVirtualizationReported')) {
+        $feature = $observationsByModule['28'] | Where-Object { $_.field -eq $field }
+        if ($feature.value -isnot [bool] -or $feature.source -notlike 'IsProcessorFeaturePresent*') {
+            throw 'Windows did not report the expected processor capability observation.'
+        }
     }
 
     $stage = 'Report directory ACL'
