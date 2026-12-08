@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-02A | Codex Windows OS task | 2026-12-08 | New collector and fixtures under `Collectors/02/`, its entry in `WindowsInventory.cs`, the shared test runner and Windows smoke test, and README coverage. Coordinate concurrent registrations, shared test or README edits. | Other collector implementations, reporting, and policy work can proceed. |
 
 ## Parallel implementation queue
 
@@ -33,7 +35,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-04 | Partial | Add full JSON Schema validation and Windows ACL test evidence. Portable artifact integrity, escaped values and partial report checks are covered. | CORE-04A delivered; Windows runner required for ACL tests |
 | CORE-05 | Ready | Extend CLI profiles and interactive workflow against synthetic plans, then integrate with registered modules. | CORE-01 for profile integration |
 | WIN-01 | Partial | Token type, integrity and effective privileges. Capability probes use CORE-02. | Local token metadata can proceed |
-| WIN-02 | Partial | OS identity, boot, lifecycle and install evidence. Record provenance for missing or ambiguous values. | Local APIs |
+| WIN-02A | In progress | Separate OS inventory and add recorded install time and inferred boot time. Preserve version, edition and architecture evidence. | Local APIs |
+| WIN-02 | Partial | Boot mode, lifecycle, activation, features and security posture remain pending. | Local APIs |
 | WIN-03 | Partial | CPU model/topology, DIMM, board/BIOS and GPU inventory. | Local APIs |
 | WIN-04 | Partial | Disk, partition, volume GUID and mount topology. | Local APIs |
 | WIN-31 | Partial | Runtime inventory and approved environment metadata. | Route environment values through the CORE-02 policy |
