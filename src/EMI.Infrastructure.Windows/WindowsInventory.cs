@@ -27,7 +27,7 @@ public static partial class WindowsInventory
     [
         new LocalCollector("01", "Execution context", _ => ExecutionContext()),
         new WindowsOsCollector(),
-        new LocalCollector("03", "Hardware", _ => Hardware()),
+        new WindowsHardwareCollector(),
         new WindowsVolumeCollector(),
         new WindowsRuntimeCollector(),
         new WindowsTimeCollector()
@@ -54,42 +54,9 @@ public static partial class WindowsInventory
         ]);
     }
 
-    private static Collection Hardware()
-    {
-        var memory = new MemoryStatus { Length = (uint)Marshal.SizeOf<MemoryStatus>() };
-        bool available = GlobalMemoryStatusEx(ref memory);
-        return new Collection(RunStatus.Partial, "Process-visible logical CPUs and usable physical memory.",
-        [
-            Observed("cpu", "processVisibleLogicalProcessors", Environment.ProcessorCount,
-                "Environment.ProcessorCount", "count"),
-            Observed("memory", "usablePhysical", available ? memory.TotalPhysical : null, "GlobalMemoryStatusEx",
-                "bytes", available ? "Present" : "NotAccessible"),
-            Observed("memory", "availablePhysical", available ? memory.AvailablePhysical : null, "GlobalMemoryStatusEx",
-                "bytes", available ? "Present" : "NotAccessible")
-        ]);
-    }
-
     private static Observation Observed(string entity, string field, object? value, string source,
         string? unit = null, string valueStatus = "Present") =>
         new(entity, field, value, source, DateTimeOffset.UtcNow, unit, valueStatus);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MemoryStatus
-    {
-        public uint Length;
-        public uint MemoryLoad;
-        public ulong TotalPhysical;
-        public ulong AvailablePhysical;
-        public ulong TotalPageFile;
-        public ulong AvailablePageFile;
-        public ulong TotalVirtual;
-        public ulong AvailableVirtual;
-        public ulong AvailableExtendedVirtual;
-    }
-
-    [LibraryImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool GlobalMemoryStatusEx(ref MemoryStatus memoryStatus);
 
     [LibraryImport("advapi32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
