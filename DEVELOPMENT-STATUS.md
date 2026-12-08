@@ -1,0 +1,63 @@
+# EMI Development Status and Backlog
+
+This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v1.0.0.md). Follow [AGENTS.md](AGENTS.md) when claiming, implementing, reviewing or integrating a task. Module numbers and acceptance criteria come from the plan.
+
+## Baseline
+
+Implementation baseline: `0.1.0`, commit `35be930`.
+
+| Area | Status | Evidence and remaining work |
+|---|---|---|
+| P01 foundation | Partial | .NET 10 solution, collector contract, sequential scan, 40-module catalog, CLI planning, versioned JSON, offline HTML and integrity manifest. Generic Host, interactive UI, remaining profiles and compatibility gates are pending. |
+| P02 security and execution | Partial | Token elevation, effective administrator check, sanitized collector errors and private output ACL implemented. Capability probes, scoped I/O, consent, audit, permission matrix and native timeouts are pending. |
+| P03 inventory | Partial | Modules 01/02/03/04/31/38 collect limited local metadata. See module completion tasks below. |
+| P04–P14 | Planned | Modules beyond the six baseline collectors appear in the catalog as unsupported. |
+| P15 delivery | Partial | Cross-published a self-contained win-x64 console executable. Release build and 17 synthetic assertions passed in the onboarding Linux workspace. Windows smoke coverage is configured in CI. Actual Windows run, privilege matrix, performance, signing, SBOM and UAT evidence remain outstanding in this record. |
+
+## Parallel implementation queue
+
+**Ready** work can begin from the current baseline. A dependency listed in **Gate** applies to the stated integration or live test. Jobs gated for live I/O can still develop pure contracts and synthetic fixtures within their own directories. Each comma-separated module ID is a separate task unless the row names a shared platform task.
+
+Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Collectors/<ID>/` for Windows sources and `tests/EMI.Tests/Collectors/<ID>/` for corresponding tests. Feature projects for log parsing, scoped file I/O and database providers may be proposed at integration time. Reserve the central registration, CLI grammar, solution, shared schema, CI and this file for coordinated edits.
+
+| Task | Status | Deliverable | Gate |
+|---|---|---|---|
+| CORE-01 | Ready | Centralize trusted registration and derive availability from registered collectors. Validate duplicate/unknown IDs, maintain deterministic scan order and add one integration point for each provider. | Existing contract |
+| CORE-02 | Ready | Add capability results, consent and audit contracts, scoped adapter enforcement and path boundary tests. | Live scoped features depend on this |
+| CORE-03 | Ready | Add timeouts and budgets, measuring cancellation and failure isolation including synchronous native calls. | Use synthetic collectors before live tests |
+| CORE-04 | Ready | Validate reports against schema and strengthen integrity/ACL tests, including escaped values and partial runs. | Existing report fixtures |
+| CORE-05 | Ready | Extend CLI profiles and interactive workflow against synthetic plans, then integrate with registered modules. | CORE-01 for profile integration |
+| WIN-01 | Partial | Token type, integrity and effective privileges. Capability probes use CORE-02. | Local token metadata can proceed |
+| WIN-02 | Partial | OS identity, boot, lifecycle and install evidence. Record provenance for missing or ambiguous values. | Local APIs |
+| WIN-03 | Partial | CPU model/topology, DIMM, board/BIOS and GPU inventory. | Local APIs |
+| WIN-04 | Partial | Disk, partition, volume GUID and mount topology. | Local APIs |
+| WIN-31 | Partial | Runtime inventory and approved environment metadata. | Route environment values through the CORE-02 policy |
+| WIN-38 | Partial | Local Windows Time service configuration and synchronization evidence. | Local read APIs |
+| WIN-05, WIN-06, WIN-07, WIN-08, WIN-09 | Ready | Separate collectors for users/groups, local network metadata, firewall policy, installed software and SCM services. | Read-only APIs; no network sweep or active probing |
+| WIN-10, WIN-11, WIN-17, WIN-18 | Ready | Process identity/bounded samples, IIS topology, public certificate metadata and authorized event data. | Explicit scope gate for extra event channels or ETW, IIS fixture for live verification |
+| WIN-20, WIN-21, WIN-22, WIN-23, WIN-24, WIN-26, WIN-27, WIN-28, WIN-37 | Ready | Separate collectors for scheduled tasks, startup, security posture, updates, shares, drivers, remote-access configuration, virtualization and licenses. | Local read APIs; scoped capabilities where required |
+| WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
+| APP-12, APP-13, APP-14, APP-15, APP-16 | Ready for fixtures | Application discovery, config precedence, passive DB connection metadata, dependencies/SBOM, log parsing and analytics. Develop separately from synthetic roots and inputs. | CORE-02 for live file access; distinct approval for active DB |
+| FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
+| ANALYSIS-32, ANALYSIS-33, ANALYSIS-34, ANALYSIS-35, ANALYSIS-40 | Ready for fixtures | App health, evidence graph, offline advisory matching, system health and versioned compliance rules. | Use synthetic normalized observations first; live correlation depends only on relevant producers |
+| REPORT-36, REPORT-39 | Ready for fixtures | Drift and comparison with partial coverage, integrity and version compatibility. | CORE-04 for live artifact validation |
+| RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
+
+Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
+
+## How a collector enters the scan
+
+1. Reuse the catalog ID from the Master Plan and implement `ICollector` in a module-specific file. Keep Windows read APIs in the infrastructure project. Return `Collection` with typed observations, source, UTC time, units and explicit coverage. Do not have a collector invoke another collector.
+2. Keep provider creation free of machine I/O. Perform work inside `CollectAsync`, honor cancellation, release native handles and keep intermediate state scoped to the current run. Shared prerequisites should come from immutable inputs or the orchestrator. Run cross-module correlation on normalized observations after collection.
+3. Add a synthetic fixture and a failure-path test. When feasible, also prove that another selected collector still runs after the new collector fails. Test actual Windows behavior separately.
+4. Integration owner adds the provider in `WindowsInventory.CreateCollectors()` and updates `Catalog.Implemented` while the current two-list design is in place. CORE-01 replaces the duplicate availability list with a single registry decision. New catalog IDs, profile membership and schema changes require separate coordination.
+5. Verify `emi modules`, `emi plan --module <ID>` and `emi scan --module <ID>` on Windows. The same renderer handles any module returning the current contract. Verify a combined scan with at least one existing module and report coverage honestly.
+
+## Update after each change
+
+Add a short entry at the end of this table in the same change that integrates a task. Update the status and evidence in the task row. Use **In progress**, **Partial**, **Verified**, or **Blocked** with a reason where applicable. When only synthetic tests pass, record those results and leave real Windows validation pending. Parallel branches should propose their status update in the PR and let the integration owner apply it at merge time if this file is shared.
+
+| Date | Task | Delivered | Verification and next gate |
+|---|---|---|---|
+| 2026-12-08 | P01–P03 baseline | Portable inventory skeleton and six partial collectors in `35be930` | Linux build and 17 synthetic assertions passed. Windows smoke evidence pending. |
+| 2026-12-08 | Development workflow | Added task ownership, integration procedure and development/verification rules | Documentation checked against the current collector contract and CLI. Implementation status remains at the documented baseline. |

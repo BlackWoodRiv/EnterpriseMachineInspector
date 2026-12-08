@@ -27,6 +27,8 @@ Exit code 1 means partial coverage and can accompany a successfully written repo
 
 ## Roadmap status
 
+Track active work, module ownership and validation in [DEVELOPMENT-STATUS.md](DEVELOPMENT-STATUS.md). Contributors follow [AGENTS.md](AGENTS.md).
+
 | Phase | Current scope |
 |---|---|
 | P01 Foundation | Modular .NET 10 solution, typed collector contract, CLI catalog and planning, synthetic scan-to-report tests, static reports and Windows smoke-test workflow. Plain CLI composition is used to keep the initial build dependency-free. Generic Host, interactive UI, remaining profiles and compatibility evidence are pending. |
