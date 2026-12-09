@@ -21,6 +21,13 @@ public sealed record DatabaseProviderAmbiguityComparison(
     DatabaseProviderAmbiguityCounts Baseline, DatabaseProviderAmbiguityCounts Current,
     DatabaseProviderAmbiguityDelta Delta);
 
+/// <summary>Presence of caller-normalized declarations, not detected engines or validated versions.</summary>
+public readonly record struct DatabaseMetadataPresence(bool ProviderDeclared, bool VersionDeclared);
+
+/// <summary>Mutually exclusive presence counts; no raw declaration values or connectivity claims.</summary>
+public readonly record struct DatabaseMetadataPresenceCounts(
+    int BothDeclared, int ProviderOnly, int VersionOnly, int NeitherDeclared, bool LimitExceeded);
+
 public static class DatabaseProviderCoverage
 {
     public const int MaximumEvidenceRows = 4096;
@@ -118,6 +125,34 @@ public static class DatabaseProviderCoverage
             after.SupportedWithGapsGroups - before.SupportedWithGapsGroups,
             after.ConflictingGroups - before.ConflictingGroups,
             after.UnresolvedGroups - before.UnresolvedGroups));
+    }
+
+    /// <summary>
+    /// Counts presence flags supplied by a normalized evidence producer. Presence does not imply
+    /// a recognized provider, a valid version, installation, compatibility or connectivity.
+    /// The contract accepts no raw values and rejects over-budget input atomically.
+    /// </summary>
+    public static DatabaseMetadataPresenceCounts SummarizeMetadata(
+        IReadOnlyList<DatabaseMetadataPresence> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        if (rows.Count > MaximumEvidenceRows)
+            return new(0, 0, 0, 0, LimitExceeded: true);
+
+        int both = 0, providerOnly = 0, versionOnly = 0, neither = 0;
+        foreach (var row in rows)
+        {
+            if (row.ProviderDeclared && row.VersionDeclared)
+                both++;
+            else if (row.ProviderDeclared)
+                providerOnly++;
+            else if (row.VersionDeclared)
+                versionOnly++;
+            else
+                neither++;
+        }
+
+        return new(both, providerOnly, versionOnly, neither, LimitExceeded: false);
     }
 
     private static bool IsIdentifier(string text) =>
