@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [c3b50a30](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c3b50a3042a60f286dc680e5e3b58d9f0b2aa960).
+Evidence snapshot: **2026-12-09 UTC** at [fa2a6454](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/fa2a6454a29bf863c55f4fd0a96e53857f2671b3).
 
-**Implementation coverage: 120/232 criteria (51.7%).**
+**Implementation coverage: 121/232 criteria (52.2%).**
 Modules: 1 complete, 38 partial, 1 not started, out of 40.
 Platform evidence: 0 full Windows, 24 scoped Windows, 13 portable fixtures, 3 not verified.
 
@@ -38,7 +38,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 12 | [Application discovery](#module-12) | 1/5 (20%) | Partial | Portable fixtures |
 | 13 | [Application configuration](#module-13) | 2/6 (33%) | Partial | Portable fixtures |
 | 14 | [Databases](#module-14) | 3/7 (42%) | Partial | Portable fixtures |
-| 15 | [Dependencies and packages](#module-15) | 3/6 (50%) | Partial | Portable fixtures |
+| 15 | [Dependencies and packages](#module-15) | 4/6 (66%) | Partial | Portable fixtures |
 | 16 | [Application logs](#module-16) | 4/8 (50%) | Partial | Portable fixtures |
 | 17 | [Certificates and PKI](#module-17) | 8/10 (80%) | Partial | Scoped Windows |
 | 18 | [Windows event logs](#module-18) | 2/5 (40%) | Partial | Scoped Windows |
@@ -245,7 +245,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (APP-15A): Summarize normalized opaque package relationships with separate direct, transitive and unknown evidence.
 - Delivered (APP-15B): Distinguish inconsistent normalized dependency relationship evidence from valid mixed sources.
 - Delivered (MOD-G15): Inspect authorized PE and assembly metadata statically and keep assembly and package versions separate.
-- Open: Parse approved NuGet artifacts and distinguish missing and target-specific assets.
+- Delivered (MOD-H43): Parse approved NuGet artifacts and distinguish missing and target-specific assets.
 - Open: Extract supported non-NuGet ecosystem dependencies and preserve incomplete source coverage.
 - Open: Produce and validate the chosen SBOM schema with relationship provenance and license coverage.
 
