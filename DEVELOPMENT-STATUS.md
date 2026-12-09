@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G08 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MsixManifestSummary.cs, tests/EMI.Tests/Analysis/MsixManifestSummaryTests.cs, tests/EMI.Tests/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G08 | In progress | Summarize bounded offline MSIX package declarations | Only approved synthetic manifest bytes; prohibit DTD/external resources, no package open/execution, installed software scans or publisher/manifest identity output. |
 | MOD-G07 | Implemented (portable partial) | Preserve supplied firewall profile scope and effective-policy provenance | Only aggregate fixture coverage; no actual firewall reads or changes, rule exposure or effective decision from declared local policy. |
 | MOD-G06 | Implemented (portable partial) | Summarize bounded supplied passive route coverage without destinations | Only typed supplied scope; no actual adapters, routes or neighbors queried, no addresses or reachability inference. |
 | MOD-G03 | Implemented (portable partial) | Summarize bounded supplied DIMM capacity transfer rates and processor clocks | Only supplied normalized samples; no actual topology, devices, clocks or DIMM enumeration verified. |
