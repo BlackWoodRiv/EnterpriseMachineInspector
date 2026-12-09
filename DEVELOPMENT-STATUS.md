@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| APP-12D | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHostingHints.cs, tests/EMI.Tests/Analysis/ApplicationHostingHintsTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-12D | In progress | Summarize declaration contradictions across independent candidates | Typed synthetic normalized evidence only; counts without candidate IDs, channels or paths |
 | REPORT-31AG | Verified statically; hosted Chromium pending | Verify mixed-direction long evidence in the mobile dashboard | Release build with 1010 assertions and offline CSP/escape policy passed. Synthetic Persian plus a 360-character Latin segment exercises logical text retention, per-value bidi isolation and document layout. |
 | REPORT-31AD | Verified statically; hosted Chromium pending | Separate execution coverage and findings availability in report navigation | Release build with 1010 assertions and offline CSP/escape policy passed. New native section navigation distinguishes recorded execution coverage from findings the report did not evaluate. |
 | WIN-09F | Verified (portable) | Verify unresolved service hosting across bounded flag combinations | Release build without warnings and 1009 assertions passed. All 512 low flag combinations and selected high bits preserve the eight allowed host shapes; a valid running PID remains independent of unknown host flags. |
