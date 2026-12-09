@@ -39,7 +39,17 @@ To review an existing report without scanning the machine again, run:
 .\emi.exe review --report C:\Reports\EMI-example --format coverage-text
 ```
 
-The text export writes only the supplied module IDs and execution statuses to standard output, sorted by ID. It omits observations and identifiers, does not fill in omitted modules, and does not embed the bundle's classification. Retain the source classification when sharing the export. Exit 0 means the projection succeeded; exit 2 means invalid usage. If verification or projection fails, exit 4 writes a JSON error code to standard error and nothing to standard output. See the [report review guide](docs/report-review.md) for the JSON and CSV formats.
+The text export writes only the supplied module IDs and execution statuses to standard output, sorted by ID. It omits observations and identifiers, does not fill in omitted modules, and does not embed the bundle's classification. Retain the source classification when sharing the export. Exit 0 means the projection succeeded; exit 2 means invalid usage. If verification or projection fails, exit 4 writes a JSON error code to standard error and nothing to standard output. See the [report review guide](docs/report-review.md) for JSON, CSV and NDJSON.
+
+Open the `index.html` in the folder printed by a **new scan** to browse the offline dashboard. It shows module coverage, search and status filters, and a print view. Review and export commands do not update previously generated HTML.
+
+To export only module coverage to Excel, supply an existing export directory:
+
+```powershell
+.\emi.exe review --report C:\Reports\EMI-example --format coverage-xlsx --output C:\Reports\Exports
+```
+
+The command creates a new private subdirectory for the workbook, manifest and checksums, leaving the source report unchanged. Keep the source classification when moving or sharing the workbook. See the [export matrix](docs/report-export-matrix.md) for format and verification limits.
 
 Compare two report folders you control after independently confirming that both scans describe the same machine.
 
