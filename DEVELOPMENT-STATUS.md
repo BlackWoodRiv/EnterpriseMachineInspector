@@ -24,6 +24,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-36E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDriftPriority.cs, tests/EMI.Tests/Reporting/SnapshotDriftPriorityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| CORE-03E | Freebuff agent on `freebuff/5e3f6e42ecf1c8dfe1445ed5` | 2026-12-09 | Owns `src/EMI.Application/HardTimeout.cs` and `tests/EMI.Tests/HardTimeoutTests.cs`, plus one line in `tests/EMI.Tests/Program.cs`. Does not edit `Scanner.cs`, the CLI or collector code. | Collectors, reporting, CLI and other analysis files are unaffected. |
 
 ## Parallel implementation queue
 
@@ -44,6 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-02 | Ready | Add capability results, consent and audit contracts, scoped adapter enforcement and path boundary tests. | Live scoped features depend on this |
 | CORE-03A | Verified (portable) | Apply a cooperative deadline per collector, distinguish user cancellation from deadline expiry and preserve sequential isolation. | Synthetic fixtures |
 | CORE-03 | Partial | Add isolated hard timeouts for unresponsive synchronous native calls and remaining scheduler budgets. | CORE-03A baseline |
+| CORE-03E | In progress | Run one synchronous operation on an isolated thread with a hard timeout that abandons unresponsive work and returns a sanitized outcome. | Portable fixtures; scheduler wiring and native call sites remain separate |
 | CORE-04A | Verified (portable) | Add a read-only integrity check for 0.1.0 report folders. Expose `emi validate --report`, check the manifest against artifact sizes and hashes, and test tampering and malformed input. | Existing report fixtures |
 | CORE-04B | Verified (portable) | Gate generated synthetic report summaries against the versioned JSON Schema and verify malformed examples are rejected. | Existing fixtures and Linux CI |
 | CORE-04 | Partial | Extend report validation beyond the tested schema fixture and Windows output ACL smoke. | CORE-04A and CORE-04B |
