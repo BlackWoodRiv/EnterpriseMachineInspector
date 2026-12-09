@@ -23,7 +23,7 @@ public sealed record SnapshotFieldComparison(
 public static class SnapshotFields
 {
     /// <summary>
-    /// Compares approved stable OS identity, service configuration, firewall policy and Windows Time settings. Identifiers remain subject to the destination's data policy.
+    /// Compares approved stable OS identity, service configuration, firewall policy, Windows Time settings and bounded runtime registrations. Identifiers remain subject to the destination's data policy.
     /// </summary>
     public static SnapshotFieldComparison CompareStableConfiguration(
         ScanReport baseline, ScanReport current, bool sameMachineConfirmed)

@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| REPORT-39R | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotFields.cs, src/EMI.Reporting/SnapshotSdkRegistrationDeltas.cs, tests/EMI.SdkSnapshot.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-39R | In progress | Compare shared-runtime registrations without merging architecture or registry views | 39.6 offline slice. Compare fixed .NET runtime families only with exact source/view/architecture and readable, counted coverage. No disk/runtime query, paths in output or broad criterion promotion. |
+| REPORT-39R | Verified (portable partial) | Compare shared-runtime registrations without merging architecture or registry views | 39.6 offline slice. Compare fixed .NET runtime families only with exact source/view/architecture and readable, counted coverage. No disk/runtime query, paths in output or broad criterion promotion. |
 | REPORT-39Q | Verified (portable partial) | Distinguish SDK registration removal from unobserved evidence in snapshot comparison | 39.6 portable slice for canonical installer-declared .NET SDK registrations. Exact architecture/source/coverage and count verification; no filesystem, machine access, or full criterion claim. |
 | DOC-J29 | Verified | Record verified synthetic Task Scheduler folder coverage | Documentation only. No criterion increase or Windows evidence claim. |
 | MOD-H45 | Verified (portable partial) | Project bounded scheduled task folder coverage from synthetic trees | J15 / 20.2 portable only. Opaque declared folders from synthetic input; preserve hidden, denied, unavailable, conflicts and depth boundaries. No native scheduler access, task creation/activation or exported identifiers. |
@@ -1315,3 +1314,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H45 | Project bounded scheduled task folder coverage from synthetic trees | Eight targeted synthetic folder tree checks, 1626 .NET assertions, 88 Python checks and console smoke. Restricted standard JSON/HTML preserve hidden, denied, unavailable and depth-limited branches without names or IDs, no scheduler reads or task execution; criterion 20.2 remains open. |
 | 2026-12-09 | DOC-J29 | Record verified synthetic Task Scheduler folder coverage | Reconciled direct queue after MOD-H45. Unchanged rubric 146/232 (62.9%); 11 criteria, 12 direct partials, 17 undelivered. |
 | 2026-12-09 | REPORT-39Q | Distinguish SDK registration removal from unobserved evidence in snapshot comparison | Six targeted installed-registration snapshot checks, 1626 .NET assertions, 88 Python checks and console smoke. Missing/denied/partial/other architecture/count mismatch remains unknown; same-provider complete installer registration removal and addition are distinct through validated bundles. No disk installation claim, no full criterion credit. |
+| 2026-12-09 | REPORT-39R | Compare shared-runtime registrations without merging architecture or registry views | Ten registration comparison checks (four new runtime checks), 1626 .NET assertions, 88 Python checks and console smoke. Validated bundles distinguish readable empty, missing, truncated, wrong architecture/family/view and contradictory counts. Canonical delta only, not on-disk verification or full 39.6. |

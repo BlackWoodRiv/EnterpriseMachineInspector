@@ -74,4 +74,51 @@ try
         "The existing bundle comparison exports only canonical registration identity and change state.");
 }
 finally { root.Delete(recursive: true); }
-Console.WriteLine($"SDK snapshot deltas: {checks} checks passed.");
+
+ScanReport Runtime(string view, string status, string[] versions, int? count = null, string framework = "Microsoft.NETCore.App")
+{
+    const string arch = "x64";
+    string scope = $"sharedRuntime:{arch}/{framework}/{view}";
+    string source = $@"Registry:HKLM\SOFTWARE\dotnet\Setup\InstalledVersions\{arch}\sharedfx\{framework} ({view} view)";
+    Observation Row(string entity, string field, object? value, string? unit = null, string type = "Configured") =>
+        new(entity, field, value, source, now, unit, value is null ? "NotAccessible" : "Present", type);
+    var baseline = Make("x64", "Complete", []);
+    var run = baseline.Runs[0];
+    return baseline with { Runs = [run with { Result = run.Result with { Observations =
+        [
+            Row(scope, "runtimeRegistrationCoverage", status, type: "Inferred"),
+            Row(scope, "registrationCount", count ?? versions.Length, "count"),
+            ..versions.Select(v => Row(scope + "/" + v, "registeredVersion", v))
+        ] } }] };
+}
+var runtimeBefore = Runtime("64-bit", "ReadableWithVersionLabels", [oldVersion, kept]);
+var runtimeAfter = Runtime("64-bit", "ReadableWithVersionLabels", [kept, newVersion]);
+Check(State(runtimeBefore, runtimeAfter, oldVersion) == SnapshotFieldChange.Removed &&
+    State(runtimeBefore, runtimeAfter, newVersion) == SnapshotFieldChange.Added &&
+    State(runtimeBefore, runtimeAfter, kept.ToLowerInvariant()) == SnapshotFieldChange.Unchanged,
+    "Measured view and matching coverage identify only registration changes.");
+Check(State(runtimeBefore, Runtime("32-bit", "ReadableWithoutVersionLabels", []), oldVersion) == SnapshotFieldChange.Unknown &&
+    State(runtimeBefore, Runtime("64-bit", "ReadableWithoutVersionLabels", [], framework: "Microsoft.AspNetCore.App"), oldVersion) ==
+        SnapshotFieldChange.Unknown,
+    "Another Registry view or runtime family cannot establish absence.");
+Check(State(runtimeBefore, Runtime("64-bit", "ReadableWithoutVersionLabels", []), oldVersion) == SnapshotFieldChange.Removed &&
+    State(runtimeBefore, Runtime("64-bit", "ReadableWithoutVersionLabels", [newVersion]), oldVersion) == SnapshotFieldChange.Unknown &&
+    State(runtimeBefore, Runtime("64-bit", "Truncated", []), oldVersion) == SnapshotFieldChange.Unknown &&
+    State(runtimeBefore, Runtime("64-bit", "Missing", []), oldVersion) == SnapshotFieldChange.Unknown,
+    "An explicit readable empty scope differs from contradictory, truncated or missing registration evidence.");
+
+var runtimeFolder = Directory.CreateTempSubdirectory("emi-runtime-comparison-");
+try
+{
+    var a = runtimeFolder.CreateSubdirectory("baseline");
+    var b = runtimeFolder.CreateSubdirectory("current");
+    ReportWriter.Write(runtimeBefore, a);
+    ReportWriter.Write(runtimeAfter, b);
+    var result = SnapshotBundles.Compare(a, b, true);
+    string json = JsonSerializer.Serialize(result, ReportWriter.Json);
+    Check(result.Code == "Eligible" &&
+        result.Changes?.Fields.Any(delta => delta is { Change: SnapshotFieldChange.Removed, Key.Field: "registeredVersion" }) == true &&
+        !json.Contains("Registry:HKLM", StringComparison.Ordinal), "Runtime changes round-trip with only canonical identities.");
+}
+finally { runtimeFolder.Delete(recursive: true); }
+Console.WriteLine($"SDK and shared-runtime snapshot deltas: {checks} checks passed.");
