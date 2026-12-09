@@ -36,6 +36,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | APP-31J | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedApplicationRuntimeOverrides.cs, tests/EMI.Tests/Collectors/31/WindowsRuntimeTests.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| DOC-J43 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,6 +51,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J43 | In progress | Publish scoped application runtime overrides and current progress | Regenerate from exactly published ledger and keep runtime configuration reporting separate from installed SDK and runtime state. |
 | APP-31J | In progress | Report approved application-specific .NET runtime override declarations | Criterion 31.7 supplemental. Bounded supplied synthetic runtimeconfig JSON; strict field allowlist, no arbitrary environment/config keys, secrets, other-process memory, filesystem reads, execution or live support claim. |
 | DOC-J42 | Verified | Publish portable health-check criterion and refreshed module status | Regenerate from exactly published ledger and keep synthetic health transport separate from any real service or network claim. |
 | APP-32E | Verified (portable criterion) | Correlate approved application error trends with time-bounded health checks | Criterion 32.5 supplemental. Caller-supplied approved synthetic opaque target and credential-free bounded fixture transport, exact diagnostic windows. No default networking, endpoints, real logs, credentials, site activation or APP-16K edits. |
