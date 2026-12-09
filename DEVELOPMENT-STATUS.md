@@ -35,14 +35,13 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-01X | Jarvis | 2026-12-09 | docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 | MOD-H37 | Codex | 2026-12-09 | src/EMI.Application/Analysis/ProcessSamplingWindow.cs, tests/EMI.Tests/Analysis/ProcessSamplingWindowTests.cs and module 10 criterion in src/EMI.Application/ModuleProgressCriteria01To20.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, tests and modules may proceed. |
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) remains 116/232 (50.0%). Wave H has one complete criterion (MOD-H13) and four portable partials (MOD-H02/H03/H07/H09); no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) remains 116/232 (50.0%). Wave H has two finished tasks (MOD-H11/H13), one newly credited criterion (MOD-H13), and five portable partials (MOD-H02/H03/H07/H09/H27). The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -53,9 +52,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | MOD-H37 | In progress | Verify bounded monotonic process sampling and preserve PID reuse and short-lived process evidence | Injected snapshot source and clock; cancellation and timeout fixtures. |
-| DOC-01X | In progress | Record verified Windows event cursor evidence and the Wave H checkpoint | Documentation only; no rubric, platform grade, README/Wiki links or product code changes. |
+| DOC-01X | Verified | Record verified Windows event cursor evidence and the Wave H checkpoint | Documentation only; no rubric, platform grade, README/Wiki links or product code changes. |
 | MOD-H27 | Verified (portable partial) | Preserve recorded restore tests independently from backup-file presence | Synthetic supplied restore records and opaque source keys only; no file scan, engine access, backup or restore. |
-| MOD-H11 | Verified locally; hosted CI pending | Wire the bounded EMI cursor to the owned disposable Windows event channel | Only owner-approved GitHub-hosted CI; unique owned synthetic channel, metadata only, no real channels, message rendering, product registration or APP-16K edits. |
+| MOD-H11 | Verified (hosted scoped fixture) | Wire the bounded EMI cursor to the owned disposable Windows event channel | Only owner-approved GitHub-hosted CI; unique owned synthetic channel, metadata only, no real channels, message rendering, product registration or APP-16K edits. |
 | MOD-H03 | Verified (portable partial) | Separate IIS pool configuration and fresh runtime evidence without implying service health | Portable opaque single-pool observations; no worker start, probing, source reads, live provider, or APP-16K edits. |
 | MOD-H09 | Verified (portable partial) | Verify diagnostic payload exclusions through the synthetic report and consent audit boundaries | Synthetic bytes and in-memory consent audit only; no native log source, production audit sink or APP-16K edits. |
 | DOC-01W | Verified (documentation) | Publish the 50 percent rubric checkpoint and first completed Wave H criterion | Generated status from exact live ledger commit; no new native or release claims. |
@@ -1110,3 +1109,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H03 | Separate IIS pool configuration and fresh runtime evidence without implying service health | Release and focused build 0 warnings/errors, 52 focused IIS checks (10 new), 1424 .NET assertions, 88 Python tests and interactive console smoke passed. Configuration, stopped/started pool state, worker presence, observation age, and conflicts preserve separate dimensions. No worker start or live IIS read. Native adapter and complete worker relationships remain open; no rubric credit. |
 | 2026-12-09 | MOD-H11 | Wire the bounded EMI cursor to the owned disposable Windows event channel | Release and focused probe build 0 warnings/errors, portable predicate and synthetic metadata projection passed, native invocation refused on Linux, 1424 .NET assertions, 88 Python tests and interactive console smoke passed. Hosted Windows synthetic cursor and ACL denial verification pending; no product registration or rubric credit yet. |
 | 2026-12-09 | MOD-H27 | Preserve recorded restore tests independently from backup-file presence | Release 0 warnings/errors, 1434 .NET assertions (10 new), 88 Python tests and interactive console smoke passed. Latest recorded result, age, provenance and ambiguity remain independent from file presence. No file, backup or restore ran; user-visible module integration remains open. |
+| 2026-12-09 | DOC-01X | Record verified Windows event cursor evidence and the Wave H checkpoint | Confirmed exact hosted Windows fixture run 48338557820 job 148426284072, including native cursor and cleanup markers; ordinary Windows smoke and portable jobs passed. Wave H has two finished tasks and five portable partials. Rechecked 60 distinct tasks and generated 116/232 rubric; no rubric credit or platform grade change. |
