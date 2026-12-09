@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-24B | Jarvis | 2026-12-09 | tests/EMI.Tests/Collectors/24/WindowsShareTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-24B | In progress | Test bounded local-share enumeration truncation without exposing new fields | Add synthetic empty-truncated versus complete and emitted-field boundary evidence; no new API calls. |
 | REVIEW-F17 | Verified (source review) | Audit startup inventory wording and empty-view distinctions | Source audit complete; consumer labeling and synthetic rendering unrun. |
 | WIN-23B | Verified (portable) | Preserve unknown versus absent reboot marker status when one local source is denied | Portable fixtures verified; no further source values or definitive reboot claims. |
 | REVIEW-F16 | Verified (source review) | Audit Task Scheduler report labels and scope limitations | Source audit complete; specific HTML display acceptance remains unrun. |
