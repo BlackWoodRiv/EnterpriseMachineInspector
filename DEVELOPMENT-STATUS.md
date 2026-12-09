@@ -35,12 +35,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-J53 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 177/232 (76.3%). Wave H has thirty-two finished tasks, sixty-two newly credited criteria, and eleven partials. Modules 05, 21, 24, 25, 30, 31 and 38 are rubric-complete with scoped Windows evidence; modules 32, 33, 34, 35, 36 and 40 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records twenty-two completed criteria and six portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 178/232 (76.7%). Wave H has thirty-two finished tasks, sixty-three newly credited criteria, and eleven partials. Modules 05, 21, 24, 25, 30, 31 and 38 are rubric-complete with scoped Windows evidence; modules 32, 33, 34, 35, 36 and 40 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records twenty-two completed criteria and six portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-J53 | In progress | Publish scoped firewall filter progress | Use exactly published ledger and distinguish supplied filter metadata from actual enforcement or exposure. |
+| DOC-J53 | Verified (generated from exact published ledger) | Publish scoped firewall filter progress | Use exactly published ledger and distinguish supplied filter metadata from actual enforcement or exposure. |
 | WIN-07C | Verified (portable criterion) | Join scoped supplied firewall rule and normalized filter evidence | W70-18/07.2. Approved synthetic supplied rule and filter categories only, exact scoped references and independent missing/denied/ambiguous states. No active filtering, enumeration, network, endpoints, credentials, raw addresses or reachability conclusions. |
 | DOC-J52 | Verified | Publish scoped scheduled-task declaration progress | Use exactly published ledger and keep supplied declaration evidence distinct from native scheduler scope. |
 | WIN-20H | Verified (portable criterion) | Report approved task principal action settings and owner categories | W70-45 / criterion 20.4. Bounded supplied synthetic declarations and broad categories only. No raw names/SIDs/paths, commands, arguments, credentials, actual scheduler read or execution. |
@@ -1433,3 +1432,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-20H | Report approved task principal action settings and owner categories | Four integration assertions, 1744 .NET, 88 Python and console smoke. Independently approved supplied task principal, logon, ordered action, settings and owner categories preserve denial, absence and limits. Validated restricted reports omit identifiers and action payloads. No native scheduler, task execution, accounts or real metadata. |
 | 2026-12-09 | DOC-J52 | Publish scoped scheduled-task declaration progress | Regenerated exact published ledger and passed generator check. 177/232 (76.3%); 13 complete/27 partial; 55 criteria remain. W70-45/20.4 verified portable; module20 4/5. Parallel W70-66 restricted aggregate diagnostic exclusion fixture passed nine checks on exact 8558cc5f baseline, not the full gate. No new direct queue slot. |
 | 2026-12-09 | WIN-07C | Join scoped supplied firewall rule and normalized filter evidence | Four integration assertions, 1748 .NET, 88 Python and console smoke. Approved same-scope rule joins five normalized firewall filter families with independent source timestamps and missing, denied, ambiguous and foreign states. Exports contain no raw locations or identifiers. No host filtering, access, enforcement or reachability inference. |
+| 2026-12-09 | DOC-J53 | Publish scoped firewall filter progress | Exact WIN-07C commit 5586ffbe736c9541c6e052cc42f83923ea596753; 178/232 criteria, 13 rubric-complete, 27 partial, 54 remaining. Supplied rule and filter metadata only. |
