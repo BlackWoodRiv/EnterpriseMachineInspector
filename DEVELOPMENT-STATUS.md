@@ -19,7 +19,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | ANALYSIS-34A | Freebuff agent on `freebuff/5e3f6e42ecf1c8dfe1445ed5` | 2026-12-09 | Owns `src/EMI.Application/Analysis/VulnerabilityAdvisoryMatcher.cs` and `tests/EMI.Tests/VulnerabilityAdvisoryMatcherTests.cs`. Shared edits: one line in `tests/EMI.Tests/Program.cs` and this file. No other agent should edit those two lines at merge time. | Collectors, CLI, profiles, schemas, Windows smoke and other analysis tasks can proceed. |
-| REL-05E | Jarvis | 2026-12-09 | tools/compare_candidate_components.py, tests/test_compare_candidate_components.py; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -168,7 +167,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-04E | Verified (documentation) | Document a candidate evidence cross-reference and reproducible artifact retention procedure | Documentation; not operator acceptance or signing |
 | REPORT-04F | Verified (portable CLI) | Exercise review rejection and classification stability on validly hashed synthetic edge cases | Synthetic validly hashed bundles; no live collection |
 | APP-16D | Verified (portable) | Classify diagnostic severity budget from bounded normalized counters | Synthetic severity counts; no source or payload capture |
-| REL-05E | In progress | Add bounded candidate component drift check for explicitly supplied evidence files | Synthetic manifests only; no advisory matching or feed |
+| REL-05E | Verified (synthetic CLI) | Add bounded candidate component drift check for explicitly supplied evidence files | Synthetic manifests only; no advisory matching or feed |
 | ANALYSIS-35F | Verified (portable) | Compare installed and OS-usable RAM evidence without claiming consumption | Synthetic normalized module 03 observations; no new native collection |
 | REPORT-05C | Verified (portable) | Assess whether supplied snapshot cadence meets a declared minimum coverage and interval policy | Synthetic snapshots; absence stays distinct from a policy pass |
 
@@ -299,3 +298,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-16D | Evaluate declared diagnostic severity ceilings | Ten new portable synthetic checks passed. Missing/unmapped counters do not imply a pass, and no diagnostic payloads are read. |
 | 2026-12-09 | ANALYSIS-35F | Compare observed installed and OS-usable RAM | Eleven new portable synthetic checks passed. No new native collection or explanation of the measured gap. |
 | 2026-12-09 | REPORT-05C | Assess supplied snapshot cadence against explicit coverage and interval limits | Nine new synthetic checks passed. Incomplete evidence remains unknown; not a claim about storage or host identity. |
+| 2026-12-09 | REL-05E | Compare two canonical candidate component inventories | Six synthetic CLI tests passed; the report distinguishes added and removed packages and changed version sets. No signing or trust inference. |
