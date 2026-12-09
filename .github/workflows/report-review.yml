@@ -1,0 +1,41 @@
+name: EMI report review checks
+
+on:
+  push:
+    paths:
+      - '.github/workflows/report-review.yml'
+      - 'Directory.Build.props'
+      - 'EMI.slnx'
+      - 'global.json'
+      - 'src/**'
+      - 'tests/EMI.Tests/**'
+      - 'tests/ReviewFixtureSmoke.py'
+  pull_request:
+    paths:
+      - '.github/workflows/report-review.yml'
+      - 'Directory.Build.props'
+      - 'EMI.slnx'
+      - 'global.json'
+      - 'src/**'
+      - 'tests/EMI.Tests/**'
+      - 'tests/ReviewFixtureSmoke.py'
+
+permissions:
+  contents: read
+
+jobs:
+  review-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build EMI.slnx -c Release
+      - name: Produce and review a synthetic bundle
+        run: |
+          dotnet run --project tests/EMI.Tests -c Release --no-build -- --emit-summary > "$RUNNER_TEMP/emi-review-summary.json"
+          python3 tests/ReviewFixtureSmoke.py --summary "$RUNNER_TEMP/emi-review-summary.json" --emi src/EMI.Console/bin/Release/net10.0/emi.dll
