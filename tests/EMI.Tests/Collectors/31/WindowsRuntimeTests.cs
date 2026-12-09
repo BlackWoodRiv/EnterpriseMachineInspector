@@ -13,6 +13,7 @@ internal static class WindowsRuntimeTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedRuntimeConfig(check);
+        CheckApprovedEnvironment(check);
         CheckIndependentToolchainSources(check);
         static Task<Collection> Scan(Func<object?> read) =>
             new WindowsRuntimeCollector(() => true, read, (_, _) => null, false).CollectAsync(default);
@@ -254,6 +255,79 @@ internal static class WindowsRuntimeTests
                     scope.ToString("N"), app.ToString("N") }.All(marker => !html.Contains(marker, StringComparison.Ordinal) &&
                         !json.Contains(marker, StringComparison.Ordinal)),
                 "Standard reports omit arbitrary keys, payloads, paths and approval identifiers.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+    private static void CheckApprovedEnvironment(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), foreign = Guid.NewGuid(), machineId = Guid.NewGuid(), userId = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.FromHours(3.5));
+        const ApprovedRuntimeEnvironmentScopes machine = ApprovedRuntimeEnvironmentScopes.Machine;
+        const ApprovedRuntimeEnvironmentScopes user = ApprovedRuntimeEnvironmentScopes.CurrentUser;
+        RuntimePathApproval[] allowed =
+        [
+            new(machine, machineId, RuntimePathKind.DotNetHost, @"C:\Program Files\dotnet"),
+            new(user, userId, RuntimePathKind.DotNetTools, @"C:\SyntheticUser\tools")
+        ];
+        RuntimeEnvironmentKeyClaim[] fullKeys =
+        [
+            new(RuntimeEnvironmentKey.DotNetRoot, EnvironmentKeyPresence.Present),
+            new(RuntimeEnvironmentKey.DotNetCliHome, EnvironmentKeyPresence.Absent),
+            new(RuntimeEnvironmentKey.DotNetRollForward, EnvironmentKeyPresence.Absent)
+        ];
+        var machineSample = new RuntimeEnvironmentSnapshot(scope, machine, now, RuntimeEnvironmentCoverage.Complete,
+            fullKeys, [@"c:\program files\DOTNET", @"C:\UnapprovedFixturePath"]);
+        var userSample = new RuntimeEnvironmentSnapshot(scope, user, now, RuntimeEnvironmentCoverage.Complete,
+            fullKeys, [@"C:\SyntheticUser\tools"]);
+        Collection Project(ApprovedRuntimeEnvironmentScopes approved, RuntimePathApproval[] allow,
+            params RuntimeEnvironmentSnapshot[] snapshots) =>
+            ApprovedRuntimeEnvironmentReport.Project(scope, approved, allow, snapshots, now);
+        Observation Get(Collection report, string entity, string field) => report.Observations.Single(row =>
+            row.Entity == "runtime.environment:" + entity && row.Field == field);
+
+        var valid = Project(machine | user, allowed, machineSample, userSample, machineSample with { Approval = foreign });
+        check(valid.Status == RunStatus.Success &&
+            Get(valid, "Machine", "observedPathEntryCount").Value is 2 &&
+            Get(valid, "CurrentUser", "observedPathEntryCount").Value is 1 &&
+            Get(valid, "Machine", "DotNetRootPresence").Value is "Present" &&
+            Get(valid, "CurrentUser", "DotNetCliHomePresence").Value is "Absent" &&
+            Get(valid, "Machine.path:" + machineId.ToString("N"), "approvedPathPresence").Value is "Present" &&
+            Get(valid, "CurrentUser.path:" + userId.ToString("N"), "approvedPathKind").Value is "DotNetTools",
+            "Machine and current-user scopes preserve exact allowlisted path matches and typed key coverage separately.");
+        var machineOnly = Project(machine, [allowed[0]], machineSample, userSample);
+        var deniedUser = Project(machine | user, allowed, machineSample,
+            userSample with { Coverage = RuntimeEnvironmentCoverage.AccessDenied, Keys = [], PathEntries = [] });
+        var unresolved = Project(machine, [allowed[0]], machineSample with { PathEntries = [@"%ProgramFiles%\dotnet"] });
+        var empty = Project(machine, [allowed[0]], machineSample with { PathEntries = [] });
+        check(machineOnly.Observations.All(row => row.Entity.StartsWith("runtime.environment:Machine", StringComparison.Ordinal)) &&
+            Get(deniedUser, "CurrentUser", "observedPathEntryCount").Value is null &&
+            Get(deniedUser, "CurrentUser", "environmentCoverage").Value is "AccessDenied" &&
+            Get(unresolved, "Machine.path:" + machineId.ToString("N"), "approvedPathPresence").Value is "Unresolved" &&
+            Get(empty, "Machine.path:" + machineId.ToString("N"), "approvedPathPresence").Value is "NotInCompleteSample",
+            "Omitted scopes, denied PATH, unexpanded descriptors and observed absence do not collapse into one case.");
+        var conflicted = Project(machine, [allowed[0]], machineSample with
+            { Keys = [.. fullKeys, new(RuntimeEnvironmentKey.DotNetRoot, EnvironmentKeyPresence.Absent)] });
+        var capped = Project(machine, [allowed[0]], machineSample with { PathEntries = new string[129] });
+        check(Get(conflicted, "Machine", "DotNetRootPresence").Value is "Ambiguous" &&
+            Get(capped, "Machine", "environmentCoverage").Value is "LimitExceeded" &&
+            Project(machine, [allowed[0] with { LiteralPath = @"\\synthetic\share" }], machineSample) is
+                { ErrorCode: "RuntimeEnvironmentScopeOrLimit", Observations.Count: 0 },
+            "Ambiguous key observations and unsupported or oversized path payloads fail closed.");
+        var directory = Directory.CreateTempSubdirectory("emi-approved-runtime-environment-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("31", ".NET Runtime"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("approvedPathPresence", StringComparison.Ordinal) &&
+                html.Contains("No raw environment values", StringComparison.Ordinal) &&
+                new[] { "Program Files", "SyntheticUser", "UnapprovedFixturePath", scope.ToString("N") }
+                    .All(marker => !html.Contains(marker, StringComparison.Ordinal) && !json.Contains(marker, StringComparison.Ordinal)),
+                "Standard reports show approved path categories and keep all path text and environment values out.");
         }
         finally { directory.Delete(recursive: true); }
     }

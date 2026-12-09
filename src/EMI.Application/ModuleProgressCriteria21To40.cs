@@ -73,7 +73,7 @@ internal static class ModuleProgressCriteria21To40
             new("Report allowlisted Windows-installer registrations for shared runtimes with registry-view coverage", "WIN-31B"),
             new("Report bounded installer-declared SDK registration versions by architecture without assuming on-disk installation", "WIN-31F"),
             new("Distinguish readable shared-runtime registry scopes with and without valid version labels from unavailable scopes", "WIN-31H"),
-            new("Inventory approved machine and current-user environment metadata and allowed PATH entries with source scopes"),
+            new("Inventory approved machine and current-user environment metadata and allowed PATH entries with source scopes", "APP-31K"),
             new("Identify supported SDKs, tools and unregistered runtime installations"),
             new("Report approved application-specific overrides without secret values or other-process memory", "APP-31J")),
 
