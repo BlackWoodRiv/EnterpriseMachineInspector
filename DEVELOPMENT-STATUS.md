@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| REPORT-37I | Jarvis | 2026-12-09 | tests/WorkbookOfficeRoundtrip.py; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-37I | In progress | Verify workbook round-trip for numeric levels and unit labels with synthetic data | Independent LibreOffice headless round-trip of a sanitized synthetic workbook; Desktop Excel and bundled manifest unchanged. |
+| REPORT-37I | Verified (portable Office round-trip) | Verify workbook round-trip for numeric levels and unit labels with synthetic data | LibreOffice headless and independent reader verified on synthetic CLI export. Microsoft Excel not tested. |
 | REVIEW-F26 | Verified (source review) | Audit workbook typing and spreadsheet interoperability limits | Source audit complete; desktop application open/reopen remains unrun. |
 | APP-16K | In progress | P11 / MOD-G16: classify configured, framework and rolled log sources with explicit per-source consent | Synthetic opaque manifest only; no source discovery or data reads. |
 | WIN-10H | Verified (portable) | Distinguish observed zero accumulated CPU time from unmeasured samples | Portable fixtures verified; no further native reads and no utilization inference. |
@@ -867,3 +866,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | IIS-11D | Distinguish installation, declared/effective source and HTTPS SNI flag evidence | Release build clean; 1199 portable assertions and 27 dedicated IIS fixture checks passed. CLI module 11 plan and scan dry-run confirmed NotSupported; no IIS installation, binding operation, service traffic, certificate or Windows acceptance. |
 | 2026-12-09 | WIN-10H | Distinguish observed zero accumulated CPU time from unmeasured samples | Release without warnings, 1200 .NET assertions and 88 Python tests passed. An observed zero is a subset of reported cumulative CPU values; denied and invalid values are excluded. Superseded wave scope documented without counting the old negative-value fixture twice. |
 | 2026-12-09 | REVIEW-F26 | Audit workbook typing and spreadsheet interoperability limits | Mapped exact large integer text vs numeric and absent typed cells and kept application acceptance separate. |
+| 2026-12-09 | REPORT-37I | Verify workbook round-trip for numeric levels and unit labels with synthetic data | Release without warnings, 1200 .NET assertions, 88 Python tests and LibreOffice/openpyxl round-trip passed; original export bytes unchanged. |
