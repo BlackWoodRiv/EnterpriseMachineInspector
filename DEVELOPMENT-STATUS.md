@@ -25,6 +25,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-14E | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/DatabaseProviderCoverage.cs, tests/EMI.Tests/Analysis/DatabaseProviderCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| WIN-10D | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/10/WindowsProcessCollector.cs, tests/EMI.Tests/Collectors/10/WindowsProcessTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -35,6 +36,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-10D | In progress | Add finite cumulative CPU-time coverage for the existing process sample | Existing bounded observations only; no new process handles, active sampling or rate/availability inference |
 | WIN-10C | Verified (portable) | Add aggregate working-set evidence coverage to the local process sample | Release build without warnings and 1066 assertions passed. The bounded sample now distinguishes positive or zero reports, denied values and unresolved/invalid measurements. |
 | APP-14E | In progress | Summarize declared provider/version metadata presence without connectivity assertions | Synthetic values only; no connection strings, queries or connections |
 | WIN-09H | Verified (portable) | Distinguish start-mode coverage across local service runtime states | Release build without warnings and 1064 assertions passed. Observed running, stopped and other states now each report independent configured start-mode coverage; missing or denied reports do not become runtime conclusions. |
