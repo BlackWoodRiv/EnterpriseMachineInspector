@@ -86,5 +86,47 @@ internal static class OperationConsentTests
                 Decision: OperationConsentResult.InvalidRequest, ScanId: null, ModuleId: null,
                 Operation: null, RequestedUnit: null, RequestedLimit: null, ConsentId: null
             }, "Invalid request metadata stays out of the audit record");
+
+        CheckCumulativeBudget(check, request, approval, now);
+    }
+
+    private static void CheckCumulativeBudget(Action<bool, string> check, OperationRequest request,
+        OperationApproval approval, DateTimeOffset now)
+    {
+        var clock = new ConsentClock(now);
+        var budget = new OperationConsentBudget(approval, clock);
+        OperationRequest Request(long limit) => request with { Budget = request.Budget with { Limit = limit } };
+
+        check(budget.TryCharge(Request(400)).Decision == OperationConsentResult.Approved,
+            "An approved request charges its full requested amount");
+        var overBudget = budget.TryCharge(Request(113));
+        check(overBudget.Decision == OperationConsentResult.BudgetExceeded &&
+            overBudget.ConsentId == approval.ConsentId && overBudget.RequestedLimit == 113,
+            "Cumulative budget denial retains sanitized audit correlation");
+        check(budget.TryCharge(Request(1) with { Scope = request.Scope with { ResourceId = "other-fixture" } })
+            .Decision == OperationConsentResult.ScopeMismatch &&
+            budget.TryCharge(Request(112)).Decision == OperationConsentResult.Approved,
+            "Rejected requests leave the remaining amount available");
+        check(budget.TryCharge(Request(1)).Decision == OperationConsentResult.BudgetExceeded,
+            "No further positive request fits an exhausted budget");
+
+        var concurrent = new OperationConsentBudget(approval, clock);
+        var decisions = new OperationConsentResult[16];
+        Parallel.For(0, decisions.Length, i => decisions[i] = concurrent.TryCharge(Request(64)).Decision);
+        check(decisions.Count(decision => decision == OperationConsentResult.Approved) == 8 &&
+            decisions.Count(decision => decision == OperationConsentResult.BudgetExceeded) == 8,
+            "Competing calls cannot collectively exceed the approval");
+
+        var expiring = new OperationConsentBudget(approval, clock);
+        clock.UtcNow = approval.ExpiresAt;
+        check(expiring.TryCharge(Request(1)).Decision == OperationConsentResult.OutsideApprovalWindow,
+            "A charge at expiry cannot consume still-available capacity");
+    }
+
+    private sealed class ConsentClock(DateTimeOffset utcNow) : TimeProvider
+    {
+        public DateTimeOffset UtcNow { get; set; } = utcNow;
+
+        public override DateTimeOffset GetUtcNow() => UtcNow;
     }
 }

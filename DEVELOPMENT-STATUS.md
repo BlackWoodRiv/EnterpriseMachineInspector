@@ -19,7 +19,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | WIN-31B | Codex shared runtime inventory | 2026-12-09 | Module 31 collector and fixtures, Windows smoke and README. Coordinate changes to runtime evidence and shared smoke files. | Other independent collectors and reporting can proceed. |
-| CORE-02D | Codex | 2026-12-09 | Own cumulative operation budget accounting and existing consent fixture. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI and Windows smoke can proceed. |
 
 ## Parallel implementation queue
 
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-02A | Verified (Windows CI) | Mark topology observations as Restricted and propagate the maximum sensitivity to generated HTML and manifest artifacts. | Existing private report ACL |
 | CORE-02B | Verified (portable) | Evaluate explicit, time-bound consent for an exact scan, module, operation and resource with a bounded request. | Synthetic fixtures and no live I/O |
 | CORE-02C | Verified (portable) | Record a sanitized, structured audit decision for evaluated scoped operations. | CORE-02B and synthetic fixtures |
-| CORE-02D | In progress | Account for cumulative scoped-operation limits per approval before I/O, including competing requests. | CORE-02B, CORE-02C and synthetic fixtures |
+| CORE-02D | Verified (portable) | Account for cumulative scoped-operation limits per approval before I/O, including competing requests. | CORE-02B, CORE-02C and synthetic fixtures |
 | CORE-02 | Ready | Add capability results, consent and audit contracts, scoped adapter enforcement and path boundary tests. | Live scoped features depend on this |
 | CORE-03A | Verified (portable) | Apply a cooperative deadline per collector, distinguish user cancellation from deadline expiry and preserve sequential isolation. | Synthetic fixtures |
 | CORE-03 | Partial | Add isolated hard timeouts for unresponsive synchronous native calls and remaining scheduler budgets. | CORE-03A baseline |
@@ -165,3 +164,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | CORE-02C | Added structured consent decisions with UTC time, bounded request metadata and matching approval correlation. Audit records omit raw resource identifiers and approval payloads. | Release build passed with zero warnings, 221 assertions passed, and summary schema validation passed. Protected audit storage and live enforcement remain in CORE-02. |
 | 2026-12-09 | WIN-24A | Added bounded, Restricted local share name and type inventory through NetShareEnum. Missing service and truncated results remain explicit. | Release build and 215 portable assertions passed. The Windows Server 2022 smoke check passed in [GitHub Actions run 48216683124](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48216683124). Share paths and ACLs remain pending. |
 | 2026-12-09 | REPORT-39B | Compare explicitly selected stable fields with scalar normalization and source, unit, evidence type and collector version checks. Missing fields are added or removed only with complete matching module coverage. | Release build passed with zero warnings, 233 portable assertions passed, and summary schema validation passed. Stable key selection, trusted snapshot loading and CLI/export integration remain pending. |
+| 2026-12-09 | CORE-02D | Added atomic cumulative charging per approval, with expiry checks, rejection audit outcomes and conservative accounting across retries. | Release build passed with zero warnings and 241 portable assertions passed, including concurrent callers. An owning scan and the live I/O adapters still need to share and enforce the budget instance. |
