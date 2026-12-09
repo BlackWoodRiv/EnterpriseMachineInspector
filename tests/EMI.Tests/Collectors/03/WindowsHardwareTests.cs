@@ -63,6 +63,23 @@ internal static class WindowsHardwareTests
         check(Find("cpu", "systemProcessorPackageCount") is { Value: 2, Unit: "count", ValueStatus: "Present",
                 Source: "GetLogicalProcessorInformationEx.RelationProcessorPackage" },
             "Processor packages remain independent of cores, logical processors and processor groups");
+        foreach (var (installed, usable, expected, difference) in new (ulong?, ulong?, string, ulong?)[]
+        {
+            (4, 4096, "Comparable", 0), (6, 4096, "Comparable", 2048),
+            (4, 6000, "Inconsistent", null), (4, 0, "Inconsistent", null),
+            (null, 4096, "InstalledUnavailable", null), (0, 4096, "InstalledUnavailable", null),
+            (4, null, "UsableUnavailable", null), (null, null, "BothUnavailable", null)
+        })
+        {
+            var memoryCase = await new WindowsHardwareCollector(() => true,
+                () => usable is ulong total ? (total, 0UL) : null, (_, _) => null, () => installed, () => (1u, (ushort)1), () => 4096, () => 65_536u).CollectAsync(default);
+            var outcome = memoryCase.Observations.Single(item => item.Field == "installedUsableMemoryCoverage");
+            var delta = memoryCase.Observations.SingleOrDefault(item => item.Field == "installedMinusUsablePhysical");
+            check(Equals(outcome.Value, expected) && Equals(delta?.Value, difference) &&
+                (delta is null || delta is { Unit: "bytes", EvidenceType: "Inferred" }),
+                "Physical RAM difference is published only for comparable evidence, including a known zero");
+        }
+
         static byte[] PackageRow(int pointerSize, ushort groups)
         {
             byte[] data = new byte[32 + groups * (pointerSize + 8)];

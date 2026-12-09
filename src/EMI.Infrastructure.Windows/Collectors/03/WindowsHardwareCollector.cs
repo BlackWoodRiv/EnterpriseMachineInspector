@@ -118,6 +118,22 @@ public sealed partial class WindowsHardwareCollector : ICollector
                 memory is null ? "NotAccessible" : "Present")
         };
 
+        ulong? usableBytes = memory?.Total;
+        string memoryCoverage = (installedBytes, usableBytes) switch
+        {
+            (null, null) => "BothUnavailable",
+            (null, _) => "InstalledUnavailable",
+            (_, null) => "UsableUnavailable",
+            (ulong installed, ulong usable) when usable > 0 && usable <= installed => "Comparable",
+            _ => "Inconsistent"
+        };
+        const string memoryComparisonSource = "GetPhysicallyInstalledSystemMemory and GlobalMemoryStatusEx";
+        observations.Add(new Observation("memory", "installedUsableMemoryCoverage", memoryCoverage,
+            memoryComparisonSource, now, EvidenceType: "Inferred"));
+        if (memoryCoverage == "Comparable" && installedBytes is ulong installedTotal && usableBytes is ulong usableTotal)
+            observations.Add(new Observation("memory", "installedMinusUsablePhysical", installedTotal - usableTotal,
+                memoryComparisonSource, now, "bytes", EvidenceType: "Inferred"));
+
         const string cacheSource = "GetLogicalProcessorInformationEx.RelationCache";
         observations.Add(new Observation("cpu:cache", "cacheTopologyCoverage", caches.Coverage,
             cacheSource, now, EvidenceType: "Inferred"));
