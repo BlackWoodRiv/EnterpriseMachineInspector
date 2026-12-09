@@ -49,4 +49,49 @@ public sealed record SnapshotWindowCoverage(
             : SnapshotWindowCoverageState.Ready;
         return new(state, before, inside, after, missing);
     }
+
+    /// <summary>
+    /// Returns the longest uncovered duration in the half-open review window using
+    /// caller-supplied half-open coverage intervals. An empty set leaves the whole
+    /// window uncovered. A fully covered window returns zero.
+    /// </summary>
+    /// <exception cref="ArgumentException">
+    /// A window or interval has nonpositive duration, or more than 512 intervals are supplied.
+    /// </exception>
+    public static TimeSpan LongestUncoveredSpan(
+        DateTimeOffset fromInclusive, DateTimeOffset toExclusive,
+        IEnumerable<(DateTimeOffset FromInclusive, DateTimeOffset ToExclusive)> coverage)
+    {
+        ArgumentNullException.ThrowIfNull(coverage);
+        long from = fromInclusive.UtcTicks;
+        long to = toExclusive.UtcTicks;
+        if (from >= to)
+            throw new ArgumentException("The review window must have a positive duration.", nameof(toExclusive));
+
+        var intervals = new List<(long Start, long End)>();
+        int seen = 0;
+        foreach (var (start, end) in coverage)
+        {
+            if (++seen > MaximumEntries)
+                throw new ArgumentException("The coverage interval limit was exceeded.", nameof(coverage));
+            if (start >= end)
+                throw new ArgumentException("Coverage intervals must have a positive duration.", nameof(coverage));
+
+            long clippedStart = Math.Max(from, start.UtcTicks);
+            long clippedEnd = Math.Min(to, end.UtcTicks);
+            if (clippedStart < clippedEnd)
+                intervals.Add((clippedStart, clippedEnd));
+        }
+
+        intervals.Sort();
+        long coveredThrough = from;
+        long longestGap = 0;
+        foreach (var (start, end) in intervals)
+        {
+            longestGap = Math.Max(longestGap, start - coveredThrough);
+            coveredThrough = Math.Max(coveredThrough, end);
+        }
+
+        return TimeSpan.FromTicks(Math.Max(longestGap, to - coveredThrough));
+    }
 }

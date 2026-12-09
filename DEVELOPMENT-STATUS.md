@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-05G | Codex | 2026-12-09 | src/EMI.Reporting/SnapshotWindowCoverage.cs and tests/EMI.Tests/Reporting/SnapshotWindowCoverageTests.cs. Shared overlap: DEVELOPMENT-STATUS.md. | Independent reporting, collector and release work outside these paths can proceed. |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-05G | In progress | Compute the longest uncovered span in a bounded snapshot review window | Caller-supplied normalized timestamps and synthetic fixtures only. |
+| REPORT-05G | Verified (portable) | Compute the longest uncovered span in a bounded snapshot review window | Caller-supplied normalized timestamps and synthetic fixtures only. |
 | WIN-02D | Verified (portable) | Separate OS build revision availability from major build evidence | Portable fixtures verified; registry evidence is independent from observed runtime version. |
 | WIN-31H | Verified (portable) | Distinguish readable no-runtime entries from unavailable installer scopes | Portable fixtures verified; no additional reads or disk-presence claims. |
 | WIN-31G | Verified (portable) | Summarize declared SDK major versions by installer architecture | Portable fixtures verified; no additional reads or disk-presence claims. |
@@ -694,3 +693,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-31G | Summarize declared SDK major versions by installer architecture | Release build without warnings; 1111 .NET assertions and 86 Python tests passed. Groups existing installer declarations by architecture and numeric major version, distinguishes zero from unavailable scopes, and preserves unclassifiable labels without overflow. |
 | 2026-12-09 | WIN-31H | Distinguish readable no-runtime entries from unavailable installer scopes | Release build without warnings; 1113 .NET assertions and 86 Python tests passed. Distinguishes readable scopes with no valid labels, readable scopes with labels, denial, missing and bounded truncation. Existing per-label compatibility is preserved. |
 | 2026-12-09 | WIN-02D | Separate OS build revision availability from major build evidence | Release build without warnings; 1118 .NET assertions and 86 Python tests passed. Numeric build and registry revision availability are distinguished; zero revision is retained and malformed/overflow build labels are not interpreted. Existing raw labels and runtime observations are preserved. |
+| 2026-12-09 | REPORT-05G | Return the longest uncovered duration in a bounded review window from caller-supplied UTC coverage intervals. | Release build passed with zero warnings and 1126 portable assertions passed, including eight new synthetic checks. Validates bounds, clips intervals, and handles empty, overlapping, adjacent and fully covered inputs. Pure in-memory calculation with no live Windows verification or report output changes. |

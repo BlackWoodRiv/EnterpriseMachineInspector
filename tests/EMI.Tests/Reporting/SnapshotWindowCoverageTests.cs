@@ -36,6 +36,40 @@ internal static class SnapshotWindowCoverageTests
         check(Rejected(() => SnapshotWindowCoverage.Summarize(from, from.ToOffset(TimeSpan.FromHours(4)), [])) &&
             Rejected(() => SnapshotWindowCoverage.Summarize(to, from, [])),
             "Same-instant and reversed windows are invalid");
+
+        check(SnapshotWindowCoverage.LongestUncoveredSpan(from, to, []) == to - from,
+            "An empty coverage set leaves the whole review window uncovered");
+        check(SnapshotWindowCoverage.LongestUncoveredSpan(from, to,
+            [(from.AddMinutes(6), from.AddMinutes(8)), (from.AddMinutes(1), from.AddMinutes(2))])
+            == TimeSpan.FromMinutes(4),
+            "An interior gap can exceed both boundary gaps in unordered coverage");
+        check(SnapshotWindowCoverage.LongestUncoveredSpan(from, to,
+            [(from.AddMinutes(6), from.AddMinutes(7)), (from.AddMinutes(4), from.AddMinutes(5))])
+            == TimeSpan.FromMinutes(4),
+            "The leading gap can be longest");
+        check(SnapshotWindowCoverage.LongestUncoveredSpan(from, to,
+            [(from.AddMinutes(1), from.AddMinutes(3))]) == TimeSpan.FromMinutes(7),
+            "The trailing gap can be longest");
+        check(SnapshotWindowCoverage.LongestUncoveredSpan(from, to,
+        [
+            (from.AddMinutes(3).ToOffset(TimeSpan.FromHours(2)), from.AddMinutes(6)),
+            (from.AddMinutes(-1), from.AddMinutes(3)),
+            (from.AddMinutes(4), from.AddMinutes(5)),
+            (from.AddMinutes(5), to.AddMinutes(1))
+        ]) == TimeSpan.Zero,
+            "Clipped, adjacent, overlapping and nested coverage fully covers the window by UTC instant");
+        check(SnapshotWindowCoverage.LongestUncoveredSpan(from, to,
+            [(from.AddTicks(-1), from), (to, to.AddTicks(1))]) == to - from,
+            "Intervals touching only the review window's boundaries add no coverage");
+        check(Rejected(() => SnapshotWindowCoverage.LongestUncoveredSpan(to, from, [])) &&
+            Rejected(() => SnapshotWindowCoverage.LongestUncoveredSpan(from, to,
+                [(to, to.ToOffset(TimeSpan.FromHours(2)))])),
+            "A reversed window and a zero-duration interval are rejected");
+        check(SnapshotWindowCoverage.LongestUncoveredSpan(from, to,
+            Enumerable.Repeat((from, to), SnapshotWindowCoverage.MaximumEntries)) == TimeSpan.Zero &&
+            Rejected(() => SnapshotWindowCoverage.LongestUncoveredSpan(from, to,
+                Enumerable.Repeat((to, to.AddTicks(1)), SnapshotWindowCoverage.MaximumEntries + 1))),
+            "The inclusive interval limit counts even intervals outside the window");
     }
 
     private static bool Rejected(Action action)
