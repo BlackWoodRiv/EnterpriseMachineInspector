@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | APP-12A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHostingHints.cs, tests/EMI.Tests/Analysis/ApplicationHostingHintsTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | APP-15A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PackageEvidenceCoverage.cs, tests/EMI.Tests/Analysis/PackageEvidenceCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| CORE-03D | Jarvis | 2026-12-09 | src/EMI.Application/ScanBudgetAllocation.cs, tests/EMI.Tests/ScanBudgetAllocationTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -199,7 +198,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | APP-13A | Verified (portable) | Resolve ordered configuration provenance from explicit non-value setting presence evidence | Synthetic typed setting slots only; no names, values, secrets or file reads |
 | APP-14B | Verified (portable) | Summarize normalized provider discovery coverage and unsupported or missing labels | Synthetic labels only; depends on APP-14A |
 | IIS-11B | Verified (portable) | Evaluate expected app-pool assignments using synthetic opaque records | Synthetic planned and reported states; no connection or IIS activation |
-| CORE-03D | In progress | Track deterministic cumulative budget allocation across planned modules | Pure planned allocations; no scheduler I/O |
+| CORE-03D | Verified (portable) | Track deterministic cumulative budget allocation across planned modules | Pure planned allocations; no scheduler I/O |
 | REP-03G | Verified (documentation) | Add coverage text command and exit contract to the quick-start README | Independent public docs; depends on REP-03E |
 | REL-05F | Verified (synthetic CLI) | Provide candidate acceptance evidence template from explicit SHA arguments | Inert NotRun template only; depends on REL-06B |
 
@@ -357,3 +356,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | IIS-11B | Evaluate expected app-pool assignments using synthetic opaque records | Portable synthetic coverage passed. Missing, ambiguous and unavailable evidence cannot assert readiness. |
 | 2026-12-09 | REP-03G | Document coverage text in the quick-start README | Checked the guide link and the command against the synthetic CLI; minimal content and errors documented. |
 | 2026-12-09 | REL-05F | Generate an explicit inert acceptance evidence template from candidate digests | Five synthetic CLI checks passed and all 64 Python regression tests passed. Every scenario is NotRun and cannot imply approval. |
+| 2026-12-09 | CORE-03D | Track deterministic cumulative budget allocation across planned modules | Eight portable synthetic checks passed, including exhaustion and overflow-safe bounds. No scheduler or externally enforced timeout. |
