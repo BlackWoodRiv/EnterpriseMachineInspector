@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| WIN-04R | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ScopedStorageEvidenceCollector.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-04R | In progress | Connect scoped supplied storage layout and mount evidence to one scan module | W70-11 and W70-12 preparation only. Explicit immutable approved scope and expiry, synthetic injected sources, standard report. No native calls, automatic registration, new permissions, or rubric credit. |
+| WIN-04R | Implemented (portable combined scan; native gates open) | Connect scoped supplied storage layout and mount evidence to one scan module | W70-11 and W70-12 preparation only. Explicit immutable approved scope and expiry, synthetic injected sources, standard report. No native calls, automatic registration, new permissions, or rubric credit. |
 | WIN-04Q | Implemented (portable mount classifications; native gate open) | Report supplied mounted-volume coverage without inferring absent roots | W70-12 / 04.6 preparation: approved opaque synthetic volume and mount references, independent coverage of drive letters, directory mounts and volume kinds. No Windows volume enumeration, filesystem, paths, or rubric credit. |
 | WIN-04P | Implemented (portable topology projection; native gate open) | Project supplied disk partition and volume associations with bounded extents | W70-11 / 04.5 preparation: normalized synthetic disk, volume and partition references and extent provenance; no storage I/O, mount paths, native Windows claims, or rubric credit. |
 | WIN-26C | Implemented (portable PnP association; representative hardware gate open) | Project approved PnP device-class and driver association evidence | W70-50 / 26.2 preparation: normalized synthetic opaque device/driver references, exact observed coverage and approved device classes; no native PnP, device paths, identifiers in reports, or rubric credit. |
@@ -1483,3 +1482,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-26C | Project approved PnP device-class and driver association evidence | Supplied exact scoped PnP class and driver pairing preserves denied/ambiguous/foreign/stale coverage and keeps opaque identifiers out of HTML/JSON. Clean Release, 1800 .NET assertions, 96 Python, Wave70 and console smoke. Representative native PnP coverage remains open; no criterion credit. |
 | 2026-12-09 | WIN-04P | Project supplied disk partition and volume associations with bounded extents | Approved supplied physical/virtual disk, bounded partition extents and multi-partition volume relationships. Overflow, overlap, denied, foreign and stale evidence fail closed, no raw identities or Windows/storage access. Clean Release, 1806 .NET assertions, 96 Python, Wave70 and console smoke. Native validation and criterion credit remain open. |
 | 2026-12-09 | WIN-04Q | Report supplied mounted-volume coverage without inferring absent roots | Directory-only vs drive-letter vs both plus independently supplied volume type. Incomplete/denied evidence, conflicting aliases and cross-window claims do not create absence; no mount paths. Clean Release, 1812 .NET assertions, 96 Python checks and console smoke. W70-12 native discovery stays open. |
+| 2026-12-09 | WIN-04R | Connect scoped supplied storage layout and mount evidence to one scan module | Standard scanner combines normalized topology and mount evidence with one immutable volume ordering; expired scopes cannot read or return results. Both supplied evidence groups survive standard report validation without raw identities. Clean Release, 1817 .NET assertions, 96 Python checks and console smoke; no native or rubric credit. |

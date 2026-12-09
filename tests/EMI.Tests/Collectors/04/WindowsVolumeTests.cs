@@ -1,4 +1,5 @@
 using EMI.Domain;
+using EMI.Application;
 using EMI.Application.Analysis;
 using EMI.Reporting;
 using EMI.Infrastructure.Windows;
@@ -10,6 +11,7 @@ internal static class WindowsVolumeTests
     {
         CheckApprovedStorageTopology(check);
         CheckApprovedVolumeMounts(check);
+        await CheckScopedStorageScan(check);
         const string guid = @"\\?\Volume{d58debd1-06c4-48da-8a38-089d7bcf8eca}\";
         var fixedVolume = new WindowsVolumeCollector.VolumeProbe(@"C:\", DriveType.Fixed,
             () => "NTFS", () => "", () => guid, () => 1000L, () => 400L, () => 200L);
@@ -390,5 +392,91 @@ internal static class WindowsVolumeTests
                 "Standard reports preserve mount pattern and volume type without exposing supplied identity tokens.");
         }
         finally { destination.Delete(recursive: true); }
+    }
+
+    private static async Task CheckScopedStorageScan(Action<bool, string> check)
+    {
+        Guid scopeId = Guid.NewGuid(), snapshot = Guid.NewGuid(), disk = Guid.NewGuid(), partition = Guid.NewGuid(),
+            volume = Guid.NewGuid(), mount = Guid.NewGuid(), foreign = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.Zero);
+        var clock = new StorageFixtureClock(now);
+        var expiry = now.AddMinutes(2);
+        Guid[] volumeApproval = [volume];
+        var scope = new ApprovedStorageTopologyScope(scopeId, snapshot, [disk], [partition], volumeApproval);
+        const SuppliedStorageCoverage full = SuppliedStorageCoverage.Complete;
+        var evidence = new SuppliedStorageScanInputs(
+            new(scopeId, snapshot, now, full, [new(disk, SuppliedStorageKind.Physical, 4096)]),
+            new(scopeId, snapshot, now, full, [new(partition, disk, 128, 512)]),
+            new(scopeId, snapshot, now, full, [new(volume, partition)]),
+            [new(scopeId, snapshot, volume, SuppliedMountSource.DriveLetters, now, full),
+             new(scopeId, snapshot, volume, SuppliedMountSource.DirectoryMounts, now, full)],
+            [new(scopeId, snapshot, volume, SuppliedMountSource.DirectoryMounts, mount)],
+            [new(scopeId, snapshot, volume, now, full, SuppliedMountedVolumeKind.Fixed)]);
+        int calls = 0;
+        bool receivedOriginalScope = false;
+        ValueTask<SuppliedStorageScanInputs> Supply(ApprovedStorageTopologyScope approved, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            receivedOriginalScope = approved.Scope == scopeId && approved.Snapshot == snapshot &&
+                approved.Volumes.SequenceEqual([volume]);
+            calls++;
+            return ValueTask.FromResult(evidence);
+        }
+
+        var valid = new ScopedStorageEvidenceCollector(scope, expiry, Supply, clock);
+        var bad = new ScopedStorageEvidenceCollector(scope with { Volumes = [volume, volume] }, expiry, Supply, clock);
+        var expired = new ScopedStorageEvidenceCollector(scope, now, Supply, clock);
+        check((await bad.CollectAsync(default)).Status == RunStatus.Skipped &&
+            (await expired.CollectAsync(default)).Status == RunStatus.Skipped && calls == 0,
+            "Duplicate or expired storage scopes cannot invoke the injected provider.");
+        volumeApproval[0] = foreign;
+
+        var scanner = new Scanner(new CollectorRegistry([valid]), clock);
+        var scan = await scanner.ScanAsync("fixture-machine", "custom", [valid.Descriptor], default);
+        var output = scan.Runs.Single().Result.Observations;
+        check(scan.Status == RunStatus.Success && receivedOriginalScope && calls == 1 &&
+            output.Any(row => row is { Entity: "storage.approvedTopology.volume:1", Field: "associatedPartitionOrdinals", Value: "1" }) &&
+            output.Any(row => row is { Entity: "storage.approvedMounts.volume:1", Field: "mountPattern", Value: "DirectoryMountOnly" }),
+            "The standard scanner uses one frozen approved volume ordering for topology and mount observations.");
+
+        var foreignMounts = new ScopedStorageEvidenceCollector(scope with { Volumes = [volume] }, expiry, (_, _) =>
+            ValueTask.FromResult(evidence with { MountCaptures = [], MountLinks = [] }), clock);
+        var partial = await foreignMounts.CollectAsync(default);
+        check(partial.Status == RunStatus.Partial &&
+            partial.Observations.Any(item => item is { Field: "volumeAssociationState", Value: "Resolved" }) &&
+            partial.Observations.Any(item => item is { Field: "mountPattern", Value: "MountEvidenceIncomplete" }),
+            "Unavailable mount coverage does not erase the independent volume-to-partition relationship.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-scoped-storage-");
+        try
+        {
+            ReportWriter.Write(scan, directory);
+            var bundle = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(directory.FullName, "summary.json"));
+            check(bundle is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("DirectoryMountOnly", StringComparison.Ordinal) &&
+                html.Contains("associatedPartitionOrdinals", StringComparison.Ordinal) &&
+                new[] {scopeId, snapshot, disk, partition, volume, mount, foreign}.All(id =>
+                    !html.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase)),
+                "One validated standard bundle contains both approved evidence groups without raw storage identities.");
+        }
+        finally { directory.Delete(recursive: true); }
+
+        var late = new ScopedStorageEvidenceCollector(scope with { Volumes = [volume] }, expiry, (_, _) =>
+        {
+            clock.Now = expiry;
+            return ValueTask.FromResult(evidence);
+        }, clock);
+        var ignored = await late.CollectAsync(default);
+        check(ignored.ErrorCode == "StorageEvidenceScopeExpired" && ignored.Observations.Count == 0,
+            "Expiry during the read discards both supplied evidence groups.");
+    }
+
+    private sealed class StorageFixtureClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 }
