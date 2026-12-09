@@ -33,3 +33,4 @@ Check(JsonSerializer.Serialize(complete).IndexOf(site.ToString(), StringComparis
     "Aggregate output does not contain evidence identifiers.");
 Console.WriteLine("IIS virtual-directory fixture: 9 checks passed.");
 Console.WriteLine($"IIS configuration and SNI fixture: {ConfigurationCases.Run(Check)} checks passed.");
+Console.WriteLine($"IIS pool and worker fixture: {PoolWorkerCases.Run(Check)} checks passed.");
