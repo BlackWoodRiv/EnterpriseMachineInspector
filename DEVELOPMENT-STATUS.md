@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REPORT-36I | Codex | 2026-12-09 | src/EMI.Reporting/SnapshotDriftOverview.cs, src/EMI.Reporting/SnapshotDriftPriority.cs, tests/EMI.Tests/SnapshotDriftOverviewTests.cs. Shared overlap: DEVELOPMENT-STATUS.md. | Independent work outside these paths can proceed. |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -38,6 +39,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-36I | In progress | Summarize confirmed stable changes separately from uncomparable fields | Aggregate normalized report metadata only |
 | WIN-38G | In progress | Distinguish missing, unknown, and configured Windows Time modes | Only classify already read registry declarations; no peer lookup or live sync claims. |
 | REPORT-05H | Verified (portable) | Separate duplicate timestamps from unique snapshot coverage | Bounded caller-supplied timestamps and synthetic fixtures |
 | WIN-38F | Verified (portable) | Report local UTC offset in minutes as typed evidence | Portable fixtures verified; no additional reads or Windows synchronization claims. |
