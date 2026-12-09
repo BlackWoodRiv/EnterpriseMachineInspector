@@ -28,7 +28,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-17J | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/17/WindowsCertificateCollector.cs, tests/EMI.Tests/Collectors/17/WindowsCertificateTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -39,7 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-17J | In progress | Summarize public certificate validity-window duration bands | Aggregate only public dates already read; no identifiers, keys, or trust evaluation added. |
+| WIN-17J | Verified (portable) | Summarize public certificate validity-window duration bands | Portable fixtures verified; counts only, no extra certificates, keys, or trust. |
 | WIN-03N | Verified (portable) | Add typed coverage for physical versus OS-usable RAM comparisons | Portable fixtures verified; no further native reads or unexplained hardware attribution. |
 | REPORT-36I1 | Verified (portable CLI); Windows CI pending | Preserve the public summary-only comparison field contract | Original hosted Windows allowlist remains unchanged; exact push CI pending. |
 | REPORT-31AJ | In progress | Expose coverage scope and findings availability to keyboard users | Offline synthetic dashboard with hosted Chromium regression |
@@ -716,3 +715,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-04J | Project capacity-known and filesystem-known volume intersections | Release build without warnings; 1143 .NET assertions and 86 Python tests passed on the reserved baseline. Four distinct buckets partition sampled fixed volumes; network candidates are excluded and existing evidence is not reread. |
 | 2026-12-09 | REPORT-36I1 | Preserve the public summary-only comparison field contract | Release build without warnings; 1143 .NET assertions, 86 Python tests and actual CLI comparison of two synthetic integrity-checked bundles passed. The exact existing public field set and changed-input rejection passed. Internal metrics remain available to reports without shape changes. Hosted Windows is separate. |
 | 2026-12-09 | WIN-03N | Add typed coverage for physical versus OS-usable RAM comparisons | Release build without warnings; 1151 .NET assertions and 86 Python tests passed on the reserved baseline. Reports comparison coverage of installed versus OS-usable RAM, and emits their numeric difference only when both readouts are coherent. No assumption about why they differ. |
+| 2026-12-09 | WIN-17J | Summarize public certificate validity-window duration bands | Release build without warnings; 1152 .NET assertions and 86 Python tests passed on the reserved baseline. Counts existing public date durations in nonoverlapping bands with explicit malformed-date coverage and no claim about current trust or renewal. |

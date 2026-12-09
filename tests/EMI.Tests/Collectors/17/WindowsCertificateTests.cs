@@ -186,6 +186,29 @@ internal static class WindowsCertificateTests
                 item.Field == "basicConstraintsMissingCount").Value is 0,
             "Malformed and duplicate constraints count as unavailable rather than missing or trusted");
 
+        var durations = await new WindowsCertificateCollector(() => true, (name, _) => name switch
+        {
+            StoreName.Root => new Snapshot([
+                cert with { Fingerprint = "ninety", NotBeforeUtc = now, NotAfterUtc = now.AddDays(90) },
+                cert with { Fingerprint = "above-ninety", NotBeforeUtc = now, NotAfterUtc = now.AddDays(90).AddTicks(1) },
+                cert with { Fingerprint = "exact-year", NotBeforeUtc = now, NotAfterUtc = now.AddDays(365) },
+                cert with { Fingerprint = "above-year", NotBeforeUtc = now, NotAfterUtc = now.AddDays(365).AddTicks(1) },
+                cert with { Fingerprint = "inverted", NotBeforeUtc = now, NotAfterUtc = now.AddTicks(-1) }
+            ]),
+            StoreName.CertificateAuthority => throw new UnauthorizedAccessException(),
+            _ => new Snapshot([])
+        }, clock).CollectAsync(default);
+        int DurationCount(StoreName store, string field) => (int)durations.Observations.Single(item =>
+            item.Entity == machine + store && item.Field == field).Value!;
+        check(DurationCount(StoreName.Root, "sampleValidityDurationAtMostNinetyDays") == 1 &&
+            DurationCount(StoreName.Root, "sampleValidityDurationAfterNinetyThrough365Days") == 2 &&
+            DurationCount(StoreName.Root, "sampleValidityDurationAbove365Days") == 1 &&
+            DurationCount(StoreName.Root, "sampleValidityDurationUnavailable") == 1 &&
+            DurationCount(StoreName.My, "sampleValidityDurationAtMostNinetyDays") == 0 &&
+            durations.Observations.All(item => item.Entity != machine + StoreName.CertificateAuthority ||
+                !item.Field.StartsWith("sampleValidityDuration", StringComparison.Ordinal)),
+            "Declared durations use inclusive boundaries and distinguish inverted, empty, and unreadable evidence");
+
         var unsupported = new WindowsCertificateCollector(() => false, (_, _) =>
             throw new InvalidOperationException(), clock);
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&

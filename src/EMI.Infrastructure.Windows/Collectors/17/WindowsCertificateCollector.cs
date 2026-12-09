@@ -66,6 +66,7 @@ public sealed class WindowsCertificateCollector : ICollector
                     source, observedAt, "count"));
 
             int expired = 0, notYetValid = 0, inconsistent = 0, withinSeven = 0, withinThirty = 0, beyondThirty = 0;
+            int durationAtMostNinety = 0, durationThroughYear = 0, durationAboveYear = 0;
             var extensionCounts = new Dictionary<(string Extension, string Coverage), int>();
             foreach (var entry in entries)
             {
@@ -95,6 +96,13 @@ public sealed class WindowsCertificateCollector : ICollector
                     constraintsSource, observedAt, "count",
                     ValueStatus: constraintsStatus == "Present" && entry.BasicConstraints?.PathLength is null
                         ? "Missing" : constraintsStatus));
+                if (entry.NotBeforeUtc <= entry.NotAfterUtc)
+                {
+                    var declaredDuration = entry.NotAfterUtc - entry.NotBeforeUtc;
+                    if (declaredDuration <= TimeSpan.FromDays(90)) durationAtMostNinety++;
+                    else if (declaredDuration <= TimeSpan.FromDays(365)) durationThroughYear++;
+                    else durationAboveYear++;
+                }
                 string validity = entry.NotBeforeUtc > entry.NotAfterUtc ? "InconsistentDates"
                     : observedAt < entry.NotBeforeUtc ? "NotYetValid"
                     : observedAt > entry.NotAfterUtc ? "Expired"
@@ -122,6 +130,16 @@ public sealed class WindowsCertificateCollector : ICollector
             AddLifetimeCount("sampleExpiresWithinSevenDays", withinSeven);
             AddLifetimeCount("sampleExpiresAfterSevenWithinThirtyDays", withinThirty);
             AddLifetimeCount("sampleExpiresAfterThirtyDays", beyondThirty);
+
+            foreach (var (field, count) in new (string, int)[]
+            {
+                ("sampleValidityDurationAtMostNinetyDays", durationAtMostNinety),
+                ("sampleValidityDurationAfterNinetyThrough365Days", durationThroughYear),
+                ("sampleValidityDurationAbove365Days", durationAboveYear),
+                ("sampleValidityDurationUnavailable", inconsistent)
+            })
+                observations.Add(new Observation(source, field, count, $"{source}; certificate date interval",
+                    observedAt, "count", EvidenceType: "Inferred"));
 
             foreach (var extension in new[] { "keyUsage", "extendedKeyUsage", "basicConstraints" })
             foreach (var category in new[] { "Present", "Missing", "Unavailable" })
