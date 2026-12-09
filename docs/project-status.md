@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [bd5084ff](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/bd5084ff23232f691f29ab3051278bff4261d9a3).
+Evidence snapshot: **2026-12-09 UTC** at [74ee8ac4](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/74ee8ac40801e29199c7117384a48f1a6e2117a7).
 
-**Implementation coverage: 158/232 criteria (68.1%).**
-Modules: 8 complete, 32 partial, 0 not started, out of 40.
+**Implementation coverage: 160/232 criteria (69.0%).**
+Modules: 9 complete, 31 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -47,7 +47,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 21 | [Startup](#module-21) | 4/4 (100%) | Complete | Scoped Windows |
 | 22 | [Security posture](#module-22) | 1/4 (25%) | Partial | Scoped Windows |
 | 23 | [Windows Update](#module-23) | 1/4 (25%) | Partial | Scoped Windows |
-| 24 | [Shared folders](#module-24) | 2/4 (50%) | Partial | Scoped Windows |
+| 24 | [Shared folders](#module-24) | 4/4 (100%) | Complete | Scoped Windows |
 | 25 | [NTFS permissions](#module-25) | 4/4 (100%) | Complete | Scoped Windows |
 | 26 | [Drivers](#module-26) | 1/4 (25%) | Partial | Scoped Windows |
 | 27 | [Remote access](#module-27) | 2/4 (50%) | Partial | Scoped Windows |
@@ -341,9 +341,9 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 **Shared folders** · Scoped Windows
 
 - Delivered (WIN-24A): Enumerate visible local share names and types with bounded results and coverage
-- Open: Report approved share paths and descriptions
+- Delivered (WIN-24C): Report approved share paths and descriptions
 - Delivered (MOD-H49): Report share ACLs separately from related NTFS ACL references
-- Open: Summarize sessions or open files only in an explicitly authorized local scope without remote crawling
+- Delivered (WIN-24D): Summarize sessions or open files only in an explicitly authorized local scope without remote crawling
 
 ### Module 25
 
