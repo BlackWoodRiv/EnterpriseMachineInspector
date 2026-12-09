@@ -98,6 +98,15 @@ internal static class ModuleProgressLedgerTests
             ModuleDeliveryProgress.Calculate(services).State == ModuleDeliveryState.Partial,
             "Registry declaration and same-snapshot sharing evidence do not imply broader inventory or runtime support");
 
+        var compliance = definitions.Single(item => item.Id == "40");
+        var complianceProgress = ModuleDeliveryProgress.Calculate(compliance);
+        check(compliance.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G40") == 1 &&
+            complianceProgress is { DeliveredCriteria: 3, TotalCriteria: 4, Percent: 75,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures } &&
+            compliance.Criteria.Any(criterion => criterion.EvidenceTask is null &&
+                criterion.Title.Contains("Report scoped policy evidence", StringComparison.Ordinal)),
+            "Normalized criterion evaluation counts without closing policy reporting or live acceptance");
+
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,
             new ModuleDeliveryCriterion("Synthetic completed criterion", "FIXTURE-01")));

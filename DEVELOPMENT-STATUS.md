@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MODULE-01L | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 | DOC-01G | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
@@ -48,7 +47,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | DOC-01G | In progress | Publish updated policy evaluation rubric evidence | Regenerate from exact published MODULE-01L ledger; no hand edits or platform promotion. |
-| MODULE-01L | In progress | Credit verified organization-defined policy evaluation criterion | Only exact portable MOD-G40 criterion; scoped policy reporting and certification are not credited. |
+| MODULE-01L | Verified (rubric reconciliation) | Credit verified organization-defined policy evaluation criterion | Only exact portable MOD-G40 criterion; scoped policy reporting and certification are not credited. |
 | MOD-G40 | Verified (portable fixtures) | Evaluate explicit applicability and policy criteria across a versioned rule set | Normalized caller-supplied evidence only; no live survey, reporting integration or certification. Coverage-only API unchanged. |
 | DOC-01F | Verified (generated documentation) | Publish updated software and services rubric evidence | Regenerated from exact published rubric; no broader Windows or live acceptance claimed. |
 | MODULE-01K | Verified (rubric reconciliation) | Credit verified software duplicate-evidence and shared-service-host criteria | Exactly two fully scoped criteria; platform grades, broader inventory and live acceptance unchanged. |
@@ -925,3 +924,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MODULE-01K | Credit verified software duplicate-evidence and shared-service-host criteria | Release without warnings, 1240 .NET assertions, 88 Python tests. MOD-G47 and MOD-G09 targeted portable cases plus green package runs 48288958874 and 48290269845 support two explicit rows. |
 | 2026-12-09 | DOC-01F | Publish updated software and services rubric evidence | Generator and --check passed at 4e1d3fa; 101/232 (43.5%) overall, installed software 4/7 and Windows services 7/9. Validation grades unchanged. |
 | 2026-12-09 | MOD-G40 | Evaluate explicit applicability and policy criteria across a versioned rule set | Release 0 warnings/errors; 1251 .NET assertions, 88 Python tests; explicit nonapplicability, blocked coverage, conflicting claims, waiver expiry and bounded input tested. |
+| 2026-12-09 | MODULE-01L | Credit verified organization-defined policy evaluation criterion | MOD-G40 bb6ba01671cd72022020845ab79d6f1bc3b9eae7; 1252 .NET assertions, 88 Python tests; module 40 is 3/4 with portable fixtures only. |
