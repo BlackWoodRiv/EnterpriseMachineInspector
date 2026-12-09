@@ -70,6 +70,8 @@ internal static class ReportDashboardTests
                 manifest.RootElement.GetProperty("classification").GetString() == "Restricted" &&
                 ReportValidator.Validate(directory).Valid, "Dashboard: canonical JSON, hashes, and classification are preserved");
 
+            check(!html.Contains("class=\"evidence-controls screen-only\""),
+                "Dashboard: compact modules do not show unnecessary evidence controls");
             ReportWriter.Write(report with { Runs = [] }, empty);
             string emptyHtml = File.ReadAllText(Path.Combine(empty.FullName, "index.html"));
             check(emptyHtml.Contains("Classification: Internal") && emptyHtml.Contains("No module results were recorded.") &&

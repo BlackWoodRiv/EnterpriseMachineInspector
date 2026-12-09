@@ -114,6 +114,12 @@ public static class ReportWriter
         .module-body{padding:.15rem .15rem .45rem}
         .module-body p{margin:.45rem 0}
         .meta{display:block;color:var(--muted);font-size:.86rem}
+        .evidence-controls{margin-top:.7rem;padding:.65rem;background:#edf3f9;border:1px solid var(--line);border-radius:.45rem}
+        .evidence-control-fields{display:flex;flex-wrap:wrap;gap:.45rem;align-items:end}
+        .evidence-control-fields label{display:grid;min-width:0;flex:1 1 15rem;font-weight:650}
+        .evidence-control-fields input,.evidence-control-fields button{font:inherit;min-height:44px;min-width:0;padding:.35rem .55rem;border:1px solid #71869b;border-radius:.35rem;background:var(--surface);color:var(--text)}
+        .evidence-controls p{margin:.4rem 0 0;color:var(--muted)}
+        @media screen{.evidence-excluded{display:none!important}}
         .table-scroll{overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:.42rem;margin-top:.7rem}
         table{width:100%;min-width:34rem;table-layout:fixed;border-collapse:collapse}
         caption{text-align:start;padding:.55rem .65rem;font-weight:650;background:#e9f1f8}
@@ -181,6 +187,43 @@ public static class ReportWriter
           });
           update();
           panel.hidden = false;
+
+          // Only a manually opened large table is paged. Every row remains in the document,
+          // including for printing and for browsers without JavaScript.
+          for (const detail of document.querySelectorAll(".module")) {
+            const controls = detail.querySelector(".evidence-controls");
+            if (!controls) continue;
+            const search = controls.querySelector("input");
+            const more = controls.querySelector("button");
+            const info = controls.querySelector("[role=status]");
+            const rows = Array.from(detail.querySelectorAll("tbody > tr"));
+            const pageSize = Number(controls.dataset.pageSize);
+            let limit = pageSize;
+            let index;
+            function page() {
+              const needle = normalize(search.value.slice(0, 160));
+              if (needle && !index) index = rows.map(row =>
+                normalize(Array.from(row.cells, cell => cell.textContent).join(" ")));
+              let matches = 0;
+              for (let i = 0; i < rows.length; i++) {
+                const match = !needle || index[i].includes(needle);
+                if (match) matches++;
+                rows[i].classList.toggle("evidence-excluded", !match || matches > limit);
+              }
+              more.disabled = matches <= limit;
+              info.textContent = Math.min(matches, limit) + " of " + matches + " matches · " + rows.length +
+                " total rows." + (matches === 0 ? " No evidence matches this search." : "");
+            }
+            search.addEventListener("input", () => { limit = pageSize; page(); });
+            more.addEventListener("click", () => { limit += pageSize; page(); });
+            function initialize() {
+              if (!detail.open || !controls.hidden) return;
+              page();
+              controls.hidden = false;
+            }
+            detail.addEventListener("toggle", initialize);
+            initialize();
+          }
         })();
         """;
 
@@ -192,6 +235,7 @@ public static class ReportWriter
         static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
         static string Status(RunStatus status) => "<span class=\"badge status-" + status + "\">" + status + "</span>";
         static string Anchor(int index) => "module-" + Number(index + 1);
+        const int EvidencePageSize = 100;
 
         // Browsers normalize CRLF before hashing inline stylesheet text. Hash the exact LF bytes
         // emitted below instead of allowing any inline CSS. Nothing in the style block is dynamic.
@@ -291,6 +335,16 @@ public static class ReportWriter
                 page.Append("<p class=\"eyeline\">No observations recorded for this module.</p>");
             else
             {
+                if (run.Result.Observations.Count > EvidencePageSize)
+                {
+                    string searchId = "evidence-search-" + Number(i + 1);
+                    page.Append("<div class=\"evidence-controls screen-only\" hidden data-page-size=\"")
+                        .Append(Number(EvidencePageSize)).Append("\"><div class=\"evidence-control-fields\"><label for=\"")
+                        .Append(searchId).Append("\">Search evidence in this module<input id=\"").Append(searchId)
+                        .Append("\" type=\"search\" maxlength=\"160\" autocomplete=\"off\"></label>")
+                        .Append("<button type=\"button\">Show ").Append(Number(EvidencePageSize))
+                        .Append(" more</button></div><p role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"></p></div>");
+                }
                 page.Append("<div class=\"table-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Evidence for module ")
                     .Append(Html(run.Collector.Id)).Append("""
                     \"><table><caption>Recorded observations</caption><thead><tr><th scope="col">Entity</th><th scope="col">Field</th><th scope="col">Value</th><th scope="col">Source and provenance</th></tr></thead><tbody>

@@ -139,6 +139,42 @@ async function verifyFilters(page) {
     return total;
 }
 
+async function verifyLargeEvidence(page, javaScriptEnabled) {
+    const detail = page.locator("details.module").filter({ has: page.locator(".evidence-controls") }).first();
+    const rows = detail.locator("tbody tr");
+    const controls = detail.locator(".evidence-controls");
+    const total = await rows.count();
+    assert.ok(total > 100, "synthetic HTML must include a large evidence table");
+    assert.equal(await detail.getAttribute("open"), null, "large module starts closed");
+    await detail.locator("summary").click();
+    if (!javaScriptEnabled) {
+        assert.equal(await controls.isVisible(), false, "local evidence search is hidden without JS");
+        assert.equal(await detail.locator("tbody tr:visible").count(), total, "all evidence remains available without JS");
+        await detail.locator("summary").click();
+        return;
+    }
+
+    await controls.waitFor({ state: "visible" });
+    assert.equal(await detail.locator("tbody tr:visible").count(), 100, "only the first page is shown");
+    await controls.getByRole("button", { name: "Show 100 more" }).click();
+    assert.equal(await detail.locator("tbody tr:visible").count(), total, "the next page reveals remaining rows");
+    const search = controls.getByRole("searchbox");
+    await search.fill("FIXTURE LARGE ROW 125");
+    assert.equal(await detail.locator("tbody tr:visible").count(), 1, "search checks all rows, including later pages");
+    assert.match(await controls.getByRole("status").innerText(), /1 of 1 matches/);
+    await search.fill("not-a-synthetic-evidence-match");
+    assert.equal(await detail.locator("tbody tr:visible").count(), 0, "no match state does not invent a row");
+    assert.match(await controls.getByRole("status").innerText(), /No evidence matches/);
+    await page.emulateMedia({ media: "print" });
+    assert.equal(await controls.isVisible(), false, "print omits table controls");
+    assert.equal(await detail.locator("tbody tr:visible").count(), total, "all rows in an opened module print");
+    await page.emulateMedia({ media: "screen" });
+    await search.fill("");
+    assert.equal(await detail.locator("tbody tr:visible").count(), 100, "clearing search returns to first page");
+    assert.equal(await rows.count(), total, "paging and search do not remove evidence");
+    await detail.locator("summary").click();
+}
+
 async function testContext(browser, fixture, width, javaScriptEnabled) {
     const context = await browser.newContext({
         offline: true,
@@ -182,6 +218,7 @@ async function testContext(browser, fixture, width, javaScriptEnabled) {
             assert.equal(await page.locator(ids.navigation + ":visible").count(), count, "all navigation remains available");
             await verifyNavigation(page, width);
         }
+        await verifyLargeEvidence(page, javaScriptEnabled);
         assert.deepEqual(unexpectedRequests, [], "only the supplied local fixture may be requested");
         assert.deepEqual(consoleErrors, [], "browser console errors, including CSP");
         assert.deepEqual(pageErrors, [], "uncaught page exceptions");

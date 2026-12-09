@@ -53,7 +53,20 @@ Check(cancelled.Status == RunStatus.Cancelled &&
 var directory = Directory.CreateTempSubdirectory("emi-test-");
 try
 {
-    ReportWriter.Write(report, directory);
+    var dashboardFixture = emitHtml ? report with
+    {
+        Runs = [report.Runs[0] with
+        {
+            Result = report.Runs[0].Result with
+            {
+                Observations = [.. report.Runs[0].Result.Observations,
+                    .. Enumerable.Range(1, 125).Select(i => new Observation("synthetic-large",
+                        "fixtureRow", $"fixture large row {i:D3}", "Synthetic fixture",
+                        report.CompletedAtUtc))]
+            }
+        }, .. report.Runs.Skip(1)]
+    } : report;
+    ReportWriter.Write(dashboardFixture, directory);
     string Read(string name) => File.ReadAllText(Path.Combine(directory.FullName, name));
     string summaryJson = Read("summary.json");
     if (emitSummary)
