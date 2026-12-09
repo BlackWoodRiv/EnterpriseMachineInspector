@@ -35,12 +35,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-J30 | Jarvis | 2026-12-09 | docs/module-development-wave-j.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 146/232 (62.9%). Wave H has nineteen finished tasks, thirty-one newly credited criteria, and nineteen partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records eleven completed criteria and twelve portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 146/232 (62.9%). Wave H has nineteen finished tasks, thirty-one newly credited criteria, and twenty partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records eleven completed criteria and thirteen portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-J30 | In progress | Record verified synthetic certificate-store associations | Documentation only. No criterion increase or Windows evidence claim. |
+| DOC-J30 | Verified | Record verified synthetic certificate-store associations | Documentation only. No criterion increase or Windows evidence claim. |
 | MOD-H44 | Verified (portable partial) | Preserve distinct public certificate-store associations in portable scoped evidence | J14 / 17.8 portable partial. Explicit synthetic approved store tokens and opaque test certificate keys only; no real store, private key, trust checks, activation, or native coverage. |
 | REPORT-39R | Verified (portable partial) | Compare shared-runtime registrations without merging architecture or registry views | 39.6 offline slice. Compare fixed .NET runtime families only with exact source/view/architecture and readable, counted coverage. No disk/runtime query, paths in output or broad criterion promotion. |
 | REPORT-39Q | Verified (portable partial) | Distinguish SDK registration removal from unobserved evidence in snapshot comparison | 39.6 portable slice for canonical installer-declared .NET SDK registrations. Exact architecture/source/coverage and count verification; no filesystem, machine access, or full criterion claim. |
@@ -1319,3 +1318,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-39Q | Distinguish SDK registration removal from unobserved evidence in snapshot comparison | Six targeted installed-registration snapshot checks, 1626 .NET assertions, 88 Python checks and console smoke. Missing/denied/partial/other architecture/count mismatch remains unknown; same-provider complete installer registration removal and addition are distinct through validated bundles. No disk installation claim, no full criterion credit. |
 | 2026-12-09 | REPORT-39R | Compare shared-runtime registrations without merging architecture or registry views | Ten registration comparison checks (four new runtime checks), 1626 .NET assertions, 88 Python checks and console smoke. Validated bundles distinguish readable empty, missing, truncated, wrong architecture/family/view and contradictory counts. Canonical delta only, not on-disk verification or full 39.6. |
 | 2026-12-09 | MOD-H44 | Preserve distinct public certificate-store associations in portable scoped evidence | Seven portable synthetic store association checks, 1626 .NET assertions, 88 Python checks and console smoke. Restricted validated JSON/HTML preserve distinct opaque memberships, scoped denial and ambiguities; no native store inventory or criterion 17.8 credit. |
+| 2026-12-09 | DOC-J30 | Record verified synthetic certificate-store associations | Reconciled direct queue after MOD-H44. Unchanged rubric 146/232 (62.9%); 11 criteria, 13 direct partials, 16 undelivered. |
