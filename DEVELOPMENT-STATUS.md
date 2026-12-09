@@ -44,6 +44,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
+| MOD-H28 | Codex | 2026-12-09 | Module 02 criterion in src/EMI.Application/ModuleProgressCriteria01To20.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other implementation work may proceed. |
+
 ## Wave H module-completion queue
 
 [Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 117/232 (50.4%). Wave H has three finished tasks (MOD-H11/H13/H37), two newly credited criteria (MOD-H13/H37), and seven partials (MOD-H02/H03/H07/H09/H12/H27/H38). The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
