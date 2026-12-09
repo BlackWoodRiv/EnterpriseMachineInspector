@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-36E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDriftPriority.cs, tests/EMI.Tests/Reporting/SnapshotDriftPriorityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| ANALYSIS-40C | Freebuff agent on `freebuff/5e3f6e42ecf1c8dfe1445ed5` | 2026-12-09 | Owns `src/EMI.Application/Analysis/ComplianceRuleSet.cs` and `tests/EMI.Tests/ComplianceRuleSetTests.cs`, plus one line in `tests/EMI.Tests/Program.cs`. `RequiredModuleCoverageRule.cs` is read only. | Other analysis, collector, reporting and CLI work is unaffected. |
 
 ## Parallel implementation queue
 
@@ -152,6 +153,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-35B | Verified (portable) | Convert normalized module 04 total and free capacity evidence into a conservative disk-capacity assessment. | Portable fixtures only; no new native collection |
 | ANALYSIS-32B | Verified (portable) | Roll up explicitly required service-state evidence while preserving uncertain and duplicate evidence. | Portable fixtures only; not overall application availability |
 | ANALYSIS-40B | Verified (portable) | Adapt normalized report runs to required-module coverage evaluation while preserving partial and duplicate evidence. | Portable fixtures; no compliance certification |
+| ANALYSIS-40C | In progress | Hold a versioned rule set with applicability and waived exceptions, then evaluate it over supplied module coverage without claiming certification. | Portable fixtures; no live policy feed or remediation |
 | ANALYSIS-33A | Verified (portable) | Define a bounded deterministic immutable graph for caller-supplied opaque evidence IDs. | Portable fixtures; no machine, file, network or secret collection |
 | APP-16A | Verified (portable) | Aggregate normalized diagnostic severity counters without retaining message payloads. | Synthetic severity-only fixtures; no live log or parser |
 | REPORT-36D | Verified (portable) | Build per-module drift totals from compared fields without exposing entity names or field keys. | Synthetic comparisons; no schema or CLI edits |
