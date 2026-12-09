@@ -25,6 +25,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-36E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDriftPriority.cs, tests/EMI.Tests/Reporting/SnapshotDriftPriorityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| REP-03I | Jarvis | 2026-12-09 | tests/ReviewFixtureSmoke.py; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -35,6 +36,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REP-03I | In progress | Verify NDJSON stdout boundaries for complete and empty reports | Synthetic report bundles only; exact stdout order and empty coverage fail-closed behavior |
 | CORE-03F | Verified (portable) | Classify truncated scan budget plans without runtime claims | Release build with zero warnings and 991 assertions passed; checked clamped, exhausted, exact, empty and invalid allocations. The wave uses CORE-03F to avoid reusing the existing CORE-03E hard-timeout ID. |
 | ANALYSIS-40E | Verified (portable) | Separate blocked compliance criteria from explicit noncompliance | Release build with zero warnings and 988 assertions passed; checked failed, denied and duplicate coverage, and distinct explicit noncompliant, unknown, and satisfied criterion outcomes. |
 | ANALYSIS-32D | Verified (portable) | Explain health readiness with aggregate reason counts | Release build with zero warnings and 985 assertions passed; checked known failure versus uncertainty, non-attributed scope errors and identifier-free explanations. |
