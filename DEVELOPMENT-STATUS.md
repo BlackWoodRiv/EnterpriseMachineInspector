@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| WIN-38D | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/38/WindowsTimeCollector.cs, tests/EMI.Tests/Collectors/38/WindowsTimeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-38D | In progress | Report daylight-saving state for the captured UTC instant | Local time-zone rules only; no clock changes, registry writes, sync claim or network |
 | WIN-31F | Verified statically; Windows CI pending | Verify SDK registration scope against disposable Windows installer keys | Hosted runtime pending; a missing runner registry scope is verified as missing, not as SDK absence. |
 | WIN-31E | Verified (portable) | Collect installer-declared .NET SDK versions by architecture | Release build without warnings and 1031 assertions passed. Reads only documented installer DWORD version flags by architecture in the bounded 32-bit view, reports missing/denied/partial scopes separately and never asserts installation on disk. |
 | WAVE-30D | Verified (planning) | Track the new 30 module development tasks | Tracking-only; verify each wave row independently |
