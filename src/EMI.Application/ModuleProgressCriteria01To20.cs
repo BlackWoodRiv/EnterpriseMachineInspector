@@ -23,7 +23,7 @@ public static class ModuleProgressCriteria01To20
                 new("Report registry numeric build and revision coverage independently of live OS version.", "WIN-02D"),
                 new("Cross-check build and architecture and distinguish upgrade-reported installation date from an original install date.", "MOD-H28"),
                 new("Report supported servicing lifecycle, activation metadata, and current device or domain join state."),
-                new("Report applicable runtime and SDK, feature and role, regional, and system settings inventory."),
+                new("Report applicable runtime and SDK, feature and role, regional, and system settings inventory.", "MOD-H29B"),
                 new("Report OS security, update history, virtualization, and recovery evidence with source limitations.")),
             new("03", ModulePlatformValidation.WindowsPartial,
                 new("Report selected system board and firmware labels with provenance and missing evidence.", "WIN-03A"),

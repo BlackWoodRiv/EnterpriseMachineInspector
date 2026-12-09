@@ -12,6 +12,7 @@ internal static class WindowsOsTests
     {
         var now = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
         await CheckApprovedServicingAsync(check);
+        CheckScopedSupplementalInventory(check);
         var installTime = now.AddDays(-30);
         var runtime = new WindowsOsCollector.RuntimeSnapshot(new Version(10, 0, 26100), Architecture.X64,
             345_678, now, 2);
@@ -314,6 +315,73 @@ internal static class WindowsOsTests
                 new[] { "EMI_PRIVATE_PRODUCT_CANARY", scope.ToString("N") }.All(marker =>
                     !html.Contains(marker, StringComparison.Ordinal) && !json.Contains(marker, StringComparison.Ordinal)),
                 "Validated reports show dated source and limitations without copying OS identity payloads.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+    private static void CheckScopedSupplementalInventory(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), foreign = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        var all = Enum.GetValues<SupplementalOsSource>();
+        SuppliedSupplementalOsInventory Snapshot(SupplementalOsSource source, params SupplementalOsFact[] facts) =>
+            new(scope, source, now.AddMinutes(-2), SupplementalOsCoverage.Complete, facts);
+        var rt = Snapshot(SupplementalOsSource.Runtime, new(SupplementalOsItem.DotNet, "10.0.1"),
+            new(SupplementalOsItem.DotNet, "10.0.2"));
+        var sdk = Snapshot(SupplementalOsSource.Sdk, new SupplementalOsFact(SupplementalOsItem.DotNetSdk, "10.0.100"));
+        var features = Snapshot(SupplementalOsSource.OptionalFeature,
+            new SupplementalOsFact(SupplementalOsItem.NetFrameworkFeature, "Enabled"));
+        var roles = Snapshot(SupplementalOsSource.ServerRole, new SupplementalOsFact(SupplementalOsItem.WebServerRole, "NotInstalled"));
+        var region = Snapshot(SupplementalOsSource.Regional, new(SupplementalOsItem.FormattingCulture, "fa-IR"),
+            new(SupplementalOsItem.TimeZoneOffsetMinutes, "210"));
+        var system = Snapshot(SupplementalOsSource.System, new(SupplementalOsItem.FirmwareMode, "UEFI"),
+            new(SupplementalOsItem.PageSizeBytes, "4096"));
+        Collection Project(SupplementalOsSource[] selected, params SuppliedSupplementalOsInventory[] sources) =>
+            ApprovedOsSupplementalInventory.Project(scope, selected, sources, now);
+        Observation Get(Collection report, string entity, string field) => report.Observations.Single(row =>
+            row.Entity == "os.supplemental." + entity && row.Field == field);
+
+        var valid = Project(all, rt, sdk, features, roles, region, system);
+        check(valid.Status == RunStatus.Success &&
+            Get(valid, "Runtime.DotNet", "validVersionCount").Value is 2 &&
+            Get(valid, "Sdk.DotNetSdk", "observedVersion1").Value is "10.0.100" &&
+            Get(valid, "OptionalFeature.NetFrameworkFeature", "observedValue").Value is "Enabled" &&
+            Get(valid, "ServerRole.WebServerRole", "observedValue").Value is "NotInstalled" &&
+            Get(valid, "Regional.TimeZoneOffsetMinutes", "observedValue").Value is 210 &&
+            Get(valid, "System.PageSizeBytes", "observedValue").Value is 4096 &&
+            valid.Observations.All(row => row.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "Approved OS metadata distinguishes runtime, SDK, feature, role, region and system facts and normalizes timestamps.");
+        var partial = Project(all, rt, sdk with { Scope = foreign }, features,
+            roles with { Coverage = SupplementalOsCoverage.Denied, Facts = [] },
+            region with { Coverage = SupplementalOsCoverage.Truncated }, system);
+        check(partial.Status == RunStatus.Partial &&
+            Get(partial, "Sdk", "sourceCoverage").Value is "NotCollected" &&
+            Get(partial, "ServerRole", "observedFactCount").Value is null &&
+            Get(partial, "Regional", "sourceCoverage").Value is "Truncated" &&
+            Get(partial, "System.FirmwareMode", "observedValue").Value is "UEFI",
+            "Foreign or denied evidence cannot fill another source; truncated and unrelated system facts stay independent.");
+        var malformed = Project([SupplementalOsSource.Regional, SupplementalOsSource.System],
+            Snapshot(SupplementalOsSource.Regional, new(SupplementalOsItem.FormattingCulture, "EMI_PRIVATE"),
+                new(SupplementalOsItem.DotNetSdk, "10.0.100")),
+            Snapshot(SupplementalOsSource.System, new(SupplementalOsItem.PageSizeBytes, "4096"),
+                new(SupplementalOsItem.PageSizeBytes, "8192")));
+        check(Get(malformed, "Regional", "rejectedFactCount").Value is 1 &&
+            Get(malformed, "Regional.FormattingCulture", "observedValue").ValueStatus == "InvalidEvidence" &&
+            Get(malformed, "System.PageSizeBytes", "observedValue").ValueStatus == "Ambiguous" &&
+            Project([SupplementalOsSource.System], system, system).Observations.Any(row => row.Value is "Ambiguous"),
+            "Ill-typed, conflicting and duplicated source evidence does not expose a fabricated setting.");
+        var directory = Directory.CreateTempSubdirectory("emi-approved-os-inventory-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("02", "Operating system"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("WebServerRole", StringComparison.Ordinal) && html.Contains("No live Windows collection", StringComparison.Ordinal) &&
+                !html.Contains(scope.ToString("N"), StringComparison.Ordinal) && !json.Contains(scope.ToString("N"), StringComparison.Ordinal),
+                "Validated reports expose selected OS facts without raw scope IDs or claims of live inventory.");
         }
         finally { directory.Delete(recursive: true); }
     }
