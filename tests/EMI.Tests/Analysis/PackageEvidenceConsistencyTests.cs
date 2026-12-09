@@ -5,6 +5,8 @@ internal static class PackageEvidenceConsistencyTests
 {
     public static void Run(Action<bool, string> check)
     {
+        CheckStaticAssemblyMetadata(check);
+
         const PackageDependencyRelationship direct = PackageDependencyRelationship.Direct;
         const PackageDependencyRelationship transitive = PackageDependencyRelationship.Transitive;
         const PackageDependencyRelationship unknown = PackageDependencyRelationship.Unknown;
@@ -58,4 +60,44 @@ internal static class PackageEvidenceConsistencyTests
             && !json.Contains(source2.ToString(), StringComparison.OrdinalIgnoreCase),
             "Neither package nor provenance keys are present in aggregate serialization");
     }
+    private static void CheckStaticAssemblyMetadata(Action<bool, string> check)
+    {
+        var fixture = typeof(PackageEvidenceConsistencyTests).Assembly;
+        byte[] image = File.ReadAllBytes(fixture.Location);
+        var actual = PeAssemblyMetadata.Inspect(image, "99.2-beta.1+fixture");
+        check(actual is { State: PeAssemblyMetadataState.Assembly, Format: not null, Architecture: not null,
+                DeclaredPackageVersion: "99.2-beta.1+fixture" } &&
+            actual.AssemblyVersion == fixture.GetName().Version,
+            "Approved assembly bytes are inspected statically and package version remains an independent declaration");
+        check(PeAssemblyMetadata.Inspect(image).DeclaredPackageVersion is null,
+            "An absent package declaration is never inferred from assembly metadata");
+        check(PeAssemblyMetadata.Inspect(ReadOnlyMemory<byte>.Empty, "3.1") is
+                { State: PeAssemblyMetadataState.NoInput, AssemblyVersion: null, DeclaredPackageVersion: "3.1" } &&
+            PeAssemblyMetadata.Inspect(new byte[] { 0x7f, 0x45, 0x4c, 0x46 }) is
+                { State: PeAssemblyMetadataState.UnsupportedFormat, AssemblyVersion: null },
+            "Missing bytes and unsupported formats are distinct from managed assembly metadata");
+        check(PeAssemblyMetadata.Inspect(new byte[] { (byte)'M', (byte)'Z' }) is
+                { State: PeAssemblyMetadataState.InvalidImage, Architecture: null, AssemblyVersion: null } &&
+            PeAssemblyMetadata.Inspect(new byte[PeAssemblyMetadata.MaxImageBytes + 1]) is
+                { State: PeAssemblyMetadataState.SizeLimitExceeded, AssemblyVersion: null },
+            "Malformed PE images and oversized supplied input fail closed with distinct reasons");
+
+        // For this synthetic fixture only, remove its managed-directory declaration.
+        var withNoClrDirectory = image.ToArray();
+        using var stream = new MemoryStream(image, writable: false);
+        using var reader = new System.Reflection.PortableExecutable.PEReader(stream);
+        var headers = reader.PEHeaders;
+        int directory = headers.PEHeaderStartOffset +
+            (headers.PEHeader!.Magic == System.Reflection.PortableExecutable.PEMagic.PE32Plus ? 112 : 96);
+        withNoClrDirectory.AsSpan(directory + 14 * 8, 8).Clear();
+        check(PeAssemblyMetadata.Inspect(withNoClrDirectory, "3.1") is
+            { State: PeAssemblyMetadataState.NoManagedMetadata, Format: not null, AssemblyVersion: null,
+                DeclaredPackageVersion: "3.1" },
+            "A valid PE header without a managed directory does not imply an assembly version");
+        bool rejected = false;
+        try { _ = PeAssemblyMetadata.Inspect(image, "1.2/private"); }
+        catch (ArgumentException) { rejected = true; }
+        check(rejected, "Non-version path-like strings cannot be embedded as package declarations");
+    }
+
 }
