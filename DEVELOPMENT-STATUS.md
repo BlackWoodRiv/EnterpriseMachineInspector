@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| REVIEW-F04 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REVIEW-F04 | In progress | Audit missing hardware evidence wording and report behavior | Review absence labels and consumer rendering; do not infer missing hardware. |
 | WIN-03O | Verified statically; Windows CI pending | Count processors represented by legacy runtime cache cross-check coverage | Hosted exact result pending. Aggregate fixture coverage only; no per-processor or mask output. |
 | REVIEW-F03 | Verified (source review) | Audit hosted processor topology provenance and evidence limits | Source review done; restricted-affinity and multi-group acceptance remain separate. |
 | WIN-04N | Verified (portable) | Add a synthetic regression for inconsistent available and total volume capacity | Existing collector covered via portable fixtures; no changed Windows API calls. |
