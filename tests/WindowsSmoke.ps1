@@ -739,6 +739,45 @@ public static class EmiWindowsSmokeVolumeProbe
             throw 'Certificate inventory did not match the Windows root store.'
         }
 
+        $stage = 'Public certificate interval and version coverage'
+        $notBefore = ([DateTimeOffset]$rootCertificate.NotBefore).ToUniversalTime()
+        $notAfter = ([DateTimeOffset]$rootCertificate.NotAfter).ToUniversalTime()
+        $duration = @($rootEntry | Where-Object { $_.field -ceq 'declaredValidityDuration' })
+        if ($duration.Count -ne 1 -or $duration[0].unit -cne 'seconds' -or
+            $duration[0].source -cne 'X509Store:LocalMachine/Root; certificate date interval' -or
+            $duration[0].evidenceType -cne 'Inferred') {
+            throw 'The public certificate duration did not preserve units and date provenance.'
+        }
+        if ($notAfter -ge $notBefore) {
+            if ($duration[0].valueStatus -cne 'Present' -or $null -eq $duration[0].value -or
+                $duration[0].value -ne ($notAfter - $notBefore).TotalSeconds) {
+                throw 'The public certificate duration did not match the selected Windows certificate.'
+            }
+        } elseif ($duration[0].valueStatus -cne 'Unresolved' -or $null -ne $duration[0].value) {
+            throw 'An inverted certificate interval had an observed duration.'
+        }
+        $versionTotal = 0
+        $expectedVersionField = if ($rootCertificate.Version -in @(1, 2, 3)) {
+            "x509Version$($rootCertificate.Version)Count"
+        } else { 'x509VersionUnavailableCount' }
+        foreach ($field in @('x509VersionUnavailableCount', 'x509Version1Count', 'x509Version2Count', 'x509Version3Count')) {
+            $bucket = @($observationsByModule['17'] | Where-Object {
+                $_.entity -ceq 'X509Store:LocalMachine/Root' -and $_.field -ceq $field
+            })
+            if ($bucket.Count -ne 1 -or $bucket[0].valueStatus -cne 'Present' -or $bucket[0].unit -cne 'count' -or
+                $bucket[0].source -cne 'X509Store:LocalMachine/Root; X509Certificate2.Version' -or
+                ($bucket[0].value -isnot [int] -and $bucket[0].value -isnot [long]) -or $bucket[0].value -lt 0 -or
+                ($field -ceq $expectedVersionField -and $bucket[0].value -lt 1)) {
+                throw 'Root-store certificate version coverage did not include the expected selected-certificate bucket.'
+            }
+            $versionTotal += $bucket[0].value
+        }
+        if ($versionTotal -ne @($rootFingerprints).Count) {
+            throw 'Root-store certificate version coverage did not partition the sampled certificates.'
+        }
+        Write-Host 'Verified the selected public certificate interval and root-store version coverage.'
+        $stage = 'Certificate Basic Constraints'
+
         $extension = $rootCertificate.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.19' }
         $decoded = [System.Security.Cryptography.X509Certificates.X509BasicConstraintsExtension]::new()
         $decoded.CopyFrom($extension)
