@@ -20,7 +20,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 |---|---|---|---|---|
 | REL-04D | Jarvis | 2026-12-09 | Own `docs/report-review.md`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | REPORT-04E | Jarvis | 2026-12-09 | Own `tests/ReviewFixtureSmoke.py`, `.github/workflows/report-review.yml`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
-| REPORT-04D | Jarvis | 2026-12-09 | Own `src/EMI.Console/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | REPORT-39I | Jarvis | 2026-12-09 | Own `tests/WindowsComparisonSmoke.ps1`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 
 ## Parallel implementation queue
@@ -158,7 +157,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-05A | Verified (portable) | Order explicitly supplied snapshot metadata into a bounded timeline without comparing contents. | Synthetic metadata; no filesystem or matching-machine assertion |
 | REPORT-39I | In progress | Protect summary-only output and integrity behavior in the disposable Windows comparison smoke fixture. | PowerShell and hosted Windows smoke; no actual user machine |
 | REPORT-04C | Verified (portable) | Project a validated local report to safe module counts and observed health counts without exposing payloads. | Existing read-only bundle verification; portable fixtures |
-| REPORT-04D | In progress | Expose a read-only review command for aggregate JSON or minimal module-coverage CSV. | Portable CLI fixtures; no new scan or schema change |
+| REPORT-04D | Verified (portable CLI) | Expose a read-only review command for aggregate JSON or minimal module-coverage CSV. | Portable CLI fixtures; no new scan or schema change |
 | REPORT-04E | In progress | Test aggregate review and coverage export against deterministic locally generated bundles in hosted CI. | Synthetic fixtures; independent workflow, existing CI unchanged |
 | REL-04D | In progress | Document aggregate review, minimal coverage export and their verification boundaries. | Documented commands tested against synthetic fixture bundles |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
@@ -277,3 +276,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-16B | Aggregate normalized diagnostic severity in a UTC window | Nine fixture assertions passed; this consumes normalized counts only and does not read logs. |
 | 2026-12-09 | REPORT-05A | Order explicitly supplied snapshot timeline metadata | Six synthetic assertions passed; no persistence, directory scan, comparison, or identity inference. |
 | 2026-12-09 | REPORT-04C | Project report coverage to aggregate status counts | Seventeen portable assertions passed; report consistency and distinct module/run IDs are checked without retaining observation contents. |
+| 2026-12-09 | REPORT-04D | Review verified report bundles as aggregate JSON or coverage CSV | Release build and 501 portable assertions passed; synthetic end-to-end CLI verified capacity, minimal output, integrity rejection and argument handling. |

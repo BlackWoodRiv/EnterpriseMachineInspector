@@ -5,6 +5,7 @@ using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
 using EMI.Application;
+using EMI.Application.Analysis;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
 using EMI.Reporting;
@@ -32,6 +33,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi plan [--profile NAME | --module ID ...]
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
       emi validate --report DIRECTORY
+      emi review --report DIRECTORY [--format json|coverage-csv]
       emi compare --baseline DIRECTORY --current DIRECTORY --confirm-same-machine [--summary-only]
       emi permissions [--json]
       emi version
@@ -74,6 +76,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             JsonSerializer.Serialize(validation, ReportWriter.Json));
         return validation.Valid ? 0 : 4;
     }
+
+    if (args[0] == "review")
+        return ReviewReport(args);
 
     if (args[0] == "compare")
         return CompareReports(args);
@@ -203,6 +208,94 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     {
         Console.CancelKeyPress -= handler;
     }
+}
+
+static int ReviewReport(string[] args)
+{
+    string? path = null;
+    string? format = null;
+    for (int i = 1; i < args.Length; i++)
+    {
+        switch (args[i])
+        {
+            case "--report" when path is null && i + 1 < args.Length:
+                path = args[++i];
+                break;
+            case "--format" when format is null && i + 1 < args.Length:
+                format = args[++i];
+                break;
+            default:
+                return InvalidArguments();
+        }
+    }
+
+    if (string.IsNullOrWhiteSpace(path) || path.StartsWith("--", StringComparison.Ordinal) ||
+        format is not (null or "json" or "coverage-csv"))
+        return InvalidArguments();
+
+    bool csv = format == "coverage-csv";
+    if (TryReportDirectory(path) is not { } directory)
+        return WriteReviewError("InvalidReportDirectory", csv);
+
+    var loaded = ReportValidator.LoadSnapshot(directory);
+    if (loaded.Report is not { } report)
+        return WriteReviewError(loaded.Validation.Code, csv);
+    if (ReportReviewSummary.TryCreate(report) is not { } coverage)
+        return WriteReviewError("InvalidReviewCoverage", csv);
+
+    if (csv)
+    {
+        if (ModuleCoverageCsv.TryRender(report) is not { } rows)
+            return WriteReviewError("InvalidReviewCoverage", csv);
+        Console.Write(rows);
+        return 0;
+    }
+
+    const decimal warningPercent = 15;
+    const decimal criticalPercent = 5;
+    var storage = StorageHealthSummary.Summarize(ReviewCapacityObservations(report, "04", signed: true),
+        warningPercent, criticalPercent);
+    var memory = MemoryCapacityHealth.Assess(ReviewCapacityObservations(report, "03", signed: false),
+        warningPercent, criticalPercent).Status;
+
+    Console.WriteLine(JsonSerializer.Serialize(new
+    {
+        Code = "Valid",
+        loaded.Classification,
+        Coverage = coverage,
+        Capacity = new { WarningPercent = warningPercent, CriticalPercent = criticalPercent, Storage = storage, Memory = memory }
+    }, ReportWriter.Json));
+    return 0;
+}
+
+static IReadOnlyList<Observation> ReviewCapacityObservations(ScanReport report, string moduleId, bool signed)
+{
+    if (report.Status is not (RunStatus.Success or RunStatus.Partial))
+        return [];
+    var run = report.Runs.FirstOrDefault(run => run.Collector.Id == moduleId);
+    if (run?.Result.Status is not (RunStatus.Success or RunStatus.Partial))
+        return [];
+
+    // A verified, deserialized snapshot represents values as JSON elements.
+    // Normalize only the capacity fields consumed by these assessments.
+    return run.Result.Observations.Select(observation =>
+    {
+        if (observation.Value is not JsonElement { ValueKind: JsonValueKind.Number } number)
+            return observation;
+        if (signed && observation.Field is ("capacity" or "free") && number.TryGetInt64(out long bytes))
+            return observation with { Value = bytes };
+        if (!signed && observation.Field is ("usablePhysical" or "availablePhysical") &&
+            number.TryGetUInt64(out ulong physicalBytes))
+            return observation with { Value = physicalBytes };
+        return observation;
+    }).ToArray();
+}
+
+static int WriteReviewError(string code, bool csv)
+{
+    var output = csv ? Console.Error : Console.Out;
+    output.WriteLine(JsonSerializer.Serialize(new { Code = code }, ReportWriter.Json));
+    return 4;
 }
 
 static int CompareReports(string[] args)
