@@ -27,6 +27,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | APP-13D | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationPresencePrecedence.cs, tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 | FS-19F | Codex | 2026-12-09 | Own native consent verification in tests/EMI.WindowsBoundarySmoke and the matching status row. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-09J | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/09/WindowsServiceCollector.cs, tests/EMI.Tests/Collectors/09/WindowsServiceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+
 
 ## Parallel implementation queue
 
@@ -36,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-09J | In progress | Break down automatic-start delayed flag availability | Only aggregate already queried automatic service delay flags; no new native calls. |
 | WIN-09I | Verified (portable) | Summarize service runtime states lacking usable process IDs | Portable fixtures verified; exact Windows PID coverage validation is separate. |
 | WIN-04I | Verified statically; Windows CI pending | Compare declared filesystem capability bits against an independent Windows native query in hosted smoke | Hosted exact flag verification pending. No new collector or CI permissions. |
 | WIN-08D | Verified (portable) | Add aggregate coverage of publisher and version metadata per uninstall view | Portable fixtures verified; no scope expansion. Windows package CI is separate. |
