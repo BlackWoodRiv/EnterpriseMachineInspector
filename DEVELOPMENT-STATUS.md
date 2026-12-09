@@ -32,6 +32,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
+| IIS-11D | Dot | 2026-12-09 | src/EMI.Application/Analysis/IisConfigurationEvidence.cs, tests/EMI.IisEvidence.Fixtures/ConfigurationCases.cs, tests/EMI.IisEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+
 ## Parallel implementation queue
 
 **Ready** work can begin from the current baseline. A dependency listed in **Gate** applies to the stated integration or live test. Jobs gated for live I/O can still develop pure contracts and synthetic fixtures within their own directories. Each comma-separated module ID is a separate task unless the row names a shared platform task.
@@ -40,6 +42,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| IIS-11D | In progress | P08 / MOD-G11 and MOD-G49: distinguish synthetic installation, effective shared configuration and HTTPS SNI claim evidence | No real IIS, binding target, certificate or Windows acceptance. |
 | APP-16J | Verified (portable fixture) | P11 / MOD-G54: distinguish synthetic readable, denied, locked, unsupported and empty log evidence | No real log reads, format parser or Windows lock verification. |
 | REVIEW-F24 | Verified (source review) | Audit empty module filter and empty scan distinctions | Source audit complete; no-run synthetic rendering remains a separate acceptance case. |
 | REPORT-31AK | Verified statically; Chromium CI pending | Verify offline module search handles no results and clears filters by keyboard | JavaScript syntax verified. Exact hosted Chromium acceptance pending. |
