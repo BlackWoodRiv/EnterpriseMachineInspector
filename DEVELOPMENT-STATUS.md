@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G27A | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G27A | In progress | Verify Remote Desktop local listener and untested reachability in Windows smoke | Windows hosted fixture and read-only checks only; no probes, changes, or external traffic as part of this test. |
 | MOD-G27 | Verified (portable fixtures) | Distinguish configured local port listening from unverified reachability | Local passive OS snapshot only; no addresses, socket, ownership, remote reachability or WinRM claim; exact Windows listener acceptance pending. |
 | DOC-01J | Verified (generated status) | Publish canonical saved-snapshot Windows Time drift rubric evidence | Generated from exact committed ledger; portable grade and live acceptance unchanged. |
 | MODULE-01O | Verified (rubric reconciliation) | Credit canonical saved-snapshot Windows Time drift evidence | Only exact MOD-G36 portable snapshot criterion; authorized policy comparison and Windows validation unchanged. |
