@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G36 | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotFields.cs, tests/EMI.Tests/Reporting/SnapshotModuleCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G36 | In progress | Compare approved stable Windows Time configuration across saved snapshots | Only canonical local and policy settings; no peer values, live reads, synchronization, or publication of compared values. |
 | DOC-01I | Verified (generated status) | Publish updated package and database rubric evidence | Generated from exact committed ledger; portable grade and live acceptance unchanged. |
 | MODULE-01N | Verified (rubric reconciliation) | Reconcile verified package metadata and database measurement criteria | Only exact normalized MOD-G15 and MOD-G52 criteria; no native database, feeds or Windows grade change. |
 | MOD-G52 | Verified (portable fixtures) | Preserve normalized database backup and health window coverage | Normalized caller-supplied evidence only; no database connections, actual backups or native engine acceptance. |
