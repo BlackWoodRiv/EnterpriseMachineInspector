@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| REPORT-37G | Jarvis | 2026-12-09 | tests/ReviewFixtureSmoke.py; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-37G | In progress | Exercise sidecar limits and checksum rejection at the workbook CLI | Independent synthetic export files only; validate canonical checksum without claiming signatures |
+| REPORT-37G | Verified (synthetic CLI) | Exercise sidecar limits and checksum rejection at the workbook CLI | Review CLI smoke passed on missing/empty/oversized checksum files, wrong checksum with intact workbook, exact manifest boundary and restoration. |
 | REPORT-37F | Verified (synthetic CLI) | Verify detailed workbook preserves permitted counts while excluding restricted typed readings | Python review CLI smoke passed. An exact allowable memory count survived in the hardware sheet while a second Restricted numeric measurement was absent from every package part; classification remained Restricted. |
 | REPORT-37E | Verified (synthetic CLI) | Verify restricted workbook parts exclude raw observation labels | Python review CLI smoke passed. Parsed every XML/relationships part of aggregate and opt-in workbooks to verify private markers, attribute values and formula-like text do not appear, while preserving Restricted classification. |
 | APP-16H | Verified (portable) | Distinguish diagnostic readiness when unmapped severities remain | Release build without warnings and 1014 assertions passed. Complete requested coverage with unknown rows now has a qualified readiness state; unmapped rows alone never satisfy named coverage. |
@@ -556,3 +555,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-16H | Distinguish diagnostic readiness when unmapped severities remain |  |
 | 2026-12-09 | REPORT-37E | Verify restricted workbook parts exclude raw observation labels |  |
 | 2026-12-09 | REPORT-37F | Verify detailed workbook preserves permitted counts while excluding restricted typed readings |  |
+| 2026-12-09 | REPORT-37G | Exercise sidecar limits and checksum rejection at the workbook CLI |  |

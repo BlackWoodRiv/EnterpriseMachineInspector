@@ -433,6 +433,43 @@ def run_smoke(dotnet, emi, summary_bytes):
         require(validate_workbook(xlsx_directory).returncode == 0,
                 "Restoring unmodified export metadata should restore successful verification")
 
+        checksum_path = xlsx_directory / "checksums.sha256"
+        original_checksum = checksum_path.read_bytes()
+        manifest_at_limit = original_manifest.ljust(4096, b" ")
+        try:
+            export_manifest.write_bytes(manifest_at_limit)
+            require(validate_workbook(xlsx_directory).returncode == 0,
+                    "An otherwise valid manifest at exactly 4096 bytes is allowed")
+            export_manifest.write_bytes(manifest_at_limit + b" ")
+            oversized_manifest = validate_workbook(xlsx_directory)
+            require(oversized_manifest.returncode == 4 and not oversized_manifest.stderr and
+                    json.loads(oversized_manifest.stdout) ==
+                    {"valid": False, "code": "WorkbookExportReadFailed", "classification": None},
+                    "A 4097-byte manifest is rejected before trusting its JSON or classification")
+            export_manifest.write_bytes(original_manifest)
+            checksum_cases = (
+                (None, "WorkbookExportReadFailed"),
+                (b"", "WorkbookExportReadFailed"),
+                (b" " * 257, "WorkbookExportReadFailed"),
+                (original_checksum.ljust(256, b" "), "ChecksumListMismatch"),
+                (bytes([ord("1") if original_checksum[0] == ord("0") else ord("0")]) +
+                 original_checksum[1:], "ChecksumListMismatch"),
+            )
+            for payload, code in checksum_cases:
+                if payload is None:
+                    checksum_path.unlink()
+                else:
+                    checksum_path.write_bytes(payload)
+                malformed = validate_workbook(xlsx_directory)
+                require(malformed.returncode == 4 and not malformed.stderr and
+                        json.loads(malformed.stdout) == {"valid": False, "code": code, "classification": None},
+                        "Missing, oversized or noncanonical checksums fail closed without classification")
+        finally:
+            export_manifest.write_bytes(original_manifest)
+            checksum_path.write_bytes(original_checksum)
+        require(validate_workbook(xlsx_directory).returncode == 0,
+                "Restored sidecars verify with the unchanged workbook")
+
         original_workbook = workbook.read_bytes()
         modified_workbook = bytearray(original_workbook)
         modified_workbook[-1] ^= 1
