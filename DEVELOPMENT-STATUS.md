@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-J05 | Jarvis | 2026-12-09 | docs/module-development-wave-j.md, docs/module-completion-wave-h.md, docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J05 | In progress | Publish updated project rubric and first completed direct criterion | Documentation only; credit only verified supported offline ranges; do not promote platform or release coverage. |
 | MOD-H56 | Verified (criterion complete) | Evaluate bounded disjoint numeric advisory intervals with explicit confidence | Wave J19; supplied synthetic packages and dated offline advisory fixtures only. No live advisory lookup, target inspection, exploit, scanning or reproduction. |
 | MOD-H33 | Verified (portable partial) | Correlate supplied route claims with scoped local interface evidence | Wave J12; supplied synthetic opaque local records only. No addresses, next hops, probes, endpoint queries or host inspection. |
 | MOD-H47 | Verified (portable partial) | Separate supplied security-provider signature date and policy-relative freshness | Wave J11; synthetic supplied provider metadata and explicit fixture freshness threshold only. No live security queries, policy changes, remediation or health conclusion. |
