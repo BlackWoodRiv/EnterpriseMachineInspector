@@ -19,7 +19,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | ANALYSIS-35B | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/StorageObservationAssessment.cs`, `tests/EMI.Tests/StorageObservationAssessmentTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
-| FS-19C | Codex | 2026-12-09 | Own parent-relative bounded traversal using native directory metadata and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, fixture runner, CI and release workflows can proceed. |
 
 ## Parallel implementation queue
 
@@ -109,7 +108,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | APP-12, APP-13, APP-14, APP-15, APP-16 | Ready for fixtures | Application discovery, config precedence, passive DB connection metadata, dependencies/SBOM, log parsing and analytics. Develop separately from synthetic roots and inputs. | CORE-02 for live file access; distinct approval for active DB |
 | FS-19A | Verified (portable fixtures) | Exercise bounded scoped traversal with synthetic entries, refusing reparse descent and recording incomplete coverage. | Synthetic traversal fixtures; live I/O stays gated by CORE-02 |
 | FS-19B | Verified (Windows CI) | Enumerate immediate metadata entries in bounded batches from verified directory handles. | CORE-02G and disposable Windows fixtures |
-| FS-19C | In progress | Walk directory metadata beneath a pinned root via parent-relative handle opens and a shared traversal budget. | FS-19A, FS-19B and disposable Windows fixtures |
+| FS-19C | Verified (Windows CI) | Walk directory metadata beneath a pinned root via parent-relative handle opens and a shared traversal budget. | FS-19A, FS-19B and disposable Windows fixtures |
 | FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
 | ANALYSIS-32, ANALYSIS-33, ANALYSIS-34, ANALYSIS-35, ANALYSIS-40 | Ready for fixtures | App health, evidence graph, offline advisory matching, system health and versioned compliance rules. | Use synthetic normalized observations first; live correlation depends only on relevant producers |
 | REPORT-39A | Verified (portable) | Check schema compatibility, machine identity evidence and equivalent planned module scope before comparing synthetic snapshots. | In-memory fixtures |
@@ -239,3 +238,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | FS-19B | Added bounded immediate metadata reads from verified handles, with a restartable cursor, explicit entry limit and no child opens. | Release build passed with zero warnings, 378 portable assertions and schema validation passed, and [Windows Server 2022 smoke passed](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48220833815) for multi-batch enumeration, limits, cancellation and reparse metadata. Recursive walking and consent integration remain separate. |
 | 2026-12-09 | REL-05B1 | Compare logical stderr lines in dependency inventory tests | Local Python suite: 34 passed. Windows had different newline bytes in diagnostic comparisons; hosted confirmation pending. |
 | 2026-12-09 | REL-05A1 | Separate checksum path identity from handle timestamps on Windows | Local Python suite: 35 passed including synthetic stale timestamps, replaced identity and resized entry. Equal-size tamper detection on hosted Windows not yet verified. |
+| 2026-12-09 | FS-19C | Connected the bounded walker to pinned parent-relative Windows directory opens. Effective entry limits propagate to every metadata read, and reparse descendants remain excluded. | Release build passed with zero warnings, 379 portable assertions, schema checks and CLI smoke passed. [Windows Server 2022 smoke passed](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48221438693/job/148022352121), including junction, depth, cumulative entry-limit and empty-directory fixtures. Trusted consent intake and live command integration remain pending. |
