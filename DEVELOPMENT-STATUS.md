@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-02D | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/02/WindowsOsCollector.cs, tests/EMI.Tests/Collectors/02/WindowsOsTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-02D | In progress | Separate OS build revision availability from major build evidence | Only interpret registry values already collected; keep runtime version separate. |
 | WIN-31H | Verified (portable) | Distinguish readable no-runtime entries from unavailable installer scopes | Portable fixtures verified; no additional reads or disk-presence claims. |
 | WIN-31G | Verified (portable) | Summarize declared SDK major versions by installer architecture | Portable fixtures verified; no additional reads or disk-presence claims. |
 | WIN-06H | Verified (portable) | Show observed DHCP mode coverage independent of IPv4 properties availability | Portable fixtures verified; no network activity or extra reads. |
