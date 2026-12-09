@@ -30,6 +30,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-31J | Jarvis | 2026-12-09 | src/EMI.Reporting/ModuleCoverageWorkbook.cs, tests/EMI.Tests/Reporting/WorkbookHardwareSheetTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-31K | Jarvis | 2026-12-09 | tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-31L | Jarvis | 2026-12-09 | tests/test_report_html_policy.py; no other owned implementation paths | Independent work outside those paths can proceed |
+| REPORT-31M | Jarvis | 2026-12-09 | docs/report-visual-acceptance.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -231,6 +232,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31J | In progress | Add an eligible hardware sheet to the workbook only when explicitly selected | Only REPORT-31F allowlist; exact integers above Excel precision are stored as text |
 | REPORT-31K | In progress | Emit a synthetic report HTML artifact for reproducible browser fixtures | Explicit fixture-only --emit-html option; no machine collection |
 | REPORT-31L | In progress | Exercise static HTML CSS and script integrity with synthetic fixture data | Offline structural checks; actual browser assertions separate |
+| REPORT-31M | In progress | Document keyboard, print and workbook acceptance scenarios | Scenario definitions only |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
