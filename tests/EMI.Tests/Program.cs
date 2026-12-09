@@ -180,6 +180,7 @@ ConfigurationPresencePrecedenceTests.Run(Check);
 ConfigurationSourceOwnershipTests.Run(Check);
 DatabaseProviderCoverageTests.Run(Check);
 EventRetentionWindowTests.Run(Check);
+ClockOffsetEvidenceTests.Run(Check);
 IisAppPoolReadinessTests.Run(Check);
 ScanBudgetAllocationTests.Run(Check);
 EvidenceRelationshipTests.Run(Check);
