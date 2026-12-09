@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | APP-12A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHostingHints.cs, tests/EMI.Tests/Analysis/ApplicationHostingHintsTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | APP-15A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PackageEvidenceCoverage.cs, tests/EMI.Tests/Analysis/PackageEvidenceCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| IIS-11A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/IisTopologyCoverage.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | CORE-03C | Jarvis | 2026-12-09 | src/EMI.Application/ScanBudgetPolicy.cs, tests/EMI.Tests/ScanBudgetPolicyTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REP-03F | Jarvis | 2026-12-09 | tests/ReviewFixtureSmoke.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04G | Jarvis | 2026-12-09 | docs/acceptance-evidence.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -192,7 +191,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REP-03E | Verified (portable CLI) | Expose aggregate plain-text module coverage through the review CLI | Use REP-03D safe text projection after existing validation |
 | COORD-01A | Verified (coordination) | Reconcile completed Jarvis reservations restored by concurrent status edits | Keep other owners and active work; each cleared task independently confirmed |
 | APP-14A | Verified (portable) | Classify explicit database provider identifiers without parsing connection strings | Synthetic allowlisted provider labels only; no endpoints, credentials or connectivity |
-| IIS-11A | In progress | Summarize synthetic IIS site and app-pool relationship coverage by opaque IDs | Synthetic normalized labels; no IIS config reads, bindings or live inspection |
+| IIS-11A | Verified (portable) | Summarize synthetic IIS site and app-pool relationship coverage by opaque IDs | Synthetic normalized labels; no IIS config reads, bindings or live inspection |
 | FS-19D | Verified (portable) | Classify explicit bounded byte-prefix evidence for file type independently of extension | Synthetic prefixes for benign formats only; no filesystem or binaries |
 | CORE-03C | In progress | Evaluate cooperative budget preset limits for profile planning with no I/O | Explicit caller policies; not scheduler or hard timeout |
 | REP-03F | In progress | Exercise review text export fail-closed behavior in the hosted synthetic CLI test | Synthetic reports; depends on REP-03E published CLI |
@@ -342,3 +341,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REP-03E | Expose aggregate plain-text module coverage through the review CLI | Synthetic command tests cover deterministic text, no payload leak, and invalid bundle error routing. No scanning behavior changed. |
 | 2026-12-09 | FS-19D | Classify explicit byte-prefix evidence for benign file formats | Nine synthetic checks passed. Recognized marker is not a full parser or file read. |
 | 2026-12-09 | APP-14A | Classify explicit database provider identifiers without parsing connection strings | Ten synthetic checks passed. Input never echoed and engine availability or variants are not inferred. |
+| 2026-12-09 | IIS-11A | Summarize synthetic IIS site and app-pool relationship coverage | Eight synthetic checks passed. Relationships use opaque identities internally and do not touch IIS. |
