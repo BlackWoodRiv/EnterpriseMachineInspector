@@ -37,7 +37,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 
 
-| MOD-H12B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/EventWindowReportEvidence.cs, tests/EMI.EventWindowReport.Fixtures/EMI.EventWindowReport.Fixtures.csproj, tests/EMI.EventWindowReport.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 | MOD-H50 | Codex | 2026-12-09 | module 26 collector files under src/EMI.Infrastructure.Windows/Collectors/26/ and tests/EMI.Tests/Collectors/26/WindowsDriverTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
@@ -54,7 +53,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H12B | In progress | Project event-query coverage and retention into standard report observations | Wave J06; supplied synthetic bounded read results only. No channel names, raw records, real channels, or native reconfiguration. |
+| MOD-H12B | Verified (portable partial) | Project event-query coverage and retention into standard report observations | Wave J06; supplied synthetic bounded read results only. No channel names, raw records, real channels, or native reconfiguration. |
 | MOD-H25B | Verified (portable partial) | Project configured backup recurrence and observed history into normalized reports | Wave J05; existing typed backup evidence only. No live scheduler, filesystem, backup or restore. |
 | MOD-H07B | Verified (portable partial) | Count bounded NCSA common log records without retaining payloads | Wave J04; explicitly supplied synthetic Common Log inputs only. No file, real log, archive, host, user data or APP-16K reads. |
 | DOC-J02 | Verified | Replace five independently taken tasks with distinct direct continuations | Planning only; retain forty personally executed positions; no module credit or broadened approvals. |
@@ -1174,3 +1173,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H07B | Count bounded NCSA common log records without retaining payloads | Release and focused builds clean; 7 new NCSA checks and 16 previous log checks, 1540 main .NET assertions, 88 Python tests and interactive console smoke passed. Validated calendar/offset, quoted escapes, overflow, absent byte count and raw line/segment budgets. No request text, hosts, user labels or timestamps retained; no native source reads or criterion credit. |
 | 2026-12-09 | MOD-H25B | Project configured backup recurrence and observed history into normalized reports | Release and focused builds clean; 10 backup-report checks passed through standard JSON and HTML, 1540 main .NET assertions, 88 Python tests and interactive console smoke passed. UTC recurrence, window bounds, independent schedule/history coverage, source counts, conflicts, and unknown-versus-zero are explicit. No scheduler, backup, restore or live source was run; native product integration remains open. |
 | 2026-12-09 | MOD-H40 | Parse bounded synthetic JSON and XML setting presence with ordered provenance | Release clean, 1555 portable assertions including 15 new parsing checks, schema and console smoke passed. Missing, rejected, conflicting and over-limit sources retain distinct coverage and cannot erase known lower-priority declarations. Raw settings and values are excluded from results. Broader formats and criterion credit remain open. |
+| 2026-12-09 | MOD-H12B | Project event-query coverage and retention into standard report observations | Release and focused builds clean; 10 event-window checks through standard JSON and HTML, 1555 main .NET assertions, 88 Python tests and interactive console smoke passed. Preserved requested/evaluated/retained windows, accepted lower-bound count, empty-vs-denied/invalid/cancelled, and did not output opaque scope or record identities. No new native source or product collector. |
