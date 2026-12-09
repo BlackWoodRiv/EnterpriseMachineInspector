@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G59B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ClockOffsetEvidence.cs, tests/EMI.Tests/Analysis/ClockOffsetEvidenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G59B | In progress | Project recorded clock offset into offline report observations | Criterion 38.6 portable integration slice. Existing typed samples only; no native queries, network, sync changes or identifiers. |
 | DOC-J13 | Verified | Publish entitlement criterion and refreshed project coverage | Documentation only. Preserve Wave J08 activation gap and scoped Windows designation. |
 | MOD-H59C | Verified (criterion complete) | Present supplied Windows license entitlement and its visible expiry separately | Criterion 37.3: explicitly supplied synthetic typed evidence only. No product keys, identifiers, native license queries, network or legal compliance conclusions. |
 | DOC-J12 | Verified | Record verified OS inventory slice in Wave J and Wave H | Documentation only. No criterion increase, Windows claim or release promotion. |
