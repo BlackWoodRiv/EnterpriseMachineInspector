@@ -37,6 +37,7 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             return Task.FromResult(new Collection(RunStatus.NotSupported, "Live collection requires Windows.", []));
 
         var observations = new List<Observation>();
+        var scopes = new Dictionary<RegistrationScope, (int EvidenceViews, int Known, int Unavailable, bool Partial)>();
         foreach (var source in sources())
         {
             int scanned = 0;
@@ -97,6 +98,14 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             bool unreadable = scanned == 0 && sourceStatus != "Present";
             string sampleCoverage = truncated ? "Truncated" : unreadable ? sourceStatus
                 : sourceStatus != "Present" || unavailable != 0 ? "Partial" : "Complete";
+            if (source.Scope is RegistrationScope.Machine or RegistrationScope.CurrentUser)
+            {
+                var hive = source.Scope;
+                var prior = scopes.GetValueOrDefault(hive);
+                scopes[hive] = (prior.EvidenceViews + (unreadable ? 0 : 1),
+                    prior.Known + versionReported, prior.Unavailable + included - versionReported,
+                    prior.Partial || sampleCoverage != "Complete");
+            }
             observations.Add(new Observation(source.Path, "registrationSampleCoverage", sampleCoverage, source.Path, now,
                 EvidenceType: "Inferred"));
             foreach (var (field, count) in new (string, int)[]
@@ -112,6 +121,22 @@ public sealed partial class WindowsSoftwareCollector : ICollector
                 })
                 observations.Add(new Observation(source.Path, field, unreadable ? null : count, source.Path, now,
                     "count", unreadable ? sourceStatus : "Present", EvidenceType: "Inferred"));
+        }
+
+        foreach (var (hive, scope) in scopes.OrderBy(item => item.Key))
+        {
+            string entity = hive == RegistrationScope.Machine ? "software:machine" : "software:currentUser";
+            const string source = "Bounded uninstall registrations across sampled registry views";
+            var now = DateTimeOffset.UtcNow;
+            string coverage = scope.EvidenceViews == 0 ? "NotAccessible" : scope.Partial ? "Partial" : "Complete";
+            observations.Add(new Observation(entity, "sampledVersionCoverage", coverage, source, now,
+                EvidenceType: "Inferred"));
+            // These are registration observations, not deduplicated installations.
+            string status = coverage == "Complete" ? "Present" : coverage;
+            observations.Add(new Observation(entity, "sampledRegistrationsWithVersion",
+                scope.EvidenceViews > 0 ? scope.Known : null, source, now, "count", status, EvidenceType: "Inferred"));
+            observations.Add(new Observation(entity, "sampledRegistrationsWithoutUsableVersion",
+                scope.EvidenceViews > 0 ? scope.Unavailable : null, source, now, "count", status, EvidenceType: "Inferred"));
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
@@ -145,7 +170,8 @@ public sealed partial class WindowsSoftwareCollector : ICollector
     }
 
     private static RegistrySource MakeSource(RegistryHive hive, RegistryView view, string root) =>
-        new($@"Registry:{root}\{UninstallPath}", token => ReadEntries(hive, view, token));
+        new($@"Registry:{root}\{UninstallPath}", token => ReadEntries(hive, view, token),
+            hive == RegistryHive.LocalMachine ? RegistrationScope.Machine : RegistrationScope.CurrentUser);
 
     private static IEnumerable<Registration> ReadEntries(RegistryHive hive, RegistryView view, CancellationToken token)
     {
@@ -223,7 +249,10 @@ public sealed partial class WindowsSoftwareCollector : ICollector
     private static unsafe partial int RegGetValue(SafeRegistryHandle key, string? subKey, string value,
         uint flags, nint type, char* data, ref uint bytes);
 
-    internal sealed record RegistrySource(string Path, Func<CancellationToken, IEnumerable<Registration>> ReadEntries);
+    internal enum RegistrationScope { Unspecified, Machine, CurrentUser }
+
+    internal sealed record RegistrySource(string Path, Func<CancellationToken, IEnumerable<Registration>> ReadEntries,
+        RegistrationScope Scope = RegistrationScope.Unspecified);
 
     internal sealed record Registration(string Key, string? DisplayName, string? DisplayVersion, string? Publisher,
         string Status = "Present", RegistrationDate? DeclaredDate = null);

@@ -54,6 +54,23 @@ internal static class WindowsSoftwareTests
                     { IsoDate: null, Status: "Unresolved" }),
             "Malformed, oversized, ambiguous and non-ASCII registration dates are never echoed");
 
+        var scopeCoverage = await new WindowsSoftwareCollector(() => true, () =>
+        [
+            new RegistrySource("machine64", _ => [new Registration("same", "Fixture", "1.0", null)], WindowsSoftwareCollector.RegistrationScope.Machine),
+            new RegistrySource("machine32", _ => [new Registration("same", "Fixture", " ", null)], WindowsSoftwareCollector.RegistrationScope.Machine),
+            new RegistrySource("machine-denied", _ => throw new UnauthorizedAccessException(), WindowsSoftwareCollector.RegistrationScope.Machine),
+            new RegistrySource("user-denied", _ => throw new UnauthorizedAccessException(), WindowsSoftwareCollector.RegistrationScope.CurrentUser)
+        ]).CollectAsync(default);
+        Observation ScopeField(string scope, string field) =>
+            scopeCoverage.Observations.Single(item => item.Entity == scope && item.Field == field);
+        check(ScopeField("software:machine", "sampledVersionCoverage").Value is "Partial" &&
+            ScopeField("software:machine", "sampledRegistrationsWithVersion") is { Value: 1, ValueStatus: "Partial" } &&
+            ScopeField("software:machine", "sampledRegistrationsWithoutUsableVersion") is { Value: 1, ValueStatus: "Partial" },
+            "Machine coverage sums sampled registration rows across views, preserving inaccessible view evidence");
+        check(ScopeField("software:currentUser", "sampledVersionCoverage").Value is "NotAccessible" &&
+            ScopeField("software:currentUser", "sampledRegistrationsWithVersion") is { Value: null, ValueStatus: "NotAccessible" },
+            "An inaccessible user scope is not reported as zero installations");
+
         var many = new WindowsSoftwareCollector(() => true, () =>
         [
             new RegistrySource("fixture", _ => Enumerable.Range(0, WindowsSoftwareCollector.MaximumEntriesPerSource + 1)
