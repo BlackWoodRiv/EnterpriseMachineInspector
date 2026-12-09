@@ -18,7 +18,12 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| ANALYSIS-34A | Freebuff agent on `freebuff/5e3f6e42ecf1c8dfe1445ed5` | 2026-12-09 | Owns `src/EMI.Application/Analysis/VulnerabilityAdvisoryMatcher.cs` and `tests/EMI.Tests/VulnerabilityAdvisoryMatcherTests.cs`. Shared edits: one line in `tests/EMI.Tests/Program.cs` and this file. No other agent should edit those two lines at merge time. | Collectors, CLI, profiles, schemas, Windows smoke and other analysis tasks can proceed. |
+| REL-05C1 | Jarvis | 2026-12-09 | tests/test_export_candidate_components.py; no other owned implementation paths | Independent work outside those paths can proceed |
+| APP-16C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticSeverityTrend.cs, tests/EMI.Tests/Analysis/DiagnosticSeverityTrendTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REL-05D | Jarvis | 2026-12-09 | tools/verify_candidate_evidence.py, tests/test_verify_candidate_evidence.py; no other owned implementation paths | Independent work outside those paths can proceed |
+| ANALYSIS-35E | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MemoryHealthSummary.cs, tests/EMI.Tests/Analysis/MemoryHealthSummaryTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REPORT-05B | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotCadence.cs, tests/EMI.Tests/Reporting/SnapshotCadenceTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REL-04E | Jarvis | 2026-12-09 | docs/candidate-evidence-index.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -111,7 +116,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | FS-19C | Verified (Windows CI) | Walk directory metadata beneath a pinned root via parent-relative handle opens and a shared traversal budget. | FS-19A, FS-19B and disposable Windows fixtures |
 | FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
 | ANALYSIS-32, ANALYSIS-33, ANALYSIS-34, ANALYSIS-35, ANALYSIS-40 | Ready for fixtures | App health, evidence graph, offline advisory matching, system health and versioned compliance rules. | Use synthetic normalized observations first; live correlation depends only on relevant producers |
-| ANALYSIS-34A | In progress | Match supplied package versions against a dated offline advisory database with exact matching, explicit uncertainty and recorded advisory time. | Portable synthetic fixtures; no network update, exploit test or CLI change |
+| ANALYSIS-34A | Verified (portable) | Match supplied package versions against a dated offline advisory database with exact matching, explicit uncertainty and recorded advisory time. | Portable synthetic fixtures; no network update, exploit test or CLI change |
 | REPORT-39A | Verified (portable) | Check schema compatibility, machine identity evidence and equivalent planned module scope before comparing synthetic snapshots. | In-memory fixtures |
 | REPORT-36A | Verified (portable) | Identify module pairs whose reported coverage can support comparisons and preserve partial or unavailable coverage explicitly. | REPORT-39A and synthetic snapshots |
 | REPORT-39B | Verified (portable) | Compare explicitly selected stable fields while preserving unavailable, incomplete and ambiguous evidence. | REPORT-36A and synthetic snapshots |
@@ -300,4 +305,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | ANALYSIS-35F | Compare observed installed and OS-usable RAM | Eleven new portable synthetic checks passed. No new native collection or explanation of the measured gap. |
 | 2026-12-09 | REPORT-05C | Assess supplied snapshot cadence against explicit coverage and interval limits | Nine new synthetic checks passed. Incomplete evidence remains unknown; not a claim about storage or host identity. |
 | 2026-12-09 | REL-05E | Compare two canonical candidate component inventories | Six synthetic CLI tests passed; the report distinguishes added and removed packages and changed version sets. No signing or trust inference. |
-| 2026-12-09 | REL-05C1 | Normalize candidate exporter diagnostic lines in tests | Windows workflow 48225296496 reported CRLF vs LF only. The test still checks the exact single diagnostic line, return code and no stdout. All 53 local Python tests passed; the Windows rerun is tracked separately. |
+| 2026-12-09 | ANALYSIS-34A | Added a bounded offline advisory database with a recorded retrieval time and an exact matcher for supplied package versions. Numeric versions compare component-wise; non-exact or missing versions stay uncertain or unknown, and no exploit test, online update or remediation runs. | Release build passed with zero warnings and 579 portable assertions passed on the integrated main baseline, including range bounds, duplicates, malformed versions and severity selection. No live advisory feed, module 34 collector, CLI output or Windows check exists yet. |
