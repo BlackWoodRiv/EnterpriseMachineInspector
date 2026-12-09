@@ -53,10 +53,14 @@ public sealed partial class WindowsServiceCollector : ICollector
 
         var snapshot = takeSnapshot(cancellationToken);
         var observations = new List<Observation>();
+        var stateCounts = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        var hostingCounts = new SortedDictionary<string, int>(StringComparer.Ordinal);
         foreach (var service in snapshot.Services.OrderBy(service => service.Name, StringComparer.OrdinalIgnoreCase))
         {
             cancellationToken.ThrowIfCancellationRequested();
             string? state = DescribeState(service.State);
+            string stateKey = state ?? "Unresolved";
+            stateCounts[stateKey] = stateCounts.GetValueOrDefault(stateKey) + 1;
 
             // SCM documents a valid PID in these four states. Transition and stopped PIDs may be stale.
             uint? processId = service.State is >= 4 and <= 7 && service.ProcessId != 0 ? service.ProcessId : null;
@@ -65,6 +69,8 @@ public sealed partial class WindowsServiceCollector : ICollector
                 ValueStatus: state is null ? "Unresolved" : "Present"));
             observations.Add(new Observation(service.Name, "stateCode", service.State, Source, snapshot.ObservedAtUtc));
             string? hosting = DescribeProcessHosting(service.ServiceType);
+            string hostingKey = hosting ?? "Unresolved";
+            hostingCounts[hostingKey] = hostingCounts.GetValueOrDefault(hostingKey) + 1;
             observations.Add(new Observation(service.Name, "processHosting", hosting, Source, snapshot.ObservedAtUtc,
                 ValueStatus: hosting is null ? "Unresolved" : "Present"));
             observations.Add(new Observation(service.Name, "processId", processId, Source, snapshot.ObservedAtUtc,
@@ -100,6 +106,18 @@ public sealed partial class WindowsServiceCollector : ICollector
 
         if (snapshot.ConfigLimited)
             observations.Add(new Observation("scm", "configurationLimitReached", true, ConfigSource, snapshot.ObservedAtUtc));
+
+        observations.Add(new Observation("scm:coverage", "visibleServiceSampleTruncated", snapshot.Truncated,
+            Source, snapshot.ObservedAtUtc, EvidenceType: "Inferred"));
+        AddCoverageCount("sampledVisibleServices", snapshot.Services.Count);
+        foreach (var (state, count) in stateCounts)
+            AddCoverageCount("state" + state, count);
+        foreach (var hosting in new[] { "OwnProcess", "SharedProcess", "Unresolved" })
+            AddCoverageCount("hosting" + hosting, hostingCounts.GetValueOrDefault(hosting));
+
+        void AddCoverageCount(string field, int count) =>
+            observations.Add(new Observation("scm:coverage", field, count, Source, snapshot.ObservedAtUtc, "count",
+                EvidenceType: "Inferred"));
 
         string coverage = snapshot.Truncated
             ? "The local SCM enumeration limit was reached. Start modes are read for a bounded set of visible services."

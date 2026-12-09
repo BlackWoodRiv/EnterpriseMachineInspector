@@ -96,6 +96,19 @@ internal static class WindowsServiceTests
                 item is { Value: 321u, ValueStatus: "Present" }) == syntheticServices.Length,
             "An independently valid PID never turns an unknown hosting flag combination into a classified host model");
 
+        check(Find("scm:coverage", "sampledVisibleServices") is
+                { Value: 6, Unit: "count", EvidenceType: "Inferred" } &&
+            Find("scm:coverage", "visibleServiceSampleTruncated").Value is true &&
+            Find("scm:coverage", "stateStopped").Value is 3 &&
+            Find("scm:coverage", "stateRunning").Value is 1 &&
+            Find("scm:coverage", "stateUnresolved").Value is 1,
+            "Service aggregate states describe only the bounded visible sample, with unknown states explicit");
+        var hostingSummary = allMasks.Observations.Where(item => item.Entity == "scm:coverage").ToDictionary(item => item.Field);
+        check(hostingSummary["hostingOwnProcess"].Value is 4 &&
+            hostingSummary["hostingSharedProcess"].Value is 4 &&
+            hostingSummary["hostingUnresolved"].Value is int missed && missed == syntheticServices.Length - 8,
+            "Hosting resolution counts are independent from state and from repeated process IDs");
+
         var unsupported = new WindowsServiceCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "09") is WindowsServiceCollector,

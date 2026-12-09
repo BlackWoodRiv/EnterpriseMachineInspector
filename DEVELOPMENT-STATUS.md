@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| WIN-09G | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/09/WindowsServiceCollector.cs, tests/EMI.Tests/Collectors/09/WindowsServiceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-09G | In progress | Report aggregate SCM service state and hosting coverage | Existing visible local SCM snapshot only; no service modification, new identity or binary metadata |
+| WIN-09G | Verified (portable) | Report aggregate SCM service state and hosting coverage | Release build without warnings and 1044 assertions passed. Aggregate states distinguish truncated enumeration and unresolved provider values; hosting counts remain independent of process IDs and observed states. |
 | WIN-38E | Verified (portable) | Summarize local and policy Windows Time coverage independently | Release build without warnings and 1042 assertions passed. Local and policy each expose present, missing, denied and unresolved counts without additional reads or accidental synchronization claims. |
 | WIN-06F | Verified (portable) | Aggregate network adapter coverage from existing local observations | Release build without warnings and 1040 assertions passed. Added counts for sampled states and observed unicast families, separately preserving denied and bounded address coverage. |
 | WIN-06E | Verified (portable) | Separate reported link speed from unavailable adapter speed | Release build without warnings and 1038 assertions passed. Positive nominal links preserve their unit, unsupported zero is unresolved, and local provider denial no longer discards independent adapter state. |
@@ -608,3 +607,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-06E | Separate reported link speed from unavailable adapter speed |  |
 | 2026-12-09 | WIN-06F | Aggregate network adapter coverage from existing local observations |  |
 | 2026-12-09 | WIN-38E | Summarize local and policy Windows Time coverage independently |  |
+| 2026-12-09 | WIN-09G | Report aggregate SCM service state and hosting coverage |  |
