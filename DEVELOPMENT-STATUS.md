@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-28C | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/28/WindowsVirtualizationCollector.cs, tests/EMI.Tests/Collectors/28/WindowsVirtualizationTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-28C | In progress | Distinguish false and unavailable CPUID hypervisor evidence in summary coverage | Add process-visible coverage over existing CPUID observation only; no new native calls or VM identity inference. |
 | REVIEW-F20 | Verified (source review) | Audit virtualization observation wording and support boundaries | Source audit complete; VM and host inventory are separate. |
 | WIN-26B | Verified (portable) | Test bounded driver service coverage for unsupported SCM type flags | Portable fixtures verified; no further native reads or driver package claims. |
 | REVIEW-F19 | Verified (source review) | Audit driver inventory source and display limitations | Source audit complete; device and package acceptance remain separate. |
