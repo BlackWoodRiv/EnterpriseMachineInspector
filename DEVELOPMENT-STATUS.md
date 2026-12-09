@@ -24,7 +24,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 
-| APP-14E | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/DatabaseProviderCoverage.cs, tests/EMI.Tests/Analysis/DatabaseProviderCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,7 +44,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-35L | Verified (portable) | Summarize memory evidence quality without exposing hardware values | Portable normalized inputs only; no real machine assessment. |
 | WIN-10D | Verified (portable) | Add finite cumulative CPU-time coverage for the existing process sample | Release build without warnings and 1068 assertions passed. Negative, nonfinite and denied CPU counters cannot appear in the report; coverage keeps valid zero and denied or unresolved counters distinct. |
 | WIN-10C | Verified (portable) | Add aggregate working-set evidence coverage to the local process sample | Release build without warnings and 1066 assertions passed. The bounded sample now distinguishes positive or zero reports, denied values and unresolved/invalid measurements. |
-| APP-14E | In progress | Summarize declared provider/version metadata presence without connectivity assertions | Synthetic values only; no connection strings, queries or connections |
+| APP-14E | Verified (portable) | Summarize declared provider/version metadata presence without connectivity assertions | Release build: zero warnings/errors; 1084 portable assertions passed in run 48251698621; hosted Windows smoke also passed (general package scope). Presence flags only, no live database validation. |
 | WIN-09H | Verified (portable) | Distinguish start-mode coverage across local service runtime states | Release build without warnings and 1064 assertions passed. Observed running, stopped and other states now each report independent configured start-mode coverage; missing or denied reports do not become runtime conclusions. |
 | WIN-08C | Verified (portable) | Report bounded uninstall registry dates with independent coverage | Release build without warnings and 1062 assertions passed. Configured date uses a fixed string-only native buffer, preserves valid ISO calendar dates, and never emits malformed text or claims this is the first install time. |
 | WIN-17I | Verified (portable) | Summarize declared certificate extension coverage by sampled store | Release build without warnings and 1060 assertions passed. Each readable store reports independent present, missing and unavailable counts for three existing extensions, without inferring trust or inventing counts for an unreadable store. |
@@ -652,3 +651,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MODULE-01G | Record narrow module advancement from verified implementation slices |  |
 | 2026-12-09 | REL-04N | Record exact Windows and portable outcomes for module development | Rechecked six exact Windows and portable job results and recorded separate validated and unrun module scopes plus the console and release limitations. |
 | 2026-12-09 | WIN-04G | Report fixed-volume filesystem capability evidence coverage |  |
+| 2026-12-09 | APP-14E | Count four mutually exclusive normalized provider/version declaration states with bounded input | PR #1 merged; [CI run 48251698621](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48251698621): 1084 assertions, zero build warnings/errors, portable and Windows smoke passed. No live database evidence or connectivity claims. |
