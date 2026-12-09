@@ -103,6 +103,29 @@ class AcceptanceCoverageComparisonTests(unittest.TestCase):
         self.assert_rejected(pair(), current=(CURRENT_DIGESTS[0], BASELINE_DIGESTS[1]))
         self.assert_rejected(pair(), baseline=(BASELINE_DIGESTS[0][:7], BASELINE_DIGESTS[1]))
 
+    def test_same_commit_and_same_artifact_are_independent_binding_dimensions(self):
+        outcomes = ["Pass", "Fail", "Blocked", "NotRun", "NotRun"]
+        for shared, expected_current, cross_bound in (
+            ("commit", (BASELINE_DIGESTS[0], CURRENT_DIGESTS[1]), BASELINE_DIGESTS),
+            ("artifact", (CURRENT_DIGESTS[0], BASELINE_DIGESTS[1]), BASELINE_DIGESTS),
+        ):
+            with self.subTest(shared=shared):
+                document = {
+                    "baseline": record(BASELINE_DIGESTS, outcomes),
+                    "current": record(expected_current, outcomes),
+                }
+                properly_bound = self.cli(document, current=expected_current)
+                self.assertEqual(properly_bound.returncode, 0)
+                data = json.loads(properly_bound.stdout)
+                self.assertEqual(data["transitions"]["not_run"]["not_run"], 2)
+                self.assertNotIn(b"approved", properly_bound.stdout)
+                self.assert_rejected(document, current=cross_bound)
+                self.assert_rejected(document, baseline=expected_current, current=expected_current)
+
+                # Valid JSON containing complete, otherwise identical outcomes cannot repair a changed binding.
+                document["current"] = record(cross_bound, outcomes)
+                self.assert_rejected(document, current=expected_current)
+
     def test_rejects_bad_shapes_fields_and_outcomes(self):
         self.assert_rejected({"baseline": pair()["baseline"]})
         self.assert_rejected(dict(pair(), approval="marker"))
