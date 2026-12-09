@@ -36,6 +36,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | DOC-J38 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
+| WIN-24D | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedShareActivityEvidence.cs, tests/EMI.Tests/Collectors/24/WindowsShareTests.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,6 +51,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-24D | In progress | Summarize approved supplied local share sessions and open-file coverage | Criterion 24.4 supplemental. Bound separately approved supplied synthetic session/open-item observations, no names/paths/IDs in reports. No remote targets, real sessions, live methods, SMB calls or file opening. |
 | DOC-J38 | In progress | Publish scoped local share acceptance progress | Regenerate from exactly published ledger and keep Windows/local session verification scoped. |
 | WIN-24C | Verified (portable criterion) | Report approved supplied local share paths and descriptions with field-by-field scope | Criterion 24.2 supplemental. Caller-supplied synthetic bounded DOS path and descriptions only; no real machine data, filesystem traversal, UNC, remote share enumeration, user record access, or native claim. |
 | MOD-H03C | Verified (portable criterion) | Report approved IIS pool lifecycle and scoped worker relationships independently | J09 and 11.5. Supplied approved synthetic pool declarations and runtime snapshots only, bound exact pool scope and time. No IIS or worker start/query, names, PID, site health, live or shared config, or APP-16K edits. |
