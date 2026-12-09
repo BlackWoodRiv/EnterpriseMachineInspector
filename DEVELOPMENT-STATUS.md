@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| WIN-06F | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/06/WindowsNetworkCollector.cs, tests/EMI.Tests/Collectors/06/WindowsNetworkTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-06F | In progress | Aggregate network adapter coverage from existing local observations | Counts-only local operational state and unicast families; no remote reads, probes or new identities |
+| WIN-06F | Verified (portable) | Aggregate network adapter coverage from existing local observations | Release build without warnings and 1040 assertions passed. Added counts for sampled states and observed unicast families, separately preserving denied and bounded address coverage. |
 | WIN-06E | Verified (portable) | Separate reported link speed from unavailable adapter speed | Release build without warnings and 1038 assertions passed. Positive nominal links preserve their unit, unsupported zero is unresolved, and local provider denial no longer discards independent adapter state. |
 | WIN-06D | Verified (portable) | Distinguish observed local adapter states from unknown provider values | Release build without warnings and 1037 assertions passed. Normalized known operational states retain direct provenance, while missing and undefined states remain unresolved rather than becoming arbitrary string values. |
 | WIN-03H | Verified (portable) | Inventory Windows processor package counts from bounded topology records | Portable injected and parser tests only; exact Windows topology comparison remains separate. |
@@ -604,3 +603,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-03H | Inventory Windows processor package counts from bounded topology records | Release build without warnings and 1036 assertions passed. Valid native layouts on 32/64-bit fixture widths, truncated buffers, total size cap and aggregate-only package observations verified. |
 | 2026-12-09 | WIN-06D | Distinguish observed local adapter states from unknown provider values |  |
 | 2026-12-09 | WIN-06E | Separate reported link speed from unavailable adapter speed |  |
+| 2026-12-09 | WIN-06F | Aggregate network adapter coverage from existing local observations |  |

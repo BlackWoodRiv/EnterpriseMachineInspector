@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using EMI.Abstractions;
 using EMI.Domain;
 
@@ -36,6 +37,9 @@ public sealed class WindowsNetworkCollector : ICollector
         var observations = new List<Observation>();
         var adapters = enumerate().Take(MaximumAdapters + 1).ToArray();
         bool truncated = adapters.Length > MaximumAdapters;
+        int sampledAdapters = Math.Min(adapters.Length, MaximumAdapters);
+        int ipv4Observed = 0, ipv6Observed = 0, addressingIncomplete = 0, unresolvedStates = 0;
+        var states = new SortedDictionary<string, int>(StringComparer.Ordinal);
         foreach (var adapter in adapters.Take(MaximumAdapters))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -53,6 +57,10 @@ public sealed class WindowsNetworkCollector : ICollector
             };
             Add(entity, "operationalStatus", observedStatus, "NetworkInterface.OperationalStatus",
                 valueStatus: observedStatus is null ? "Unresolved" : "Present");
+            if (observedStatus is null)
+                unresolvedStates++;
+            else
+                states[observedStatus] = states.GetValueOrDefault(observedStatus) + 1;
             // This speed is reported by the interface provider, not sampled throughput.
             try
             {
@@ -70,10 +78,18 @@ public sealed class WindowsNetworkCollector : ICollector
                 var addresses = adapter.ReadAddresses().Take(MaximumAddressesPerAdapter + 1).ToArray();
                 bool addressLimit = addresses.Length > MaximumAddressesPerAdapter;
                 truncated |= addressLimit;
+                if (addressLimit)
+                    addressingIncomplete++;
+                bool sawIpv4 = false, sawIpv6 = false;
                 Add(entity, "addressLimitReached", addressLimit, AddressSource);
                 foreach (var entry in addresses.Take(MaximumAddressesPerAdapter))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
+                    if (entry.Role == "unicast")
+                    {
+                        sawIpv4 |= entry.Address.AddressFamily == AddressFamily.InterNetwork;
+                        sawIpv6 |= entry.Address.AddressFamily == AddressFamily.InterNetworkV6;
+                    }
                     string address = entry.Address.ToString();
                     string addressEntity = $"{entity}/{entry.Role}/{address}";
                     Add(addressEntity, "address", address, AddressSource);
@@ -81,9 +97,12 @@ public sealed class WindowsNetworkCollector : ICollector
                     if (entry.PrefixLength is int prefix)
                         Add(addressEntity, "prefixLength", prefix, AddressSource, "bits");
                 }
+                if (sawIpv4) ipv4Observed++;
+                if (sawIpv6) ipv6Observed++;
             }
             catch (Exception ex) when (ex is NetworkInformationException or UnauthorizedAccessException)
             {
+                addressingIncomplete++;
                 Add(entity, "ipConfiguration", null, AddressSource, valueStatus: "NotAccessible");
             }
 
@@ -121,6 +140,19 @@ public sealed class WindowsNetworkCollector : ICollector
                 observations.Add(new Observation(recordEntity, field, value, source, observedAt, unit, valueStatus,
                     Classification: DataClassification.Restricted));
         }
+
+        var summaryTime = DateTimeOffset.UtcNow;
+        AddCount("sampledAdapters", sampledAdapters, InterfaceSource);
+        AddCount("adaptersWithUnresolvedState", unresolvedStates, "NetworkInterface.OperationalStatus");
+        AddCount("adaptersWithObservedIpv4Unicast", ipv4Observed, AddressSource);
+        AddCount("adaptersWithObservedIpv6Unicast", ipv6Observed, AddressSource);
+        AddCount("adaptersWithIncompleteAddressing", addressingIncomplete, AddressSource);
+        foreach (var (state, count) in states)
+            AddCount("observedState" + state, count, "NetworkInterface.OperationalStatus");
+
+        void AddCount(string field, int count, string source) =>
+            observations.Add(new Observation("network:coverage", field, count, source, summaryTime, "count",
+                EvidenceType: "Inferred", Classification: DataClassification.Restricted));
 
         return Task.FromResult(new Collection(RunStatus.Partial,
             "Local interface and IP configuration only. Routes, endpoint ownership and traffic are pending.",

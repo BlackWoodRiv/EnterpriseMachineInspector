@@ -103,6 +103,17 @@ internal static class WindowsNetworkTests
                 item.Field == "operationalStatus" && item.Value is "Up"),
             "Zero, denied, and positive reported link speeds stay distinct without losing independent state");
 
+        Observation Coverage(string field) => Find("network:coverage", field);
+        check(Coverage("sampledAdapters") is { Value: 2, Unit: "count", EvidenceType: "Inferred" } &&
+            Coverage("observedStateUp").Value is 2 && Coverage("adaptersWithUnresolvedState").Value is 0 &&
+            Coverage("adaptersWithObservedIpv4Unicast").Value is 1 &&
+            Coverage("adaptersWithObservedIpv6Unicast").Value is 1 &&
+            Coverage("adaptersWithIncompleteAddressing").Value is 1,
+            "Aggregate counts retain both local address families without conflating denied coverage with absence");
+        check(capped.Observations.Single(item => item.Field == "adaptersWithIncompleteAddressing").Value is 1 &&
+            capped.Observations.Single(item => item.Field == "adaptersWithObservedIpv4Unicast").Value is 1 &&
+            capped.ErrorCode == "NetworkInventoryLimit",
+            "A truncated address sample counts actually observed families but keeps incomplete coverage explicit");
         var unsupported = new WindowsNetworkCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "06") is WindowsNetworkCollector,
