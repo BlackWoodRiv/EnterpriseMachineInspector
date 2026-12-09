@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| REVIEW-F01 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REVIEW-F01 | In progress | Audit the OS version evidence contract against collector and tests | Review only; immutable source and exact hosted evidence. No changes to the OS collector. |
 | WIN-03P | Verified statically; Windows CI pending | Verify coherent installed versus usable memory on hosted Windows | Hosted exact result pending. Arithmetic and absence semantics only, not independent hardware measurements. |
 | WIN-02G | Verified (portable) | Publish explicit provenance for upgrade-reported installation dates in module output | Portable fixtures verified; registry record is not proof of initial installation or upgrade. |
 | WIN-02F | Verified statically; Windows CI pending | Add scoped hosted assertion for OS build and machine architecture | Hosted exact result pending. Localized width can remain unavailable; unsupported CPU ISA not inferred. |
