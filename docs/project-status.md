@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [429552c1](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/429552c1eca831f7ef71880b24255d215e293e19).
+Evidence snapshot: **2026-12-09 UTC** at [cc4f93aa](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/cc4f93aaa830d0b328f79498ec5512cdddb85efe).
 
-**Implementation coverage: 141/232 criteria (60.8%).**
+**Implementation coverage: 142/232 criteria (61.2%).**
 Modules: 5 complete, 35 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -39,7 +39,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 13 | [Application configuration](#module-13) | 5/6 (83%) | Partial | Portable fixtures |
 | 14 | [Databases](#module-14) | 3/7 (42%) | Partial | Portable fixtures |
 | 15 | [Dependencies and packages](#module-15) | 4/6 (66%) | Partial | Portable fixtures |
-| 16 | [Application logs](#module-16) | 6/8 (75%) | Partial | Portable fixtures |
+| 16 | [Application logs](#module-16) | 7/8 (87%) | Partial | Portable fixtures |
 | 17 | [Certificates and PKI](#module-17) | 8/10 (80%) | Partial | Scoped Windows |
 | 18 | [Windows event logs](#module-18) | 2/5 (40%) | Partial | Scoped Windows |
 | 19 | [File system](#module-19) | 4/7 (57%) | Partial | Scoped Windows |
@@ -257,7 +257,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (APP-16B): Summarize normalized counters inside an explicit UTC window.
 - Delivered (APP-16F): Distinguish empty, occupied and unobserved evidence in bounded hourly UTC buckets.
 - Open: Discover approved configured, framework-specific, and rolled log sources with provenance and consent.
-- Open: Parse supported log formats and rotation, encoding, and archival fixtures within bounds.
+- Delivered (MOD-H07C): Parse supported log formats and rotation, encoding, and archival fixtures within bounds.
 - Delivered (MOD-G54): Verify access-denied, locked-file, unsupported-format, and retention-gap behavior without altering sources.
 - Delivered (MOD-H08): Correlate authorized records across applications and time windows without implying causality.
 - Delivered (MOD-H09C): Verify sensitive payload exclusions and authorized diagnostics outputs.

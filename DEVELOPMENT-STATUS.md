@@ -35,12 +35,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-J23 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 141/232 (60.8%). Wave H has seventeen finished tasks, twenty-six newly credited criteria, and twenty partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records ten completed criteria and eleven portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 142/232 (61.2%). Wave H has eighteen finished tasks, twenty-seven newly credited criteria, and nineteen partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records eleven completed criteria and ten portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-J23 | In progress | Publish verified diagnostic rotation and archive criterion | Documentation only. Synthetic rubric proof, no live log or full Windows verification. |
+| DOC-J23 | Verified | Publish verified diagnostic rotation and archive criterion | Documentation only. Synthetic rubric proof, no live log or full Windows verification. |
 | MOD-H07C | Verified (criterion complete) | Verify ordered diagnostic rotation, explicit encoding and bounded gzip fixtures | Criterion 16.5 / J04. Synthetic W3C JSONL and NCSA bytes only, explicit UTF-8/UTF-16LE BOM and single fixture gzip integrity checks, rotation and budgets. No real files, archives from other sources, extraction paths, host access, or APP-16K edits. |
 | DOC-J22 | Verified | Publish exact UTC diagnostic window correlation rubric | Documentation only. Synthetic rubric proof, no live log or full Windows verification. |
 | MOD-H08 | Verified (criterion complete) | Correlate explicitly scoped application log windows with exact UTC overlap | Criterion 16.7, J22, using existing bounded NCSA/W3C/JSON adapters over explicitly supplied synthetic bytes. No live logs, source expansion, causal inference, or APP-16K edits. |
@@ -1285,3 +1284,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H08 | Correlate explicitly scoped application log windows with exact UTC overlap | Eight targeted correlation checks, 1625 .NET assertions, 88 Python checks and console smoke. Approved bounded synthetic windows, exact UTC overlap, duplicate suppression, distinct unobserved/ambiguous inputs and validated restricted JSON/HTML. Counts are whole-window only, not causation or actual observed coincidence within an overlap. No live sources. |
 | 2026-12-09 | DOC-J22 | Publish exact UTC diagnostic window correlation rubric | Generated exact ledger snapshot and passed generator check. 141/232 (60.8%); module 16 has 6 of 8 criteria, synthetic scope only. J22 complete. |
 | 2026-12-09 | MOD-H07C | Verify ordered diagnostic rotation, explicit encoding and bounded gzip fixtures | Nine focused rotations/format checks, 1625 .NET assertions, 88 Python checks and console smoke. W3C JSONL and NCSA, strict BOM-declared UTF-16LE and UTF-8, gzip size and CRC integrity, distinct malformed/missing inputs and independent bounded input/expansion/line limits. Restricted JSON/HTML never contain raw log content. No real files or claims of live source discovery. |
+| 2026-12-09 | DOC-J23 | Publish verified diagnostic rotation and archive criterion | Generated exact ledger snapshot and passed generator check. 142/232 (61.2%); module 16 has 7 of 8 criteria, synthetic scope only. J04 complete. |
