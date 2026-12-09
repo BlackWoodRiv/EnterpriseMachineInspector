@@ -36,6 +36,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | DOC-J39 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
+| MOD-H32B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedLocalAccountSummary.cs, tests/EMI.Tests/Collectors/05/WindowsLocalGroupTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,6 +51,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H32B | In progress | Report scoped local account flags and last-logon evidence independently | Criterion 05.2 continuation of MOD-H32, supplemental to direct queue. Supplied approved synthetic opaque users only; no real user, directory or account queries, names, credentials, or live validation. |
 | WIN-05C | Verified (portable criterion) | Report approved supplied password age and lockout metadata without credentials | Criterion 05.5 supplemental. Extend established typed injected synthetic policy without native reads or credentials, preserve source denial and explicit policy semantics. Do not query or change account policy, actual accounts, directory, credentials, or user host. |
 | DOC-J39 | In progress | Publish supplied local SID membership evidence and project status | Regenerate from exactly published ledger and keep Windows/local membership verification scoped. |
 | WIN-05B | Verified (portable criterion) | Resolve approved local group membership by supplied SID and retain nested coverage limits | Criterion 05.3 supplemental. Synthetic supplied canonical Windows SIDs and exact approved local group snapshots only, bounded nests; no actual accounts, credential access, Directory/Windows queries, names, raw SID export or domain discovery. |
