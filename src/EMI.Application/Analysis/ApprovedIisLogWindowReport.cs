@@ -1,0 +1,95 @@
+using EMI.Domain;
+
+namespace EMI.Application.Analysis;
+
+public readonly record struct ApprovedIisLogWindow(Guid Scope, Guid Snapshot, Guid Site, Guid Pool, Guid LogSource,
+    DateTimeOffset Start, DateTimeOffset End);
+public enum SuppliedIisTopologyAssociation { Declared, AccessDenied, Unavailable }
+public readonly record struct SuppliedIisTopologyLink(Guid Scope, Guid Snapshot, Guid Site, Guid Pool, Guid LogSource,
+    DateTimeOffset ObservedAt, SuppliedIisTopologyAssociation Association);
+public readonly record struct SuppliedIisRuntimeSample(Guid Scope, Guid Snapshot, Guid Pool,
+    DateTimeOffset ObservedAt, IisWorkerSample Worker);
+public readonly record struct SuppliedIisLogWindow(ApprovedIisLogWindow Window, LogReadEvidence Coverage);
+
+/// <summary>Correlates supplied, normalized IIS declarations and observations within one approved window.</summary>
+public static class ApprovedIisLogWindowReport
+{
+    private const string Entity = "iis.approvedCorrelation";
+    private const string TopologySource = "Approved supplied IIS site, pool and log-source declaration";
+    private const string RuntimeSource = "Independent approved supplied pool-worker observation";
+    private const string LogSource = "Approved supplied aggregate log-window observation";
+    private const string ScopeText = "Supplied IIS topology, runtime and aggregate log evidence only. A shared time window does not prove causation, health, or source discovery. No activation, log reads, or endpoint checks.";
+
+    public static Collection Project(ApprovedIisLogWindow approved, DateTimeOffset asOf,
+        SuppliedIisTopologyLink? topology, SuppliedIisRuntimeSample? runtime, SuppliedIisLogWindow? log)
+    {
+        if (approved.Scope == Guid.Empty || approved.Snapshot == Guid.Empty ||
+            approved.Site == Guid.Empty || approved.Pool == Guid.Empty || approved.LogSource == Guid.Empty ||
+            approved.Start == default || asOf == default || approved.End <= approved.Start || approved.End > asOf ||
+            approved.End - approved.Start > TimeSpan.FromDays(1))
+            return new(RunStatus.Partial, ScopeText, [], "IisLogWindowScopeNotApproved");
+
+        DateTimeOffset reportAt = asOf.ToUniversalTime();
+        var rows = new List<Observation>();
+        string topologyStatus = topology switch
+        {
+            null => "NotCollected",
+            { } item when item.Scope != approved.Scope || item.Snapshot != approved.Snapshot ||
+                item.Site != approved.Site || item.Pool != approved.Pool || item.LogSource != approved.LogSource => "ScopeMismatch",
+            { } item when !InWindow(item.ObservedAt) => "OutsideWindow",
+            { } item when !Enum.IsDefined(item.Association) => "InvalidEvidence",
+            { } item => item.Association.ToString()
+        };
+        string runtimeStatus = runtime switch
+        {
+            null => "NotCollected",
+            { } item when item.Scope != approved.Scope || item.Snapshot != approved.Snapshot || item.Pool != approved.Pool => "ScopeMismatch",
+            { } item when !InWindow(item.ObservedAt) => "OutsideWindow",
+            { } item when !Enum.IsDefined(item.Worker) => "InvalidEvidence",
+            { } item => item.Worker.ToString()
+        };
+
+        string logStatus;
+        int? boundedCompleteCount = null;
+        if (log is not { } logSample) logStatus = "NotCollected";
+        else if (logSample.Window != approved)
+        {
+            var window = logSample.Window;
+            logStatus = window.Scope != approved.Scope || window.Snapshot != approved.Snapshot ||
+                window.Site != approved.Site || window.Pool != approved.Pool || window.LogSource != approved.LogSource
+                ? "ScopeMismatch" : "WindowMismatch";
+        }
+        else if (logSample.Coverage.ObservedRecords > 100_000) logStatus = "LimitExceeded";
+        else
+        {
+            var outcome = ApplicationLogAccessCoverage.Classify(logSample.Coverage);
+            logStatus = outcome == LogReadOutcome.Readable && logSample.Coverage.Window != LogWindowEvidence.Complete
+                ? "RetentionOrCoverageGap" : outcome.ToString();
+            if (logStatus is "Readable" or "EmptyWindow")
+                boundedCompleteCount = logSample.Coverage.ObservedRecords;
+        }
+
+        bool paired = topologyStatus == "Declared" &&
+            (runtimeStatus is "RunningObserved" or "NoWorkerObserved") && boundedCompleteCount.HasValue;
+        Add("approvedWindowStartUtc", approved.Start.ToUniversalTime(), "Approved supplied scope", reportAt, "Configured");
+        Add("approvedWindowEndUtc", approved.End.ToUniversalTime(), "Approved supplied scope", reportAt, "Configured");
+        Add("topologyAssociationCoverage", topologyStatus, TopologySource,
+            topologyStatus is "Declared" or "AccessDenied" or "Unavailable" ? topology!.Value.ObservedAt.ToUniversalTime() : reportAt,
+            "Configured");
+        Add("workerObservationCoverage", runtimeStatus, RuntimeSource,
+            runtimeStatus is "RunningObserved" or "NoWorkerObserved" or "NotSampled" or "Unavailable"
+                ? runtime!.Value.ObservedAt.ToUniversalTime() : reportAt, "Observed");
+        Add("logWindowCoverage", logStatus, LogSource, reportAt, "Observed");
+        if (boundedCompleteCount is { } count)
+            Add("observedWindowRecordCount", count, LogSource, reportAt, "Observed");
+        Add("temporalCorrelation", paired ? "ComparableEvidenceInApprovedWindow" : "MissingComparableEvidence",
+            "Approved supplied evidence comparison", reportAt, "Inferred");
+
+        return new(paired ? RunStatus.Success : RunStatus.Partial, ScopeText, rows.AsReadOnly());
+
+        bool InWindow(DateTimeOffset captured) => captured >= approved.Start && captured < approved.End;
+        void Add(string field, object value, string source, DateTimeOffset at, string evidence) =>
+            rows.Add(new(Entity, field, value, source, at, ValueStatus: "Present",
+                EvidenceType: evidence, Classification: DataClassification.Restricted));
+    }
+}

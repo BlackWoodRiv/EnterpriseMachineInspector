@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| APP-11D | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedIisLogWindowReport.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| APP-11D | In progress | Prepare exact synthetic IIS topology runtime and log-window correlation | W70-31 / 11.7 preparation only; requires APP-16K before native integration credit. Approved normalized topology, worker observation and aggregate log evidence only; no payloads, native reads, endpoints, or foreign files. |
+| APP-11D | Implemented (portable partial; APP-16K dependency remains) | Prepare exact synthetic IIS topology runtime and log-window correlation | W70-31 / 11.7 preparation only; requires APP-16K before native integration credit. Approved normalized topology, worker observation and aggregate log evidence only; no payloads, native reads, endpoints, or foreign files. |
 | APP-11C | Implemented (portable partial; native gate open) | Report independent supplied IIS role and local effective-configuration coverage | W70-29 / 11.3 preparation only: normalized synthetic role, declaration, and local effective-read evidence in standard reports; no shared configuration, filesystem, native IIS access or implementation credit. |
 | QA-W70-69B | Partial (repository docs verified; Wiki write blocked) | Reconcile release evidence links and keep unverified gates open | W70-69: reconcile current status and exact hosted evidence in repository and Wiki; no candidate signing, publication, platform upgrade or operator approval. |
 | QA-W70-64B | Verified (portable combined report gate) | Verify approved combined collector evidence through standard report bundles | W70-64: exercise only synthetic injected collectors, independent success, partial, denied and unsupported coverage, and standard HTML/JSON; no real readers or percentage credit. |
@@ -1465,3 +1464,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | QA-W70-64B | Verify approved combined collector evidence through standard report bundles | Scanner receives five synthetic module selections; success, partial, access denied and unsupported survive a verified standard report. No private marker, scope input or fabricated zero emitted. Release clean, 1780 .NET assertions, 94 Python tests, menu and console smoke. No native or criterion claim. |
 | 2026-12-09 | QA-W70-69B | Reconcile release evidence links and keep unverified gates open | README and release checklist link exact hosted Windows smoke 148710990181, Chromium 148692028591, CLI integrity and combined fixtures; all release gates remain open. Audit 183/232 and 94 Python tests passed. Public Wiki was read at 545bb900; updated draft not published because its Git remote requires write authentication. No change to release or rubric credit. |
 | 2026-12-09 | APP-11C | Report independent supplied IIS role and local effective-configuration coverage | Standard bundle separates independently supplied role, declared source and local effective-read evidence, denial and time/scope gaps. Shared evidence is out of scope. Clean Release, 1785 .NET assertions, 94 Python tests, console smoke and Wave 70 audit. No native provider, real host or rubric credit. |
+| 2026-12-09 | APP-11D | Prepare exact synthetic IIS topology runtime and log-window correlation | W70-31 / 11.7 preparation only: exact supplied topology, independent worker observation and full aggregate log window with separate gaps, no causal or health claim. Release clean, 1790 .NET assertions, 94 Python tests, menu/console smoke and Wave 70 audit. No native or criterion claim. |

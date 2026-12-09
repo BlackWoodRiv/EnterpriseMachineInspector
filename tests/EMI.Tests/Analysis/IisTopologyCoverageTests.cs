@@ -9,6 +9,7 @@ internal static class IisTopologyCoverageTests
     {
         CheckApprovedFixture(check);
         CheckApprovedLocalConfiguration(check);
+        CheckApprovedLogCorrelation(check);
         var a = Guid.Parse("cd703100-6fc1-4677-9023-ec8d18560001");
         var b = Guid.Parse("cd703100-6fc1-4677-9023-ec8d18560002");
         var c = Guid.Parse("cd703100-6fc1-4677-9023-ec8d18560003");
@@ -175,6 +176,68 @@ internal static class IisTopologyCoverageTests
                     !html.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
                     !json.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase)),
                 "Standard bundles show local configuration coverage but no approved scope or server identifiers.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    private static void CheckApprovedLogCorrelation(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), site = Guid.NewGuid(), pool = Guid.NewGuid(),
+            source = Guid.NewGuid(), other = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        var window = new ApprovedIisLogWindow(scope, snapshot, site, pool, source, now.AddMinutes(-20), now);
+        var topology = new SuppliedIisTopologyLink(scope, snapshot, site, pool, source,
+            now.AddMinutes(-15), SuppliedIisTopologyAssociation.Declared);
+        var worker = new SuppliedIisRuntimeSample(scope, snapshot, pool, now.AddMinutes(-10), IisWorkerSample.RunningObserved);
+        var log = new SuppliedIisLogWindow(window, new(LogAccessAttempt.Readable, LogFormatEvidence.Supported,
+            LogWindowEvidence.Complete, 3));
+        Collection Project(SuppliedIisTopologyLink? t, SuppliedIisRuntimeSample? r, SuppliedIisLogWindow? l) =>
+            ApprovedIisLogWindowReport.Project(window, now, t, r, l);
+        Observation Get(Collection report, string field) => report.Observations.Single(item => item.Field == field);
+
+        var valid = Project(topology, worker, log);
+        check(valid.Status == RunStatus.Success &&
+            Get(valid, "topologyAssociationCoverage") is { Value: "Declared", EvidenceType: "Configured" } &&
+            Get(valid, "workerObservationCoverage") is { Value: "RunningObserved", EvidenceType: "Observed" } &&
+            Get(valid, "observedWindowRecordCount").Value is 3 &&
+            Get(valid, "temporalCorrelation").Value is "ComparableEvidenceInApprovedWindow",
+            "Only the exact approved site, pool, log source and window can correlate independent observations.");
+        var limited = Project(topology, worker, log with { Coverage = new(LogAccessAttempt.AccessDenied) });
+        var empty = Project(topology, worker with { Worker = IisWorkerSample.NoWorkerObserved },
+            log with { Coverage = log.Coverage with { ObservedRecords = 0 } });
+        check(limited.Status == RunStatus.Partial && Get(limited, "logWindowCoverage").Value is "AccessDenied" &&
+            limited.Observations.All(item => item.Field != "observedWindowRecordCount") &&
+            empty.Status == RunStatus.Success && Get(empty, "logWindowCoverage").Value is "EmptyWindow" &&
+            Get(empty, "observedWindowRecordCount").Value is 0,
+            "Denied evidence is never an empty window; zero requires explicit complete log coverage.");
+        var mismatch = Project(topology with { Site = other }, worker with { ObservedAt = now },
+            log with { Window = window with { Start = window.Start.AddMinutes(1) } });
+        check(mismatch.Status == RunStatus.Partial &&
+            Get(mismatch, "topologyAssociationCoverage").Value is "ScopeMismatch" &&
+            Get(mismatch, "workerObservationCoverage").Value is "OutsideWindow" &&
+            Get(mismatch, "logWindowCoverage").Value is "WindowMismatch",
+            "Foreign topology, end-boundary samples and overlapping but nonidentical windows never correlate.");
+        var uncertain = Project(topology, worker, log with { Coverage = log.Coverage with { Window = LogWindowEvidence.Unknown } });
+        check(uncertain.Status == RunStatus.Partial && Get(uncertain, "logWindowCoverage").Value is "RetentionOrCoverageGap" &&
+            uncertain.Observations.All(item => item.Field != "observedWindowRecordCount"),
+            "A record count without complete window evidence remains a gap.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-iis-log-window-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("11", "IIS"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("temporalCorrelation", StringComparison.Ordinal) &&
+                html.Contains("does not prove causation", StringComparison.Ordinal) &&
+                new[] {scope, snapshot, site, pool, source, other}.All(id =>
+                    !html.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase)),
+                "Standard reports preserve temporal limits without outputting identity references or payloads.");
         }
         finally { directory.Delete(recursive: true); }
     }
