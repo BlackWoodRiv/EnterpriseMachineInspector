@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-38F | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/38/WindowsTimeCollector.cs, tests/EMI.Tests/Collectors/38/WindowsTimeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-38F | In progress | Report local UTC offset in minutes as typed evidence | One capture instant; preserve existing seconds and no network or synchronization claims. |
 | REPORT-05G | Verified (portable) | Compute the longest uncovered span in a bounded snapshot review window | Caller-supplied normalized timestamps and synthetic fixtures only. |
 | WIN-02D | Verified (portable) | Separate OS build revision availability from major build evidence | Portable fixtures verified; registry evidence is independent from observed runtime version. |
 | WIN-31H | Verified (portable) | Distinguish readable no-runtime entries from unavailable installer scopes | Portable fixtures verified; no additional reads or disk-presence claims. |
