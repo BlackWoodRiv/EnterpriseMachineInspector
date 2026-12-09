@@ -260,12 +260,11 @@ async function verifyLargeKeyboardIndex(page) {
 
     await page.keyboard.press("Enter");
     assert.equal(await detail.getAttribute("open"), "", "opening after the jump is an explicit action");
-    for (let step = 0; step < 16; step++) {
-        await page.keyboard.press("Tab");
-        if (await back.evaluate(node => node === document.activeElement))
-            break;
-    }
-    assert.equal(await back.evaluate(node => node === document.activeElement), true, "return link is keyboard reachable");
+    assert.equal(await summary.evaluate(node => node === document.activeElement), true,
+        "opening the disclosure preserves keyboard focus on its summary");
+    await page.keyboard.press("Tab");
+    assert.equal(await back.evaluate(visiblyFocused), true,
+        "the visible return link is the first keyboard stop inside an opened module");
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.activeElement?.id === "module-navigation", null, { timeout: 5000 });
     assert.equal(new URL(page.url()).hash, "#module-navigation");

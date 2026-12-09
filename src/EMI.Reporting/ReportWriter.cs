@@ -159,7 +159,12 @@ public static class ReportWriter
             // without toggling it or undoing the browser's scroll.
             link.addEventListener("click", event => {
               if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-              requestAnimationFrame(() => target.focus({ preventScroll: true }));
+              requestAnimationFrame(() => {
+                if (location.hash !== link.hash || document.activeElement === target) return;
+                // Do not steal focus if the user moved on after the native fragment action.
+                if (document.activeElement === link || document.activeElement === document.body)
+                  target.focus({ preventScroll: true });
+              });
             });
             return {
               item, detail: target.closest("details"),
@@ -350,8 +355,9 @@ public static class ReportWriter
             var run = report.Runs[i];
             page.Append("<details class=\"module\"><summary id=\"").Append(Anchor(i)).Append("\" tabindex=\"0\">")
                 .Append(Bidi(run.Collector.Id)).Append(" · ").Append(Bidi(run.Collector.Name))
-                .Append(Status(run.Result.Status)).Append("</summary><div class=\"module-body\"><p><strong>Coverage:</strong> ")
-                .Append(Bidi(run.Result.Coverage)).Append("</p><p class=\"meta\">Collector version: ")
+                .Append(Status(run.Result.Status)).Append("</summary><div class=\"module-body\">")
+                .Append("<p class=\"jump\"><a href=\"#module-navigation\">Back to module navigation</a></p>")
+                .Append("<p><strong>Coverage:</strong> ").Append(Bidi(run.Result.Coverage)).Append("</p><p class=\"meta\">Collector version: ")
                 .Append(Bidi(run.Collector.Version)).Append("</p>");
             if (run.Result.ErrorCode is { } error)
                 page.Append("<p class=\"meta\">Result code: ").Append(Bidi(error)).Append("</p>");
@@ -394,7 +400,7 @@ public static class ReportWriter
                 }
                 page.Append("</tbody></table></div>");
             }
-            page.Append("<p class=\"jump\"><a href=\"#module-navigation\">Back to module navigation</a></p></div></details>");
+            page.Append("</div></details>");
         }
         return page.Append("""
             </section><p class="jump"><a href="#module-navigation">Back to module navigation</a></p></main>
