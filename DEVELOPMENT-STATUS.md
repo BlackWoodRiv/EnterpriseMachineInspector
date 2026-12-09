@@ -41,7 +41,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| MOD-H28 | Codex | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/02/WindowsOsCollector.cs and tests/EMI.Tests/Collectors/02/WindowsOsTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
+| MOD-H28 | Codex | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/02/WindowsOsCollector.cs and tests/EMI.Tests/Collectors/02/WindowsOsTests.cs, and the OS section of tests/WindowsSmoke.ps1; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
 | MOD-H25 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/BackupScheduleHistory.cs, tests/EMI.Tests/Analysis/BackupScheduleHistoryTests.cs, tests/EMI.Tests/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
