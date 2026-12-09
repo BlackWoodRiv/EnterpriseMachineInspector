@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REPORT-31AJ | Codex | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/ReportDashboardBrowserSmoke.cjs. Shared overlap: DEVELOPMENT-STATUS.md. | Independent work outside these paths can proceed. |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -38,6 +39,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-31AJ | In progress | Expose coverage scope and findings availability to keyboard users | Offline synthetic dashboard with hosted Chromium regression |
 | WIN-04J | In progress | Project capacity-known and filesystem-known volume intersections | Aggregate prior results within same bounded sample; no extra lookups or expanded volume scope. |
 | REPORT-37H | Verified (portable) | Verify worksheet typing for zero, missing, and not-collected values | Synthetic workbook with independent OOXML reader; desktop Excel remains separate |
 | REPORT-36J | Verified (portable) | Report omitted modules by input side in normalized drift coverage | Aggregate normalized metadata with no payload or module identifiers |
