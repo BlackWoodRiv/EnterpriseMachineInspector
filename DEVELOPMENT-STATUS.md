@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-06I | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/06/WindowsNetworkCollector.cs, tests/EMI.Tests/Collectors/06/WindowsNetworkTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-06I | In progress | Expose bounded count of known interface prefix lengths by family | Use only already sampled, bounded local unicast entries. No network activity and no new addresses. |
 | REVIEW-F04 | Verified (source review) | Audit missing hardware evidence wording and report behavior | Source audit complete; renderer change and Chromium acceptance remain separate. |
 | WIN-03O | Verified statically; Windows CI pending | Count processors represented by legacy runtime cache cross-check coverage | Hosted exact result pending. Aggregate fixture coverage only; no per-processor or mask output. |
 | REVIEW-F03 | Verified (source review) | Audit hosted processor topology provenance and evidence limits | Source review done; restricted-affinity and multi-group acceptance remain separate. |
