@@ -139,6 +139,22 @@ internal static class WindowsServiceTests
             processSummary["sampledVisibleServices"].Value is 5,
             "Coverage counts account for every service without making stale PIDs usable");
 
+        var delayedCoverage = await new WindowsServiceCollector(() => true, _ => new Snapshot(
+        [
+            new Entry("delayed", "Delayed", 4, 321, new Configuration(2, "Present", time, true, "Present")),
+            new Entry("immediate", "Immediate", 1, 0, new Configuration(2, "Present", time, false, "Present")),
+            new Entry("flag-denied", "Flag denied", 4, 0, new Configuration(2, "Present", time, null, "NotAccessible")),
+            new Entry("flag-invalid", "Flag invalid", 4, 0, new Configuration(2, "Present", time, null, "Present")),
+            new Entry("mode-denied", "Mode denied", 4, 0, new Configuration(2, "NotAccessible", time, true, "Present")),
+            new Entry("manual", "Manual", 1, 0, new Configuration(3, "Present", time))
+        ], time, false)).CollectAsync(default);
+        var delayedSummary = delayedCoverage.Observations.Where(item => item.Entity == "scm:delayedStartCoverage")
+            .ToDictionary(item => item.Field);
+        check(delayedSummary["configuredAutomaticServices"] is { Value: 4, Unit: "count", EvidenceType: "Inferred" } &&
+            delayedSummary["delayEnabled"].Value is 1 && delayedSummary["delayDisabled"].Value is 1 &&
+            delayedSummary["delayUnavailable"].Value is 2,
+            "Delayed-start coverage includes only known automatic services and does not treat an unknown flag as false");
+
         var unsupported = new WindowsServiceCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "09") is WindowsServiceCollector,

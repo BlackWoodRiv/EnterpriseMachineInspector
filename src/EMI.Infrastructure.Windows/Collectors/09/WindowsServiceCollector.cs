@@ -57,6 +57,7 @@ public sealed partial class WindowsServiceCollector : ICollector
         var hostingCounts = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var configurationByState = new Dictionary<string, (int Sampled, int Reported)>(StringComparer.Ordinal);
         int pidReported = 0, pidMissing = 0, pidNotApplicable = 0, pidUncertain = 0;
+        int automaticCount = 0, delayedCount = 0, immediateCount = 0;
         foreach (var service in snapshot.Services.OrderBy(service => service.Name, StringComparer.OrdinalIgnoreCase))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -111,6 +112,15 @@ public sealed partial class WindowsServiceCollector : ICollector
                 null => configStatus,
                 _ => "Unresolved"
             };
+            if (config is { Status: "Present", Code: AutomaticStart })
+            {
+                automaticCount++;
+                if (delayStatus == "Present" && config.DelayedAutomaticStart is bool delayed)
+                {
+                    if (delayed) delayedCount++;
+                    else immediateCount++;
+                }
+            }
             observations.Add(new Observation(service.Name, "delayedAutomaticStart", config?.DelayedAutomaticStart,
                 DelayedStartSource, readAt, ValueStatus: delayStatus, EvidenceType: "Configured"));
         }
@@ -144,6 +154,12 @@ public sealed partial class WindowsServiceCollector : ICollector
                 observations.Add(new Observation(entity, field, count, ConfigSource, snapshot.ObservedAtUtc, "count",
                     EvidenceType: "Inferred"));
         }
+
+        foreach (var (field, count) in new (string, int)[]
+            { ("configuredAutomaticServices", automaticCount), ("delayEnabled", delayedCount),
+                ("delayDisabled", immediateCount), ("delayUnavailable", automaticCount - delayedCount - immediateCount) })
+            observations.Add(new Observation("scm:delayedStartCoverage", field, count, DelayedStartSource,
+                snapshot.ObservedAtUtc, "count", EvidenceType: "Inferred"));
 
         string coverage = snapshot.Truncated
             ? "The local SCM enumeration limit was reached. Start modes are read for a bounded set of visible services."
