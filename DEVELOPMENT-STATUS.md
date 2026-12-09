@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| REVIEW-F14 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REVIEW-F14 | In progress | Audit synthetic database metadata and provider evidence contracts | Review normalized portable database metadata only; no connection or raw settings. |
+| REVIEW-F14 | Verified (source review) | Audit synthetic database metadata and provider evidence contracts | Source audit complete; provider hint and connectivity claims remain separate. |
 | WIN-17M | Verified statically; Windows CI pending | Verify public certificate version and duration coverage against disposable fixture evidence | Hosted exact result pending. Selected certificate duration and root sample bucket coverage only. |
 | REVIEW-F13 | Verified (source review) | Audit configuration presence reporting and privacy labels | Source audit complete; consumer labeling and synthetic rendering unrun. |
 | WIN-17L | Verified (portable) | Distinguish invalid validity intervals from unavailable duration on synthetic certificate metadata | Portable fixtures verified; no further certificate reads, trust checks or private keys. |
@@ -804,3 +803,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-17L | Distinguish invalid validity intervals from unavailable duration on synthetic certificate metadata | Release without warnings, 1186 .NET assertions and 88 Python tests passed. Coherent date intervals produce seconds, inverted dates retain unresolved duration, and unavailable stores do not fabricate per-certificate evidence. |
 | 2026-12-09 | REVIEW-F13 | Audit configuration presence reporting and privacy labels | Mapped presence-only API, unknown and exceeded semantics, and report labeling boundaries without reading configuration values. |
 | 2026-12-09 | WIN-17M | Verify public certificate version and duration coverage against disposable fixture evidence | Checked additive assertion: exact selected public duration, expected version bucket and root-store sample partition. No new store or sensitive access. |
+| 2026-12-09 | REVIEW-F14 | Audit synthetic database metadata and provider evidence contracts | Mapped synthetic exact-token declarations and no-result semantics; defined acceptance without a database connection. |
