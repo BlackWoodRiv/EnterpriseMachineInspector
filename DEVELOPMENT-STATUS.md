@@ -38,7 +38,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| MOD-H43 | Codex | 2026-12-09 | src/EMI.Application/Analysis/NuGetArtifactEvidence.cs, tests/EMI.Tests/Analysis/NuGetArtifactEvidenceTests.cs, test registration in tests/EMI.Tests/Program.cs, and module 15 rubric criterion; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed outside the reserved files. |
+| MOD-H43 | Codex | 2026-12-09 | src/EMI.Application/Analysis/NuGetArtifactEvidence.cs, tests/EMI.Tests/Analysis/NuGetArtifactEvidenceTests.cs, test registration in tests/EMI.Tests/Program.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs, and module 15 rubric criterion; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed outside the reserved files. |
 
 ## Wave H module-completion queue
 
