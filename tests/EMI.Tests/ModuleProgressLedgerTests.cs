@@ -189,6 +189,12 @@ internal static class ModuleProgressLedgerTests
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
             "Windows fixture and portable trend analysis credit only their exact criteria, not a live reader");
 
+        var processes = definitions.Single(item => item.Id == "10");
+        check(processes.Criteria.Count(item => item.EvidenceTask == "MOD-H38C") == 1 &&
+            ModuleDeliveryProgress.Calculate(processes) is { DeliveredCriteria: 6, TotalCriteria: 8,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
+            "Scoped process counters do not establish native endpoints, ETW or broader process access");
+
         var os = definitions.Single(item => item.Id == "02");
         check(os.Criteria.Count(item => item.EvidenceTask == "MOD-H29B") == 1 &&
             ModuleDeliveryProgress.Calculate(os) is { DeliveredCriteria: 5, TotalCriteria: 7,

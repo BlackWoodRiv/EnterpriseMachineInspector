@@ -1,3 +1,6 @@
+using EMI.Reporting;
+using EMI.Application.Analysis;
+using System.Text.Json;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
@@ -8,6 +11,7 @@ internal static class WindowsProcessTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckApprovedCounterWindow(check);
         var observed = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
         var started = observed.AddMinutes(-2);
         var entries = new Entry[]
@@ -120,5 +124,63 @@ internal static class WindowsProcessTests
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "10") is WindowsProcessCollector,
             "The process snapshot collector is independently registered and platform-guarded");
+    }
+    private static void CheckApprovedCounterWindow(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), clock = Guid.NewGuid(), instance = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        var previous = new ProcessIoCounters(10, 4, 2, 100, 40, 20);
+        var latest = new ProcessIoCounters(14, 6, 4, 200, 80, 40);
+        var start = new SuppliedProcessCounterEvidence(scope, clock, now.AddSeconds(-2),
+            new(100, new(42, instance, 0), previous));
+        var end = new SuppliedProcessCounterEvidence(scope, clock, now,
+            new(100 + TimeSpan.TicksPerSecond * 2, new(42, instance, TimeSpan.TicksPerSecond / 2), latest));
+        Collection Project(SuppliedProcessCounterEvidence? first, SuppliedProcessCounterEvidence? second, int? processors = 2) =>
+            ApprovedProcessCounterWindowReport.Project(scope, clock, now, first, second, processors);
+        Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var valid = Project(start, end);
+        check(valid.Status == RunStatus.Success &&
+            Get(valid, "processorTimeDelta") is { Value: 500m, Unit: "milliseconds" } &&
+            Get(valid, "machineCpuCapacityUsed") is { Value: 12.5m, Unit: "percent" } &&
+            Get(valid, "deltaAllDeviceReadBytes") is { Value: 100UL, Unit: "bytes" } &&
+            Get(valid, "rateAllDeviceReadBytes") is { Value: 50m, Unit: "bytes/second" } &&
+            Get(valid, "deltaAllDeviceReadOperations").Value is 4UL &&
+            Get(valid, "rateAllDeviceReadOperations").Value is 2m,
+            "Approved process counters preserve cumulative deltas versus rates and account for CPU capacity over elapsed time.");
+        var reset = Project(start, end with { Counters = end.Counters with
+            { CumulativeIo = latest with { WriteOperations = null, ReadBytes = 10 },
+              Process = end.Counters.Process with { CumulativeProcessorTicks = -1 } } }, null);
+        check(reset.Status == RunStatus.Partial &&
+            Get(reset, "processorTimeDelta").ValueStatus == "InvalidEvidence" &&
+            Get(reset, "deltaAllDeviceReadBytes") is { Value: null, ValueStatus: "ResetOrWrap" } &&
+            Get(reset, "rateAllDeviceWriteOperations") is { Value: null, ValueStatus: "NotCollected" } &&
+            Get(reset, "rateAllDeviceReadOperations").Value is 2m,
+            "Unavailable, reset, invalid and independently valid counters retain their distinctions.");
+        check(Get(Project(start, end with { Timebase = Guid.NewGuid() }), "windowCoverage").Value is "ScopeMismatch" &&
+            Get(Project(start, end with { Counters = end.Counters with
+                { Process = end.Counters.Process with { InstanceKey = Guid.NewGuid() } } }), "windowCoverage")
+                    .Value is "NoComparableInstanceOrWindow" &&
+            Get(Project(start, end with { CapturedAt = now.AddTicks(1) }), "windowCoverage").Value is "InvalidCaptureTime" &&
+            Get(Project(null, end), "windowCoverage").Value is "NotCollected",
+            "Wrong time bases, process reuse, future and missing snapshots never expose measurements.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-process-window-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("10", "Processes"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("rateAllDeviceReadBytes", StringComparison.Ordinal) &&
+                html.Contains("not physical disk I/O", StringComparison.Ordinal) &&
+                new[] {scope, clock, instance}.All(identifier => !html.Contains(identifier.ToString("N"), StringComparison.Ordinal) &&
+                    !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
+                "Reports clarify process I/O scope and do not export process identities or scope identifiers.");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 }
