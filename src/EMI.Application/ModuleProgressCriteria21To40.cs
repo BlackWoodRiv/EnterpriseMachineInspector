@@ -66,7 +66,7 @@ internal static class ModuleProgressCriteria21To40
             new("Inventory approved backup software and service evidence"),
             new("Report configured backup schedules and recent observed history"),
             new("Summarize scoped backup-file metadata, age and coverage"),
-            new("Preserve existing restore-test evidence separately from file presence without initiating backup or restore")),
+            new("Preserve existing restore-test evidence separately from file presence without initiating backup or restore", "MOD-H27B")),
 
         new("31", ModulePlatformValidation.WindowsPartial,
             new("Report the local .NET Framework 4 Full release registry value with conservative version mapping", "WIN-31A"),

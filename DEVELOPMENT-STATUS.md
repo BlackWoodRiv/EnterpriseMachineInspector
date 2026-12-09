@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H27B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/RecordedRestoreReportEvidence.cs, tests/EMI.RestoreReport.Fixtures/EMI.RestoreReport.Fixtures.csproj, tests/EMI.RestoreReport.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H27B | In progress | Report scoped recorded restore verification independently from backup-file presence | Wave J18; supplied synthetic restore records only. No backups, restores, engine queries, file contents or real machines. |
+| MOD-H27B | Verified (criterion complete) | Report scoped recorded restore verification independently from backup-file presence | Wave J18; supplied synthetic restore records only. No backups, restores, engine queries, file contents or real machines. |
 | DOC-J06 | Verified | Publish scoped service/event health criterion and aligned progress | Documentation only; no Windows platform or release promotion. |
 | MOD-H57 | Verified (criterion complete) | Combine scoped service and event trends while preserving unknown health coverage | Wave J30; typed bounded normalized evidence and synthetic fixtures only. No live services, channels, raw events, or causality. |
 | DOC-J05 | Verified | Publish updated project rubric and first completed direct criterion | Documentation only; credit only verified supported offline ranges; do not promote platform or release coverage. |
@@ -1197,3 +1196,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J05 | Publish updated project rubric and first completed direct criterion | Regenerated and checked 122/232 from exact MOD-H56 ledger commit; verified 40 direct targets, twelve partials, one completed criterion and current Wave H snapshot. Owner priority is verified acceptance and release gates rather than counting partial deliveries. |
 | 2026-12-09 | MOD-H57 | Combine scoped service and event trends while preserving unknown health coverage | Release and focused builds clean; 11 end-to-end scoped health checks through standard JSON and HTML, 1573 main .NET assertions, 88 Python tests and interactive console smoke passed. Exact window, required service set, critical/error trend exposure, coverage gaps, unusable evidence, noncausal co-observation and no source identifiers validated. Criterion 35.6 verified; no live service or event channel, full Windows, or release claim. |
 | 2026-12-09 | DOC-J06 | Publish scoped service/event health criterion and aligned progress | Regenerated and checked 123/232 from exact MOD-H57 ledger commit. Validated forty direct targets with twelve partials and two completed criteria, no platform or release promotion. |
+| 2026-12-09 | MOD-H27B | Report scoped recorded restore verification independently from backup-file presence | Release and focused builds clean; 9 recorded restore report checks through standard JSON and HTML, 1573 main .NET assertions, 88 Python tests and interactive console smoke passed. Kept historical outcome, provenance, exact UTC and age distinct from current supplied file presence; ambiguous and unavailable evidence cannot imply successful restore. Criterion 30.4 verified; no actual file access, backup or restore. |
