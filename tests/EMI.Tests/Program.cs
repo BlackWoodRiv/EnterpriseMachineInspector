@@ -185,6 +185,7 @@ HardTimeoutTests.Run(Check);
 ComplianceRuleSetTests.Run(Check);
 DiagnosticBucketCoverageTests.Run(Check);
 ApplicationHealthReadinessTests.Run(Check);
+ApplicationRuntimeComponentHealthTests.Run(Check);
 ModuleCoverageJsonLinesTests.Run(Check);
 SnapshotDriftPriorityTests.Run(Check);
 ReportDashboardTests.Run(Check);
