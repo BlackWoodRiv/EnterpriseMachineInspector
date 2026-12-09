@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [cd5ac932](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/cd5ac93222a34bb49dc68c6de82d7a149c5c7130).
+Evidence snapshot: **2026-12-09 UTC** at [b3ee2722](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/b3ee27221ebaf518591537823e9874e0fd89b321).
 
-**Implementation coverage: 148/232 criteria (63.8%).**
+**Implementation coverage: 151/232 criteria (65.1%).**
 Modules: 6 complete, 34 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -41,7 +41,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 15 | [Dependencies and packages](#module-15) | 5/6 (83%) | Partial | Portable fixtures |
 | 16 | [Application logs](#module-16) | 7/8 (87%) | Partial | Portable fixtures |
 | 17 | [Certificates and PKI](#module-17) | 9/10 (90%) | Partial | Scoped Windows |
-| 18 | [Windows event logs](#module-18) | 2/5 (40%) | Partial | Scoped Windows |
+| 18 | [Windows event logs](#module-18) | 4/5 (80%) | Partial | Scoped Windows |
 | 19 | [File system](#module-19) | 4/7 (57%) | Partial | Scoped Windows |
 | 20 | [Scheduled tasks](#module-20) | 2/5 (40%) | Partial | Scoped Windows |
 | 21 | [Startup](#module-21) | 2/4 (50%) | Partial | Scoped Windows |
@@ -62,7 +62,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 36 | [Configuration drift](#module-36) | 5/5 (100%) | Complete | Portable fixtures |
 | 37 | [Licenses](#module-37) | 2/3 (66%) | Partial | Scoped Windows |
 | 38 | [Time synchronization](#module-38) | 4/6 (66%) | Partial | Scoped Windows |
-| 39 | [Report comparison](#module-39) | 4/6 (66%) | Partial | Scoped Windows |
+| 39 | [Report comparison](#module-39) | 5/6 (83%) | Partial | Scoped Windows |
 | 40 | [Compliance](#module-40) | 4/4 (100%) | Complete | Portable fixtures |
 
 ## Criteria by module
@@ -282,8 +282,8 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 **Windows event logs** · Scoped Windows
 
 - Open: Query the authorized Application channel over a 30-day UTC window, with explicit event-level selection.
-- Open: Use bounded server-side filtering and preserve structured fields when message rendering fails.
-- Open: Record requested and actual time range, retention coverage and denied channels distinctly.
+- Delivered (MODULE-18AB): Use bounded server-side filtering and preserve structured fields when message rendering fails.
+- Delivered (MODULE-18AC): Record requested and actual time range, retention coverage and denied channels distinctly.
 - Delivered (MOD-H13): Derive bounded source and event trends and correlations without implying causes.
 - Delivered (MOD-G56): Verify level exclusion, UTC boundary, channel permissions and no source modification.
 
@@ -488,7 +488,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (REPORT-39E): Compare verified stable OS and service configuration evidence with classification and failure attribution
 - Delivered (REPORT-39F): Expose verified comparison JSON through a read-only command
 - Open: Support approved schema migration with explicit compatibility boundaries
-- Open: Match additional supported entities and export deltas while distinguishing unknown from removed evidence
+- Delivered (REPORT-39S): Match additional supported entities and export deltas while distinguishing unknown from removed evidence
 
 ### Module 40
 
