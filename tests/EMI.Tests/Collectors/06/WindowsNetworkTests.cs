@@ -141,6 +141,28 @@ internal static class WindowsNetworkTests
                 item.Field == "ipv4DhcpEnabled" && item.Value is true),
             "An unusable MTU does not invalidate independently observed interface settings");
 
+        var dhcpCases = await new WindowsNetworkCollector(() => true, () =>
+        [
+            adapter,
+            inaccessible,
+            adapter with
+            {
+                Id = "dhcp-on", ReadAddresses = () => throw new UnauthorizedAccessException(),
+                ReadIpv4 = () => new WindowsNetworkCollector.Ipv4Settings(12, 0, true)
+            },
+            adapter with { Id = "dhcp-unknown", ReadIpv4 = () => throw new UnauthorizedAccessException() }
+        ]).CollectAsync(default);
+        check(new[] { "Enabled", "Disabled", "NotApplicable", "Unavailable" }.All(bucket =>
+            dhcpCases.Observations.Single(item => item.Entity == "network:coverage" &&
+                item.Field == "ipv4Dhcp" + bucket + "Adapters") is
+                { Value: 1, Classification: DataClassification.Restricted, EvidenceType: "Inferred", Unit: "count" }),
+            "The local DHCP summary counts independently of usable MTU and accessible IP-address information");
+        check(dhcpCases.Observations.Single(item => item.Entity == "adapter:dhcp-on" &&
+                item.Field == "ipv4DhcpEnabled") is { Value: true, ValueStatus: "Present" } &&
+            dhcpCases.Observations.Single(item => item.Entity == "adapter:dhcp-unknown" &&
+                item.Field == "ipv4InterfaceProperties").ValueStatus == "NotAccessible",
+            "A denial is distinct from valid false DHCP evidence");
+
         var unsupported = new WindowsNetworkCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "06") is WindowsNetworkCollector,

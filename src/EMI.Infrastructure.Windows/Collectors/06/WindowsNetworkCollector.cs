@@ -43,6 +43,7 @@ public sealed class WindowsNetworkCollector : ICollector
         const string ipv4Source = "IPInterfaceProperties.GetIPv4Properties";
         const string ipv6Source = "IPInterfaceProperties.GetIPv6Properties";
         var mtuCoverage = new Dictionary<(string Family, string Status), int>();
+        int dhcpEnabled = 0, dhcpDisabled = 0, dhcpNotApplicable = 0, dhcpUnavailable = 0;
         foreach (var adapter in adapters.Take(MaximumAdapters))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -119,11 +120,15 @@ public sealed class WindowsNetworkCollector : ICollector
                 Add(entity, "ipv4Mtu", mtuStatus == "Present" ? ipv4?.Mtu : null, ipv4Source, "bytes", mtuStatus);
                 CountMtu("ipv4", mtuStatus);
                 Add(entity, "ipv4DhcpEnabled", ipv4?.DhcpEnabled, ipv4Source, valueStatus: status);
+                if (ipv4 is null) dhcpNotApplicable++;
+                else if (ipv4.DhcpEnabled) dhcpEnabled++;
+                else dhcpDisabled++;
             }
             catch (Exception ex) when (ex is NetworkInformationException or UnauthorizedAccessException)
             {
                 Add(entity, "ipv4InterfaceProperties", null, ipv4Source, valueStatus: "NotAccessible");
                 CountMtu("ipv4", "NotAccessible");
+                dhcpUnavailable++;
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -154,6 +159,10 @@ public sealed class WindowsNetworkCollector : ICollector
         AddCount("adaptersWithObservedIpv4Unicast", ipv4Observed, AddressSource);
         AddCount("adaptersWithObservedIpv6Unicast", ipv6Observed, AddressSource);
         AddCount("adaptersWithIncompleteAddressing", addressingIncomplete, AddressSource);
+        AddCount("ipv4DhcpEnabledAdapters", dhcpEnabled, ipv4Source);
+        AddCount("ipv4DhcpDisabledAdapters", dhcpDisabled, ipv4Source);
+        AddCount("ipv4DhcpNotApplicableAdapters", dhcpNotApplicable, ipv4Source);
+        AddCount("ipv4DhcpUnavailableAdapters", dhcpUnavailable, ipv4Source);
         foreach (var (family, source) in new[] { ("ipv4", ipv4Source), ("ipv6", ipv6Source) })
         {
             foreach (var status in new[] { "Present", "NotApplicable", "NotAccessible", "Unresolved" })
