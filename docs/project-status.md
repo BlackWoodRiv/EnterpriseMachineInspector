@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [f3db8d58](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/f3db8d586a4ab5b1b016eed4e05429d343c906dc).
+Evidence snapshot: **2026-12-09 UTC** at [359716bf](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/359716bf7dc1792cb84dea3b12b57a65623d5e7e).
 
-**Implementation coverage: 106/232 criteria (45.7%).**
+**Implementation coverage: 107/232 criteria (46.1%).**
 Modules: 1 complete, 34 partial, 5 not started, out of 40.
 Platform evidence: 0 full Windows, 22 scoped Windows, 13 portable fixtures, 5 not verified.
 
@@ -50,7 +50,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 24 | [Shared folders](#module-24) | 1/4 (25%) | Partial | Scoped Windows |
 | 25 | [NTFS permissions](#module-25) | 0/4 (0%) | Not started | Not verified |
 | 26 | [Drivers](#module-26) | 1/4 (25%) | Partial | Scoped Windows |
-| 27 | [Remote access](#module-27) | 1/4 (25%) | Partial | Scoped Windows |
+| 27 | [Remote access](#module-27) | 2/4 (50%) | Partial | Scoped Windows |
 | 28 | [Virtualization](#module-28) | 2/4 (50%) | Partial | Scoped Windows |
 | 29 | [Containers](#module-29) | 0/4 (0%) | Not started | Not verified |
 | 30 | [Backup](#module-30) | 0/4 (0%) | Not started | Not verified |
@@ -370,7 +370,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-27A): Report configured local and Group Policy Remote Desktop settings, configured port and NLA separately
 - Open: Correlate firewall associations with independently observed local listener evidence
 - Open: Report WinRM listener and authentication metadata and Remote Management roles
-- Open: Keep configured, listening and reachable states distinct without contacting remote systems
+- Delivered (MOD-G27): Keep configured, listening and reachable states distinct without contacting remote systems
 
 ### Module 28
 
