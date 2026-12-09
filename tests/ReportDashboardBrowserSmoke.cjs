@@ -72,6 +72,12 @@ async function verifyNavigation(page, width) {
     await summary.click();
     assert.equal(await detail.getAttribute("open"), "", "pointer explicitly opens the native disclosure");
     assert.equal(await body.isVisible(), true, "evidence is revealed only after opening");
+    const heading = (await summary.innerText()).split("·")[0].trim();
+    const region = body.getByRole("region", { name: new RegExp("^Recorded observations\\s+" + heading, "u") });
+    assert.equal(await region.count(), 1, "evidence scroll region is identified by its caption and module heading");
+    assert.equal(await region.getAttribute("tabindex"), "0", "the named region can be reached by keyboard");
+    assert.equal(await region.getByRole("table", { name: "Recorded observations" }).count(), 1,
+        "table retains its native caption and role");
     await verifyLayout(page, width, true);
     await body.getByRole("link", { name: "Back to module navigation" }).click();
     assert.equal(new URL(page.url()).hash, "#module-navigation", "back link reaches the navigation panel");

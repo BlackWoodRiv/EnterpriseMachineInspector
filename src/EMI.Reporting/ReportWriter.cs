@@ -345,9 +345,11 @@ public static class ReportWriter
                         .Append("<button type=\"button\">Show ").Append(Number(EvidencePageSize))
                         .Append(" more</button></div><p role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"></p></div>");
                 }
-                page.Append("<div class=\"table-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Evidence for module ")
-                    .Append(Html(run.Collector.Id)).Append("""
-                    \"><table><caption>Recorded observations</caption><thead><tr><th scope="col">Entity</th><th scope="col">Field</th><th scope="col">Value</th><th scope="col">Source and provenance</th></tr></thead><tbody>
+                string captionId = "evidence-caption-" + Number(i + 1);
+                page.Append("<div class=\"table-scroll\" tabindex=\"0\" role=\"region\" aria-labelledby=\"")
+                    .Append(captionId).Append(' ').Append(Anchor(i)).Append("\"><table><caption id=\"")
+                    .Append(captionId).Append("""
+                    ">Recorded observations</caption><thead><tr><th scope="col">Entity</th><th scope="col">Field</th><th scope="col">Value</th><th scope="col">Source and provenance</th></tr></thead><tbody>
                     """);
                 foreach (var observation in run.Result.Observations)
                 {

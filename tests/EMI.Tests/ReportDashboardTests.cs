@@ -53,8 +53,8 @@ internal static class ReportDashboardTests
             check(html.Contains("<bdi dir=\"auto\">") && html.Contains("Example ") &&
                 html.Contains("&lt;script&gt;") && !html.Contains(hostile),
                 "Dashboard: untrusted mixed-direction content is isolated and escaped, never executable");
-            check(html.Contains("<caption>Recorded observations</caption>") && html.Contains("<th scope=\"col\">Value</th>") &&
-                html.Contains("tabindex=\"0\" role=\"region\"") && html.Contains("NotAccessible") &&
+            check(html.Contains("<caption id=\"evidence-caption-1\">Recorded observations</caption>") && html.Contains("<th scope=\"col\">Value</th>") &&
+                html.Contains("tabindex=\"0\" role=\"region\" aria-labelledby=\"evidence-caption-1 module-1\"") && html.Contains("NotAccessible") &&
                 html.Contains("FixtureDenied") && html.Contains("2026-12-09T06:15:00.0000000"),
                 "Dashboard: observations show provenance, UTC, and unavailable evidence explicitly");
             var style = Regex.Match(html, "<style>(?<body>.*?)</style>", RegexOptions.Singleline);
