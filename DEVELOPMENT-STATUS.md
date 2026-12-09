@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REL-02A | Jarvis | 2026-12-09 | Own `tests/MeasureReleaseStartup.py`, `tests/test_release_startup.py`, `docs/release-verification.md` and this status entry; no CI, runtime or shared test runner change. | Collector, reporting and CI changes can proceed. |
 | WIN-26A | Codex driver SCM inventory | 2026-12-09 | Modules 26 and 09 (shared read-only SCM enumeration), module 26 fixtures, registration, test runner, Windows smoke and README. Coordinate other SCM changes. | Other independent collectors and reporting can proceed. |
 | REPORT-39F | Codex | 2026-12-09 | Own compare CLI grammar, JSON output, portable CLI smoke and README usage. Shared overlap: EMI.Console/Program.cs, tests/ConsoleMenuSmoke.py and DEVELOPMENT-STATUS.md. Wait for WIN-26A to release README.md before updating usage. | Other collectors, fixture runner and Windows smoke can proceed. |
 
@@ -114,7 +113,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | RELEASE-01A | Verified (Windows CI) | Expand the existing portable Windows smoke test across the new collectors and the report integrity CLI. | Windows runner for execution |
 | RELEASE-01B | Verified (Windows CI) | Diagnose the Windows smoke failure and make its test failures visible in CI annotations. | GitHub-hosted Windows runner |
 | REL-04A | Verified (documentation) | Document release evidence and the supported-platform and acceptance gates. | Candidate-specific verification remains open |
-| REL-02A | In progress | Add a repeatable, bounded startup latency benchmark for non-collecting CLI commands. | Synthetic harness tests; live Windows benchmark and full scan budgets are separate |
+| REL-02A | Verified (synthetic harness) | Add bounded timings for non-collecting CLI commands. | Actual Windows measurements and representative full-scan budgets remain open |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
@@ -188,3 +187,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-37A | Added the edition SKU from GetProductInfo without retrieving licensing keys or inferring activation. | Release build and 258 portable assertions passed. The Windows Server 2022 smoke check matched the SKU against the local operating system CIM property in [GitHub Actions run 48217919170](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48217919170). Activation and entitlement remain pending. |
 | 2026-12-09 | REL-04A | Added the [release verification checklist](docs/release-verification.md) for all six P15 gates, with Windows matrix, smoke command and evidence rules. | Checked four relative links, six gate IDs and platform rows against the master plan and smoke script. Documentation only; no new runtime pass or release gate closure claimed. |
 | 2026-12-09 | REPORT-39E | Added verified bundle comparison with failed-input attribution, scan IDs and classification inherited from both manifests and summaries. | Release build passed with zero warnings and 271 portable assertions passed. CLI and file export integration remain pending. |
+| 2026-12-09 | REL-02A | Added an isolated CLI startup timing harness for the module catalog and quick-plan commands. | Five Python tests passed; end-to-end harness invocation with a fake executable produced JSON. Windows binary timings and representative scan benchmarks are not verified. |

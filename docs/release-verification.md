@@ -31,3 +31,13 @@ dotnet publish src/EMI.Console -c Release -r win-x64 --self-contained -p:Publish
 ```
 
 Record the SHA, OS build, account privilege, scenario, outcome, and job link or sanitized evidence. Keep unrun cases distinct from failures and never attach machine reports with sensitive data. Use the README's exit-code contract: a scan can return 1 for partial coverage and still produce a report. A passing smoke test is not a substitute for the wider matrix or owner acceptance.
+
+## CLI startup timing
+
+Use [the startup timing harness](../tests/MeasureReleaseStartup.py) with Python 3.9 or later and the trusted candidate binary:
+
+```powershell
+python tests/MeasureReleaseStartup.py --executable ./artifacts/win-x64/emi.exe --repeats 10
+```
+
+Record the JSON alongside the candidate SHA, OS build, hardware and runner conditions. It measures elapsed process time for the module catalog and quick planning, not live scans, peak memory, or I/O. It does not retain child output. Report the sample count, median, and nearest-rank p95; a short run does not establish a performance SLA.
