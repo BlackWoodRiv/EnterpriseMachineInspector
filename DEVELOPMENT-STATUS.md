@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| WIN-20H | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedTaskDeclarationEvidence.cs, tests/EMI.Tests/Collectors/20/WindowsScheduledTaskTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-20H | In progress | Report approved task principal action settings and owner categories | W70-45 / criterion 20.4. Bounded supplied synthetic declarations and broad categories only. No raw names/SIDs/paths, commands, arguments, credentials, actual scheduler read or execution. |
 | DOC-J51 | Verified | Publish scheduled task evidence and exact dashboard CI verification | Use exactly published ledger and independently record hosted Chromium verification, not release readiness. |
 | WIN-20G | Verified (portable criterion) | Report supplied scheduled task trigger and execution history metadata | W70-44 / 20.3. Approved synthetic task identity, enabled/trigger metadata and recorded history only. No actual tasks, scheduler query, account, execution, command, host or network. |
 | DOC-J50 | Verified | Publish scoped service configuration progress and track offline dashboard CI | Use exactly published ledger and keep service metadata and dashboard verification separate. |
