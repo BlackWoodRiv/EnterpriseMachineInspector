@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G34 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/VulnerabilityAdvisoryMatcher.cs, tests/EMI.Tests/VulnerabilityAdvisoryMatcherTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G34 | In progress | Validate offline synthetic advisory range boundaries conservatively | Defensive offline synthetic comparisons only; no real advisories, targets, network, exploit or scanning; unsupported versions stay uncertain. |
 | MOD-G31 | Implemented (portable partial) | Separate registered and independently observed toolchain evidence | Only typed supplied matching scopes; no actual disk, registry or path queries, downloads, binaries or runtime execution. |
 | MOD-G05 | Implemented (portable partial) | Normalize approved supplied local account-policy metadata | Only supplied restricted fixture metadata; no native policy discovery, domain operations, adjustments, account/credential extraction or strength claims. |
 | MOD-G08 | Implemented (portable partial) | Summarize bounded offline MSIX package declarations | Only supplied Windows 10 foundation-schema manifest bytes, no actual installed application, package extraction/execution or identity fields retained. |
