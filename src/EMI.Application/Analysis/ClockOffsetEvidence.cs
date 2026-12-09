@@ -1,3 +1,5 @@
+using EMI.Domain;
+
 namespace EMI.Application.Analysis;
 
 public enum ClockOffsetUnit { Milliseconds, Seconds, Ticks }
@@ -39,6 +41,55 @@ public static class ClockOffsetEvidence
             : null;
         return new(coverage, assessedAt.ToUniversalTime(), sample.ObservedAt.ToUniversalTime(),
             offset, uncertainty, assessedAt - sample.ObservedAt);
+    }
+
+    /// <summary>Projects existing evidence and its freshness without discovering reference peers or changing the clock.</summary>
+    public static Collection Project(ClockOffsetCoverage coverage, DateTimeOffset assessedAt,
+        TimeSpan maximumAge, ClockOffsetSample? sample = null)
+    {
+        if (maximumAge < TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(maximumAge));
+
+        const string entity = "clock.referenceOffset";
+        const string source = "Supplied clock measurement (local minus reference)";
+        var at = assessedAt.ToUniversalTime();
+        ClockOffsetSummary? summary;
+        try
+        {
+            summary = Normalize(coverage, assessedAt, sample);
+        }
+        catch (ArgumentException) when (assessedAt != default)
+        {
+            summary = null;
+        }
+
+        string outcome = summary is null ? "Invalid" :
+            summary.EvidenceAge > maximumAge ? "Stale" : summary.Coverage.ToString();
+        string status = outcome switch
+        {
+            "Observed" => "Present",
+            "Stale" => "Stale",
+            "NotCollected" => "NotCollected",
+            "AccessDenied" => "NotAccessible",
+            "Cancelled" => "Cancelled",
+            _ => "Unresolved"
+        };
+        DateTimeOffset evidenceAt = summary?.ObservedAtUtc ?? at;
+        Observation Field(string field, object? value, string? unit, string fieldStatus) =>
+            new(entity, field, value, source, evidenceAt, unit, fieldStatus, EvidenceType: "Inferred",
+                Classification: DataClassification.Restricted);
+
+        return new(outcome == "Observed" ? RunStatus.Success : RunStatus.Partial,
+            "Existing clock measurements only. This is not a time-zone offset or a synchronization action.",
+            [
+                Field("measurementCoverage", outcome, null, "Present"),
+                Field("localMinusReference", summary?.LocalMinusReferenceMilliseconds, "milliseconds", status),
+                Field("measurementUncertainty", summary?.UncertaintyMilliseconds, "milliseconds",
+                    status == "Present" && summary?.UncertaintyMilliseconds is null ? "NotCollected" : status),
+                Field("measurementObservedAtUtc", summary?.ObservedAtUtc, null, status),
+                Field("measurementAge", summary?.EvidenceAge is TimeSpan age ? (decimal)age.Ticks / TimeSpan.TicksPerSecond : null,
+                    "seconds", status)
+            ]);
     }
 
     private static decimal ToMilliseconds(decimal value, ClockOffsetUnit unit)
