@@ -31,16 +31,19 @@ public sealed partial class WindowsHardwareCollector : ICollector
     private readonly Func<(uint LogicalProcessors, ushort Groups)> readActiveProcessors;
     private readonly Func<int> readPageSize;
     private readonly Func<uint> readAllocationGranularity;
+    private readonly Func<CancellationToken, WindowsProcessorTopology.PackageAssessment> readPackages;
 
     public WindowsHardwareCollector() : this(OperatingSystem.IsWindows, ReadMemory, ReadRegistry, ReadInstalledKilobytes,
-        ReadActiveProcessors, static () => Environment.SystemPageSize, ReadAllocationGranularity)
+        ReadActiveProcessors, static () => Environment.SystemPageSize, ReadAllocationGranularity,
+        WindowsProcessorTopology.ReadPackages)
     {
     }
 
     internal WindowsHardwareCollector(Func<bool> isSupported, Func<(ulong Total, ulong Available)?> readMemory,
         Func<string, string, object?> readRegistry, Func<ulong?> readInstalledKilobytes,
         Func<(uint LogicalProcessors, ushort Groups)> readActiveProcessors, Func<int> readPageSize,
-        Func<uint> readAllocationGranularity)
+        Func<uint> readAllocationGranularity,
+        Func<CancellationToken, WindowsProcessorTopology.PackageAssessment>? readPackages = null)
     {
         this.isSupported = isSupported;
         this.readMemory = readMemory;
@@ -49,6 +52,7 @@ public sealed partial class WindowsHardwareCollector : ICollector
         this.readActiveProcessors = readActiveProcessors;
         this.readPageSize = readPageSize;
         this.readAllocationGranularity = readAllocationGranularity;
+        this.readPackages = readPackages ?? (_ => new(null, "NotCollected"));
     }
 
     public CollectorDescriptor Descriptor { get; } = new("03", "Hardware");
@@ -75,6 +79,8 @@ public sealed partial class WindowsHardwareCollector : ICollector
         int pageSize = readPageSize();
         cancellationToken.ThrowIfCancellationRequested();
         uint granularity = readAllocationGranularity();
+        cancellationToken.ThrowIfCancellationRequested();
+        var packages = readPackages(cancellationToken);
         var now = DateTimeOffset.UtcNow;
         var observations = new List<Observation>
         {
@@ -82,6 +88,8 @@ public sealed partial class WindowsHardwareCollector : ICollector
                 "Environment.ProcessorCount", now, "count"),
             new("cpu", "systemActiveLogicalProcessors", logicalProcessors == 0 ? null : logicalProcessors,
                 "GetActiveProcessorCount(ALL_PROCESSOR_GROUPS)", now, "count", logicalProcessors == 0 ? "Unresolved" : "Present"),
+            new("cpu", "systemProcessorPackageCount", packages.Count,
+                "GetLogicalProcessorInformationEx.RelationProcessorPackage", now, "count", packages.Coverage),
             new("cpu", "systemActiveProcessorGroups", groups == 0 ? null : groups,
                 "GetActiveProcessorGroupCount", now, "count", groups == 0 ? "Unresolved" : "Present"),
             new("memory", "systemPageSize", pageSize > 0 ? pageSize : null,

@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
@@ -16,7 +17,7 @@ internal static class WindowsHardwareTests
             "BIOSVersion" => 15,
             "BIOSVendor" => throw new UnauthorizedAccessException(),
             _ => null
-        }, () => 6UL, () => (128u, (ushort)2), () => 4096, () => 65_536u);
+        }, () => 6UL, () => (128u, (ushort)2), () => 4096, () => 65_536u, _ => new(2, "Present"));
         var result = await collector.CollectAsync(default);
         Observation Find(string entity, string field) =>
             result.Observations.Single(item => item.Entity == entity && item.Field == field);
@@ -56,6 +57,28 @@ internal static class WindowsHardwareTests
                 { Value: 65_536u, Unit: "bytes", Source: "GetNativeSystemInfo.dwAllocationGranularity",
                     ValueStatus: "Present", EvidenceType: "Observed" },
             "OS page size and native allocation granularity preserve independent byte measurements");
+
+        check(Find("cpu", "systemProcessorPackageCount") is { Value: 2, Unit: "count", ValueStatus: "Present",
+                Source: "GetLogicalProcessorInformationEx.RelationProcessorPackage" },
+            "Processor packages remain independent of cores, logical processors and processor groups");
+        static byte[] PackageRow(int pointerSize, ushort groups)
+        {
+            byte[] data = new byte[32 + groups * (pointerSize + 8)];
+            BinaryPrimitives.WriteUInt32LittleEndian(data, WindowsProcessorTopology.ProcessorPackageRelation);
+            BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(4), (uint)data.Length);
+            BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(30), groups);
+            return data;
+        }
+        var x64Package = PackageRow(8, 2);
+        check(WindowsProcessorTopology.CountPackages([.. x64Package, .. PackageRow(8, 1)], 8) is
+                { Count: 2, Coverage: "Present" } &&
+            WindowsProcessorTopology.CountPackages(PackageRow(4, 1), 4) is { Count: 1, Coverage: "Present" },
+            "Bounded parser counts complete native package records on both pointer-width layouts");
+        check(WindowsProcessorTopology.CountPackages(x64Package[..^1], 8) is { Count: null, Coverage: "Unresolved" } &&
+            WindowsProcessorTopology.CountPackages([.. x64Package, 0], 8) is { Count: null, Coverage: "Unresolved" } &&
+            WindowsProcessorTopology.CountPackages(new byte[WindowsProcessorTopology.MaximumBufferBytes + 1], 8) is
+                { Count: null, Coverage: "Truncated" },
+            "Truncated, malformed, and over-budget native topology never produce confident partial package counts");
 
         var noMemory = new WindowsHardwareCollector(() => true, () => null, (_, _) => "fixture", () => null,
             () => (0u, (ushort)1), () => 0, () => 0u);
