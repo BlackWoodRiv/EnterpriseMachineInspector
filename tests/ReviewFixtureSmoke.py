@@ -277,6 +277,28 @@ def run_smoke(dotnet, emi, summary_bytes):
             require("xl/worksheets/sheet3.xml" not in aggregate_book.namelist(),
                     "Default coverage-xlsx workbook must remain aggregate only")
 
+        def validate_workbook(directory):
+            return subprocess.run([dotnet, str(emi), "validate-workbook", "--export", str(directory)],
+                                  capture_output=True, text=True, timeout=30, check=False)
+
+        checked = validate_workbook(xlsx_directory)
+        require(checked.returncode == 0 and not checked.stderr and json.loads(checked.stdout) ==
+                {"valid": True, "code": "Valid", "classification": "Restricted"},
+                "Intact workbook export must verify with matching classification")
+        original_workbook = workbook.read_bytes()
+        modified_workbook = bytearray(original_workbook)
+        modified_workbook[-1] ^= 1
+        workbook.write_bytes(modified_workbook)
+        altered = validate_workbook(xlsx_directory)
+        require(altered.returncode == 4 and not altered.stderr and json.loads(altered.stdout) ==
+                {"valid": False, "code": "ArtifactHashMismatch", "classification": None},
+                "Same-size workbook tampering must fail closed with no classification claim")
+        original_as_workbook = validate_workbook(restricted_path)
+        require(original_as_workbook.returncode == 4 and
+                json.loads(original_as_workbook.stdout)["code"] == "WorkbookExportReadFailed",
+                "Legacy HTML/JSON source directory is not a workbook export")
+        workbook.write_bytes(original_workbook)
+
         for args in ((), ("--report",), ("--format", "json"), ("--report", good, "--format", "xml"),
                      ("--report", good, "--report", good), ("--report", "--bogus")):
             require(review(*args).returncode == 2, "Invalid review arguments must exit 2")

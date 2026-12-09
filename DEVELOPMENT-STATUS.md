@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REPORT-31T | Jarvis | 2026-12-09 | tests/ReviewFixtureSmoke.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | MENU-01A | Jarvis | 2026-12-09 | src/EMI.Console/ConsoleMenu.cs, src/EMI.Console/ModuleProgressMenu.cs; no other owned implementation paths | Independent work outside those paths can proceed |
 | MODULE-01D | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressLedger.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | PLAN-32A | Jarvis | 2026-12-09 | AGENTS.md, EMI-MASTER-PLAN-v1.0.0.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -249,7 +248,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MODULE-01B | Verified (ledger) | Baseline explicit acceptance criteria and delivered evidence for modules 01 through 20 | Use Master Plan and verified-development evidence, never infer completion |
 | MODULE-01C | Verified (ledger) | Baseline explicit acceptance criteria and delivered evidence for modules 21 through 40 | Use Master Plan and verified-development evidence; keep Windows separate |
 | REL-06D | Verified (synthetic CLI) | Compare sanitized UAT coverage between two validated records | No candidate equivalence/signing judgments, synthetic only |
-| REPORT-31T | In progress | Add a synthetic end-to-end negative workbook validation case to hosted review smoke | Requires REPORT-31R; no real records |
+| REPORT-31T | Verified (portable CLI) | Add a synthetic end-to-end negative workbook validation case to hosted review smoke | Requires REPORT-31R; no real records |
 | MENU-01A | In progress | Redesign interactive console navigation and expose per-module implementation progress | Plain accessible presentation, preserve unattended CLI |
 | MODULE-01D | In progress | Verify the 40-module progress ledger is complete and consistent | Coverage across registered and unimplemented modules |
 | PLAN-32A | In progress | Require evidence-backed module progress updates in contributor and master plan guidance | Never increase percentage without newly delivered criterion evidence |
@@ -450,3 +449,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REL-06D | Compare sanitized UAT coverage between two validated records | Six synthetic CLI checks passed, validating both records independently. No candidate likeness, publisher, or approval assertion. |
 | 2026-12-09 | MODULE-01B | Baseline evidence-backed criteria for modules 01 through 20 | Verified twenty ordered definitions and 39 verified task references. No complete implementation or Windows acceptance claim. |
 | 2026-12-09 | MODULE-01C | Baseline evidence-backed criteria for modules 21 through 40 | Verified twenty ordered definitions using the real calculation API. Windows validation does not determine implementation percentage. |
+| 2026-12-09 | REPORT-31T | Exercise workbook integrity failures in end-to-end report smoke | Local CLI fixture passed intact, same-size byte tampering and source directory rejection. No raw content returned. |
