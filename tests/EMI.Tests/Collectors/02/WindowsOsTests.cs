@@ -1,3 +1,5 @@
+using EMI.Reporting;
+using System.Text.Json;
 using EMI.Application.Analysis;
 using System.Runtime.InteropServices;
 using EMI.Domain;
@@ -9,6 +11,7 @@ internal static class WindowsOsTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         var now = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
+        await CheckApprovedServicingAsync(check);
         var installTime = now.AddDays(-30);
         var runtime = new WindowsOsCollector.RuntimeSnapshot(new Version(10, 0, 26100), Architecture.X64,
             345_678, now, 2);
@@ -252,4 +255,66 @@ internal static class WindowsOsTests
             "An unverified edition, conflicting build or different servicing channel cannot inherit a lifecycle date");
     }
 
+    private static async Task CheckApprovedServicingAsync(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        var asOf = new DateOnly(2026, 12, 9);
+        async Task<Collection> Sample(string release, string edition, int actual, string configured, string family = "Client") =>
+            await new WindowsOsCollector(() => new(new Version(10, 0, actual), Architecture.X64, 99, now, 2),
+                key => key switch
+                {
+                    "DisplayVersion" => release, "EditionID" => edition, "CurrentBuild" => configured,
+                    "InstallationType" => family, "ProductName" => "EMI_PRIVATE_PRODUCT_CANARY", _ => null
+                }).CollectAsync(default);
+        Collection Project(Collection evidence, WindowsClientChannel channel = WindowsClientChannel.GeneralAvailability,
+            DateTimeOffset? channelAt = null) =>
+            ApprovedWindowsServicingReport.Project(scope, new(scope, evidence, channel, channelAt ?? now), asOf);
+        Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var home = Project(await Sample("24H2", "Professional", 26100, "26100"));
+        var enterprise = Project(await Sample("24H2", "Enterprise", 26100, "26100"));
+        check(Get(home, "publishedServicingState").Value is "PastPublishedEnd" &&
+            Get(enterprise, "publishedServicingState").Value is "WithinPublishedWindow" &&
+            Get(enterprise, "publishedEndOfUpdates").Value is "2027-10-12" &&
+            Get(enterprise, "publishedTableRevision").Value is "2026-09-29",
+            "Actual normalized portable OS producer output projects edition-specific published dates and a table revision.");
+        var h1 = Project(await Sample("26H1", "Core", 28000, "28000"));
+        var h2 = Project(await Sample("26H2", "Education", 26300, "26300"));
+        check(Get(h1, "publishedEndOfUpdates").Value is "2028-03-14" &&
+            Get(h2, "publishedEndOfUpdates").Value is "2029-10-09" &&
+            Get(h1, "publishedAvailableFrom").Value is "2026-02-10" &&
+            Get(h2, "publishedAvailableFrom").Value is "2026-09-29",
+            "Supported 26H1 and 26H2 identities are matched by exact release/build and edition, never build ordering.");
+        var conflicting = Project(await Sample("26H2", "Core", 26300, "28000"));
+        var nonClient = Project(await Sample("26H2", "Core", 26300, "26300", "Server"));
+        var changedChannel = Project(await Sample("24H2", "EnterpriseS", 26100, "26100"), WindowsClientChannel.LongTermServicing);
+        var unknownEdition = Project(await Sample("24H2", "EnterpriseS", 26100, "26100"));
+        var expired = Project(await Sample("24H2", "Professional", 26100, "26100"), channelAt: now.AddHours(1));
+        check(Get(conflicting, "identityCoverage").Value is "RuntimeRegistryBuildConflict" &&
+            Get(nonClient, "identityCoverage").Value is "ClientIdentityUnavailable" &&
+            Get(expired, "identityCoverage").Value is "ClientIdentityUnavailable" &&
+            Get(changedChannel, "identityCoverage").Value is "ChannelNotSupportedOrUnknown" &&
+            Get(unknownEdition, "identityCoverage").Value is "ReleaseOrEditionNotInTable" &&
+            new[] { conflicting, nonClient, expired, changedChannel, unknownEdition }.All(report =>
+                report.Status == RunStatus.Partial && Get(report, "publishedEndOfUpdates").Value is null),
+            "Wrong builds, stale or non-client identity, unsupported channels and unknown editions cannot inherit published dates.");
+        var directory = Directory.CreateTempSubdirectory("emi-approved-servicing-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, h2.Status,
+                [new(Guid.NewGuid(), new("23", "Windows Update"), now, now, 0, h2)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("publishedTableRevision", StringComparison.Ordinal) &&
+                html.Contains("No latest installed patch", StringComparison.Ordinal) &&
+                new[] { "EMI_PRIVATE_PRODUCT_CANARY", scope.ToString("N") }.All(marker =>
+                    !html.Contains(marker, StringComparison.Ordinal) && !json.Contains(marker, StringComparison.Ordinal)),
+                "Validated reports show dated source and limitations without copying OS identity payloads.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
 }

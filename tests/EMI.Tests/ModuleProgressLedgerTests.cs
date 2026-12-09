@@ -213,6 +213,12 @@ internal static class ModuleProgressLedgerTests
                 item.Title.Contains("signer", StringComparison.Ordinal)) == 1,
             "Startup rubric completion retains partial Windows evidence and does not imply execution or signer trust");
 
+        var update = definitions.Single(item => item.Id == "23");
+        check(update.Criteria.Count(item => item.EvidenceTask == "WIN-23C") == 1 &&
+            ModuleDeliveryProgress.Calculate(update) is { DeliveredCriteria: 2, TotalCriteria: 4,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
+            "Offline Windows servicing dates do not close installed update history or update policy coverage");
+
         var shares = definitions.Single(item => item.Id == "24");
         check(shares.Criteria.Count(item => item.EvidenceTask == "MOD-H49") == 1 &&
             shares.Criteria.Count(item => item.EvidenceTask == "WIN-24C") == 1 &&
