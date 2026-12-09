@@ -25,7 +25,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-13D | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationPresencePrecedence.cs, tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
-| WAVE-30E | Jarvis | 2026-12-09 | docs/module-validation-wave.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -36,7 +35,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WAVE-30E | In progress | Track thirty fresh module and validation deliverables | Planning only; individually reserve and deliver wave rows. |
+| WAVE-30E | Verified (planning) | Track thirty fresh module and validation deliverables | Planning only; individually reserve and deliver wave rows. |
 | APP-13D | In progress | Aggregate normalized configuration precedence outcomes across bounded independent settings | Synthetic evidence only; no setting names, values or file reads |
 | WIN-03L | Verified statically; Windows CI pending | Cross-check processor topology counts on the hosted Windows package | Hosted runtime pending; exact sampled runner only. |
 | WIN-04G | Verified (portable) | Report fixed-volume filesystem capability evidence coverage | Release build without warnings, 1081 .NET assertions and 86 Python tests passed. Successful, denied and uncollected feature flags count once per sampled fixed volume; no new native calls. |
@@ -658,3 +657,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-04G | Report fixed-volume filesystem capability evidence coverage |  |
 | 2026-12-09 | APP-14E | Count four mutually exclusive normalized provider/version declaration states with bounded input | PR #1 merged; [CI run 48251698621](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48251698621): 1084 assertions, zero build warnings/errors, portable and Windows smoke passed. No live database evidence or connectivity claims. |
 | 2026-12-09 | WIN-03L | Cross-check processor topology counts on the hosted Windows package | Checked the exact module fields, original topology sources and independent CIM aggregate calculation. No actual outcome claimed before the hosted run. |
+| 2026-12-09 | WAVE-30E | Track thirty fresh module and validation deliverables | Compared thirty unique IDs against the status ledger; listed scoped acceptance and dependencies. Not counted toward delivery. |
