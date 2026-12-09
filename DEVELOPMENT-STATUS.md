@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-20A | Codex scheduled-task inventory | 2026-12-09 | New module 20 collector and fixtures, collector registration, fixture runner, dedicated Windows task smoke script and CI step. Existing WindowsSmoke.ps1 and README belong to WIN-28B. | Other independent collectors and reporting can proceed. |
 | FS-19A | Codex | 2026-12-09 | Own fixture-backed traversal policy for module 19 with depth, entry and reparse boundaries. Shared overlap: DEVELOPMENT-STATUS.md. Reuse an existing fixture entry point or coordinate runner changes. | Live collector registration, CI and Windows smoke can proceed. |
 
 ## Parallel implementation queue
@@ -99,7 +98,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-37 | Partial | Add activation and approved vendor license evidence. | Local licensing APIs and policy |
 | WIN-26A | Verified (portable and Windows CI) | Read driver service names, types and states through the local SCM. | Local read APIs |
 | WIN-26 | Partial | Add PnP device, INF package and binary metadata. | Local read APIs and scoped policy |
-| WIN-20A | In progress | Read names and states in the local Task Scheduler root and two fixed Windows folders. | Local Task Scheduler API |
+| WIN-20A | Verified (portable and Windows CI) | Read names and states in the local Task Scheduler root and two fixed Windows folders. | Local Task Scheduler API |
 | WIN-20 | Partial | Add bounded folder traversal and approved task schedule metadata. | Local read APIs and scoped policy |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
 | APP-12, APP-13, APP-14, APP-15, APP-16 | Ready for fixtures | Application discovery, config precedence, passive DB connection metadata, dependencies/SBOM, log parsing and analytics. Develop separately from synthetic roots and inputs. | CORE-02 for live file access; distinct approval for active DB |
@@ -204,3 +203,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REL-02B | Compare same-host CLI startup timings | Six synthetic tests passed. Caller confirms same measurement conditions; no real Windows timings or benchmark gate closure. |
 | 2026-12-09 | REL-05A | Add bounded candidate artifact checksums | Six end-to-end synthetic tests passed including tamper and symlink rejection. Windows opening, real artifacts, signing and SBOM remain unverified. |
 | 2026-12-09 | REL-06A | Document operator acceptance scenarios and sign-off | Verified three repo links and five scenario/result rows. No Windows UAT was run and owner acceptance remains open. |
+| 2026-12-09 | WIN-20A | Added Restricted path, enablement and runtime state for visible tasks in the local root and two fixed Windows folders. Each folder is capped at 128 entries. | Release build and 318 portable assertions passed, module 20 planning reported partial availability, and the [Windows Server 2022 smoke check passed](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48219084972/job/148014340592). It requires a readable root and checks the inbox Defrag task when present. Broader folder traversal and approved schedule metadata remain pending. |
