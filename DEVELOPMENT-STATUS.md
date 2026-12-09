@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-J29 | Jarvis | 2026-12-09 | docs/module-development-wave-j.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J29 | In progress | Record verified synthetic Task Scheduler folder coverage | Documentation only. No criterion increase or Windows evidence claim. |
 | MOD-H45 | Verified (portable partial) | Project bounded scheduled task folder coverage from synthetic trees | J15 / 20.2 portable only. Opaque declared folders from synthetic input; preserve hidden, denied, unavailable, conflicts and depth boundaries. No native scheduler access, task creation/activation or exported identifiers. |
 | DOC-J28 | Verified | Record verified normalized CPU evidence in the direct queue | Documentation only. No criterion increase or Windows evidence claim. |
 | MOD-H30B | Verified (portable partial) | Normalize scoped CPU socket, core, cache and clock evidence | J20 / criterion 03.10 portable slice using only supplied synthetic aggregate samples. Distinguish socket/core counts, cache levels, configured and observed clock types, source mismatch and missing coverage. No native calls or host identifiers. |
