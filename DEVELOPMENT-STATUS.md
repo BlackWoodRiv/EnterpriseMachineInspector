@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-04N | Jarvis | 2026-12-09 | tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-04N | In progress | Add a synthetic regression for inconsistent available and total volume capacity | Synthetic cross-source inconsistency only; preserve capacity and caller-available evidence separately. |
 | REVIEW-F02 | Verified (source review) | Audit user-facing Windows installation timestamp wording | Source review done; synthetic Chromium acceptance remains proposed. |
 | WIN-04M | Verified (portable) | Distinguish absent allocation geometry from failed collection in fixed-volume coverage | Existing collector covered via portable fixtures; no changed Windows API calls. |
 | REVIEW-F01 | Verified (source review) | Audit the OS version evidence contract against collector and tests | Source audit complete; no new runtime verification claimed. |
