@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REL-05B | Jarvis | 2026-12-09 | Own `tools/export_dependency_inventory.py`, `tests/test_export_dependency_inventory.py` plus status row. No change to `.github/workflows/ci.yml`, shared registry, README or Windows smoke. | Existing Codex reservations and other independent paths proceed. |
 | WIN-03D | Codex processor counts | 2026-12-09 | Own module 03 collector and fixtures. Shared overlap: tests/WindowsSmoke.ps1, README.md and DEVELOPMENT-STATUS.md. | Other collectors and release tools can proceed. |
 | REPORT-39G | Codex | 2026-12-09 | Own native Windows comparison verification script and its dedicated CI step. Shared overlap: .github/workflows/ci.yml and DEVELOPMENT-STATUS.md. | Other collectors, README and existing Windows smoke script can proceed. |
 
@@ -124,6 +125,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-02B | Verified (synthetic CLI) | Compare two bounded startup timing artifacts using explicit tolerance and compatible inputs. | Synthetic measurements; no representative Windows performance claim |
 | REL-05A | Verified (synthetic CLI) | Create and verify SHA-256 metadata for explicitly selected release artifacts. | Synthetic artifact bytes; SBOM and signing separate |
 | REL-06A | Verified (documentation) | Provide candidate handoff and operator acceptance scenarios with explicit sign-off fields. | Documentation only; operator execution and acceptance remain open |
+| REL-05B | In progress | Export package-version evidence from explicitly supplied dotnet dependency-list JSON without invoking restore or querying feeds. | Synthetic fixtures; candidate-bound SBOM and signing separate |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
