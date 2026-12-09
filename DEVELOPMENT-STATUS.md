@@ -19,6 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | WIN-21A | Codex registry startup task | 2026-12-09 | New module 21 collector, registration, its fixtures, fixture runner, Windows smoke and README. Coordinate shared test edits. | Other independent collectors and reporting can proceed. |
+| REPORT-39D | Codex | 2026-12-09 | Own verified snapshot loading from report bundles and its fixtures. Shared overlap: ReportValidator and DEVELOPMENT-STATUS.md. Reuse an existing reporting fixture entry point. | Collector development, CLI and Windows smoke can proceed. |
 
 ## Parallel implementation queue
 
@@ -101,6 +102,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-36A | Verified (portable) | Identify module pairs whose reported coverage can support comparisons and preserve partial or unavailable coverage explicitly. | REPORT-39A and synthetic snapshots |
 | REPORT-39B | Verified (portable) | Compare explicitly selected stable fields while preserving unavailable, incomplete and ambiguous evidence. | REPORT-36A and synthetic snapshots |
 | REPORT-39C | Verified (portable) | Select stable OS and service configuration fields for comparison while omitting volatile observations. | REPORT-39B and synthetic snapshots |
+| REPORT-39D | In progress | Load bounded snapshot data from the same summary bytes verified against the report bundle. | CORE-04A and synthetic bundles |
 | REPORT-36, REPORT-39 | Ready for fixtures | Drift and comparison with partial coverage, integrity and version compatibility. | CORE-04 for live artifact validation |
 | RELEASE-01A | Verified (Windows CI) | Expand the existing portable Windows smoke test across the new collectors and the report integrity CLI. | Windows runner for execution |
 | RELEASE-01B | Verified (Windows CI) | Diagnose the Windows smoke failure and make its test failures visible in CI annotations. | GitHub-hosted Windows runner |
