@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| REPORT-37F | Jarvis | 2026-12-09 | tests/ReviewFixtureSmoke.py; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-37F | In progress | Verify detailed workbook preserves permitted counts while excluding restricted typed readings | Independent synthetic numeric JSON fixture only; no allowlist expansion or desktop Excel claim |
 | REPORT-37E | Verified (synthetic CLI) | Verify restricted workbook parts exclude raw observation labels | Python review CLI smoke passed. Parsed every XML/relationships part of aggregate and opt-in workbooks to verify private markers, attribute values and formula-like text do not appear, while preserving Restricted classification. |
 | APP-16H | Verified (portable) | Distinguish diagnostic readiness when unmapped severities remain | Release build without warnings and 1014 assertions passed. Complete requested coverage with unknown rows now has a qualified readiness state; unmapped rows alone never satisfy named coverage. |
 | WIN-04C | Verified statically; Windows CI pending | Verify fixed drive enumeration coverage on hosted Windows | Hosted runtime check pending; existing scoped synthetic test unaffected |
