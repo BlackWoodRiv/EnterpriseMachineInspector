@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G58 | Jarvis | 2026-12-09 | tests/EMI.Tests/Analysis/LocalContainerEngineEvidenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G58 | In progress | Verify synthetic container denial and unsupported boundary evidence | Only typed offline fixtures in tests; no daemon, commands, environment access, credentials, endpoints or container state changes. |
+| MOD-G58 | Verified (portable negative fixture) | Verify synthetic container denial and unsupported boundary evidence | Only approved synthetic negative results; no daemon, command, credential, environment or endpoint access, no operational coverage claim. |
 | MOD-G54 | Implemented (hosted verification pending) | Exercise denied and locked log-access outcomes on isolated hosted Windows | Hosted Windows exact test must pass; only disposable empty fixtures, denied ACL restored; unsupported format and retention gap remain synthetic flags. |
 | MOD-G23 | Implemented (portable partial) | Distinguish supplied installed update inventory and observed update history | Only supplied matching fixture scopes; no actual update, history, remote, servicing or catalog queries. |
 | MOD-G34 | Implemented (portable partial) | Validate offline synthetic advisory range boundaries conservatively | Only supplied synthetic defensive comparisons; no real dataset integration, endpoints, targets or scanning; unsupported versions remain uncertain. |
@@ -1027,3 +1026,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G34 | Validate offline synthetic advisory range boundaries conservatively | Release 0 warnings/errors; 1372 .NET assertions, 88 Python tests; explicit included/excluded bounds, malformed trailing separators, negative and empty ranges, uncertain prereleases. |
 | 2026-12-09 | MOD-G23 | Distinguish supplied installed update inventory and observed update history | Release 0 warnings/errors; 1375 .NET assertions, 88 Python tests; independent installed scope and event outcomes, duplicate evidence, unknown coverage and contradictory events. |
 | 2026-12-09 | MOD-G54 | Exercise denied and locked log-access outcomes on isolated hosted Windows | Clean Release fixture build and 88 Python tests passed on Linux; native hosted proof pending. No real log files or data read. |
+| 2026-12-09 | MOD-G58 | Verify synthetic container denial and unsupported boundary evidence | Release 0 warnings/errors; 1377 .NET assertions, 88 Python tests; independent denied and unsupported states, explicit null version and a constrained JSON-only shape. |
