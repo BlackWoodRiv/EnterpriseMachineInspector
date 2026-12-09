@@ -36,3 +36,6 @@ jobs:
       - name: Run the portable package against the Windows runner
         shell: pwsh
         run: ./tests/WindowsSmoke.ps1 -Executable ./artifacts/win-x64/emi.exe
+      - name: Verify the local scheduled-task collector
+        shell: pwsh
+        run: ./tests/WindowsTaskSmoke.ps1 -Executable ./artifacts/win-x64/emi.exe

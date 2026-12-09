@@ -16,6 +16,7 @@ public static class WindowsInventory
         new WindowsServiceCollector(),
         new WindowsProcessCollector(),
         new WindowsCertificateCollector(),
+        new WindowsScheduledTaskCollector(),
         new WindowsStartupCollector(),
         new WindowsSecurityPostureCollector(),
         new WindowsUpdateCollector(),
