@@ -19,6 +19,13 @@ Use the [Master Plan](EMI-MASTER-PLAN-v1.0.0.md) for product requirements and th
 6. Push the delivery commit. Fetch GitHub again and confirm that the delivery is present on `main`. Integrate newer work before starting the reservation cycle for the next task.
 7. Under an active development objective, start the next independent ready task after synchronization. Record blocked tasks and continue with other ready work. Ask the user only when a scope decision or external prerequisite prevents further useful progress.
 
+## Module delivery progress
+
+- The [master plan rubric](EMI-MASTER-PLAN-v1.0.0.md#124-module-delivery-progress) defines the menu's evidence-backed implementation percentage. Maintain the applicable module file in [the 01–20 ledger](src/EMI.Application/ModuleProgressCriteria01To20.cs) or [the 21–40 ledger](src/EMI.Application/ModuleProgressCriteria21To40.cs).
+- Before editing a ledger file, include it in the reservation and coordinate with the integration owner. In the delivery commit, mark a criterion with a verified task ID from `DEVELOPMENT-STATUS.md` only if that whole criterion is delivered. A reservation, registration, partial fixture, or documentation alone must not complete a broader criterion. If the task covers a real slice, retain the unmet part explicitly with equivalent approved scope.
+- Record platform validation separately: not verified, portable fixtures, partial Windows verification, or complete Windows verification. Link exact Windows acceptance evidence and remaining gaps. Never change a percentage simply because another commit landed.
+- When removing or narrowing behavior, correct the affected criterion at the same time. Renaming or splitting criteria must preserve the baseline's scope, not increase a percentage by deleting unfinished requirements.
+
 ## Code and comments
 
 - Use descriptive names, simple control flow and small methods with clear responsibilities. Keep platform calls in adapters, scan policy in orchestration and formatting in reporting. Reuse existing contracts unless a scoped design change is needed.
