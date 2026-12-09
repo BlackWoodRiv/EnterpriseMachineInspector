@@ -60,5 +60,24 @@ internal static class ConfigurationPresencePrecedenceTests
         check(ConfigurationPresencePrecedence.Assess([new(5, present), new(-1, absent)]).Scopes.Count == 0 &&
             ConfigurationPresencePrecedence.Assess([]).Scopes.Count == 0,
             "Invalid evidence does not expose partial coverage, and an empty assessment invents no scopes");
+
+        var unexamined = ConfigurationPresencePrecedence.AssessExpectedScopes([0, 10], [new(0, present)]);
+        check(unexamined.Resolution == new ConfigurationPresenceResolution(ConfigurationPresenceOutcome.Unknown, 10) &&
+            unexamined.Scopes[0] is { HasUnknown: true, ObservedAbsent: false },
+            "An unexamined expected high scope blocks lower known presence without inventing absence");
+        check(ConfigurationPresencePrecedence.AssessExpectedScopes([0, 10], [new(0, absent), new(10, absent)])
+                .Resolution.Outcome == ConfigurationPresenceOutcome.Absent &&
+            ConfigurationPresencePrecedence.AssessExpectedScopes([0, 10], [new(10, present)])
+                .Resolution.Outcome == ConfigurationPresenceOutcome.Present,
+            "Explicit all-scope absence and explicit higher presence remain decisive");
+        check(ConfigurationPresencePrecedence.AssessExpectedScopes([10, 10], []).Scopes.Count == 0 &&
+            ConfigurationPresencePrecedence.AssessExpectedScopes([10], [new(0, present)]).Resolution.Outcome ==
+                ConfigurationPresenceOutcome.InvalidEvidence,
+            "Duplicate expected scope and unexpected evidence fail closed without partial scope output");
+        check(ConfigurationPresencePrecedence.AssessExpectedScopes([0, 10],
+                Enumerable.Repeat(new ConfigurationPresenceEvidence(0, present),
+                    ConfigurationPresencePrecedence.MaxEvidence).ToArray()).Resolution.Outcome ==
+                ConfigurationPresenceOutcome.InvalidEvidence,
+            "Materialized unknown scopes count toward the existing analysis limit");
     }
 }

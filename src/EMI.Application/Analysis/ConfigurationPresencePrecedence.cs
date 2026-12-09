@@ -42,7 +42,7 @@ public static class ConfigurationPresencePrecedence
         foreach (var item in evidence)
         {
             if (++seen > MaxEvidence || item.Priority < 0 || !Enum.IsDefined(item.Presence))
-                return new(new(ConfigurationPresenceOutcome.InvalidEvidence, null), []);
+                return InvalidAssessment();
             var flag = item.Presence switch
             {
                 ConfigurationPresence.Present => EvidenceFlags.Present,
@@ -57,6 +57,43 @@ public static class ConfigurationPresencePrecedence
             (pair.Value & EvidenceFlags.Unknown) != 0)).ToArray();
         return new(ResolveCoverage(coverage), Array.AsReadOnly(coverage));
     }
+
+    /// <summary>
+    /// Uses an explicit expected scope list so an unexamined applicable priority cannot be
+    /// mistaken for an observed absence or skipped when deciding precedence.
+    /// </summary>
+    public static ConfigurationPresenceAssessment AssessExpectedScopes(
+        IReadOnlyList<int> expectedPriorities, IReadOnlyList<ConfigurationPresenceEvidence> evidence)
+    {
+        ArgumentNullException.ThrowIfNull(expectedPriorities);
+        ArgumentNullException.ThrowIfNull(evidence);
+        if (expectedPriorities.Count is 0 or > MaxEvidence || evidence.Count > MaxEvidence)
+            return InvalidAssessment();
+
+        var expected = new HashSet<int>();
+        foreach (int priority in expectedPriorities)
+        {
+            if (priority < 0 || !expected.Add(priority))
+                return InvalidAssessment();
+        }
+
+        var seen = new HashSet<int>();
+        foreach (var row in evidence)
+        {
+            if (!expected.Contains(row.Priority))
+                return InvalidAssessment();
+            seen.Add(row.Priority);
+        }
+        var missing = expected.Where(priority => !seen.Contains(priority))
+            .Select(priority => new ConfigurationPresenceEvidence(priority, ConfigurationPresence.Unknown)).ToArray();
+        if (evidence.Count + missing.Length > MaxEvidence)
+            return InvalidAssessment();
+
+        return Assess(evidence.Concat(missing));
+    }
+
+    private static ConfigurationPresenceAssessment InvalidAssessment() =>
+        new(new(ConfigurationPresenceOutcome.InvalidEvidence, null), []);
 
     private static ConfigurationPresenceResolution ResolveCoverage(IReadOnlyList<ConfigurationScopeCoverage> scopes)
     {

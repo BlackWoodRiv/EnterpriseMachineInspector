@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| APP-13C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationPresencePrecedence.cs, tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| APP-13C | In progress | Distinguish unexamined expected configuration scopes from known absence | Synthetic normalized priority/tri-state evidence; no keys, paths or values |
+| APP-13C | Verified (portable) | Distinguish unexamined expected configuration scopes from known absence | Release build without warnings and 1001 assertions passed. Checked explicitly absent, unexamined higher scopes, known precedence, invalid priorities and the existing input budget. |
 | REPORT-31AC | Verified statically; hosted Chromium pending | Measure dashboard text and control contrast in hosted Chromium | Node syntax and selector coverage checked. Added computed solid sRGB measurements against 4.5:1 text and 3:1 control borders under light preference, dark preference (same deliberate light palette) and print. |
 | WAVE-30C | Verified (planning) | Track the new 30 report and release-evidence tasks | Tracking-only; verify each wave row independently |
 | REPORT-31AB | Verified (documentation) | Reconcile report acceptance with hosted results and remaining gates | Documentation only; desktop Excel, contrast review and wider release gates stay open |
@@ -528,3 +527,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-31AB | Reconcile report acceptance with hosted results and remaining gates | Matched exact successful hosted browser, Windows package and Windows/Linux export fixture run IDs against the plan; documented remaining format scope and acceptance independently. |
 | 2026-12-09 | WAVE-30C | Track the new 30 report and release-evidence tasks | Checked 30 unique task IDs against the current development queue; this planning commit does not count as a wave delivery. |
 | 2026-12-09 | REPORT-31AC | Measure dashboard text and control contrast in hosted Chromium |  |
+| 2026-12-09 | APP-13C | Distinguish unexamined expected configuration scopes from known absence |  |
