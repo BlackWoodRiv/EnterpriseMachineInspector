@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [e78b14de](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/e78b14de7330d976494df90a47896c742be540b1).
+Evidence snapshot: **2026-12-09 UTC** at [6039df9a](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/6039df9a3b44b9a009ecbb5a2b9237cc1a0c4946).
 
-**Implementation coverage: 103/232 criteria (44.4%).**
+**Implementation coverage: 105/232 criteria (45.3%).**
 Modules: 1 complete, 34 partial, 5 not started, out of 40.
 Platform evidence: 0 full Windows, 22 scoped Windows, 13 portable fixtures, 5 not verified.
 
@@ -37,8 +37,8 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 11 | [IIS infrastructure](#module-11) | 2/7 (28%) | Partial | Portable fixtures |
 | 12 | [Application discovery](#module-12) | 1/5 (20%) | Partial | Portable fixtures |
 | 13 | [Application configuration](#module-13) | 2/6 (33%) | Partial | Portable fixtures |
-| 14 | [Databases](#module-14) | 2/7 (28%) | Partial | Portable fixtures |
-| 15 | [Dependencies and packages](#module-15) | 2/6 (33%) | Partial | Portable fixtures |
+| 14 | [Databases](#module-14) | 3/7 (42%) | Partial | Portable fixtures |
+| 15 | [Dependencies and packages](#module-15) | 3/6 (50%) | Partial | Portable fixtures |
 | 16 | [Application logs](#module-16) | 3/8 (37%) | Partial | Portable fixtures |
 | 17 | [Certificates and PKI](#module-17) | 8/10 (80%) | Partial | Scoped Windows |
 | 18 | [Windows event logs](#module-18) | 0/5 (0%) | Not started | Not verified |
@@ -235,7 +235,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Open: Parse authorized passive connection metadata across the specified provider cases while keeping credentials excluded.
 - Open: Inventory approved local engine, instance and database-file metadata and relate it to application evidence.
 - Open: Verify explicit approval gates, failure distinctions and read-only catalog adapters for required disposable engines.
-- Open: Preserve backup and health coverage, measurement windows, and cancellation without assuming missing evidence is zero.
+- Delivered (MOD-G52): Preserve backup and health coverage, measurement windows, and cancellation without assuming missing evidence is zero.
 - Open: Verify database coverage, authorized metadata output and relationship accuracy without touching user data.
 
 ### Module 15
@@ -244,7 +244,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 - Delivered (APP-15A): Summarize normalized opaque package relationships with separate direct, transitive and unknown evidence.
 - Delivered (APP-15B): Distinguish inconsistent normalized dependency relationship evidence from valid mixed sources.
-- Open: Inspect authorized PE and assembly metadata statically and keep assembly and package versions separate.
+- Delivered (MOD-G15): Inspect authorized PE and assembly metadata statically and keep assembly and package versions separate.
 - Open: Parse approved NuGet artifacts and distinguish missing and target-specific assets.
 - Open: Extract supported non-NuGet ecosystem dependencies and preserve incomplete source coverage.
 - Open: Produce and validate the chosen SBOM schema with relationship provenance and license coverage.
