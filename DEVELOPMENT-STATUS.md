@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H08 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/CorrelatedApplicationLogWindows.cs, tests/EMI.CorrelatedLogWindows.Fixtures/EMI.CorrelatedLogWindows.Fixtures.csproj, tests/EMI.CorrelatedLogWindows.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H08 | In progress | Correlate explicitly scoped application log windows with exact UTC overlap | Criterion 16.7, J22, using existing bounded NCSA/W3C/JSON adapters over explicitly supplied synthetic bytes. No live logs, source expansion, causal inference, or APP-16K edits. |
+| MOD-H08 | Verified (criterion complete) | Correlate explicitly scoped application log windows with exact UTC overlap | Criterion 16.7, J22, using existing bounded NCSA/W3C/JSON adapters over explicitly supplied synthetic bytes. No live logs, source expansion, causal inference, or APP-16K edits. |
 | DOC-J21 | Verified | Publish complete diagnostic redaction and aggregate export verification | Documentation only. Synthetic rubric proof, no live log or full Windows verification. |
 | MOD-H09C | Verified (criterion complete) | Verify restricted diagnostic exports across reports, workbook and audit transcript | Criterion 16.8, Wave J10. Synthetic diagnostics and caller-owned in-memory transcript only, using aggregate counts. No production sink, real log access, APP-16K edits, or new consent scope. |
 | DOC-J20 | Verified | Publish scoped configuration format and override criterion | Documentation only. Explicit subset boundaries, no live configuration sources, full grammar, or Windows claims. |
@@ -1279,3 +1278,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J20 | Publish scoped configuration format and override criterion | Generated exact ledger snapshot and passed generator check. 139/232 (59.9%); module 13 has 5 of 6 criteria; source discovery remains open. |
 | 2026-12-09 | MOD-H09C | Verify restricted diagnostic exports across reports, workbook and audit transcript | 1625 .NET assertions, 88 Python checks and console smoke. End-to-end synthetic scanner/permission denial, validated JSON and HTML, workbook XML cells and restricted diagnostic JSON line suppress raw payloads and correlation IDs. Valid counts, denial, and budget/unknown states remain visible. No real log, protected production sink or Windows verification. |
 | 2026-12-09 | DOC-J21 | Publish complete diagnostic redaction and aggregate export verification | Generated exact ledger snapshot and passed generator check. 140/232 (60.3%); module 16 has 5 of 8 criteria, synthetic scope only. J10 now complete. |
+| 2026-12-09 | MOD-H08 | Correlate explicitly scoped application log windows with exact UTC overlap | Eight targeted correlation checks, 1625 .NET assertions, 88 Python checks and console smoke. Approved bounded synthetic windows, exact UTC overlap, duplicate suppression, distinct unobserved/ambiguous inputs and validated restricted JSON/HTML. Counts are whole-window only, not causation or actual observed coincidence within an overlap. No live sources. |
