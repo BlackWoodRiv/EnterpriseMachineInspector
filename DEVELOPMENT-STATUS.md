@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REPORT-31W | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -249,6 +250,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | PLAN-32A | Verified (documentation) | Require evidence-backed module progress updates in contributor and master plan guidance | Never increase percentage without newly delivered criterion evidence |
 | MENU-01B | Verified (portable PTY) | Exercise interactive navigation and progress display from a pseudo-terminal | Keep unattended and browse behavior regression-tested |
 | REL-04K | Verified (documentation) | Document verified browser, Windows and Excel validation distinctions | Cite exact runs when verified, otherwise explicitly pending |
+| REPORT-31W | In progress | Verify the redesigned HTML in a fresh report from the self-contained Windows executable | Use existing hosted Windows Server 2022 smoke; publish no private machine report; executable SHA and dashboard marker evidence only |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
