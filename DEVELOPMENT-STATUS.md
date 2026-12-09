@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G38 | Jarvis | 2026-12-09 | tests/EMI.Tests/Collectors/38/WindowsTimeTests.cs, tests/EMI.Tests/Program.cs, .github/workflows/ci.yml; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G38 | In progress | Verify native Windows named-zone correspondence and daylight-saving transitions | Hosted Windows read-only named-zone fixture plus injected UTC clock; no clock changes, timezone changes, sync, external requests or user-PC use. |
 | MOD-G57 | Implemented (hosted verification pending) | Verify disabled hidden task and numeric result in disposable hosted Windows fixture | Hosted Windows exact smoke run must pass; local invocations do not register a task; disposable fixture is disabled, trigger-free and removed. |
 | MOD-G51 | Implemented (portable partial) | Resolve scoped synthetic feature flags with explicit evidence provenance | Typed approved fixture booleans only; no real configuration, files, environment, strings, substitutions of secrets or verified native source integration. |
 | MOD-G29 | Implemented (portable partial) | Separate scoped container engine version and daemon access evidence | Only supplied normalized scopes; no actual engine discovery, daemon, containers, commands, socket or credential handling. |
