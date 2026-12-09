@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [db21d2a6](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/db21d2a65aad4e3e0ac48fa7297916c2a05725d9).
+Evidence snapshot: **2026-12-09 UTC** at [95e449a8](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/95e449a823abddcc2faee8d0685f4b5dbba188b9).
 
-**Implementation coverage: 153/232 criteria (65.9%).**
+**Implementation coverage: 154/232 criteria (66.4%).**
 Modules: 7 complete, 33 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -48,7 +48,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 22 | [Security posture](#module-22) | 1/4 (25%) | Partial | Scoped Windows |
 | 23 | [Windows Update](#module-23) | 1/4 (25%) | Partial | Scoped Windows |
 | 24 | [Shared folders](#module-24) | 1/4 (25%) | Partial | Scoped Windows |
-| 25 | [NTFS permissions](#module-25) | 2/4 (50%) | Partial | Scoped Windows |
+| 25 | [NTFS permissions](#module-25) | 3/4 (75%) | Partial | Scoped Windows |
 | 26 | [Drivers](#module-26) | 1/4 (25%) | Partial | Scoped Windows |
 | 27 | [Remote access](#module-27) | 2/4 (50%) | Partial | Scoped Windows |
 | 28 | [Virtualization](#module-28) | 2/4 (50%) | Partial | Scoped Windows |
@@ -351,7 +351,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 - Delivered (MOD-H20): Read owner and group for approved paths without changing ACLs
 - Delivered (MOD-H21): Preserve access allow and deny entries together with explicit and inherited distinctions
-- Open: Resolve supported SIDs and preserve unresolved identifiers explicitly
+- Delivered (MOD-H22): Resolve supported SIDs and preserve unresolved identifiers explicitly
 - Open: Calculate requested effective-access estimates with documented limitations
 
 ### Module 26
