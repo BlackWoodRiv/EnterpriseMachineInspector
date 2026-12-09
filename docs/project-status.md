@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [ffd2dbbf](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/ffd2dbbf47f4593b2f6fad4f105876a7056b793c).
+Evidence snapshot: **2026-12-09 UTC** at [114a417e](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/114a417e2c3dc5b5faf7a9281d0a7a904500e18f).
 
-**Implementation coverage: 115/232 criteria (49.6%).**
+**Implementation coverage: 116/232 criteria (50.0%).**
 Modules: 1 complete, 37 partial, 2 not started, out of 40.
 Platform evidence: 0 full Windows, 23 scoped Windows, 13 portable fixtures, 4 not verified.
 
@@ -41,7 +41,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 15 | [Dependencies and packages](#module-15) | 3/6 (50%) | Partial | Portable fixtures |
 | 16 | [Application logs](#module-16) | 4/8 (50%) | Partial | Portable fixtures |
 | 17 | [Certificates and PKI](#module-17) | 8/10 (80%) | Partial | Scoped Windows |
-| 18 | [Windows event logs](#module-18) | 1/5 (20%) | Partial | Scoped Windows |
+| 18 | [Windows event logs](#module-18) | 2/5 (40%) | Partial | Scoped Windows |
 | 19 | [File system](#module-19) | 4/7 (57%) | Partial | Scoped Windows |
 | 20 | [Scheduled tasks](#module-20) | 2/5 (40%) | Partial | Scoped Windows |
 | 21 | [Startup](#module-21) | 2/4 (50%) | Partial | Scoped Windows |
@@ -284,7 +284,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Open: Query the authorized Application channel over a 30-day UTC window, with explicit event-level selection.
 - Open: Use bounded server-side filtering and preserve structured fields when message rendering fails.
 - Open: Record requested and actual time range, retention coverage and denied channels distinctly.
-- Open: Derive bounded source and event trends and correlations without implying causes.
+- Delivered (MOD-H13): Derive bounded source and event trends and correlations without implying causes.
 - Delivered (MOD-G56): Verify level exclusion, UTC boundary, channel permissions and no source modification.
 
 ### Module 19
