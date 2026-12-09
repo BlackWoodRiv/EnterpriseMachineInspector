@@ -35,19 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-
-
-
-
-
-
-
-
-
-
-
-
-
+| WAVE-40J-PLAN | Jarvis | 2026-12-09 | docs/module-development-wave-j.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -62,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WAVE-40J-PLAN | In progress | Define a prioritized forty-task owner queue without duplicate claims | Planning only; individual main reservations remain serialized and prior approvals/dependencies are unchanged. |
 | MOD-H30 | Verified (portable partial) | Reconcile bounded memory-module reports without inventing slot contents or speeds | Portable synthetic slot observations only; no native inventory, machine identifiers, or shared test runner edits. |
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
