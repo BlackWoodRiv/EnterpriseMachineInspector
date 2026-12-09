@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | APP-12A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHostingHints.cs, tests/EMI.Tests/Analysis/ApplicationHostingHintsTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | APP-15A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PackageEvidenceCoverage.cs, tests/EMI.Tests/Analysis/PackageEvidenceCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-05E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDailyCoverage.cs, tests/EMI.Tests/Reporting/SnapshotDailyCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
@@ -182,7 +181,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-05D | Verified (portable) | Evaluate coverage of supplied snapshot times against an explicit review window | Synthetic timestamps; no scan or storage |
 | REP-03D | Verified (portable) | Export safe deterministic text coverage from already normalized report statuses | Synthetic report data; no observation or machine information |
 | REL-04F | Verified (documentation) | Document signature and component evidence distinctions and candidate comparison procedures | Documentation; no signing or owner acceptance |
-| REL-06B | In progress | Validate a candidate acceptance record with explicit scenario results | Synthetic metadata only; no promotion or signing |
+| REL-06B | Verified (synthetic CLI) | Validate a candidate acceptance record with explicit scenario results | Synthetic metadata only; no promotion or signing |
 | APP-12A | In progress | Infer bounded application hosting hints from normalized metadata signals | Synthetic normalized flag evidence; no discovery, secrets or file reads |
 | APP-15A | In progress | Summarize bounded normalized package evidence coverage by declared relationship | Synthetic dependency evidence; no file feeds or package execution |
 | REPORT-05E | In progress | Summarize daily snapshot coverage in an explicit bounded UTC interval | Synthetic dates only; no times or IDs exposed |
@@ -326,3 +325,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REP-03D | Render deterministic plain-text module coverage | Eight new portable fixture checks passed. Output only contains module IDs and execution statuses; CLI not yet wired. |
 | 2026-12-09 | REL-04F | Document signature evidence and candidate component comparison | Validated local tool option names and evidence claims against released helpers. Real signing, acceptance, and release remain separate. |
 | 2026-12-09 | COORD-01A | Cleared 6 stale reservations for completed Jarvis tasks | Independently verified their delivery commits are reachable. No active reservation of any other owner and no verified task row was removed. |
+| 2026-12-09 | REL-06B | Validate a candidate acceptance record with explicit scenario results | Six new synthetic CLI tests passed; the output counts outcomes without approval or identity claim. |
