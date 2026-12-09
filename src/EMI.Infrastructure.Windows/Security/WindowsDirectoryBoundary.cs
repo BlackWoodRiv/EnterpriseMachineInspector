@@ -22,6 +22,7 @@ public sealed partial class WindowsDirectoryBoundary : IDisposable
     private const string LocalVolumePrefix = @"\Device\HarddiskVolume";
 
     private readonly List<SafeFileHandle> handles;
+    private readonly object gate = new();
 
     private WindowsDirectoryBoundary(List<SafeFileHandle> handles) => this.handles = handles;
 
@@ -63,7 +64,11 @@ public sealed partial class WindowsDirectoryBoundary : IDisposable
         }
     }
 
-    public void Dispose() => DisposeHandles(handles);
+    public void Dispose()
+    {
+        lock (gate)
+            DisposeHandles(handles);
+    }
 
     private static void DisposeHandles(List<SafeFileHandle> opened)
     {
