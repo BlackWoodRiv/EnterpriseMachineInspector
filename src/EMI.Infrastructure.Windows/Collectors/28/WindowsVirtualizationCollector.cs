@@ -46,10 +46,15 @@ public sealed partial class WindowsVirtualizationCollector : ICollector
         // Microsoft Hypervisor TLFS, Feature Discovery: CPUID leaf 1 ECX bit 31.
         // This is the view exposed to the running process, including a root partition.
         int? cpuid = readCpuidFeatures();
+        const string cpuidSource = "CPUID.01H:ECX[31]";
+        bool? hypervisorBit = cpuid.HasValue ? (cpuid.Value & int.MinValue) != 0 : null;
+        var observedAt = DateTimeOffset.UtcNow;
         observations.Add(new Observation("virtualization", "hypervisorPresentReported",
-            cpuid.HasValue ? (cpuid.Value & int.MinValue) != 0 : null,
-            "CPUID.01H:ECX[31]", DateTimeOffset.UtcNow,
-            ValueStatus: cpuid.HasValue ? "Present" : "NotSupported"));
+            hypervisorBit, cpuidSource, observedAt,
+            ValueStatus: hypervisorBit.HasValue ? "Present" : "NotSupported"));
+        observations.Add(new Observation("virtualization:coverage", "hypervisorProbeCoverage",
+            hypervisorBit switch { true => "ObservedBitSet", false => "ObservedBitClear", null => "NotSupported" },
+            cpuidSource, observedAt, EvidenceType: "Inferred"));
 
         return Task.FromResult(new Collection(RunStatus.Partial,
             "Processor features and the x86/x64 hypervisor-present bit visible to the running process. Hypervisor identity, nested virtualization and VM inventory were not queried.",

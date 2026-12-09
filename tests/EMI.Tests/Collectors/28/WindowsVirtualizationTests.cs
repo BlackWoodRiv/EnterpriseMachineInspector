@@ -36,6 +36,25 @@ internal static class WindowsVirtualizationTests
         check(await HypervisorObservation(null) is { Value: null, ValueStatus: "NotSupported" },
             "Unavailable CPUID support remains distinct from an observed clear bit");
 
+        foreach (var (fixtureBits, expected) in new (int?, string)[]
+        {
+            (int.MinValue, "ObservedBitSet"), (0, "ObservedBitClear"), (null, "NotSupported")
+        })
+        {
+            int cpuidReads = 0;
+            var fixture = new WindowsVirtualizationCollector(() => true, _ => true, () =>
+            {
+                cpuidReads++;
+                return fixtureBits;
+            });
+            var coverage = await fixture.CollectAsync(default);
+            var row = coverage.Observations.Single(item => item.Field == "hypervisorProbeCoverage");
+            check(cpuidReads == 1 && row is
+                { Entity: "virtualization:coverage", Source: "CPUID.01H:ECX[31]", EvidenceType: "Inferred" } &&
+                Equals(row.Value, expected),
+                "Coverage distinguishes a clear bit from an unsupported observation and uses the existing sample only");
+        }
+
         var unsupported = new WindowsVirtualizationCollector(() => false,
             _ => throw new InvalidOperationException(), () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&

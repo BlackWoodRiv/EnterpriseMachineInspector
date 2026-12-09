@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-28C | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/28/WindowsVirtualizationCollector.cs, tests/EMI.Tests/Collectors/28/WindowsVirtualizationTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-28C | In progress | Distinguish false and unavailable CPUID hypervisor evidence in summary coverage | Add process-visible coverage over existing CPUID observation only; no new native calls or VM identity inference. |
+| WIN-28C | Verified (portable) | Distinguish false and unavailable CPUID hypervisor evidence in summary coverage | Portable fixtures verified; no further native reads or host/VM inference. |
 | REVIEW-F20 | Verified (source review) | Audit virtualization observation wording and support boundaries | Source audit complete; VM and host inventory are separate. |
 | WIN-26B | Verified (portable) | Test bounded driver service coverage for unsupported SCM type flags | Portable fixtures verified; no further native reads or driver package claims. |
 | REVIEW-F19 | Verified (source review) | Audit driver inventory source and display limitations | Source audit complete; device and package acceptance remain separate. |
@@ -828,3 +827,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REVIEW-F19 | Audit driver inventory source and display limitations | Mapped SCM driver-service scope and documented a bounded offline display case. |
 | 2026-12-09 | WIN-26B | Test bounded driver service coverage for unsupported SCM type flags | Release without warnings, 1196 .NET assertions and 88 Python tests passed. Known and unresolved types partition the bounded sample; combined unknown flags stay unresolved. |
 | 2026-12-09 | REVIEW-F20 | Audit virtualization observation wording and support boundaries | Mapped independent Windows and CPUID observations and documented synthetic unavailable-vs-clear display criteria. |
+| 2026-12-09 | WIN-28C | Distinguish false and unavailable CPUID hypervisor evidence in summary coverage | Release without warnings, 1199 .NET assertions and 88 Python tests passed. Process-visible set, clear and unsupported states derive from one existing CPUID read. |
