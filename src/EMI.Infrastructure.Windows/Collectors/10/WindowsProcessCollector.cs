@@ -35,6 +35,7 @@ public sealed class WindowsProcessCollector : ICollector
         var observations = new List<Observation>();
         int workingReported = 0, workingDenied = 0, workingUnresolved = 0, workingZero = 0;
         int cpuReported = 0, cpuDenied = 0, cpuUnresolved = 0;
+        int threadsReported = 0, threadsDenied = 0, threadsUnresolved = 0;
         foreach (var process in snapshot.Entries)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -74,6 +75,18 @@ public sealed class WindowsProcessCollector : ICollector
             }
             observations.Add(new Observation(entity, "totalProcessorTime", cpuStatus == "Present" ? processorTime.Value : null,
                 "Process.TotalProcessorTime", process.ObservedAtUtc, "milliseconds", cpuStatus));
+            const string threadSource = "Process.Threads.Count";
+            string threadStatus = process.ThreadCount is { Status: "Present", Value: >= 0 } ? "Present"
+                : process.ThreadCount?.Status == "NotAccessible" ? "NotAccessible" : "Unresolved";
+            switch (threadStatus)
+            {
+                case "Present": threadsReported++; break;
+                case "NotAccessible": threadsDenied++; break;
+                default: threadsUnresolved++; break;
+            }
+            observations.Add(new Observation(entity, "threadCount",
+                threadStatus == "Present" ? process.ThreadCount?.Value : null,
+                threadSource, process.ObservedAtUtc, "count", threadStatus));
         }
 
         var coverageAt = DateTimeOffset.UtcNow;
@@ -87,13 +100,16 @@ public sealed class WindowsProcessCollector : ICollector
         AddCoverageCount("totalProcessorTimeReported", cpuReported, "Process.TotalProcessorTime");
         AddCoverageCount("totalProcessorTimeDenied", cpuDenied, "Process.TotalProcessorTime");
         AddCoverageCount("totalProcessorTimeUnresolved", cpuUnresolved, "Process.TotalProcessorTime");
+        AddCoverageCount("threadCountReported", threadsReported, "Process.Threads.Count");
+        AddCoverageCount("threadCountDenied", threadsDenied, "Process.Threads.Count");
+        AddCoverageCount("threadCountUnresolved", threadsUnresolved, "Process.Threads.Count");
 
         void AddCoverageCount(string field, int count, string source) =>
             observations.Add(new Observation("process:coverage", field, count, source, coverageAt, "count",
                 EvidenceType: "Inferred"));
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Local process identity, memory and cumulative CPU time. CPU utilization sampling, I/O and network attribution are pending.",
+            "Local process identity, thread count, memory and cumulative CPU time. CPU utilization sampling, I/O and network attribution are pending.",
             observations, snapshot.Truncated ? "ProcessEnumerationLimit" : null));
     }
 
@@ -111,7 +127,8 @@ public sealed class WindowsProcessCollector : ICollector
                     ReadField<DateTimeOffset?>(() => new DateTimeOffset(process.StartTime).ToUniversalTime()),
                     ReadField<long?>(() => process.WorkingSet64),
                     ReadField<long?>(() => process.PrivateMemorySize64),
-                    ReadField<double?>(() => process.TotalProcessorTime.TotalMilliseconds)));
+                    ReadField<double?>(() => process.TotalProcessorTime.TotalMilliseconds),
+                    ReadField<int?>(() => process.Threads.Count)));
             }
 
             return new ProcessSnapshot(entries, processes.Length > MaximumProcesses);
@@ -143,6 +160,6 @@ public sealed class WindowsProcessCollector : ICollector
     internal sealed record Field<T>(T? Value, string Status);
     internal sealed record ProcessEntry(int Id, DateTimeOffset ObservedAtUtc, Field<string?> Name,
         Field<DateTimeOffset?> StartTime, Field<long?> WorkingSet, Field<long?> PrivateMemory,
-        Field<double?> TotalProcessorMilliseconds);
+        Field<double?> TotalProcessorMilliseconds, Field<int?>? ThreadCount = null);
     internal sealed record ProcessSnapshot(IReadOnlyList<ProcessEntry> Entries, bool Truncated);
 }

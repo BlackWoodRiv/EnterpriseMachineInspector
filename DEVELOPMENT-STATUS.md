@@ -25,7 +25,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-13D | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationPresencePrecedence.cs, tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
-| WIN-10F | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/10/WindowsProcessCollector.cs, tests/EMI.Tests/Collectors/10/WindowsProcessTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -36,7 +35,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-10F | In progress | Summarize process thread-count coverage | Portable fixtures first; hosted Windows runtime separate. |
+| WIN-10F | Verified (portable) | Summarize process thread-count coverage | Portable fixtures verified; exact Windows thread counts pending. |
 | WIN-04H | Verified statically; Windows CI pending | Fix hosted fixed-drive selection assertions to validate the three declared discovery fields independently | Hosted Windows CI pending; original provenance, types and exact count checks kept for all three discovery observations. |
 | WAVE-30E | Verified (planning) | Track thirty fresh module and validation deliverables | Planning only; individually reserve and deliver wave rows. |
 | APP-13D | In progress | Aggregate normalized configuration precedence outcomes across bounded independent settings | Synthetic evidence only; no setting names, values or file reads |
@@ -662,3 +661,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-03L | Cross-check processor topology counts on the hosted Windows package | Checked the exact module fields, original topology sources and independent CIM aggregate calculation. No actual outcome claimed before the hosted run. |
 | 2026-12-09 | WAVE-30E | Track thirty fresh module and validation deliverables | Compared thirty unique IDs against the status ledger; listed scoped acceptance and dependencies. Not counted toward delivery. |
 | 2026-12-09 | WIN-04H | Fix hosted fixed-drive selection assertions to validate the three declared discovery fields independently | Run 48252212082 passed exact CPU topology and created a usable report, then failed at this assertion. Reviewed the exact diff against the drive observations: newer capability fields share the discovery entity but carry native provenance. Restrict only the provenance gate to its declared scope. Hosted rerun must confirm. |
+| 2026-12-09 | WIN-10F | Summarize process thread-count coverage | Release build without warnings; 1087 .NET assertions and 86 Python tests passed. Reports per-process thread counts and sample coverage only; handles, thread IDs and stacks are not emitted. Windows runtime is separate. |

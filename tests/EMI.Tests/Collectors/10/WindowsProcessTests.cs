@@ -73,6 +73,24 @@ internal static class WindowsProcessTests
             durations.All(item => item.Unit == "milliseconds" && item.Source == "Process.TotalProcessorTime"),
             "Nonfinite or denied time never enters the report or becomes a utilization estimate");
 
+        var threadSample = await new WindowsProcessCollector(() => true, _ => new Snapshot([
+            entries[0] with { ThreadCount = new(7, "Present") },
+            entries[1] with { ThreadCount = new(2, "NotAccessible") },
+            entries[0] with { Id = 44, ThreadCount = new(-1, "Present") },
+            entries[0] with { Id = 45, ThreadCount = new(0, "Present") },
+            entries[0] with { Id = 46 }
+        ], false)).CollectAsync(default);
+        int ThreadCoverage(string field) => (int)threadSample.Observations.Single(item =>
+            item.Entity == "process:coverage" && item.Field == field).Value!;
+        var threadCounts = threadSample.Observations.Where(item => item.Field == "threadCount").ToArray();
+        check(ThreadCoverage("threadCountReported") == 2 && ThreadCoverage("threadCountDenied") == 1 &&
+            ThreadCoverage("threadCountUnresolved") == 2, "Thread evidence counts match the sampled processes");
+        check(threadCounts.Any(item => item.Value is 7 && item.ObservedAtUtc == observed) &&
+            threadCounts.Any(item => item.Value is 0 && item.ValueStatus == "Present") &&
+            threadCounts.Where(item => item.ValueStatus != "Present").All(item => item.Value is null) &&
+            threadCounts.All(item => item.Unit == "count" && item.Source == "Process.Threads.Count"),
+            "Thread observation preserves zero, source and snapshot time without emitting denied or invalid values");
+
         var unsupported = new WindowsProcessCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "10") is WindowsProcessCollector,
