@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [bd471e84](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/bd471e846eb82bbac30a85570f9aa202883abcba).
+Evidence snapshot: **2026-12-09 UTC** at [4e1d3fad](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/4e1d3fade5c89b9581ad39074f15c4c7d9111263).
 
-**Implementation coverage: 99/232 criteria (42.7%).**
+**Implementation coverage: 101/232 criteria (43.5%).**
 Modules: 0 complete, 35 partial, 5 not started, out of 40.
 Platform evidence: 0 full Windows, 22 scoped Windows, 13 portable fixtures, 5 not verified.
 
@@ -31,8 +31,8 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 05 | [Windows users and groups](#module-05) | 1/5 (20%) | Partial | Scoped Windows |
 | 06 | [Network infrastructure](#module-06) | 5/8 (62%) | Partial | Scoped Windows |
 | 07 | [Windows Firewall](#module-07) | 0/5 (0%) | Not started | Not verified |
-| 08 | [Installed software](#module-08) | 3/7 (42%) | Partial | Portable fixtures |
-| 09 | [Windows services](#module-09) | 6/9 (66%) | Partial | Scoped Windows |
+| 08 | [Installed software](#module-08) | 4/7 (57%) | Partial | Portable fixtures |
+| 09 | [Windows services](#module-09) | 7/9 (77%) | Partial | Scoped Windows |
 | 10 | [Processes and performance](#module-10) | 4/8 (50%) | Partial | Scoped Windows |
 | 11 | [IIS infrastructure](#module-11) | 2/7 (28%) | Partial | Portable fixtures |
 | 12 | [Application discovery](#module-12) | 1/5 (20%) | Partial | Portable fixtures |
@@ -163,7 +163,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-08E): Distinguish blank, valid and unavailable uninstall-registry date declarations by view.
 - Open: Add supported MSIX/AppX, Windows feature and approved portable-application inventory.
 - Open: Distinguish application and runtime architectures, package identities, and non-registry runtime coverage.
-- Open: Preserve unresolved duplicates and unavailable installation dates without asserting that installed software is running.
+- Delivered (MOD-G47): Preserve unresolved duplicates and unavailable installation dates without asserting that installed software is running.
 - Open: Verify broader read-only sources, provenance and permissions in Windows acceptance fixtures.
 
 ### Module 09
@@ -177,7 +177,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-09H): Summarize configured start-mode coverage separately for running, stopped and other observed states.
 - Delivered (WIN-09I): Summarize service PID availability without treating stopped, transitional or unknown states as reliable PIDs.
 - Open: Report service relationships, triggers, recovery settings, and permitted configuration and binary metadata.
-- Open: Preserve shared process ownership without inventing per-service CPU or RAM attribution.
+- Delivered (MOD-G09): Preserve shared process ownership without inventing per-service CPU or RAM attribution.
 - Open: Classify service origins with provenance and verify read-only enumeration across access scopes.
 
 ### Module 10
