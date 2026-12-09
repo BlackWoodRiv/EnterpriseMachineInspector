@@ -28,6 +28,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-31F | Jarvis | 2026-12-09 | src/EMI.Reporting/EligibleWorkbookEvidence.cs, tests/EMI.Tests/Reporting/EligibleWorkbookEvidenceTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REPORT-31G | Jarvis | 2026-12-09 | src/EMI.Reporting/CoverageWorkbookIntegrity.cs, tests/EMI.Tests/Reporting/CoverageWorkbookIntegrityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -221,6 +222,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31D | Verified (portable) | Add offline module search and status filters to the HTML dashboard | Hash-authorized static script only; no external resources and no-script report remains browsable |
 | REPORT-31E | Verified locally; CI pending | Run synthetic report and Excel export smoke on hosted Windows and Linux | Tests exact verified review and XLSX syntax with protected output directories; browser and desktop Excel separate |
 | REPORT-31F | In progress | Project an explicit allowlist of eligible hardware observations for detailed export | Only exact recognized numeric hardware fields; no raw identifiers, source labels or text |
+| REPORT-31G | In progress | Validate independent workbook export integrity metadata without reading source report | Synthetic bytes; verify hash and size only, not provenance |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
