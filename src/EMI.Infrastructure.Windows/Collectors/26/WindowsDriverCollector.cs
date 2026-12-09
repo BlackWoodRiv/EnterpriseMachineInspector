@@ -33,6 +33,7 @@ public sealed class WindowsDriverCollector : ICollector
         {
             new("localDrivers", "observedDriverCount", snapshot.Services.Count, Source, snapshot.ObservedAtUtc, "count")
         };
+        int supportedTypeCount = 0;
         foreach (var driver in snapshot.Services)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -44,6 +45,7 @@ public sealed class WindowsDriverCollector : ICollector
                 8 => "FileSystemRecognizer",
                 _ => null
             };
+            if (kind is not null) supportedTypeCount++;
             string? state = WindowsServiceCollector.DescribeState(driver.State);
             observations.Add(new Observation(entity, "name", driver.Name, Source, snapshot.ObservedAtUtc));
             observations.Add(new Observation(entity, "displayName", driver.DisplayName, Source, snapshot.ObservedAtUtc));
@@ -54,6 +56,13 @@ public sealed class WindowsDriverCollector : ICollector
             observations.Add(new Observation(entity, "state", state, Source, snapshot.ObservedAtUtc,
                 ValueStatus: state is null ? "Unresolved" : "Present"));
         }
+
+        observations.Add(new Observation("localDrivers:coverage", "sampledDriverTypesKnown",
+            supportedTypeCount, Source, snapshot.ObservedAtUtc, "count", EvidenceType: "Inferred"));
+        observations.Add(new Observation("localDrivers:coverage", "sampledDriverTypesUnresolved",
+            snapshot.Services.Count - supportedTypeCount, Source, snapshot.ObservedAtUtc, "count", EvidenceType: "Inferred"));
+        observations.Add(new Observation("localDrivers:coverage", "driverSampleTruncated",
+            snapshot.Truncated, Source, snapshot.ObservedAtUtc, EvidenceType: "Inferred"));
 
         return Task.FromResult(new Collection(RunStatus.Partial,
             "Visible local SCM driver services. PnP devices, driver packages and binaries were not queried.", observations,

@@ -29,6 +29,18 @@ internal static class WindowsDriverTests
             result.Observations.All(item => item.Field != "processId"),
             "Unknown codes are retained and drivers are not assigned process IDs");
 
+        check(Find("localDrivers:coverage", "sampledDriverTypesKnown") is { Value: 2, Unit: "count" } &&
+            Find("localDrivers:coverage", "sampledDriverTypesUnresolved").Value is 1 &&
+            Find("localDrivers:coverage", "driverSampleTruncated").Value is true,
+            "Unsupported driver type bits stay unresolved in the bounded sample summary");
+        var combined = await new WindowsDriverCollector(() => true, _ => new Snapshot(
+            [new Entry("CombinedFixture", "Combined", 1, 0, ServiceType: 3)], clock, false)).CollectAsync(default);
+        check(combined.Observations.Single(item => item.Field == "type") is { Value: null, ValueStatus: "Unresolved" } &&
+            combined.Observations.Single(item => item.Field == "sampledDriverTypesKnown").Value is 0 &&
+            combined.Observations.Single(item => item.Field == "sampledDriverTypesUnresolved").Value is 1 &&
+            combined.Observations.Single(item => item.Field == "driverSampleTruncated").Value is false,
+            "Combined type bits do not become a supported single discriminator even in a complete bounded sample");
+
         var unsupported = new WindowsDriverCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "26") is WindowsDriverCollector,

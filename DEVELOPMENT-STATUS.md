@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-26B | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/26/WindowsDriverCollector.cs, tests/EMI.Tests/Collectors/26/WindowsDriverTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-26B | In progress | Test bounded driver service coverage for unsupported SCM type flags | Add sampled known/unsupported type coverage, with an explicit cap signal; no more driver service reads. |
+| WIN-26B | Verified (portable) | Test bounded driver service coverage for unsupported SCM type flags | Portable fixtures verified; no further native reads or driver package claims. |
 | REVIEW-F19 | Verified (source review) | Audit driver inventory source and display limitations | Source audit complete; device and package acceptance remain separate. |
 | REVIEW-F18 | Verified (source review) | Audit Windows update and restart marker report semantics | Source audit complete; user-facing labels and fixture rendering remain separate. |
 | WIN-24B | Verified (portable) | Test bounded local-share enumeration truncation without exposing new fields | Portable fixtures verified; no further native reads or metadata fields. |
@@ -824,3 +823,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-24B | Test bounded local-share enumeration truncation without exposing new fields | Release without warnings, 1194 .NET assertions and 88 Python tests passed. Empty truncated pages retain limit evidence; exact existing field set stays unchanged. |
 | 2026-12-09 | REVIEW-F18 | Audit Windows update and restart marker report semantics | Reviewed restart marker truth table and documented a precise report-label acceptance case. |
 | 2026-12-09 | REVIEW-F19 | Audit driver inventory source and display limitations | Mapped SCM driver-service scope and documented a bounded offline display case. |
+| 2026-12-09 | WIN-26B | Test bounded driver service coverage for unsupported SCM type flags | Release without warnings, 1196 .NET assertions and 88 Python tests passed. Known and unresolved types partition the bounded sample; combined unknown flags stay unresolved. |
