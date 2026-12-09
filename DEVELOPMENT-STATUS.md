@@ -40,6 +40,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | MOD-H50 | Codex | 2026-12-09 | module 26 collector files under src/EMI.Infrastructure.Windows/Collectors/26/ and tests/EMI.Tests/Collectors/26/WindowsDriverTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
+| DOC-J03 | Jarvis | 2026-12-09 | docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
+
 
 ## Wave H module-completion queue
 
@@ -53,6 +55,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J03 | In progress | Publish six verified direct-queue slices and preserve disjoint work | Documentation only; preserve Codex work, do not claim portable slices as whole criteria. |
 | MOD-H12B | Verified (portable partial) | Project event-query coverage and retention into standard report observations | Wave J06; supplied synthetic bounded read results only. No channel names, raw records, real channels, or native reconfiguration. |
 | MOD-H25B | Verified (portable partial) | Project configured backup recurrence and observed history into normalized reports | Wave J05; existing typed backup evidence only. No live scheduler, filesystem, backup or restore. |
 | MOD-H07B | Verified (portable partial) | Count bounded NCSA common log records without retaining payloads | Wave J04; explicitly supplied synthetic Common Log inputs only. No file, real log, archive, host, user data or APP-16K reads. |
