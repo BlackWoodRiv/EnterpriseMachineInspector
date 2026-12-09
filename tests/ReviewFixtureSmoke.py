@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+import zipfile
 
 
 STATUSES = ("Success", "Partial", "Skipped", "NotSupported", "AccessDenied", "Failed", "Cancelled")
@@ -195,6 +196,45 @@ def run_smoke(dotnet, emi, summary_bytes):
         require(target.stat().st_size == len(summary_bytes), "Tampered fixture must remain the same size")
         require_bundle_error(tampered, "ArtifactHashMismatch")
 
+        xlsx_parent = root / "xlsx-output"
+        xlsx_parent.mkdir()
+        original_names = sorted(path.name for path in restricted_path.iterdir())
+        xlsx = review("--report", restricted_path, "--format", "coverage-xlsx", "--output", xlsx_parent)
+        require(xlsx.returncode == 0 and not xlsx.stderr, "Verified coverage XLSX must export")
+        exported_file = json.loads(xlsx.stdout)
+        require(exported_file["code"] == "Exported" and exported_file["classification"] == "Restricted",
+                "Workbook export must keep Restricted classification")
+        xlsx_directory = Path(exported_file["output"])
+        require(xlsx_directory.resolve().parent == xlsx_parent.resolve(),
+                "Workbook must be written under a new caller-selected directory")
+        workbook = xlsx_directory / "module-coverage.xlsx"
+        digest = hashlib.sha256(workbook.read_bytes()).hexdigest()
+        manifest = json.loads((xlsx_directory / "manifest.json").read_text(encoding="utf-8"))
+        require(manifest == {
+            "formatVersion": "1.0", "classification": "Restricted",
+            "artifact": {"path": "module-coverage.xlsx", "sizeBytes": workbook.stat().st_size,
+                         "sha256": digest},
+        }, "Workbook manifest must independently bind size, digest and classification")
+        require((xlsx_directory / "checksums.sha256").read_text(encoding="ascii") ==
+                f"{digest}  module-coverage.xlsx\n", "Workbook checksum text must agree")
+        require(sorted(path.name for path in restricted_path.iterdir()) == original_names,
+                "Export must not change the source report bundle")
+        with zipfile.ZipFile(workbook) as content:
+            require("[Content_Types].xml" in content.namelist() and "xl/workbook.xml" in content.namelist(),
+                    "Excel export must be an OOXML workbook")
+            raw_xml = b"".join(content.read(name) for name in content.namelist() if name.endswith(".xml"))
+        require(b"Restricted" in raw_xml and all(marker.encode() not in raw_xml for marker in hidden),
+                "Workbook includes classification but not private source evidence")
+
+        xlsx_failed = review("--report", tampered, "--format", "coverage-xlsx", "--output", xlsx_parent)
+        require(xlsx_failed.returncode == 4 and not xlsx_failed.stdout and
+                json.loads(xlsx_failed.stderr) == {"code": "ArtifactHashMismatch"} and
+                sorted(xlsx_parent.iterdir()) == [xlsx_directory],
+                "Invalid source must not publish files or return workbook output")
+        require(review("--report", good, "--format", "coverage-xlsx").returncode == 2 and
+                review("--report", good, "--output", xlsx_parent).returncode == 2,
+                "XLSX alone requires a separate explicit output directory")
+
         for args in ((), ("--report",), ("--format", "json"), ("--report", good, "--format", "xml"),
                      ("--report", good, "--report", good), ("--report", "--bogus")):
             require(review(*args).returncode == 2, "Invalid review arguments must exit 2")
@@ -210,7 +250,7 @@ def main():
         summary = source.read(16 * 1024 * 1024 + 1)
     require(0 < len(summary) <= 16 * 1024 * 1024, "Expected a bounded synthetic summary")
     run_smoke(args.dotnet, args.emi.resolve(strict=True), summary)
-    print("Review fixture smoke passed: aggregate JSON, minimal CSV/text, capacity assessment, classification, validated rejection, tamper and invalid arguments.")
+    print("Review fixture smoke passed: aggregate JSON, minimal CSV/text/XLSX, capacity assessment, classification, validated rejection, tamper and invalid arguments.")
 
 
 if __name__ == "__main__":

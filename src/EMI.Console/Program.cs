@@ -34,6 +34,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
       emi validate --report DIRECTORY
       emi review --report DIRECTORY [--format json|coverage-csv|coverage-text]
+      emi review --report DIRECTORY --format coverage-xlsx --output EXISTING_LOCAL_DIRECTORY
       emi compare --baseline DIRECTORY --current DIRECTORY --confirm-same-machine [--summary-only]
       emi permissions [--json]
       emi version
@@ -214,6 +215,7 @@ static int ReviewReport(string[] args)
 {
     string? path = null;
     string? format = null;
+    string? outputParent = null;
     for (int i = 1; i < args.Length; i++)
     {
         switch (args[i])
@@ -224,16 +226,22 @@ static int ReviewReport(string[] args)
             case "--format" when format is null && i + 1 < args.Length:
                 format = args[++i];
                 break;
+            case "--output" when outputParent is null && i + 1 < args.Length:
+                outputParent = args[++i];
+                break;
             default:
                 return InvalidArguments();
         }
     }
 
     if (string.IsNullOrWhiteSpace(path) || path.StartsWith("--", StringComparison.Ordinal) ||
-        format is not (null or "json" or "coverage-csv" or "coverage-text"))
+        format is not (null or "json" or "coverage-csv" or "coverage-text" or "coverage-xlsx") ||
+        (format == "coverage-xlsx") != (outputParent is not null) ||
+        (outputParent is not null && (string.IsNullOrWhiteSpace(outputParent) ||
+            outputParent.StartsWith("--", StringComparison.Ordinal))))
         return InvalidArguments();
 
-    bool export = format is "coverage-csv" or "coverage-text";
+    bool export = format is "coverage-csv" or "coverage-text" or "coverage-xlsx";
     if (TryReportDirectory(path) is not { } directory)
         return WriteReviewError("InvalidReportDirectory", export);
 
@@ -242,6 +250,15 @@ static int ReviewReport(string[] args)
         return WriteReviewError(loaded.Validation.Code, export);
     if (ReportReviewSummary.TryCreate(report) is not { } coverage)
         return WriteReviewError("InvalidReviewCoverage", export);
+
+    if (format == "coverage-xlsx")
+    {
+        if (loaded.Classification is not { } classification ||
+            ModuleCoverageWorkbook.TryRender(report, classification) is not { } workbook)
+            return WriteReviewError("InvalidReviewCoverage", true);
+
+        return SaveReviewWorkbook(outputParent!, classification, workbook);
+    }
 
     if (export)
     {
@@ -269,6 +286,62 @@ static int ReviewReport(string[] args)
         Capacity = new { WarningPercent = warningPercent, CriticalPercent = criticalPercent, Storage = storage, Memory = memory }
     }, ReportWriter.Json));
     return 0;
+}
+
+static int SaveReviewWorkbook(string outputParent, string classification, byte[] workbook)
+{
+    try
+    {
+        const string filename = "module-coverage.xlsx";
+        var parent = ReportDirectory(outputParent);
+        for (DirectoryInfo? ancestor = parent; ancestor is not null; ancestor = ancestor.Parent)
+            if (!ancestor.Exists || ancestor.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                return WriteReviewError("InvalidExportDirectory", true);
+
+        DirectoryInfo destination;
+        if (OperatingSystem.IsWindows())
+        {
+            destination = CreatePrivateDirectory(parent, Guid.NewGuid());
+        }
+        else
+        {
+            const UnixFileMode ownerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite |
+                UnixFileMode.UserExecute;
+            var fullPath = Path.Combine(parent.FullName, $"EMI-{Guid.NewGuid():N}");
+            destination = Directory.CreateDirectory(fullPath, ownerOnly);
+            if (destination.Attributes.HasFlag(FileAttributes.ReparsePoint) ||
+                File.GetUnixFileMode(fullPath) != ownerOnly)
+                return WriteReviewError("InvalidExportDirectory", true);
+        }
+
+        string digest = Convert.ToHexStringLower(SHA256.HashData(workbook));
+        // New protected folder, fixed filenames, no update or replacement of an existing file.
+        WriteNew(filename, workbook);
+        WriteNew("checksums.sha256", Encoding.ASCII.GetBytes($"{digest}  {filename}\n"));
+        WriteNew("manifest.json", JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            FormatVersion = "1.0", Classification = classification,
+            Artifact = new { Path = filename, SizeBytes = workbook.Length, Sha256 = digest }
+        }, ReportWriter.Json));
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            Code = "Exported", Classification = classification, Output = destination.FullName
+        }, ReportWriter.Json));
+        return 0;
+
+        void WriteNew(string filename, byte[] contents)
+        {
+            using var stream = new FileStream(Path.Combine(destination.FullName, filename),
+                FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            stream.Write(contents);
+            stream.Flush(flushToDisk: true);
+        }
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+        System.Security.SecurityException or NotSupportedException)
+    {
+        return WriteReviewError("ExportWriteFailed", true);
+    }
 }
 
 static IReadOnlyList<Observation> ReviewCapacityObservations(ScanReport report, string moduleId, bool signed)

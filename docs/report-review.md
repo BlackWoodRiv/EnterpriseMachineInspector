@@ -15,3 +15,27 @@ CSV contains only `module_id,status` for validated, known, distinct modules. Tex
 Exit codes: 0 means the projection succeeded, 2 means invalid usage, and 4 means the report could not be verified or projected. Use [the existing validation command](../README.md) to check bundle integrity independently. Verification checks the expected hashes in the bundle; it does not authenticate the publisher.
 
 For counts of differences between **two** verified bundles, use `compare --summary-only` with `--confirm-same-machine` after independently confirming identity. The [release verification checklist](release-verification.md) tracks Windows compatibility and acceptance evidence separately.
+
+
+## Excel workbook export
+
+Export verified module coverage to an existing local directory:
+
+```powershell
+emi review --report C:\EMI\verified-report --format coverage-xlsx --output C:\EMI\exports
+```
+
+This opt-in command creates a new private subdirectory with
+`module-coverage.xlsx`, a classification-bearing export `manifest.json`, and
+`checksums.sha256`. It never adds files to the source report. The workbook
+contains an overview with coverage counts and a Modules sheet with only
+catalog IDs and statuses. It does not expose observations or machine or run
+identifiers. The exported workbook retains the source's verified classification;
+treat it accordingly when moving or sharing it. Its checksum can detect
+changes but does not authenticate the publisher.
+
+Success returns 0 and a JSON receipt giving the export directory. Bad
+arguments return 2. Invalid source evidence or an unwritable or unverified
+destination returns 4; do not treat an interrupted or failed write as a
+complete export. Export is distinct from inspecting the original report;
+`emi validate` still validates the original report bundle contract.

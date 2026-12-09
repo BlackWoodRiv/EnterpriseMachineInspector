@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-31C | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs, tests/ReviewFixtureSmoke.py, docs/report-review.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | APP-12A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHostingHints.cs, tests/EMI.Tests/Analysis/ApplicationHostingHintsTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
@@ -201,7 +200,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REP-03F | Verified (portable CLI) | Exercise review text export fail-closed behavior in the hosted synthetic CLI test | Synthetic reports; depends on REP-03E published CLI |
 | REL-04G | Verified (documentation) | Document reproducible synthetic and operator acceptance evidence workflow | Documentation; does not record owner acceptance |
 | REPORT-31-PLAN | Verified (planning) | Record the queued special HTML and spreadsheet report redesign | Planning only; implementation begins after all 30 wave tasks |
-| REPORT-31 | Queued after the 30-task wave | Prioritize the [report experience and export plan](docs/report-experience-plan.md): offline HTML redesign, Excel and complementary exports. | Starts after the 30-task wave is delivered; coordinate renderer, CLI, manifest, validator and schema. |
+| REPORT-31 | Partial: HTML and aggregate XLSX delivered | Prioritize the [report experience and export plan](docs/report-experience-plan.md): offline HTML redesign, Excel and complementary exports. | Complete search and filter UX, full-detail eligible workbook planning, and native desktop visual checks separately; keep original bundle compatible. |
 | APP-13A | Verified (portable) | Resolve ordered configuration provenance from explicit non-value setting presence evidence | Synthetic typed setting slots only; no names, values, secrets or file reads |
 | APP-14B | Verified (portable) | Summarize normalized provider discovery coverage and unsupported or missing labels | Synthetic labels only; depends on APP-14A |
 | IIS-11B | Verified (portable) | Evaluate expected app-pool assignments using synthetic opaque records | Synthetic planned and reported states; no connection or IIS activation |
@@ -216,7 +215,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-06C | Verified locally; CI pending | Integrate the candidate template and validator with release CI using synthetic evidence | Hosted disposable fixture; no real release or approval |
 | REPORT-31A | Verified (portable) | Build responsive offline HTML overview and module navigation | Synthetic responsive and print rendering, HTML escaping, private legacy bundle unchanged after wave delivered |
 | REPORT-31B | Verified (portable workbook) | Create a portable real Excel workbook for aggregate report coverage | Synthetic workbook validation; no raw observations or filesystem export; executable integration separate |
-| REPORT-31C | In progress | Expose Excel coverage export from verified reports into a new private local folder | Independent checksum metadata and not added to legacy source bundle; synthetic disposable command tests |
+| REPORT-31C | Verified (portable CLI) | Expose Excel coverage export from verified reports into a new private local folder | Independent checksum metadata and not added to legacy source bundle; synthetic disposable command tests |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
@@ -383,3 +382,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | CORE-03E | Added an isolated hard-timeout harness for blocking synchronous work. It runs the call on a dedicated thread, returns at the deadline without waiting for abandoned work, links the caller token and reports completed, timed out, faulted or cancelled without exception text. | Release build passed with zero warnings and the portable fixture suite passed with 770 assertions at the verified commit, including a blocking call, a throwing call, cancellations and invalid deadlines. The scanner and native call sites are not wired yet, so no live stuck call has been measured. |
 | 2026-12-09 | REPORT-31A | Build responsive offline report overview and module navigation | Seven dashboard fixtures and Release build passed. Existing bundle, classifier, JSON and artifact integrity remain compatible; browser visuals evaluated separately. |
 | 2026-12-09 | REPORT-31B | Generate an aggregate module coverage workbook as actual XLSX | Eleven synthetic OPC and worksheet checks plus independent OpenPyXL load passed; Desktop Excel acceptance remains unrun. |
+| 2026-12-09 | REPORT-31C | Export verified report coverage as a private Excel workbook | Local Release build and end-to-end synthetic CLI passed with workbook digest, classification, source immutability and tamper rejection. Hosted Windows ACL and browser visual checks pending. |
