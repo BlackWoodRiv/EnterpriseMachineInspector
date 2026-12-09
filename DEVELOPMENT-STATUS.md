@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| WIN-09C | Codex service startup task | 2026-12-09 | Module 09 collector and fixtures, Windows smoke and README. Coordinate changes to the SCM reader and service report fields. | Other independent collectors and reporting can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -58,7 +56,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-08 | Partial | MSIX/AppX and expanded runtime inventory remain pending. | Local read APIs |
 | WIN-09A | Verified (portable) | Enumerate Win32 services and their observed states and process IDs through SCM. | Local read APIs |
 | WIN-09B | Verified (Windows CI) | Read bounded per-service start mode through SCM and distinguish configuration from observed runtime state. | Local SERVICE_QUERY_CONFIG access |
-| WIN-09C | In progress | Read the delayed automatic start flag for automatic services through SCM. | Local SERVICE_QUERY_CONFIG access |
+| WIN-09C | Verified (Windows CI) | Read the delayed automatic start flag for automatic services through SCM. | Local SERVICE_QUERY_CONFIG access |
 | WIN-09 | Partial | Add service types and relationship details. | Local read APIs |
 | WIN-06A | Verified (portable) | Read local interface identities and IP configuration, preserving prefixes, address families and per-adapter coverage. | Passive local APIs |
 | WIN-06 | Partial | Add route, endpoint and additional network metadata after interface inventory. | Local read APIs only |
@@ -136,3 +134,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | WIN-03B | Added exact processor model and vendor labels for logical processor 0 with registry provenance. | Release build and 153 portable assertions passed, menu regression passed, and Windows Server 2022 smoke matched the reported model to the registry in [GitHub Actions run 48176839655](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48176839655). Full CPU topology remains pending. |
 | 2026-12-09 | WIN-17B | Added signature and public-key algorithm OIDs without key export or trust evaluation. | Release build and 154 portable assertions passed, and Windows Server 2022 smoke matched both OIDs to the root-store certificate in [GitHub Actions run 48214413731](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48214413731). Key usage and trust evaluation remain pending. |
 | 2026-12-09 | WIN-03C | Added separately sourced installed physical RAM in bytes. An unavailable firmware result remains explicit. | Release build and 155 portable assertions passed. Windows Server 2022 smoke verified the new observation's source, unit and conditional consistency with usable RAM in [GitHub Actions run 48214712036](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48214712036). Per-DIMM metadata remains pending. |
+| 2026-12-09 | WIN-09C | Added the SCM delayed automatic start flag, with explicit unreadable and inapplicable states. | Release build and 156 portable assertions passed. Windows Server 2022 smoke passed in [GitHub Actions run 48215209641](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48215209641). Service dependencies remain pending. |
