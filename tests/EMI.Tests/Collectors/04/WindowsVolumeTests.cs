@@ -95,6 +95,19 @@ internal static class WindowsVolumeTests
             check(ex.CancellationToken == cancellation.Token, "Drive candidate cancellation propagates its token");
         }
 
+        var twoCoverageKinds = await new WindowsVolumeCollector(() => true, () =>
+            [fixedVolume, restricted with { FileSystem = () => throw new UnauthorizedAccessException() },
+                unavailable with { FileSystem = () => "" }, network]).CollectAsync(default);
+        Observation ScopeField(string field) => twoCoverageKinds.Observations.Single(item =>
+            item.Entity == "storage:fixedDriveLetters" && item.Field == field);
+        check(ScopeField("fileSystemsReported") is { Value: 1, Unit: "count", EvidenceType: "Inferred" } &&
+            ScopeField("fileSystemsUnavailable").Value is 2 &&
+            ScopeField("positiveCapacitiesReported").Value is 2 &&
+            ScopeField("positiveCapacitiesUnavailable").Value is 1,
+            "Filesystem and positive capacity coverage have separate counts over the same fixed-drive sample");
+        check(bounded.Observations.Single(item => item.Field == "fileSystemsReported").Value is 0 &&
+            bounded.Observations.Single(item => item.Field == "driveCandidateCoverage").Value is "Truncated",
+            "A zero sampled filesystem count does not turn truncated enumeration into complete coverage");
         var unsupported = new WindowsVolumeCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "04") is WindowsVolumeCollector,

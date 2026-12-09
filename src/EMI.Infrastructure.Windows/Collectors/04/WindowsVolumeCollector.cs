@@ -35,6 +35,8 @@ public sealed partial class WindowsVolumeCollector : ICollector
         var observations = new List<Observation>();
         var (sampled, coverage) = SampleDriveCandidates(enumerate, cancellationToken);
         var fixedCount = 0;
+        var fileSystemsReported = 0;
+        var capacitiesReported = 0;
         foreach (var volume in sampled)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -42,10 +44,13 @@ public sealed partial class WindowsVolumeCollector : ICollector
                 continue;
 
             fixedCount++;
-            Read("fileSystem", volume.FileSystem);
+            if (Read("fileSystem", volume.FileSystem) is string name && !string.IsNullOrWhiteSpace(name))
+                fileSystemsReported++;
             Read("volumeLabel", volume.Label);
             Read("volumeGuidPath", volume.GuidPath, source: "GetVolumeNameForVolumeMountPointW");
             var capacity = Read("capacity", volume.Capacity, "bytes");
+            if (capacity is long positiveCapacity && positiveCapacity > 0)
+                capacitiesReported++;
             var free = Read("free", volume.Free, "bytes");
             Read("availableToCaller", volume.AvailableToCaller, "bytes");
 
@@ -84,6 +89,15 @@ public sealed partial class WindowsVolumeCollector : ICollector
             "System.IO.DriveInfo", summaryTime, "count"));
         observations.Add(new Observation(CoverageEntity, "fixedDriveLettersSampled", fixedCount,
             "System.IO.DriveInfo", summaryTime, "count"));
+
+        observations.Add(new Observation(CoverageEntity, "fileSystemsReported", fileSystemsReported,
+            "System.IO.DriveInfo", summaryTime, "count", EvidenceType: "Inferred"));
+        observations.Add(new Observation(CoverageEntity, "fileSystemsUnavailable", fixedCount - fileSystemsReported,
+            "System.IO.DriveInfo", summaryTime, "count", EvidenceType: "Inferred"));
+        observations.Add(new Observation(CoverageEntity, "positiveCapacitiesReported", capacitiesReported,
+            "System.IO.DriveInfo", summaryTime, "count", EvidenceType: "Inferred"));
+        observations.Add(new Observation(CoverageEntity, "positiveCapacitiesUnavailable", fixedCount - capacitiesReported,
+            "System.IO.DriveInfo", summaryTime, "count", EvidenceType: "Inferred"));
 
         return Task.FromResult(new Collection(RunStatus.Partial,
             "Fixed drive letters only. Physical disks, partitions and mount-only volumes are pending.", observations));

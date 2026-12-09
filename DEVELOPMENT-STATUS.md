@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| WIN-04D | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/04/WindowsVolumeCollector.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-04D | In progress | Track fixed-drive filesystem coverage independently of capacity | Only aggregate counts from the existing local fixed-drive sample, no file reads or new discovery |
+| WIN-04D | Verified (portable) | Track fixed-drive filesystem coverage independently of capacity | Release build without warnings and 1033 assertions passed. The same bounded fixed-drive sample now shows separate filesystem and positive-capacity coverage, without hiding incomplete enumeration. |
 | WIN-38D | Verified (portable) | Report daylight-saving state for the captured UTC instant | Release build without warnings and 1031 assertions passed. Each result classifies the captured UTC instant, distinguishes repeated local hours and leaves denied or ambiguous zone data unavailable. |
 | WIN-31F | Verified statically; Windows CI pending | Verify SDK registration scope against disposable Windows installer keys | Hosted runtime pending; a missing runner registry scope is verified as missing, not as SDK absence. |
 | WIN-31E | Verified (portable) | Collect installer-declared .NET SDK versions by architecture | Release build without warnings and 1031 assertions passed. Reads only documented installer DWORD version flags by architecture in the bounded 32-bit view, reports missing/denied/partial scopes separately and never asserts installation on disk. |
@@ -594,3 +593,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-31E | Collect installer-declared .NET SDK versions by architecture |  |
 | 2026-12-09 | WIN-31F | Verify SDK registration scope against disposable Windows installer keys | Checked the exact architecture scope, units, typed DWORD flags and version equality in the existing win-x64 smoke. No native keys are written or version labels printed. |
 | 2026-12-09 | WIN-38D | Report daylight-saving state for the captured UTC instant |  |
+| 2026-12-09 | WIN-04D | Track fixed-drive filesystem coverage independently of capacity |  |
