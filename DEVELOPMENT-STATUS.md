@@ -25,6 +25,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-36E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDriftPriority.cs, tests/EMI.Tests/Reporting/SnapshotDriftPriorityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| REPORT-37C | Jarvis | 2026-12-09 | tests/ReportDashboardBrowserSmoke.cjs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -35,6 +36,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-37C | In progress | Verify print disclosures with independent opened and closed modules | Synthetic browser captures only; hosted print media, not PDF export or user's report |
 | REPORT-37B | Verified (portable) | Reject duplicate and extra workbook manifest fields in CLI smoke | Python CLI review smoke passed. Duplicate and extra top-level and artifact properties are rejected with no output classification even when the real synthetic workbook bytes and canonical checksum remain intact. |
 | REPORT-37A | Verified (portable) | Verify lossless workbook integers using independent report fixtures | Python CLI review smoke passed. Independently authored a maximum 64-bit unsigned integer and the exact 15-digit boundary, verifying original decimal characters and correct inline-string or numeric cell types. |
 | REPORT-39J | Verified (portable) | Verify report comparisons with new and omitted module coverage | Release build without warnings and 993 assertions passed. Checked real synthetic bundles with a changed scope and separate aggregate omission semantics without treating either side as a failed run. |
