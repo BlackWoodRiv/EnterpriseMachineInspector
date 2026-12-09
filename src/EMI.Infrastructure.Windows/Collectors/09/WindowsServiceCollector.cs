@@ -55,6 +55,7 @@ public sealed partial class WindowsServiceCollector : ICollector
         var observations = new List<Observation>();
         var stateCounts = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var hostingCounts = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        var hostingByPid = new Dictionary<uint, (int Shared, bool HasOtherOrUnknownType)>();
         var configurationByState = new Dictionary<string, (int Sampled, int Reported)>(StringComparer.Ordinal);
         int pidReported = 0, pidMissing = 0, pidNotApplicable = 0, pidUncertain = 0;
         int automaticCount = 0, delayedCount = 0, immediateCount = 0;
@@ -79,6 +80,12 @@ public sealed partial class WindowsServiceCollector : ICollector
             string? hosting = DescribeProcessHosting(service.ServiceType);
             string hostingKey = hosting ?? "Unresolved";
             hostingCounts[hostingKey] = hostingCounts.GetValueOrDefault(hostingKey) + 1;
+            if (processId is uint observedPid)
+            {
+                var sameProcess = hostingByPid.GetValueOrDefault(observedPid);
+                hostingByPid[observedPid] = (sameProcess.Shared + (hosting == "SharedProcess" ? 1 : 0),
+                    sameProcess.HasOtherOrUnknownType || hosting != "SharedProcess");
+            }
             observations.Add(new Observation(service.Name, "processHosting", hosting, Source, snapshot.ObservedAtUtc,
                 ValueStatus: hosting is null ? "Unresolved" : "Present"));
             observations.Add(new Observation(service.Name, "processId", processId, Source, snapshot.ObservedAtUtc,
@@ -139,6 +146,15 @@ public sealed partial class WindowsServiceCollector : ICollector
             AddCoverageCount("state" + state, count);
         foreach (var hosting in new[] { "OwnProcess", "SharedProcess", "Unresolved" })
             AddCoverageCount("hosting" + hosting, hostingCounts.GetValueOrDefault(hosting));
+
+        // A shared-host marker or one visible service is not enough to assign process resources.
+        var corroboratedHosts = hostingByPid.Values.Where(group => group.Shared > 1 && !group.HasOtherOrUnknownType)
+            .ToArray();
+        int linkedSharedRows = corroboratedHosts.Sum(group => group.Shared);
+        AddCoverageCount("sampledCorroboratedSharedHosts", corroboratedHosts.Length);
+        AddCoverageCount("sampledServicesInCorroboratedSharedHosts", linkedSharedRows);
+        AddCoverageCount("sampledSharedServicesWithoutCorroboratedHost",
+            hostingCounts.GetValueOrDefault("SharedProcess") - linkedSharedRows);
 
         void AddCoverageCount(string field, int count) =>
             observations.Add(new Observation("scm:coverage", field, count, Source, snapshot.ObservedAtUtc, "count",

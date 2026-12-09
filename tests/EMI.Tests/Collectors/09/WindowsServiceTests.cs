@@ -155,6 +155,25 @@ internal static class WindowsServiceTests
             delayedSummary["delayUnavailable"].Value is 2,
             "Delayed-start coverage includes only known automatic services and does not treat an unknown flag as false");
 
+        var grouped = await new WindowsServiceCollector(() => true, _ => new Snapshot(
+        [
+            new Entry("shared-a", "Shared A", 4, 501, ServiceType: 0x20),
+            new Entry("shared-b", "Shared B", 4, 501, ServiceType: 0x20),
+            new Entry("shared-alone", "Shared Alone", 4, 502, ServiceType: 0x20),
+            new Entry("shared-stopped", "Stopped", 1, 501, ServiceType: 0x20),
+            new Entry("shared-conflict", "Conflicting shared", 4, 503, ServiceType: 0x20),
+            new Entry("own-conflict", "Conflicting own", 4, 503, ServiceType: 0x10),
+        ], time, true)).CollectAsync(default);
+        Observation HostCoverage(string field) => grouped.Observations.Single(item =>
+            item.Entity == "scm:coverage" && item.Field == field);
+        check(HostCoverage("sampledCorroboratedSharedHosts") is { Value: 1, EvidenceType: "Inferred", Unit: "count" } &&
+            HostCoverage("sampledServicesInCorroboratedSharedHosts").Value is 2 &&
+            HostCoverage("sampledSharedServicesWithoutCorroboratedHost").Value is 3,
+            "Only multiple compatible observed services sharing a valid same-snapshot PID corroborate ownership");
+        check(grouped.Observations.All(item => !item.Field.Contains("Cpu", StringComparison.OrdinalIgnoreCase) &&
+                                               !item.Field.Contains("Memory", StringComparison.OrdinalIgnoreCase)),
+            "Host grouping emits no per-service CPU or memory inference");
+
         var unsupported = new WindowsServiceCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "09") is WindowsServiceCollector,
