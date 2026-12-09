@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [fa2a6454](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/fa2a6454a29bf863c55f4fd0a96e53857f2671b3).
+Evidence snapshot: **2026-12-09 UTC** at [91ad2387](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/91ad2387f3a4c23c083a951d3042387e8668e63e).
 
-**Implementation coverage: 121/232 criteria (52.2%).**
+**Implementation coverage: 122/232 criteria (52.6%).**
 Modules: 1 complete, 38 partial, 1 not started, out of 40.
 Platform evidence: 0 full Windows, 24 scoped Windows, 13 portable fixtures, 3 not verified.
 
@@ -57,7 +57,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 31 | [Environment](#module-31) | 4/7 (57%) | Partial | Scoped Windows |
 | 32 | [Application health](#module-32) | 4/5 (80%) | Partial | Portable fixtures |
 | 33 | [Dependency graph](#module-33) | 2/4 (50%) | Partial | Portable fixtures |
-| 34 | [Vulnerabilities](#module-34) | 1/4 (25%) | Partial | Portable fixtures |
+| 34 | [Vulnerabilities](#module-34) | 2/4 (50%) | Partial | Portable fixtures |
 | 35 | [System health](#module-35) | 4/6 (66%) | Partial | Portable fixtures |
 | 36 | [Configuration drift](#module-36) | 4/5 (80%) | Partial | Portable fixtures |
 | 37 | [Licenses](#module-37) | 1/3 (33%) | Partial | Scoped Windows |
@@ -435,7 +435,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 **Vulnerabilities** · Portable fixtures
 
 - Delivered (ANALYSIS-34A): Match supplied exact package versions against a supplied dated offline advisory set with explicit uncertainty
-- Open: Evaluate supported affected-version ranges and confidence from the advisory dataset
+- Delivered (MOD-H56): Evaluate supported affected-version ranges and confidence from the advisory dataset
 - Open: Present advisory identifier, severity, source and appropriate remediation guidance
 - Open: Verify the approved advisory refresh workflow preserves authorization, provenance and default offline behavior
 
