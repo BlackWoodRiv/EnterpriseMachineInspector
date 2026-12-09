@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G02 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/WindowsClientLifecycle.cs, tests/EMI.Tests/Collectors/02/WindowsOsTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G02 | In progress | Add dated scoped Windows 11 release-health lifecycle lookup | Only explicit edition/channel/build supplied; no Windows edition inference, licensing, activation, join queries or network calls at runtime. |
 | CI-01B | Verified (local CLI smoke) | Fix console progress smoke regression when verified criteria change | No hard-coded percentages; verify visible counts, known evidence, no skipped tests or permissions changes. Hosted validation pending. |
 | MOD-G38 | Implemented (hosted verification pending) | Verify native Windows named-zone correspondence and daylight-saving transitions | Hosted Windows exact test must pass before credit; zones are read-only and UTC instants are supplied, not actual machine clock edits. |
 | MOD-G57 | Implemented (hosted verification pending) | Verify disabled hidden task and numeric result in disposable hosted Windows fixture | Hosted Windows exact smoke run must pass; local invocations do not register a task; disposable fixture is disabled, trigger-free and removed. |
