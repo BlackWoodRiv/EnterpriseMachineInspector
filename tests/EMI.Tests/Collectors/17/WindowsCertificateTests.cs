@@ -209,6 +209,17 @@ internal static class WindowsCertificateTests
                 !item.Field.StartsWith("sampleValidityDuration", StringComparison.Ordinal)),
             "Declared durations use inclusive boundaries and distinguish inverted, empty, and unreadable evidence");
 
+        Observation RootDuration(string fingerprint, string field) => durations.Observations.Single(item =>
+            item.Entity == machine + StoreName.Root + "/" + fingerprint && item.Field == field);
+        check(RootDuration("ninety", "declaredValidityDuration") is
+                { Value: double seconds, Unit: "seconds", ValueStatus: "Present", EvidenceType: "Inferred" } &&
+            seconds == TimeSpan.FromDays(90).TotalSeconds &&
+            RootDuration("inverted", "declaredValidityDuration") is { Value: null, ValueStatus: "Unresolved" } &&
+            RootDuration("inverted", "timeValidity").Value is "InconsistentDates" &&
+            durations.Observations.All(item => !item.Entity.StartsWith(machine + StoreName.CertificateAuthority + "/",
+                StringComparison.Ordinal) || item.Field != "declaredValidityDuration"),
+            "Duration is derived only from coherent sampled dates; inverted dates and inaccessible stores stay distinct");
+
         var versions = await new WindowsCertificateCollector(() => true, (name, _) => name switch
         {
             StoreName.Root => new Snapshot([

@@ -99,9 +99,13 @@ public sealed class WindowsCertificateCollector : ICollector
                     constraintsSource, observedAt, "count",
                     ValueStatus: constraintsStatus == "Present" && entry.BasicConstraints?.PathLength is null
                         ? "Missing" : constraintsStatus));
-                if (entry.NotBeforeUtc <= entry.NotAfterUtc)
+                TimeSpan? interval = entry.NotBeforeUtc <= entry.NotAfterUtc
+                    ? entry.NotAfterUtc - entry.NotBeforeUtc : null;
+                observations.Add(new Observation(entity, "declaredValidityDuration", interval?.TotalSeconds,
+                    $"{source}; certificate date interval", observedAt, "seconds",
+                    interval.HasValue ? "Present" : "Unresolved", EvidenceType: "Inferred"));
+                if (interval is TimeSpan declaredDuration)
                 {
-                    var declaredDuration = entry.NotAfterUtc - entry.NotBeforeUtc;
                     if (declaredDuration <= TimeSpan.FromDays(90)) durationAtMostNinety++;
                     else if (declaredDuration <= TimeSpan.FromDays(365)) durationThroughYear++;
                     else durationAboveYear++;
