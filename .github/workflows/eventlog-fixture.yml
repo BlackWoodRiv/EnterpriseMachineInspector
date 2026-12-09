@@ -8,6 +8,7 @@ on:
       - 'tests/WindowsEventLogFixtureSmoke.ps1'
       - 'tests/EMI.EventQueryProbe/**'
       - 'src/EMI.Application/Analysis/WindowsEventQueryFilter.cs'
+      - 'src/EMI.Application/Analysis/WindowsEventRecordProjection.cs'
   workflow_dispatch:
 
 permissions:

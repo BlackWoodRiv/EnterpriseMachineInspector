@@ -95,6 +95,13 @@ try {
     Assert-Fixture ($applicationFiltered.Count -eq 1 -and
         $applicationFiltered[0].RecordId -eq $filtered[0].RecordId) 'The EMI query did not match the independent native oracle.'
 
+    # Only the approved matched record's scalar metadata enters the probe.
+    # The probe simulates a formatting error without requesting any message.
+    $observed = $applicationFiltered[0]
+    $projection = @(& dotnet $probe --verify-record $observed.RecordId $observed.Id $observed.Level ($observed.Utc.ToString($format, $culture)))
+    Assert-Fixture ($LASTEXITCODE -eq 0 -and $projection.Count -eq 1 -and
+        $projection[0] -ceq 'Projection preserved the structured synthetic event.') 'EMI did not preserve the synthetic event metadata.'
+
     $config = [System.Diagnostics.Eventing.Reader.EventLogConfiguration]::new($channel)
     try { $original = $config.SecurityDescriptor }
     finally { $config.Dispose() }
@@ -144,5 +151,6 @@ finally {
     }
 }
 Assert-Fixture (-not [System.Diagnostics.EventLog]::Exists($channel)) 'Synthetic channel was not removed.'
+Write-Output 'EMI_EVENT_PROJECTION_PASSED: native synthetic record metadata survived an injected message formatting error.'
 Write-Output 'EMI_GENERATED_EVENT_QUERY_PASSED: the EMI predicate and native oracle selected the same synthetic record.'
 Write-Output 'EMI_DISPOSABLE_EVENT_LOG_PASSED: exact UTC endpoints, level exclusion, native access denial, unchanged event metadata, and cleanup.'
