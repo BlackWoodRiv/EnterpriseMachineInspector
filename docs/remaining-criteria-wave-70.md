@@ -71,6 +71,8 @@ This is a view of existing open requirements, not parallel ownership. Respect [a
 | W70-60 | [37.2](project-status.md#module-37): Report approved product activation and licensing metadata separately from edition | Approval required | Require explicitly approved licensed disposable evidence; do not infer activation from edition or read product keys. |
 | W70-61 | [39.5](project-status.md#module-39): Support approved schema migration with explicit compatibility boundaries | Decision required | Identify exact supported schema versions and migration boundaries; preserve unknown fields only when explicitly agreed. |
 
+The [100-task module completion queue](module-completion-wave-100.md) splits the reconciled open criteria into implementation and acceptance work without creating duplicate rubric credit.
+
 ## Integration and verification gates (no criterion credit)
 
 | Task | Gate | Acceptance evidence |

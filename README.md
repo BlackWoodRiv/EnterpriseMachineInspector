@@ -6,7 +6,7 @@ Enterprise Machine Inspector (EMI) is a .NET 10 console tool for **read-only inv
 
 For release decisions, use the [current evidence and open gates](docs/release-verification.md#current-development-evidence). A hosted smoke pass does not replace the Windows edition and privilege matrix, desktop Excel, signing, or operator acceptance.
 
-[Master Plan](EMI-MASTER-PLAN-v1.0.0.md) · [70-task closure queue](docs/remaining-criteria-wave-70.md) · [Task and ownership ledger](DEVELOPMENT-STATUS.md) · [60-task module completion queue](docs/module-completion-wave-h.md) · [Report guide](docs/report-review.md) · [Export formats](docs/report-export-matrix.md) · [CI and quality evidence](docs/ci-workflow-audit.md) · [Wiki](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/wiki)
+[Master Plan](EMI-MASTER-PLAN-v1.0.0.md) · [70-task closure queue](docs/remaining-criteria-wave-70.md) · [100-task completion queue](docs/module-completion-wave-100.md) · [Task and ownership ledger](DEVELOPMENT-STATUS.md) · [60-task module completion queue](docs/module-completion-wave-h.md) · [Report guide](docs/report-review.md) · [Export formats](docs/report-export-matrix.md) · [CI and quality evidence](docs/ci-workflow-audit.md) · [Wiki](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/wiki)
 
 ## Quick start on Windows x64
 
