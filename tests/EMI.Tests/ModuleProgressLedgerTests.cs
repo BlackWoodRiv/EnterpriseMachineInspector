@@ -78,6 +78,16 @@ internal static class ModuleProgressLedgerTests
             definition.Validation != ModulePlatformValidation.WindowsComplete),
             "New implementation criteria cite exact evidence without closing broader roadmap or Windows gates");
 
+        var certificates = definitions.Single(item => item.Id == "17");
+        var appHealth = definitions.Single(item => item.Id == "32");
+        check(certificates.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G55") == 1 &&
+            certificates.Validation == ModulePlatformValidation.WindowsPartial &&
+            appHealth.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G32") == 1 &&
+            appHealth.Criteria.Any(criterion => criterion.EvidenceTask is null &&
+                criterion.Title.Contains("health checks", StringComparison.Ordinal)) &&
+            ModuleDeliveryProgress.Calculate(appHealth).State == ModuleDeliveryState.Partial,
+            "Explicit unchecked PKI scope and normalized application readiness count, without live acceptance or full module completion");
+
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,
             new ModuleDeliveryCriterion("Synthetic completed criterion", "FIXTURE-01")));

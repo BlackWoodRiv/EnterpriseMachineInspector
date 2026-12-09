@@ -81,7 +81,7 @@ internal static class ModuleProgressCriteria21To40
             new("Evaluate expected-running status from supplied service evidence and distinguish uncertain or conflicting observations", "ANALYSIS-32A"),
             new("Aggregate supplied expected service states without confusing uncertain evidence with application availability", "ANALYSIS-32B"),
             new("Summarize supplied typed application component outcomes with unknown readiness kept explicit", "ANALYSIS-32C"),
-            new("Derive site, pool, service and process health from normalized application evidence"),
+            new("Derive site, pool, service and process health from normalized application evidence", "MOD-G32"),
             new("Correlate error trends and support specifically authorized health checks with timeout and no automatic credentials")),
 
         new("33", ModulePlatformValidation.PortableFixtures,

@@ -150,7 +150,7 @@ public static class ModuleProgressCriteria01To20
                 new("Count observed, missing and unavailable public extension declarations in each sampled store.", "WIN-17I"),
                 new("Summarize the duration of public certificate validity intervals independently from current expiry and trust.", "WIN-17J"),
                 new("Cover additional approved stores and preserve the same certificate's distinct store associations."),
-                new("Separate expiry from chain trust and preserve explicitly unchecked revocation coverage."),
+                new("Separate expiry from chain trust and preserve explicitly unchecked revocation coverage.", "MOD-G55"),
                 new("Verify authorized local binding associations and offline behavior without private key access.")),
             new("18", ModulePlatformValidation.NotVerified,
                 new("Query the authorized Application channel over a 30-day UTC window, with explicit event-level selection."),
