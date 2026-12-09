@@ -337,6 +337,33 @@ def run_smoke(dotnet, emi, summary_bytes):
         require(checked.returncode == 0 and not checked.stderr and json.loads(checked.stdout) ==
                 {"valid": True, "code": "Valid", "classification": "Restricted"},
                 "Intact workbook export must verify with matching classification")
+        # Mutate only metadata from a real synthetic CLI export. Hash and workbook stay intact.
+        export_manifest = xlsx_directory / "manifest.json"
+        original_manifest = export_manifest.read_bytes()
+        manifest_document = json.loads(original_manifest)
+        canonical_manifest = json.dumps(manifest_document, separators=(",", ":"))
+        root_marker = '"artifact":{'
+        require(canonical_manifest.count(root_marker) == 1, "Workbook fixture has one artifact object")
+        malformed_cases = [
+            ('{"classification":"Restricted",' + canonical_manifest[1:], "InvalidManifest"),
+            ('{"ExtraMetadata":0,' + canonical_manifest[1:], "InvalidManifest"),
+            (canonical_manifest.replace(root_marker, root_marker + '"path":"module-coverage.xlsx",', 1),
+             "InvalidArtifactMetadata"),
+            (canonical_manifest.replace(root_marker, root_marker + '"ExtraMetadata":0,', 1),
+             "InvalidArtifactMetadata"),
+        ]
+        try:
+            for mutated_text, code in malformed_cases:
+                export_manifest.write_bytes(mutated_text.encode("ascii"))
+                rejected = validate_workbook(xlsx_directory)
+                require(rejected.returncode == 4 and not rejected.stderr and json.loads(rejected.stdout) ==
+                        {"valid": False, "code": code, "classification": None},
+                        "Duplicate and extra manifest properties must fail closed even with intact workbook bytes")
+        finally:
+            export_manifest.write_bytes(original_manifest)
+        require(validate_workbook(xlsx_directory).returncode == 0,
+                "Restoring unmodified export metadata should restore successful verification")
+
         original_workbook = workbook.read_bytes()
         modified_workbook = bytearray(original_workbook)
         modified_workbook[-1] ^= 1
