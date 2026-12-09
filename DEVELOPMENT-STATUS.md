@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-03M | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-03M | In progress | Verify cache size totals and line-size ranges against independent CIM evidence where available | Disposable single-group x64 Windows only; compare genuinely compatible cache evidence, and record unmatched CIM limitations. |
 | WIN-04K | Verified (portable) | Project allocation-unit evidence availability for existing fixed roots | Portable fixtures verified; exact Windows allocation evidence pending. |
 | WIN-02C | Verified (portable) | Validate Windows release family metadata from existing documented registry values | Portable fixtures verified; no further native reads or exact edition inference. |
 | WIN-08E | Verified (portable) | Distinguish blank and unavailable install dates in normalized coverage | Portable fixtures verified; retains exact Windows registry buffer limit; Windows runtime separate. |
