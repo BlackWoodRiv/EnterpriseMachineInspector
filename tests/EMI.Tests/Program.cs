@@ -145,6 +145,7 @@ ApplicationHostingHintsTests.Run(Check);
 PackageEvidenceCoverageTests.Run(Check);
 SnapshotDailyCoverageTests.Run(Check);
 FileSignatureEvidenceTests.Run(Check);
+DatabaseProviderCatalogTests.Run(Check);
 var resultWriter = emitFixture ? Console.Error : Console.Out;
 resultWriter.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
 if (emitFixture)
