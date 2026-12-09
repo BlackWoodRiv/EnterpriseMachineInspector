@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G34 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/VulnerabilityAdvisoryMatcher.cs, tests/EMI.Tests/VulnerabilityAdvisoryMatcherTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G34 | In progress | Validate offline synthetic advisory range boundaries conservatively | Defensive offline synthetic comparisons only; no real advisories, targets, network, exploit or scanning; unsupported versions stay uncertain. |
+| MOD-G34 | Implemented (portable partial) | Validate offline synthetic advisory range boundaries conservatively | Only supplied synthetic defensive comparisons; no real dataset integration, endpoints, targets or scanning; unsupported versions remain uncertain. |
 | MOD-G31 | Implemented (portable partial) | Separate registered and independently observed toolchain evidence | Only typed supplied matching scopes; no actual disk, registry or path queries, downloads, binaries or runtime execution. |
 | MOD-G05 | Implemented (portable partial) | Normalize approved supplied local account-policy metadata | Only supplied restricted fixture metadata; no native policy discovery, domain operations, adjustments, account/credential extraction or strength claims. |
 | MOD-G08 | Implemented (portable partial) | Summarize bounded offline MSIX package declarations | Only supplied Windows 10 foundation-schema manifest bytes, no actual installed application, package extraction/execution or identity fields retained. |
@@ -1021,3 +1020,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G08 | Summarize bounded offline MSIX package declarations | Release 0 warnings/errors; 1362 .NET assertions, 88 Python tests; bounded quad versions, declaration counts, identity exclusion, malformed/oversize input and prohibited DTD. |
 | 2026-12-09 | MOD-G05 | Normalize approved supplied local account-policy metadata | Release 0 warnings/errors; 1364 .NET assertions, 88 Python tests; typed policy counts with observed zero, denied, unsupported and conflicting evidence. |
 | 2026-12-09 | MOD-G31 | Separate registered and independently observed toolchain evidence | Release 0 warnings/errors; 1368 .NET assertions, 88 Python tests; independent evidence, exact scope/architecture/version, observed-unregistered and unknown coverage. |
+| 2026-12-09 | MOD-G34 | Validate offline synthetic advisory range boundaries conservatively | Release 0 warnings/errors; 1372 .NET assertions, 88 Python tests; explicit included/excluded bounds, malformed trailing separators, negative and empty ranges, uncertain prereleases. |
