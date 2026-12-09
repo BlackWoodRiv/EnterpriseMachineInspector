@@ -134,6 +134,50 @@ public sealed class WindowsRuntimeCollector : ICollector
         return limited;
     }
 
+    internal const int MaximumSdkRegistrationRows = 256;
+
+    // The Windows SDK installer writes its version as a DWORD name with value 1 under <arch>/sdk.
+    // https://github.com/dotnet/installer/blob/c949c4571bf2c334c30d2894f3de87552395c94b/src/redist/packaging/windows/registrykeys.wxs#L5-L9
+    // Fixture-only contract: registrations establish installer metadata, not on-disk SDK availability.
+    internal static SdkRegistrationAssessment AssessSdkRegistrationFixture(
+        IEnumerable<(string? Version, object? Value)>? rows)
+    {
+        if (rows is null)
+            return new("Missing", []);
+
+        var entries = new Dictionary<string, (string Label, bool Registered)>(StringComparer.OrdinalIgnoreCase);
+        int examined = 0;
+        bool partial = false;
+        foreach (var (version, value) in rows)
+        {
+            if (++examined > MaximumSdkRegistrationRows)
+                return new("Truncated", []);
+            if (version is null || version.Length > 128 || !VersionName.IsMatch(version))
+            {
+                partial = true;
+                continue;
+            }
+
+            // Registry reads expose a DWORD as Int32; do not coerce strings, booleans or QWORDs.
+            bool registered = value is 1;
+            if (entries.TryGetValue(version, out var previous))
+            {
+                registered &= previous.Registered;
+                string canonical = StringComparer.Ordinal.Compare(version, previous.Label) < 0 ? version : previous.Label;
+                entries[version] = (canonical, registered);
+            }
+            else
+                entries.Add(version, (version, registered));
+            partial |= !registered;
+        }
+
+        return new(partial ? "Partial" : "Complete", Array.AsReadOnly(
+            entries.Values.Where(entry => entry.Registered).Select(entry => entry.Label)
+                .Order(StringComparer.Ordinal).ToArray()));
+    }
+
+    internal sealed record SdkRegistrationAssessment(string Coverage, IReadOnlyList<string> VersionLabels);
+
     private static readonly Regex VersionName = new(
         @"\A[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?\z",
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);

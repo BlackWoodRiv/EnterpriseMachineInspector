@@ -53,6 +53,22 @@ internal static class WindowsRuntimeTests
             sharedResult.Observations.Any(item => item.Field == "registrationCount" && item.ValueStatus == "NotAccessible"),
             "Missing and inaccessible shared runtime registrations remain distinct");
 
+        var sdk = WindowsRuntimeCollector.AssessSdkRegistrationFixture([
+            ("9.0.306", 1), ("10.0.100-preview.1", 1), ("10.0.100-PREVIEW.1", 1),
+            ("8.0.100", 1), ("8.0.100", 0), ("7.0.404", "1"), ("6.0.100", 1L), ("install/path", 1)
+        ]);
+        check(sdk.Coverage == "Partial" && sdk.VersionLabels.SequenceEqual(["10.0.100-PREVIEW.1", "9.0.306"]),
+            "Only typed SDK registration flags and safe version labels are returned; contradictory flags are not promoted");
+        check(WindowsRuntimeCollector.AssessSdkRegistrationFixture(null).Coverage == "Missing" &&
+            WindowsRuntimeCollector.AssessSdkRegistrationFixture([]).Coverage == "Complete",
+            "A missing registry key differs from observed empty registration evidence");
+        check(WindowsRuntimeCollector.AssessSdkRegistrationFixture(Enumerable.Repeat<(string?, object?)>(
+            ("10.0.100", 1), WindowsRuntimeCollector.MaximumSdkRegistrationRows)).VersionLabels.Count == 1 &&
+            WindowsRuntimeCollector.AssessSdkRegistrationFixture(Enumerable.Repeat<(string?, object?)>(
+            ("10.0.100", 1), WindowsRuntimeCollector.MaximumSdkRegistrationRows + 1)) is
+            { Coverage: "Truncated", VersionLabels.Count: 0 },
+            "Registry candidate limits include duplicates and do not publish partial labels on overflow");
+
         var unsupported = new WindowsRuntimeCollector(() => false, () =>
             throw new InvalidOperationException("Unsupported platforms must not read the registry."),
             (_, _) => throw new InvalidOperationException(), true);
