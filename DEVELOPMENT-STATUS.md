@@ -30,6 +30,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | WIN-03E | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/03/WindowsHardwareCollector.cs, tests/EMI.Tests/Collectors/03/WindowsHardwareTests.cs; no other owned implementation paths | Independent work outside those paths can proceed |
 | WIN-09D | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/09/WindowsServiceCollector.cs, tests/EMI.Tests/Collectors/09/WindowsServiceTests.cs; no other owned implementation paths | Independent work outside those paths can proceed |
 | WIN-17E | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/17/WindowsCertificateCollector.cs, tests/EMI.Tests/Collectors/17/WindowsCertificateTests.cs; no other owned implementation paths | Independent work outside those paths can proceed |
+| CORE-02H | Jarvis | 2026-12-09 | src/EMI.Application/OperationAuditSummary.cs, tests/EMI.Tests/OperationAuditSummaryTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -259,6 +260,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-03E | In progress | Observe the Windows process page size in hardware inventory | Read-only runtime metadata; Windows smoke remains separate |
 | WIN-09D | In progress | Report whether SCM service observations run in a shared or dedicated process | Existing SCM observation and synthetic flags; no accounts or command line |
 | WIN-17E | In progress | Report declared Basic Constraints in machine-store certificates | Public certificate extension metadata only |
+| CORE-02H | In progress | Summarize in-memory consent audit decisions without approval or scope identifiers | Only normalized sanitized audit outcomes |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
