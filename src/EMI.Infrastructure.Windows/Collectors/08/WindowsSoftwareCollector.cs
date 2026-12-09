@@ -143,16 +143,17 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             "Named uninstall registrations for the machine and current user only. MSIX and other users are pending.",
             observations));
 
-        void AddField(string path, string field, string? text)
+        void AddField(string path, string field, object? raw)
         {
-            var status = text is null ? "Missing" : text.Length > MaximumFieldLength ? "Unresolved" : "Present";
+            string? text = raw as string;
+            var status = raw is null ? "Missing" : text is { Length: <= MaximumFieldLength } ? "Present" : "Unresolved";
             observations.Add(new Observation(path, field, status == "Present" ? text : null, path,
                 DateTimeOffset.UtcNow, ValueStatus: status, EvidenceType: "Configured"));
         }
     }
 
-    private static bool HasUsableMetadata(string? value) =>
-        value is { Length: <= MaximumFieldLength } && !string.IsNullOrWhiteSpace(value);
+    private static bool HasUsableMetadata(object? value) =>
+        value is string { Length: <= MaximumFieldLength } text && !string.IsNullOrWhiteSpace(text);
 
     private static IReadOnlyList<RegistrySource> LocalSources()
     {
@@ -198,8 +199,8 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             using var entry = parent.OpenSubKey(name, writable: false);
             return entry is null ? new Registration(name, null, null, null, "Missing") : new Registration(name,
                 entry.GetValue("DisplayName", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string,
-                entry.GetValue("DisplayVersion", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string,
-                entry.GetValue("Publisher", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string,
+                entry.GetValue("DisplayVersion", null, RegistryValueOptions.DoNotExpandEnvironmentNames),
+                entry.GetValue("Publisher", null, RegistryValueOptions.DoNotExpandEnvironmentNames),
                 DeclaredDate: ReadDeclaredDate(entry));
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException)
@@ -254,6 +255,6 @@ public sealed partial class WindowsSoftwareCollector : ICollector
     internal sealed record RegistrySource(string Path, Func<CancellationToken, IEnumerable<Registration>> ReadEntries,
         RegistrationScope Scope = RegistrationScope.Unspecified);
 
-    internal sealed record Registration(string Key, string? DisplayName, string? DisplayVersion, string? Publisher,
+    internal sealed record Registration(string Key, string? DisplayName, object? DisplayVersion, object? Publisher,
         string Status = "Present", RegistrationDate? DeclaredDate = null);
 }

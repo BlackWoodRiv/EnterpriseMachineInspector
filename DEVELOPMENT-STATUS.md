@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-08G | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/08/WindowsSoftwareCollector.cs, tests/EMI.Tests/Collectors/08/WindowsSoftwareTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-08G | In progress | Test wrong-type uninstall metadata without treating it as empty | Keep wrong-type display version/publisher distinct from missing values; never emit invalid raw payloads. |
+| WIN-08G | Verified (portable) | Test wrong-type uninstall metadata without treating it as empty | Portable fixtures verified; no further registry reads and no invalid values emitted. |
 | REVIEW-F06 | Verified (source review) | Audit hosted Windows-smoke diagnostic status and stage reporting | Source audit complete; deliberate stage-failure fixture remains a follow-up. |
 | WAVE-60G | Verified (planning) | Queue sixty additional module completion tasks after wave F | Planning only; implementation starts after the initial sixty are resolved. |
 | WIN-08F | Verified (portable) | Summarize version coverage for machine and current-user uninstall scopes | Portable fixtures verified; no further registry reads or deduplicated installation inference. |
@@ -778,3 +777,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-08F | Summarize version coverage for machine and current-user uninstall scopes | Release build: 0 warnings; 1183 .NET assertions and 88 Python tests passed. Machine/current-user aggregate uses sampled named registry rows and retains partial or inaccessible coverage. |
 | 2026-12-09 | WAVE-60G | Queue sixty additional module completion tasks after wave F | Validated 60 unique queue IDs and criterion references spanning all 40 modules. The 120-task count is separate from master-plan completion and release readiness. |
 | 2026-12-09 | REVIEW-F06 | Audit hosted Windows-smoke diagnostic status and stage reporting | Reviewed partial scan, integrity failure and stage diagnostics separately; recommended attributing native code to its actual operation. |
+| 2026-12-09 | WIN-08G | Test wrong-type uninstall metadata without treating it as empty | Release build: 0 warnings; 1185 .NET assertions and 88 Python tests passed. Wrong-type publisher/version are unresolved without raw payload, separately from absent and blank text. |

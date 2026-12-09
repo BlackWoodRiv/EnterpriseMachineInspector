@@ -71,6 +71,28 @@ internal static class WindowsSoftwareTests
             ScopeField("software:currentUser", "sampledRegistrationsWithVersion") is { Value: null, ValueStatus: "NotAccessible" },
             "An inaccessible user scope is not reported as zero installations");
 
+        var fieldTypes = await new WindowsSoftwareCollector(() => true, () =>
+        [
+            new RegistrySource("types", _ =>
+            [
+                new Registration("missing", "fixture", null, null),
+                new Registration("wrong", "fixture", 123, new[] { "must not appear" }),
+                new Registration("blank", "fixture", "", " "),
+                new Registration("text", "fixture", "2.0", "Example")
+            ])
+        ]).CollectAsync(default);
+        Observation FieldType(string key, string field) =>
+            fieldTypes.Observations.Single(item => item.Entity == @"types\" + key && item.Field == field);
+        check(FieldType("missing", "displayVersion") is { Value: null, ValueStatus: "Missing" } &&
+            FieldType("wrong", "displayVersion") is { Value: null, ValueStatus: "Unresolved" } &&
+            FieldType("wrong", "publisher") is { Value: null, ValueStatus: "Unresolved" } &&
+            FieldType("blank", "displayVersion") is { Value: "", ValueStatus: "Present" } &&
+            FieldType("text", "publisher") is { Value: "Example", ValueStatus: "Present" },
+            "Wrong-type display fields are unresolved and never exposed as raw data or empty strings");
+        check(fieldTypes.Observations.Single(item => item.Field == "namedRegistrationsWithVersion").Value is 1 &&
+            fieldTypes.Observations.Single(item => item.Field == "namedRegistrationsWithPublisher").Value is 1,
+            "Only usable nonblank text contributes to version and publisher coverage");
+
         var many = new WindowsSoftwareCollector(() => true, () =>
         [
             new RegistrySource("fixture", _ => Enumerable.Range(0, WindowsSoftwareCollector.MaximumEntriesPerSource + 1)
