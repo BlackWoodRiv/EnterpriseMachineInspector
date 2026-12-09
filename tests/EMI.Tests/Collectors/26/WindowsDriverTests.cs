@@ -1,4 +1,6 @@
 using EMI.Domain;
+using EMI.Application.Analysis;
+using EMI.Reporting;
 using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
 using Entry = EMI.Infrastructure.Windows.Collectors.WindowsServiceCollector.ServiceEntry;
@@ -12,6 +14,7 @@ internal static class WindowsDriverTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckApprovedDeviceReport(check);
         var clock = new DateTimeOffset(2026, 12, 9, 0, 0, 0, TimeSpan.Zero);
         var collector = new WindowsDriverCollector(() => true, _ => new Snapshot(
             [new Entry("KernelFixture", "Kernel", 4, 0, ServiceType: 1),
@@ -130,5 +133,60 @@ internal static class WindowsDriverTests
             invalid.Observations.Single(item => item.Field == "signedDriverSampleStatus").Value is "InvalidEvidence" &&
             new[] { excessive, invalid }.All(result => result.Observations.All(item => item.Field != "signedDriverVersion")),
             "Invalid and excessive inputs lose only their signed-driver evidence");
+    }
+
+    private static void CheckApprovedDeviceReport(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), device = Guid.NewGuid(), driver = Guid.NewGuid(), foreign = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        var pair = new DriverDevicePair(device, driver);
+        var deviceClass = new SuppliedDeviceClassSample(scope, snapshot, device, now,
+            SuppliedDeviceEvidenceCoverage.Observed, SuppliedDeviceClass.StorageController);
+        var link = new SuppliedDeviceDriverSample(scope, snapshot, pair, now.AddMinutes(-1),
+            SuppliedDeviceEvidenceCoverage.Observed, true);
+        Collection Project(SuppliedDeviceClassSample[] knownClasses, params SuppliedDeviceDriverSample[] knownLinks) =>
+            ApprovedDriverDeviceReport.Project(scope, snapshot, now, [pair], knownClasses, knownLinks);
+        Observation Get(Collection report, string field) => report.Observations.Single(item => item.Field == field);
+
+        var valid = Project([deviceClass, deviceClass, deviceClass with { Device = foreign }],
+            link, link, link with { Scope = foreign }, link with { Snapshot = foreign }, link with { Pair = new(device, foreign) });
+        check(valid.Status == RunStatus.Success && Get(valid, "deviceClass").Value is "StorageController" &&
+            Get(valid, "observedAssociation").Value is true && Get(valid, "comparisonStatus").Value is "ReportedLinked" &&
+            valid.Observations.All(item => item.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "Only the approved exact device and driver association within one snapshot can correlate.");
+        var limited = Project([deviceClass], link with { Coverage = SuppliedDeviceEvidenceCoverage.AccessDenied, Linked = null });
+        var absent = Project([deviceClass], link with { Linked = false });
+        check(limited.Status == RunStatus.Partial && Get(limited, "deviceClass").Value is "StorageController" &&
+            Get(limited, "driverLinkCoverage").Value is "AccessDenied" &&
+            !limited.Observations.Any(item => item.Field == "observedAssociation") &&
+            absent.Status == RunStatus.Success && Get(absent, "comparisonStatus").Value is "ReportedNoAssociationForPair",
+            "A denied association does not erase the class or become a negative observation.");
+        var conflict = Project([deviceClass, deviceClass with { Class = SuppliedDeviceClass.Network }],
+            link with { Coverage = SuppliedDeviceEvidenceCoverage.Unavailable });
+        check(Get(conflict, "deviceClassCoverage").Value is "Ambiguous" &&
+            Get(conflict, "driverLinkCoverage").Value is "InvalidEvidence" &&
+            Get(Project([deviceClass], link with { ObservedAt = now.AddMinutes(-11) }), "comparisonStatus").Value is "OutsideComparisonWindow" &&
+            Get(Project([deviceClass], link with { Pair = new(device, foreign) }), "driverLinkCoverage").Value is "NotCollected",
+            "Conflicting class, malformed claim, stale evidence and foreign pair remain distinct.");
+        check(ApprovedDriverDeviceReport.Project(scope, snapshot, now, [pair, pair], [], []).Observations.Count == 0,
+            "Duplicate pair approval is rejected before fixture projection.");
+
+        var destination = Directory.CreateTempSubdirectory("emi-approved-device-driver-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("26", "Drivers"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, destination);
+            var validation = ReportValidator.LoadSnapshot(destination);
+            string html = File.ReadAllText(Path.Combine(destination.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(destination.FullName, "summary.json"));
+            check(validation is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("driverLinkCoverage", StringComparison.Ordinal) && json.Contains("StorageController", StringComparison.Ordinal) &&
+                new[] {scope, snapshot, device, driver, foreign}.All(id =>
+                    !html.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase)),
+                "Standard reports preserve scoped class and association metadata without exposing input identities.");
+        }
+        finally { destination.Delete(recursive: true); }
     }
 }

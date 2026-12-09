@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| WIN-26C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedDriverDeviceReport.cs, tests/EMI.Tests/Collectors/26/WindowsDriverTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-26C | In progress | Project approved PnP device-class and driver association evidence | W70-50 / 26.2 preparation: normalized synthetic opaque device/driver references, exact observed coverage and approved device classes; no native PnP, device paths, identifiers in reports, or rubric credit. |
+| WIN-26C | Implemented (portable PnP association; representative hardware gate open) | Project approved PnP device-class and driver association evidence | W70-50 / 26.2 preparation: normalized synthetic opaque device/driver references, exact observed coverage and approved device classes; no native PnP, device paths, identifiers in reports, or rubric credit. |
 | APP-11F | Implemented (portable scan bridge; default native provider remains open) | Connect supplied IIS configuration evidence to explicitly scoped scan orchestration | W70-29 preparation: portable injected normalized provider only, explicit expiry and exact evidence scope, never auto-register or read files or OS. No second CI attempt or rubric promotion. |
 | DOC-11E | Verified (exact approved Windows fixture) | Record exact approved IIS configuration fixture disposition | Use only the exact attempt-1 job from APP-11E commit. Verify host marker and cleanup where present; no rubric, candidate or native collector promotion; no rerun. |
 | APP-11E | Verified (scoped native Windows fixture; production integration open) | Verify isolated IIS effective settings in the approved disposable Windows job | W70-29 / 11.3: exact owner approval Sentinel_79128d530e4c81919a2a3c3a6e59712a in reply to Sentinel_09b6caed280c8191935c7c1822a85fe2 covers one disposable GitHub-hosted Windows job, isolated synthetic config and cleanup only. No live/shared configuration, logs, default ServerManager or explicit activation. Do not retry job or claim full native adapter. |
@@ -1477,3 +1476,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-11E | Verify isolated IIS effective settings in the approved disposable Windows job | Local static workflow and synthetic XML boundaries verified, normalized positive report and negative argument case passed, 96 Python tests passed. The one scoped push is the only authorized native run; do not dispatch or rerun. No current criterion credit. |
 | 2026-12-09 | DOC-11E | Record exact approved IIS configuration fixture disposition | Exact APP-11E workflow run 48422488892 job 148727219627 passed. Both EMI_NORMALIZED_IIS_LOCAL_REPORT_PASSED and EMI_APPROVED_IIS_LOCAL_CONFIG_PASSED observed; inherited native setting, unchanged fixture hash, report integrity and cleanup verified. Approval consumed. No broader 11.3, candidate or rubric credit. |
 | 2026-12-09 | APP-11F | Connect supplied IIS configuration evidence to explicitly scoped scan orchestration | Standard scanner output now accepts a scoped injected IIS provider, rejecting absent/expired approval before reads and discarding returns after expiry or foreign evidence. Clean Release, 1795 .NET assertions, 96 Python tests, menu/console smoke and Wave 70 audit. No Windows-native action, default provider, rerun or criterion credit. |
+| 2026-12-09 | WIN-26C | Project approved PnP device-class and driver association evidence | Supplied exact scoped PnP class and driver pairing preserves denied/ambiguous/foreign/stale coverage and keeps opaque identifiers out of HTML/JSON. Clean Release, 1800 .NET assertions, 96 Python, Wave70 and console smoke. Representative native PnP coverage remains open; no criterion credit. |
