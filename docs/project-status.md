@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [cc4f93aa](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/cc4f93aaa830d0b328f79498ec5512cdddb85efe).
+Evidence snapshot: **2026-12-09 UTC** at [931bf2f7](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/931bf2f75560aecf472a90b544d6433e472e7309).
 
-**Implementation coverage: 142/232 criteria (61.2%).**
+**Implementation coverage: 143/232 criteria (61.6%).**
 Modules: 5 complete, 35 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -38,7 +38,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 12 | [Application discovery](#module-12) | 4/5 (80%) | Partial | Portable fixtures |
 | 13 | [Application configuration](#module-13) | 5/6 (83%) | Partial | Portable fixtures |
 | 14 | [Databases](#module-14) | 3/7 (42%) | Partial | Portable fixtures |
-| 15 | [Dependencies and packages](#module-15) | 4/6 (66%) | Partial | Portable fixtures |
+| 15 | [Dependencies and packages](#module-15) | 5/6 (83%) | Partial | Portable fixtures |
 | 16 | [Application logs](#module-16) | 7/8 (87%) | Partial | Portable fixtures |
 | 17 | [Certificates and PKI](#module-17) | 8/10 (80%) | Partial | Scoped Windows |
 | 18 | [Windows event logs](#module-18) | 2/5 (40%) | Partial | Scoped Windows |
@@ -246,7 +246,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (APP-15B): Distinguish inconsistent normalized dependency relationship evidence from valid mixed sources.
 - Delivered (MOD-G15): Inspect authorized PE and assembly metadata statically and keep assembly and package versions separate.
 - Delivered (MOD-H43): Parse approved NuGet artifacts and distinguish missing and target-specific assets.
-- Open: Extract supported non-NuGet ecosystem dependencies and preserve incomplete source coverage.
+- Delivered (APP-15H): Extract supported non-NuGet ecosystem dependencies and preserve incomplete source coverage.
 - Open: Produce and validate the chosen SBOM schema with relationship provenance and license coverage.
 
 ### Module 16
