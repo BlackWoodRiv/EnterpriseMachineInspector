@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| REPORT-39F | Codex | 2026-12-09 | Own compare CLI grammar, JSON output, portable CLI smoke and README usage. Shared overlap: EMI.Console/Program.cs, tests/ConsoleMenuSmoke.py and DEVELOPMENT-STATUS.md. Wait for WIN-26A to release README.md before updating usage. | Other collectors, fixture runner and Windows smoke can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -107,7 +105,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-39C | Verified (portable) | Select stable OS and service configuration fields for comparison while omitting volatile observations. | REPORT-39B and synthetic snapshots |
 | REPORT-39D | Verified (portable) | Load bounded snapshot data from the same summary bytes verified against the report bundle. | CORE-04A and synthetic bundles |
 | REPORT-39E | Verified (portable) | Compare two verified report bundles and preserve input classification and failure attribution. | REPORT-39C and REPORT-39D |
-| REPORT-39F | In progress | Expose verified OS and service snapshot comparison as a read-only JSON CLI command. | REPORT-39E and portable CLI fixtures |
+| REPORT-39F | Verified (portable CLI) | Expose verified OS and service snapshot comparison as a read-only JSON CLI command. | REPORT-39E and portable CLI fixtures |
 | REPORT-36, REPORT-39 | Ready for fixtures | Drift and comparison with partial coverage, integrity and version compatibility. | CORE-04 for live artifact validation |
 | RELEASE-01A | Verified (Windows CI) | Expand the existing portable Windows smoke test across the new collectors and the report integrity CLI. | Windows runner for execution |
 | RELEASE-01B | Verified (Windows CI) | Diagnose the Windows smoke failure and make its test failures visible in CI annotations. | GitHub-hosted Windows runner |
@@ -188,3 +186,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-39E | Added verified bundle comparison with failed-input attribution, scan IDs and classification inherited from both manifests and summaries. | Release build passed with zero warnings and 271 portable assertions passed. CLI and file export integration remain pending. |
 | 2026-12-09 | REL-02A | Added an isolated CLI startup timing harness for the module catalog and quick-plan commands. | Five Python tests passed; end-to-end harness invocation with a fake executable produced JSON. Windows binary timings and representative scan benchmarks are not verified. |
 | 2026-12-09 | WIN-26A | Added bounded SCM driver service inventory, reusing native enumeration with the driver type filter and preserving unknown type and state codes. | Release build and 275 portable assertions passed. The Windows Server 2022 smoke check passed in [GitHub Actions run 48218378955](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48218378955). PnP and binary inventory remain pending. |
+| 2026-12-09 | REPORT-39F | Exposed read-only verified snapshot comparison with explicit same-machine confirmation, JSON output and clear failure codes. | Release build passed with zero warnings, 275 portable assertions passed, schema and CLI smoke passed, and the win-x64 package cross-published. Native Windows comparison smoke, broader module coverage and export formats remain pending. |

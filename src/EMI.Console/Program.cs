@@ -32,6 +32,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi plan [--profile NAME | --module ID ...]
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
       emi validate --report DIRECTORY
+      emi compare --baseline DIRECTORY --current DIRECTORY --confirm-same-machine
       emi permissions [--json]
       emi version
 
@@ -62,10 +63,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         ReportValidation validation;
         try
         {
-            var directory = OperatingSystem.IsWindows()
-                ? ValidateOutputParent(reportPath)
-                : new DirectoryInfo(reportPath);
-            validation = ReportValidator.Validate(directory);
+            validation = ReportValidator.Validate(ReportDirectory(reportPath));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
             System.Security.SecurityException or NotSupportedException)
@@ -76,6 +74,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             JsonSerializer.Serialize(validation, ReportWriter.Json));
         return validation.Valid ? 0 : 4;
     }
+
+    if (args[0] == "compare")
+        return CompareReports(args);
 
     string command = args[0];
     var registry = new CollectorRegistry(WindowsInventory.CreateCollectors());
@@ -203,6 +204,59 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         Console.CancelKeyPress -= handler;
     }
 }
+
+static int CompareReports(string[] args)
+{
+    string? baselinePath = null;
+    string? currentPath = null;
+    bool sameMachineConfirmed = false;
+    for (int i = 1; i < args.Length; i++)
+    {
+        switch (args[i])
+        {
+            case "--baseline" when baselinePath is null && i + 1 < args.Length:
+                baselinePath = args[++i];
+                break;
+            case "--current" when currentPath is null && i + 1 < args.Length:
+                currentPath = args[++i];
+                break;
+            case "--confirm-same-machine" when !sameMachineConfirmed:
+                sameMachineConfirmed = true;
+                break;
+            default:
+                return InvalidArguments();
+        }
+    }
+
+    if (!sameMachineConfirmed || string.IsNullOrWhiteSpace(baselinePath) || string.IsNullOrWhiteSpace(currentPath))
+        return InvalidArguments();
+
+    var baseline = TryReportDirectory(baselinePath);
+    var current = TryReportDirectory(currentPath);
+    SnapshotBundleComparison result = baseline is null
+        ? new("InvalidReportDirectory", SnapshotInput.Baseline)
+        : current is null
+            ? new("InvalidReportDirectory", SnapshotInput.Current)
+            : SnapshotBundles.Compare(baseline, current, sameMachineConfirmed);
+    Console.WriteLine(JsonSerializer.Serialize(result, ReportWriter.Json));
+    return result.Changes is not null ? 0 : 4;
+}
+
+static DirectoryInfo? TryReportDirectory(string path)
+{
+    try
+    {
+        return ReportDirectory(path);
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+        System.Security.SecurityException or NotSupportedException)
+    {
+        return null;
+    }
+}
+
+static DirectoryInfo ReportDirectory(string path) =>
+    OperatingSystem.IsWindows() ? ValidateOutputParent(path) : new DirectoryInfo(path);
 
 static int InvalidArguments()
 {

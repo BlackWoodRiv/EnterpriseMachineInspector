@@ -33,6 +33,14 @@ Use the validator on an existing EMI 0.1.0 report directory that you control.
 
 Validation compares the two report artifacts with the sizes and SHA-256 hashes in the manifest and checks the checksum list. It accepts completed or partial reports with intact artifacts. The command returns JSON with a result code. Exit code 0 indicates integrity checks passed, 4 indicates a report could not be validated, and 2 indicates incorrect usage. Integrity checks do not prove who generated a report. Validation is limited to 256 MiB per artifact. CI separately validates a generated synthetic summary against the versioned JSON Schema and checks rejection of malformed reports.
 
+Compare two report folders you control after independently confirming that both scans describe the same machine.
+
+```powershell
+.\emi.exe compare --baseline C:\Reports\EMI-before --current C:\Reports\EMI-after --confirm-same-machine
+```
+
+The command verifies both bundles, then checks that the machine identifiers, schema and planned scope match. It reports stable OS and service configuration changes as JSON, with scan IDs and the stricter data classification from both inputs. Insufficient coverage stays unknown, and the output omits raw observation values. Comparison accepts summaries up to 16 MiB. Exit code 0 means the comparison ran, 4 means an input could not be verified or compared, and 2 means the arguments were invalid.
+
 Use `--profile` with `quick`, `standard`, `full`, `deep`, `security`, `iis`, `application`, `database`, `network`, `performance` or `filesystem`. Repeat `--module ID` to create a custom selection. Profiles currently select modules only. `deep` uses the full module set while profile-specific budgets and consent handling are pending. Pending collectors appear in the plan with `NotSupported` availability.
 
 Module `02` reports the firmware boot mode observed by Windows through `GetFirmwareType`. An unavailable or unrecognized result keeps the mode unknown.
