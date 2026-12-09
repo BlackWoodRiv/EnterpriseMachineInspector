@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G54A | Jarvis | 2026-12-09 | tests/EMI.WindowsLogBoundarySmoke/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G54A | In progress | Restore exact disposable fixture denial rule after native test | Fix only temporary hosted-fixture ACL restoration; no user or real log file, no broad permission changes. |
 | MOD-G58 | Verified (portable negative fixture) | Verify synthetic container denial and unsupported boundary evidence | Only approved synthetic negative results; no daemon, command, credential, environment or endpoint access, no operational coverage claim. |
 | MOD-G54 | Implemented (hosted verification pending) | Exercise denied and locked log-access outcomes on isolated hosted Windows | Hosted Windows exact test must pass; only disposable empty fixtures, denied ACL restored; unsupported format and retention gap remain synthetic flags. |
 | MOD-G23 | Implemented (portable partial) | Distinguish supplied installed update inventory and observed update history | Only supplied matching fixture scopes; no actual update, history, remote, servicing or catalog queries. |
