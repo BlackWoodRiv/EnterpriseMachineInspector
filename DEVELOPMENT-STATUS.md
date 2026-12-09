@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| REPORT-31AE | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/ReportDashboardBrowserSmoke.cjs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-31AE | In progress | Clarify matched evidence counts and add a local reset control | Only offline generated HTML; preserve all evidence without JS and when printing an opened module |
 | WIN-38C | Verified (portable) | Check exact daylight-saving transition and repeated local hour | Release build without warnings and 1003 assertions passed. Checked the first instant after the spring offset change and identical fall wall time at two distinct UTC instants with coherent offsets. |
 | REPORT-31AF | Verified statically; hosted Chromium pending | Label keyboard-scrollable evidence regions with their module headings | Release build with 1001 assertions and offline CSP/escape policy passed. Stable caption/heading references and focusable native table regions add accessible context; no screen-reader conformance claim. |
 | APP-13C | Verified (portable) | Distinguish unexamined expected configuration scopes from known absence | Release build without warnings and 1001 assertions passed. Checked explicitly absent, unexamined higher scopes, known precedence, invalid priorities and the existing input budget. |
