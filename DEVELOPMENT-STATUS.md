@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H27 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/RecordedRestoreVerification.cs, tests/EMI.Tests/Analysis/RecordedRestoreVerificationTests.cs, tests/EMI.Tests/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H27 | In progress | Preserve recorded restore tests independently from backup-file presence | Synthetic supplied restore records and opaque source keys only; no file scan, engine access, backup or restore. |
 | MOD-H11 | Verified locally; hosted CI pending | Wire the bounded EMI cursor to the owned disposable Windows event channel | Only owner-approved GitHub-hosted CI; unique owned synthetic channel, metadata only, no real channels, message rendering, product registration or APP-16K edits. |
 | MOD-H03 | Verified (portable partial) | Separate IIS pool configuration and fresh runtime evidence without implying service health | Portable opaque single-pool observations; no worker start, probing, source reads, live provider, or APP-16K edits. |
 | MOD-H09 | Verified (portable partial) | Verify diagnostic payload exclusions through the synthetic report and consent audit boundaries | Synthetic bytes and in-memory consent audit only; no native log source, production audit sink or APP-16K edits. |
