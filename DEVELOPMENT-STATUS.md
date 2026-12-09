@@ -42,7 +42,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | MOD-H28 | Codex | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/02/WindowsOsCollector.cs and tests/EMI.Tests/Collectors/02/WindowsOsTests.cs, and the OS section of tests/WindowsSmoke.ps1; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
-| MOD-H25 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/BackupScheduleHistory.cs, tests/EMI.Tests/Analysis/BackupScheduleHistoryTests.cs, tests/EMI.Tests/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -57,7 +56,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H25 | In progress | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
+| MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
 | MOD-H28 | In progress | Cross-check OS architecture and installation record evidence | Read-only native source and synthetic registry/runtime coverage. |
@@ -1125,3 +1124,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H12 | Carry bounded event-query coverage and independent retention evidence to the report boundary | Release and focused probe build clean, 1440 .NET assertions (6 new), 88 Python tests and interactive console smoke passed. Report contract distinguishes requested/evaluated/retained windows, prevents capped or empty reads claiming retention coverage, and treats exact end as excluded. Same isolated synthetic Windows CI probe pending; no product registration or rubric credit. |
 | 2026-12-09 | MOD-H38 | Calculate timed CPU and process I/O counter deltas | Six portable assertions cover CPU time and capacity, read/write/other I/O deltas, resets, missing counters, instance reuse and invalid windows. Release, schema and console smoke passed. No native collector or module progress credit. |
 | 2026-12-09 | DOC-01Y | Synchronize Wave H and regenerate the public rubric after Codex delivery | Regenerated against the exact H37 ledger commit, confirmed its Linux and Windows jobs, verified the synthetic H12 job 148431037609, and checked all 60 Wave H IDs and current counts. The rubric is 117/232; no platform-evidence promotion. |
+| 2026-12-09 | MOD-H25 | Separate configured backup recurrence from observed run history | Release 0 warnings/errors, 1459 .NET assertions (9 new), 88 Python tests and interactive console smoke passed. UTC recurrence, a half-open observation window, declaration/provider/import provenance and distinct failed/cancelled outcomes verified. No scheduling or live history provider; report integration remains open. |

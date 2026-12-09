@@ -160,6 +160,7 @@ CollectorBudgetTests.Run(Check);
 EvidenceGraphTests.Run(Check);
 DiagnosticSeveritySummaryTests.Run(Check);
 RecordedRestoreVerificationTests.Run(Check);
+BackupScheduleHistoryTests.Run(Check);
 RequiredServiceHealthTests.Run(Check);
 ReportCoverageReadinessTests.Run(Check);
 SnapshotDriftByModuleTests.Run(Check);
