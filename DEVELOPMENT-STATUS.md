@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G04 | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/04/WindowsVolumeCollector.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G04 | In progress | Report fixed-volume free GiB and percentage for coherent capacity pairs | Derive from existing fixed-volume capacity and total free evidence. Preserve unknown and conflicting samples; no further native reads. |
 | REL-04P | Verified (wave evidence closure) | Record exact new wave validation, remaining gates and regenerate project status if rubric changes | All 60 wave F rows reconciled; exact verified hosted scopes and still-open full release gates retained. |
 | REVIEW-F30 | Verified (source review) | Audit hosted evidence and release acceptance boundaries | Source audit complete; full Windows/Desktop Excel, signing and operator acceptance remain open. |
 | REVIEW-F29 | Verified (source review) | Audit module rubric arithmetic and traceability | Regeneration and independent arithmetic verified; no task count or criterion inflation. |
