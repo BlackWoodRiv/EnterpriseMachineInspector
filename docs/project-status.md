@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [4cf454a4](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/4cf454a496365dc75b7e28c0155f66f5b05ae23a).
+Evidence snapshot: **2026-12-09 UTC** at [976e5904](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/976e5904a3e5e06d86d67b28b23ea4ac6461b886).
 
-**Implementation coverage: 138/232 criteria (59.5%).**
+**Implementation coverage: 139/232 criteria (59.9%).**
 Modules: 5 complete, 35 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -36,7 +36,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 10 | [Processes and performance](#module-10) | 5/8 (62%) | Partial | Scoped Windows |
 | 11 | [IIS infrastructure](#module-11) | 2/7 (28%) | Partial | Portable fixtures |
 | 12 | [Application discovery](#module-12) | 4/5 (80%) | Partial | Portable fixtures |
-| 13 | [Application configuration](#module-13) | 4/6 (66%) | Partial | Portable fixtures |
+| 13 | [Application configuration](#module-13) | 5/6 (83%) | Partial | Portable fixtures |
 | 14 | [Databases](#module-14) | 3/7 (42%) | Partial | Portable fixtures |
 | 15 | [Dependencies and packages](#module-15) | 4/6 (66%) | Partial | Portable fixtures |
 | 16 | [Application logs](#module-16) | 4/8 (50%) | Partial | Portable fixtures |
@@ -222,7 +222,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (APP-13A): Resolve synthetic configuration presence and precedence evidence without reading names or values.
 - Delivered (APP-13D): Aggregate bounded normalized configuration outcomes without using setting names, values, or files.
 - Open: Identify supported configuration sources within authorized roots and preserve source ownership.
-- Open: Parse approved formats with bounded safe handling and preserve provenance and override chains.
+- Delivered (APP-13L): Parse approved formats with bounded safe handling and preserve provenance and override chains.
 - Delivered (APP-13I): Distinguish configured, inferred, verified and unavailable values with limited resolution of substitutions.
 - Delivered (APP-13H): Verify sensitive-value exclusion and authorized export behavior across fixtures.
 
