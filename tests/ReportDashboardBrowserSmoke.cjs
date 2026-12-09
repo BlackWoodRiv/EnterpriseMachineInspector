@@ -240,11 +240,23 @@ async function verifyLargeKeyboardIndex(page) {
     const summary = page.locator("summary" + target);
     const detail = page.locator(ids.detail).filter({ has: summary });
     const back = detail.getByRole("link", { name: "Back to module navigation" });
+    const visiblyFocused = node => {
+        const rect = node.getBoundingClientRect();
+        const style = getComputedStyle(node);
+        return node === document.activeElement && node.matches(":focus-visible") &&
+            style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0 &&
+            rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth;
+    };
+    await page.keyboard.press("Tab");
     await jump.focus();
+    assert.equal(await jump.evaluate(visiblyFocused), true,
+        "the keyboard-focused module index link is on-screen with an outline");
     await page.keyboard.press("Enter");
     await page.waitForFunction(hash => document.activeElement?.id === hash.slice(1), target, { timeout: 5000 });
     assert.equal(new URL(page.url()).hash, target);
     assert.equal(await detail.getAttribute("open"), null, "jump to the last module never auto-opens it");
+    assert.equal(await summary.evaluate(visiblyFocused), true,
+        "keyboard navigation leaves an on-screen focus outline on the closed summary");
 
     await page.keyboard.press("Enter");
     assert.equal(await detail.getAttribute("open"), "", "opening after the jump is an explicit action");
@@ -397,6 +409,8 @@ async function testContext(browser, fixture, width, javaScriptEnabled) {
         page.on("pageerror", error => pageErrors.push(error.message));
         await page.goto(fixture.href, { waitUntil: "load" });
         await page.locator("h1").waitFor();
+        assert.equal(await page.locator(ids.detail + "[open]").count(), 0,
+            "all module disclosures start closed on the initial render");
         await verifyLayout(page, width);
         let count;
         if (javaScriptEnabled) {
