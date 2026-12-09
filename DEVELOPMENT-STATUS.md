@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-J15 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J15 | In progress | Publish static application deployment classification criterion | Documentation only. No live application discovery, runtime check or direct queue slot increase. |
 | APP-12G | Verified (criterion complete) | Report supported source and published application technologies from static evidence | Criterion 12.3 only. Synthetic normalized static claims across eight technology families. No discovery, execution, or runtime inference. |
 | DOC-J14 | Verified | Record verified dependency report slice in the direct queue | Documentation only; no criterion increase or live producer claim. |
 | MOD-H55B | Verified (portable partial) | Integrate normalized application host process and configuration relationships into reports | Wave J29; normalized synthetic report integration only. Actual H35/H39/H40 producer integration remains open. No live reads, raw settings, or inferred live activity. |
