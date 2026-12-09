@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | APP-12A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHostingHints.cs, tests/EMI.Tests/Analysis/ApplicationHostingHintsTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | APP-15A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PackageEvidenceCoverage.cs, tests/EMI.Tests/Analysis/PackageEvidenceCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| APP-16F | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticBucketCoverage.cs, tests/EMI.Tests/Analysis/DiagnosticBucketCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -201,6 +202,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-03D | Verified (portable) | Track deterministic cumulative budget allocation across planned modules | Pure planned allocations; no scheduler I/O |
 | REP-03G | Verified (documentation) | Add coverage text command and exit contract to the quick-start README | Independent public docs; depends on REP-03E |
 | REL-05F | Verified (synthetic CLI) | Provide candidate acceptance evidence template from explicit SHA arguments | Inert NotRun template only; depends on REL-06B |
+| APP-16F | In progress | Evaluate diagnostic coverage per explicit hourly UTC bucket without payloads | Bounded synthetic normalized timestamps; no logs |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
