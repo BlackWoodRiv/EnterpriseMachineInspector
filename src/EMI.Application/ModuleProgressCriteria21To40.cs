@@ -36,7 +36,7 @@ internal static class ModuleProgressCriteria21To40
             new("Read owner and group for approved paths without changing ACLs", "MOD-H20"),
             new("Preserve access allow and deny entries together with explicit and inherited distinctions", "MOD-H21"),
             new("Resolve supported SIDs and preserve unresolved identifiers explicitly", "MOD-H22"),
-            new("Calculate requested effective-access estimates with documented limitations")),
+            new("Calculate requested effective-access estimates with documented limitations", "MOD-H23")),
 
         new("26", ModulePlatformValidation.WindowsPartial,
             new("Report local driver service names, types and states using read-only service-control metadata", "WIN-26A"),

@@ -49,6 +49,66 @@ internal static class AclEntryEvidenceTests
             is { Status: AclObservationStatus.LimitExceeded, Entries.Count: 0 },
             "Oversized ACL observations return explicit limit coverage");
         CheckPrincipalResolution(check);
+        CheckAccessEstimate(check);
+    }
+
+    private static void CheckAccessEstimate(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), enabled = Guid.NewGuid(), denyOnly = Guid.NewGuid(), disabled = Guid.NewGuid();
+        AclEstimatePrincipal[] token = [new(enabled, AclEstimateMembership.Enabled),
+            new(denyOnly, AclEstimateMembership.DenyOnly), new(disabled, AclEstimateMembership.Disabled)];
+        var at = new DateTimeOffset(2026, 12, 9, 23, 55, 0, TimeSpan.FromHours(3.5));
+        AclEntry Allow(Guid principal, uint bits, AclInheritance flags = AclInheritance.None) =>
+            new(AclEntryKind.Allow, flags, principal, bits);
+        AclEntry Deny(Guid principal, uint bits) => new(AclEntryKind.Deny, AclInheritance.None, principal, bits);
+        Collection Project(AclEntryEvidence acl, uint requested = 3, bool complete = true,
+            IReadOnlyList<AclEstimatePrincipal>? identity = null, Guid? evidenceScope = null) =>
+            ApprovedAclAccessEstimate.Project(scope, evidenceScope ?? scope, acl, identity ?? token, complete, requested, at);
+        string? Status(params AclEntry[] entries) => Project(AclEntryEvidence.Preserve(AclObservationStatus.Observed, entries))
+            .Observations.Single(row => row.Field == "estimateState").Value as string;
+        check(Status(Deny(denyOnly, 2), Allow(enabled, 3)) == "EstimatedDenied" &&
+            Status(Allow(enabled, 3), Deny(denyOnly, 2)) == "EstimatedAllowed" &&
+            Status(Allow(enabled, 1), Deny(denyOnly, 1), Allow(enabled, 2)) == "EstimatedAllowed",
+            "The supported estimate preserves supplied ACE order and denies only remaining requested bits.");
+        check(Status(Allow(denyOnly, 3), Deny(disabled, 1), Allow(enabled, 2)) == "NotGrantedBySuppliedAcl" &&
+            Status(Allow(enabled, 3, AclInheritance.InheritOnly)) == "NotGrantedBySuppliedAcl" &&
+            Status(Deny(disabled, 2), Allow(enabled, 1, AclInheritance.Inherited), Allow(enabled, 2)) == "EstimatedAllowed",
+            "Deny-only members cannot allow, disabled members do not apply, and inherit-only ACEs do not govern the current file.");
+        check(Status() == "NotGrantedBySuppliedAcl" &&
+            Status(Allow(enabled, 3), new(AclEntryKind.Unsupported, AclInheritance.None)) == "Indeterminate" &&
+            Status(new(AclEntryKind.Unsupported, AclInheritance.InheritOnly), Allow(enabled, 3)) == "EstimatedAllowed",
+            "An observed empty ACL differs from unsupported applicable ACEs; inherit-only unsupported ACEs do not affect the current file.");
+        AclEntryEvidence ready = AclEntryEvidence.Preserve(AclObservationStatus.Observed, [Allow(enabled, 3)]);
+        Collection[] unknown =
+        [
+            Project(ready, 0), Project(ready, 0x80000000), Project(ready, complete: false),
+            Project(ready, identity: [new(enabled, AclEstimateMembership.Enabled), new(enabled, AclEstimateMembership.DenyOnly)]),
+            Project(AclEntryEvidence.Preserve(AclObservationStatus.AccessDenied)),
+            Project(AclEntryEvidence.Preserve(AclObservationStatus.NoDiscretionaryAcl))
+        ];
+        check(unknown.All(report => report.Status == RunStatus.Partial &&
+            report.Observations.Any(row => row is { Field: "estimateState", Value: "Indeterminate" })) &&
+            Project(ready, evidenceScope: Guid.NewGuid()) is { ErrorCode: "AclEstimateScopeNotApproved", Observations.Count: 0 },
+            "Unknown, conflicting, unsupported or unauthorized inputs cannot acquire an access estimate.");
+        var directory = Directory.CreateTempSubdirectory("emi-approved-acl-estimate-");
+        try
+        {
+            var projected = Project(ready);
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", at, at, projected.Status,
+                [new(Guid.NewGuid(), new("25", "NTFS Permissions"), at, at, 0, projected)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("EstimatedAllowed", StringComparison.Ordinal) &&
+                html.Contains("No actual access decision", StringComparison.Ordinal) &&
+                projected.Observations.All(row => row.ObservedAtUtc.Offset == TimeSpan.Zero) &&
+                new[] { scope, enabled, denyOnly, disabled }.All(identifier => !html.Contains(identifier.ToString("N"),
+                    StringComparison.Ordinal) && !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
+                "Validated bundles communicate scope and estimates without exporting token principals.");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 
     private static void CheckPrincipalResolution(Action<bool, string> check)

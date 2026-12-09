@@ -199,10 +199,10 @@ internal static class ModuleProgressLedgerTests
 
         var ntfs = definitions.Single(item => item.Id == "25");
         check(ntfs.Criteria.Count(item => item.EvidenceTask == "MOD-H22") == 1 &&
-            ntfs.Criteria.Any(item => item.EvidenceTask is null && item.Title.Contains("effective-access", StringComparison.Ordinal)) &&
-            ModuleDeliveryProgress.Calculate(ntfs) is { DeliveredCriteria: 3, TotalCriteria: 4,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
-            "Scoped offline principal resolution does not verify effective access or extend hosted Windows evidence");
+            ntfs.Criteria.Count(item => item.EvidenceTask == "MOD-H23" && item.Title.Contains("effective-access", StringComparison.Ordinal)) == 1 &&
+            ModuleDeliveryProgress.Calculate(ntfs) is { DeliveredCriteria: 4, TotalCriteria: 4,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial },
+            "Scoped offline ACL estimate completes the NTFS rubric but does not extend hosted Windows evidence");
 
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,
