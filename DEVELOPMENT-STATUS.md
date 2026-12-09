@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-17D | Codex | 2026-12-09 | Own module 17 Extended Key Usage metadata and fixtures, plus README.md and DEVELOPMENT-STATUS.md. | Other collectors and Windows smoke can proceed. |
 
 ## Parallel implementation queue
 
@@ -71,6 +73,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-17A | Verified (portable) | Read selected LocalMachine certificate stores and report public fingerprints and validity metadata. | Local read APIs |
 | WIN-17B | Verified (Windows CI) | Report public-key and signature algorithm OIDs without key export or trust evaluation. | Local certificate stores |
 | WIN-17C | Verified (portable) | Report the declared X.509 Key Usage extension flags from existing certificate stores. | Local certificate stores and synthetic extensions |
+| WIN-17D | In progress | Report declared Extended Key Usage OIDs from the existing machine-store inventory. | Local certificate stores and synthetic extensions |
 | WIN-17 | Partial | Add store coverage, extended key usage and offline-safe trust or binding analysis in later scopes. | WIN-17A and policy |
 | WIN-11, WIN-18 | Ready | IIS topology and authorized event data. | Explicit scope gate for extra event channels or ETW, IIS fixture for live verification |
 | WIN-23A | Verified (Windows CI) | Add read-only Windows restart-marker inventory with source-specific results. | Local registry reads |
