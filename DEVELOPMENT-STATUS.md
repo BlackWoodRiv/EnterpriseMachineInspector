@@ -29,6 +29,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
 
 
+| IIS-11C | Dot | 2026-12-09 | src/EMI.Application/Analysis/IisVirtualDirectoryCoverage.cs and tests/EMI.IisEvidence.Fixtures/; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other module, CLI, catalog and CI work may proceed. |
+
 ## Parallel implementation queue
 
 **Ready** work can begin from the current baseline. A dependency listed in **Gate** applies to the stated integration or live test. Jobs gated for live I/O can still develop pure contracts and synthetic fixtures within their own directories. Each comma-separated module ID is a separate task unless the row names a shared platform task.
@@ -37,6 +39,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| IIS-11C | In progress | P08 / MOD-G49: classify synthetic IIS virtual-directory, site and application-pool relationships | Bounded opaque evidence only; no IIS activation, native reads, registration or Windows acceptance. |
 | REVIEW-F23 | Verified (source review) | Audit the offline HTML keyboard navigation contract | Source audit complete; new focus-visibility and reverse-navigation browser acceptance unrun. |
 | WIN-38H | Verified statically; Windows CI pending | Verify signed UTC-minute offset against current hosted Windows offset | Hosted exact result pending. Offset verification only, not Windows synchronization. |
 | REVIEW-F22 | Verified (source review) | Audit Windows Time configuration and live-sync distinctions | Source audit complete; live synchronization remains unverified. |
