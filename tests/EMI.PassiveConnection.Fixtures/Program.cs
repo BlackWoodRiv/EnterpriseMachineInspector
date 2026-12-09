@@ -74,4 +74,73 @@ try
         "Validated standard reports retain only metadata presence, not any raw values or credentials.");
 }
 finally { dir.Delete(recursive: true); }
+
+var approvalScope = Guid.NewGuid();
+var appKey = Guid.NewGuid();
+var providerKey = Guid.NewGuid();
+var evidenceKey = Guid.NewGuid();
+var before = now.AddMinutes(-15);
+var databaseReference = new DependencyReference(approvalScope, appKey, providerKey, DependencyEvidenceFamily.Database,
+    evidenceKey, before, now);
+var target = new ScopedDatabaseEvidenceCandidate(new(approvalScope, providerKey, Guid.NewGuid(),
+    DependencyEvidenceFamily.Database, Guid.NewGuid(), now), DatabaseProviderFamily.PostgreSqlProtocol, Evidence.Observed);
+var otherProvider = target with
+{
+    Provider = DatabaseProviderFamily.MongoDbProtocol,
+    Reference = target.Reference with { Target = Guid.NewGuid(), Evidence = Guid.NewGuid() }
+};
+var foreign = target with
+{
+    Reference = target.Reference with { Scope = Guid.NewGuid(), Target = Guid.NewGuid(), Evidence = Guid.NewGuid() }
+};
+var deniedTarget = target with
+{
+    Coverage = Evidence.AccessDenied,
+    Reference = target.Reference with { Target = Guid.NewGuid(), Evidence = Guid.NewGuid() }
+};
+Collection Relate(Evidence coverage, string?[] markers, params ScopedDatabaseEvidenceCandidate[] targets) =>
+    DatabaseRelationshipEvidenceReport.Project(approvalScope, databaseReference, "Npgsql", coverage, markers, targets, now);
+var verified = Relate(Evidence.Observed, ["Host", "Password", "Database"], target, otherProvider, foreign, deniedTarget);
+Check(verified.Status == RunStatus.Success &&
+    Field(verified, "databaseCoverage").Value is "Observed" &&
+    Field(verified, "relationKind").Value is "UsesConfigured" &&
+    Field(verified, "relationState").Value is "Correlated" &&
+    Equals(Field(verified, "targetReference").Value, target.Reference.Target.ToString("N")),
+    "Only exact scoped provider evidence can confirm a configured relationship; no active connection is inferred.");
+var missingTarget = Relate(Evidence.Observed, ["Host"], otherProvider, foreign, deniedTarget,
+    target with { Reference = target.Reference with { ObservedAt = before.AddTicks(-1) } });
+Check(missingTarget.Status == RunStatus.Partial &&
+    Field(missingTarget, "relationState").Value is "Unresolved" &&
+    Field(missingTarget, "targetReference").Value is null,
+    "Conflicting provider, denied, foreign and stale candidate data do not establish a target.");
+var ambiguity = Relate(Evidence.Observed, ["Host"], target,
+    target with { Reference = target.Reference with { Target = Guid.NewGuid(), Evidence = Guid.NewGuid() } });
+Check(ambiguity.Status == RunStatus.Partial && Field(ambiguity, "relationState").Value is "Ambiguous" &&
+    Field(ambiguity, "targetReference").Value is null, "Competing same-scope targets stay ambiguous.");
+var deniedSource = Relate(Evidence.AccessDenied, [], target);
+var noServer = Relate(Evidence.Observed, ["Password"], target);
+Check(Field(deniedSource, "databaseCoverage").Value is "AccessDenied" &&
+    Field(noServer, "databaseCoverage").Value is "Incomplete" &&
+    deniedSource.Observations.Count == 1 && noServer.Observations.Count == 1 &&
+    DatabaseRelationshipEvidenceReport.Project(Guid.Empty, databaseReference, "Npgsql", Evidence.Observed,
+        ["Host"], [target], now).Observations.Count == 0,
+    "Denied or unapproved source evidence cannot produce relationships, even with a matching target.");
+
+var relationReport = nowReport with { Runs = [nowReport.Runs[0] with { Result = verified }] };
+var relationDir = Directory.CreateTempSubdirectory("emi-passive-db-relationship-");
+try
+{
+    ReportWriter.Write(relationReport, relationDir);
+    var snapshot = ReportValidator.LoadSnapshot(relationDir);
+    var html = File.ReadAllText(Path.Combine(relationDir.FullName, "index.html"));
+    string exported = JsonSerializer.Serialize(snapshot.Report, ReportWriter.Json);
+    Check(snapshot is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+        html.Contains("UsesConfigured", StringComparison.Ordinal) &&
+        new[] { otherProvider.Reference.Target, foreign.Reference.Target, deniedTarget.Reference.Target, approvalScope }
+            .All(id => !html.Contains(id.ToString("N"), StringComparison.Ordinal) &&
+                !exported.Contains(id.ToString("N"), StringComparison.Ordinal)) &&
+        !html.Contains("Password", StringComparison.Ordinal) && !exported.Contains("Password", StringComparison.Ordinal),
+        "Restricted validated exports preserve only admitted metadata and never expose unrelated candidate IDs or sensitive markers.");
+}
+finally { relationDir.Delete(recursive: true); }
 Console.WriteLine($"Passive connection shape report: {checks} checks passed.");

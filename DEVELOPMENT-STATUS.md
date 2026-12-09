@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| APP-14G | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DatabaseRelationshipEvidenceReport.cs, tests/EMI.PassiveConnection.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| APP-14G | In progress | Verify provider-consistent database relationships and restricted metadata export | Criterion 14.7 synthetic verification only. Exact normalized provider, scope and UTC window linkage; unavailable or conflicting evidence stays explicit. No connection, credentials, endpoint values, or production/Windows provider validation. |
+| APP-14G | Verified (criterion complete) | Verify provider-consistent database relationships and restricted metadata export | Criterion 14.7 synthetic verification only. Exact normalized provider, scope and UTC window linkage; unavailable or conflicting evidence stays explicit. No connection, credentials, endpoint values, or production/Windows provider validation. |
 | DOC-J26 | Verified | Publish verified passive connection metadata criterion | Documentation only. Synthetic rubric proof, no native database, user records, or Windows promotion. |
 | MOD-H41B | Verified (criterion complete) | Verify passive connection shapes without exposing provider option values | Criterion 14.3, Wave J08 synthetic offline fixtures only. Allowlisted provider K/V and URI metadata presence; no opening sources, network, host values, credentials, actual database string retention or native reads. |
 | MOD-H55C | Verified (portable partial) | Keep verified application correlations round-trip compatible | 33.3 follow-up for J29: preserve bounded opaque provenance as scalar observations in the existing report schema. No live producer, additional read scope or rubric promotion. |
@@ -1301,3 +1300,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H55C | Keep verified application correlations round-trip compatible | 1626 .NET assertions, 88 Python checks and console smoke. Positive and ambiguous correlation fixtures round-trip through standard snapshot validator; scalar opaque provenance retains exact order, limit and restricted classification. Live and normalized provider integration remain open; no new criterion. |
 | 2026-12-09 | MOD-H41B | Verify passive connection shapes without exposing provider option values | Fourteen focused synthetic provider checks, 1626 .NET assertions, 88 Python checks and console smoke. Ten provider families and scoped supported URI forms preserve typed field presence and denied/malformed/incomplete status in restricted standard JSON/HTML without raw inputs. No network, runtime connectivity, discovery or real strings. |
 | 2026-12-09 | DOC-J26 | Publish verified passive connection metadata criterion | Generated exact ledger snapshot and passed generator check. 145/232 (62.5%); database module has 4 of 7 criteria, portable scope only. |
+| 2026-12-09 | APP-14G | Verify provider-consistent database relationships and restricted metadata export | Five new provider-consistent relationship/coverage/export checks (19 focused total); 1626 .NET assertions, 88 Python checks and console smoke. Correct scope, provider and UTC window linkage, absent/denied/ambiguous states, validated restricted output omits raw credentials and unapproved candidate identifiers. No real connection or native metadata. |

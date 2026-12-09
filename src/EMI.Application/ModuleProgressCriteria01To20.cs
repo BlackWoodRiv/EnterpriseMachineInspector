@@ -124,7 +124,7 @@ public static class ModuleProgressCriteria01To20
                 new("Inventory approved local engine, instance and database-file metadata and relate it to application evidence."),
                 new("Verify explicit approval gates, failure distinctions and read-only catalog adapters for required disposable engines."),
                 new("Preserve backup and health coverage, measurement windows, and cancellation without assuming missing evidence is zero.", "MOD-G52"),
-                new("Verify database coverage, authorized metadata output and relationship accuracy without touching user data.")),
+                new("Verify database coverage, authorized metadata output and relationship accuracy without touching user data.", "APP-14G")),
             new("15", ModulePlatformValidation.PortableFixtures,
                 new("Summarize normalized opaque package relationships with separate direct, transitive and unknown evidence.", "APP-15A"),
                 new("Distinguish inconsistent normalized dependency relationship evidence from valid mixed sources.", "APP-15B"),
