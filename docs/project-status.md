@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [95e017f9](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/95e017f91035842b25b8f9d6199fdfa8f0d130eb).
+Evidence snapshot: **2026-12-09 UTC** at [c793a235](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c793a2351212e2ac51f44fee55c16bb8a2cd2cc0).
 
-**Implementation coverage: 171/232 criteria (73.7%).**
-Modules: 12 complete, 28 partial, 0 not started, out of 40.
+**Implementation coverage: 172/232 criteria (74.1%).**
+Modules: 13 complete, 27 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -61,7 +61,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 35 | [System health](#module-35) | 6/6 (100%) | Complete | Portable fixtures |
 | 36 | [Configuration drift](#module-36) | 5/5 (100%) | Complete | Portable fixtures |
 | 37 | [Licenses](#module-37) | 2/3 (66%) | Partial | Scoped Windows |
-| 38 | [Time synchronization](#module-38) | 5/6 (83%) | Partial | Scoped Windows |
+| 38 | [Time synchronization](#module-38) | 6/6 (100%) | Complete | Scoped Windows |
 | 39 | [Report comparison](#module-39) | 5/6 (83%) | Partial | Scoped Windows |
 | 40 | [Compliance](#module-40) | 4/4 (100%) | Complete | Portable fixtures |
 
@@ -476,7 +476,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-38C): Derive local time and offset from one UTC instant, with skipped and repeated wall-hour coverage in fixtures
 - Delivered (WIN-38D): Derive daylight-saving state from the captured UTC instant and local zone rules without inferring synchronization
 - Delivered (MOD-G38): Verify local time, UTC time and timezone correspondence across supported Windows configurations
-- Open: Report actual synchronization status, source and last successful sync separately from configuration
+- Delivered (MOD-H60B): Report actual synchronization status, source and last successful sync separately from configuration
 - Delivered (WIN-38I): Report existing offset evidence without initiating synchronization or unapproved network requests
 
 ### Module 39

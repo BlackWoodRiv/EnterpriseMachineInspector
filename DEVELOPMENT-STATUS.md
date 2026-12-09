@@ -35,12 +35,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-J47 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 171/232 (73.7%). Wave H has twenty-eight finished tasks, fifty-six newly credited criteria, and fifteen partials. Modules 05, 21, 24, 25, 30 and 31 are rubric-complete with scoped Windows evidence; modules 32, 33, 34, 35, 36 and 40 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records eighteen completed criteria and ten portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 172/232 (74.1%). Wave H has twenty-nine finished tasks, fifty-seven newly credited criteria, and fourteen partials. Modules 05, 21, 24, 25, 30, 31 and 38 are rubric-complete with scoped Windows evidence; modules 32, 33, 34, 35, 36 and 40 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records nineteen completed criteria and nine portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-J47 | In progress | Publish complete scoped Windows Time rubric and 70-task kickoff progress | Regenerate from exactly published ledger and keep synthetic runtime observations separate from live Windows verification. |
+| DOC-J47 | Verified | Publish complete scoped Windows Time rubric and 70-task kickoff progress | Regenerate from exactly published ledger and keep synthetic runtime observations separate from live Windows verification. |
 | PLAN-70 | Verified (planning) | Map 70 development tasks to every remaining rubric criterion and nine acceptance checks | Planning only. Exact main snapshot, preserve external scope gates and existing reservations, no rubric change and no claim of completion. |
 | MOD-H60B | Verified (portable criterion) | Report scoped sampled time synchronization separately from configured mode | Criterion 38.5 and J01/W70-01 continuation. Approved supplied synthetic runtime status/source/last-success with distinct configuration and coverage. No clock change, w32tm, live peers, NTP or network. |
 | DOC-J46 | Verified | Publish scoped clock-offset evidence and updated module progress | Regenerate from exact published ledger; do not claim synchronization or live peers. |
@@ -1407,3 +1406,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J46 | Publish scoped clock-offset evidence and updated module progress | Regenerated from exact ledger SHA and passed generator check. 171/232 (73.7%); 12 complete/28 partial. Windows Time 5/6, new supplied reference offset evidence only. No extra direct or Wave H slot. |
 | 2026-12-09 | PLAN-70 | Map 70 development tasks to every remaining rubric criterion and nine acceptance checks | Compared generated queue against exact main rubric: 61 unique open criteria and 9 non-credit acceptance checks. 70 consecutive task IDs and scoped prerequisites; README links the queue. No ledger change or claim of 232/232. |
 | 2026-12-09 | MOD-H60B | Report scoped sampled time synchronization separately from configured mode | Four integration assertions, 1721 .NET, 88 Python and console smoke. Independent configuration, fresh/stale/denied runtime status, broad source category and validated last-success UTC. Invalid history and unmatched scope cannot invent synchronization. Standard restricted reports omit identifiers; no peer, clock or synchronization operation. |
+| 2026-12-09 | DOC-J47 | Publish complete scoped Windows Time rubric and 70-task kickoff progress | Regenerated exact published ledger and passed generator check. 172/232 (74.1%); 13 complete/27 partial; 60 criteria remain. Windows Time 6/6 with new portable evidence and existing scoped Windows timezone verification. Wave-70 kickoff W70-01 / J01 verified. Direct J 19 verified, 9 partial, 12 undelivered; Wave H 29 finished, 14 partial. |
