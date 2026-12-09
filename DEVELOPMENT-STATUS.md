@@ -23,6 +23,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | APP-12A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHostingHints.cs, tests/EMI.Tests/Analysis/ApplicationHostingHintsTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | APP-15A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PackageEvidenceCoverage.cs, tests/EMI.Tests/Analysis/PackageEvidenceCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | APP-13A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationPresencePrecedence.cs, tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| APP-14B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DatabaseProviderCoverage.cs, tests/EMI.Tests/Analysis/DatabaseProviderCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -197,6 +198,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31-PLAN | Verified (planning) | Record the queued special HTML and spreadsheet report redesign | Planning only; implementation begins after all 30 wave tasks |
 | REPORT-31 | Queued after the 30-task wave | Prioritize the [report experience and export plan](docs/report-experience-plan.md): offline HTML redesign, Excel and complementary exports. | Starts after the 30-task wave is delivered; coordinate renderer, CLI, manifest, validator and schema. |
 | APP-13A | In progress | Resolve ordered configuration provenance from explicit non-value setting presence evidence | Synthetic typed setting slots only; no names, values, secrets or file reads |
+| APP-14B | In progress | Summarize normalized provider discovery coverage and unsupported or missing labels | Synthetic labels only; depends on APP-14A |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
