@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [931bf2f7](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/931bf2f75560aecf472a90b544d6433e472e7309).
+Evidence snapshot: **2026-12-09 UTC** at [3c9d92d3](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/3c9d92d32ba484bdce74d333e9ec98f7a067696d).
 
-**Implementation coverage: 143/232 criteria (61.6%).**
+**Implementation coverage: 144/232 criteria (62.1%).**
 Modules: 5 complete, 35 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -56,7 +56,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 30 | [Backup](#module-30) | 4/4 (100%) | Complete | Scoped Windows |
 | 31 | [Environment](#module-31) | 4/7 (57%) | Partial | Scoped Windows |
 | 32 | [Application health](#module-32) | 4/5 (80%) | Partial | Portable fixtures |
-| 33 | [Dependency graph](#module-33) | 2/4 (50%) | Partial | Portable fixtures |
+| 33 | [Dependency graph](#module-33) | 3/4 (75%) | Partial | Portable fixtures |
 | 34 | [Vulnerabilities](#module-34) | 4/4 (100%) | Complete | Portable fixtures |
 | 35 | [System health](#module-35) | 6/6 (100%) | Complete | Portable fixtures |
 | 36 | [Configuration drift](#module-36) | 5/5 (100%) | Complete | Portable fixtures |
@@ -428,7 +428,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (ANALYSIS-33A): Build a bounded deterministic immutable graph from caller-supplied opaque evidence identities
 - Delivered (ANALYSIS-33B): Represent supplied relationship confidence, scope, validation time and ambiguous or unresolved outcomes
 - Open: Correlate application, host, process and configuration evidence from normalized producers
-- Open: Correlate database, package, certificate and diagnostic relationships while preserving their provenance
+- Delivered (APP-33C): Correlate database, package, certificate and diagnostic relationships while preserving their provenance
 
 ### Module 34
 

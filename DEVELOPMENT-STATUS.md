@@ -35,12 +35,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-J25 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 143/232 (61.6%). Wave H has eighteen finished tasks, twenty-eight newly credited criteria, and nineteen partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records eleven completed criteria and ten portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 144/232 (62.1%). Wave H has eighteen finished tasks, twenty-nine newly credited criteria, and nineteen partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records eleven completed criteria and ten portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-J25 | In progress | Publish complete typed dependency relationship criterion | Documentation only. Synthetic rubric proof, no live relationship validation or Windows promotion. |
+| DOC-J25 | Verified | Publish complete typed dependency relationship criterion | Documentation only. Synthetic rubric proof, no live relationship validation or Windows promotion. |
 | APP-33C | Verified (criterion complete) | Correlate scoped database package certificate and diagnostic evidence | Criterion 33.4 for one explicitly approved normalized synthetic scope. Opaque keys and UTC provenance only; no provider access, network, real database/certificate/log records, or causal claims. |
 | DOC-J24 | Verified | Publish verified non-NuGet package declaration criterion | Documentation only. Explicit static declarations, no installed inventory, live source or SBOM approval claim. |
 | APP-15H | Verified (criterion complete) | Extract supported non-NuGet dependency declarations offline | Criterion 15.5 only for bounded npm package.json, Composer manifest, simple Python requirements, and literal Maven POM fixture declarations. No package install, resolution, URLs/credentials, parent/build evaluation or external files. |
@@ -1293,3 +1292,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-15H | Extract supported non-NuGet dependency declarations offline | Eight targeted synthetic ecosystem checks, 1625 .NET assertions, 88 Python checks and console smoke. npm Composer Python Maven direct metadata preserve dependency role, declared constraints and incomplete sources, with restricted HTML/JSON canaries excluded. No install, external resolution, transitive claim or live target. |
 | 2026-12-09 | DOC-J24 | Publish verified non-NuGet package declaration criterion | Generated exact ledger snapshot and passed generator check. 143/232 (61.6%); module 15 has 5 of 6 criteria, SBOM schema decision remains open. |
 | 2026-12-09 | APP-33C | Correlate scoped database package certificate and diagnostic evidence | Eight targeted synthetic relationship checks, 1625 .NET assertions, 88 Python checks and console smoke. Database, package, certificate and diagnostic joins preserve scope, UTC timestamps, provenance and uncertainty in validated restricted JSON/HTML through scalar evidence references. No live connectivity, trust validation or causality claim. |
+| 2026-12-09 | DOC-J25 | Publish complete typed dependency relationship criterion | Generated exact ledger snapshot and passed generator check. 144/232 (62.1%); module 33 has 3 of 4 criteria, no live correlation claim. |
