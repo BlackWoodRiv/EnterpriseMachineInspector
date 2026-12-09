@@ -23,7 +23,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-02B | Jarvis | 2026-12-09 | Own `tools/compare_startup_timings.py`, `tests/test_compare_startup_timings.py` plus this task's status row. Coordinate only the shared development status; no other shared paths. | Existing Codex reservations and other independent paths may proceed. |
 | REP-03A | Jarvis | 2026-12-09 | Own `tools/export_module_coverage.py`, `tests/test_export_module_coverage.py` plus this task's status row. Coordinate only the shared development status; no other shared paths. | Existing Codex reservations and other independent paths may proceed. |
 | WIN-20A | Codex scheduled-task inventory | 2026-12-09 | New module 20 collector and fixtures, collector registration, fixture runner, dedicated Windows task smoke script and CI step. Existing WindowsSmoke.ps1 and README belong to WIN-28B. | Other independent collectors and reporting can proceed. |
-| CORE-02F | Codex | 2026-12-09 | Own Windows local file-scope path parsing and synthetic consent fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, fixture runner, CI and Windows smoke can proceed. |
 
 ## Parallel implementation queue
 
@@ -39,7 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-02C | Verified (portable) | Record a sanitized, structured audit decision for evaluated scoped operations. | CORE-02B and synthetic fixtures |
 | CORE-02D | Verified (portable) | Account for cumulative scoped-operation limits per approval before I/O, including competing requests. | CORE-02B, CORE-02C and synthetic fixtures |
 | CORE-02E | Verified (portable) | Route exact-scope requests to one cumulative approval budget owned by a scan. | CORE-02D and synthetic fixtures |
-| CORE-02F | In progress | Build canonical Windows drive-path resource identifiers beneath approved roots, rejecting traversal and ambiguous Win32 path forms. | CORE-02E and synthetic paths |
+| CORE-02F | Verified (portable) | Build canonical Windows drive-path resource identifiers beneath approved roots, rejecting traversal and ambiguous Win32 path forms. | CORE-02E and synthetic paths |
 | CORE-02 | Ready | Add capability results, consent and audit contracts, scoped adapter enforcement and path boundary tests. | Live scoped features depend on this |
 | CORE-03A | Verified (portable) | Apply a cooperative deadline per collector, distinguish user cancellation from deadline expiry and preserve sequential isolation. | Synthetic fixtures |
 | CORE-03 | Partial | Add isolated hard timeouts for unresponsive synchronous native calls and remaining scheduler budgets. | CORE-03A baseline |
@@ -93,7 +92,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-22A | Verified (Windows CI) | Read selected UAC settings and the Secure Boot registry indicator, preserving source and uncertainty. | Local registry reads only |
 | WIN-22 | Partial | Add Defender, TPM, BitLocker, VBS and additional posture evidence. | Local security APIs and scoped policy |
 | WIN-28A | Verified (Windows CI) | Report Windows-visible CPU virtualization feature flags. | Local Windows API |
-| WIN-28B | Verified (portable) | Report the x86/x64 CPUID hypervisor-present bit as observed processor evidence. | Read-only local processor instruction |
+| WIN-28B | Verified (Windows CI) | Report the x86/x64 CPUID hypervisor-present bit as observed processor evidence. | Read-only local processor instruction |
 | WIN-28 | Partial | Hypervisor identity and VM inventory remain pending. | Local read APIs |
 | WIN-24A | Verified (portable and Windows CI) | Enumerate visible local share names and types through NetShareEnum. | No remote targets or file-content reads |
 | WIN-24 | Partial | Add share paths and scoped ACL metadata. | Local read APIs and scoped policy |
@@ -201,4 +200,5 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REL-02A | Added an isolated CLI startup timing harness for the module catalog and quick-plan commands. | Five Python tests passed; end-to-end harness invocation with a fake executable produced JSON. Windows binary timings and representative scan benchmarks are not verified. |
 | 2026-12-09 | WIN-26A | Added bounded SCM driver service inventory, reusing native enumeration with the driver type filter and preserving unknown type and state codes. | Release build and 275 portable assertions passed. The Windows Server 2022 smoke check passed in [GitHub Actions run 48218378955](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48218378955). PnP and binary inventory remain pending. |
 | 2026-12-09 | REPORT-39F | Exposed read-only verified snapshot comparison with explicit same-machine confirmation, JSON output and clear failure codes. | Release build passed with zero warnings, 275 portable assertions passed, schema and CLI smoke passed, and the win-x64 package cross-published. Native Windows comparison smoke, broader module coverage and export formats remain pending. |
-| 2026-12-09 | WIN-28B | Added the x86/x64 CPUID hypervisor-present bit, with unsupported processors represented explicitly. | Release build passed with zero warnings, 278 portable assertions passed, schema and module planning passed, and the win-x64 package cross-published. Live Windows smoke remains pending. |
+| 2026-12-09 | WIN-28B | Added the x86/x64 CPUID hypervisor-present bit, with unsupported processors represented explicitly. | Release build passed with zero warnings, 278 portable assertions passed, schema and module planning passed, and the win-x64 package cross-published. [Windows Server 2022 smoke passed](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48218842073). |
+| 2026-12-09 | CORE-02F | Added lexical Windows drive-path resource IDs for approved roots and relative descendants. Rejects traversal, network and device path forms, alternate streams, and ambiguous DOS names while preserving component case. | Release build passed with zero warnings, 314 portable assertions passed, and summary schema validation passed. Volume identity, reparse-point checks and handle-based enforcement remain prerequisites for live I/O. |

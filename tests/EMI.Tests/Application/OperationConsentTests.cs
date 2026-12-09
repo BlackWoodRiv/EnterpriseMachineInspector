@@ -1,6 +1,7 @@
 using System.Text.Json;
 using EMI.Application;
 using EMI.Domain;
+using EMI.Infrastructure.Windows.Security;
 
 internal static class OperationConsentTests
 {
@@ -89,6 +90,7 @@ internal static class OperationConsentTests
 
         CheckCumulativeBudget(check, request, approval, now);
         CheckScanOwnership(check, request, approval, now);
+        CheckWindowsFileScope(check);
     }
 
     private static void CheckCumulativeBudget(Action<bool, string> check, OperationRequest request,
@@ -166,6 +168,40 @@ internal static class OperationConsentTests
         check(Rejects(approval with { Scope = approval.Scope with { ScanId = Guid.NewGuid() } }) &&
             Rejects(approval with { ExpiresAt = approval.ApprovedAt }),
             "Cross-scan approvals and malformed consent windows are rejected on initialization");
+    }
+
+    private static void CheckWindowsFileScope(Action<bool, string> check)
+    {
+        check(WindowsFileScope.TryCreateResourceId("c:/Approved/", "Area/Record.txt", out var path) &&
+            path == @"C:\Approved\Area\Record.txt", "Drive and separators normalize while component case stays exact");
+        check(WindowsFileScope.TryCreateResourceId(@"D:\", @".data\file.txt", out var rooted) &&
+            rooted == @"D:\.data\file.txt", "An approved drive root and dot-prefixed name remain addressable");
+        check(WindowsFileScope.TryCreateResourceId(@"D:\Root", @"Data\File.txt", out var upper) &&
+            WindowsFileScope.TryCreateResourceId(@"D:\Root", @"data\file.txt", out var lower) && upper != lower,
+            "Distinct path casing is preserved for case-sensitive directories");
+
+        foreach (var child in new[]
+        {
+            "", ".", "..", @"..\outside.txt", @"sub\..\file.txt", @"\rooted.txt", @"C:relative.txt",
+            @"D:\elsewhere.txt", @"\\server\share\file", @"\\?\D:\file",
+            @"sub\\file.txt", @"sub\", "file.txt:stream", "file?.txt", "file*",
+            "directory. ", "name.", "name ", " CON.txt", "NUL.txt", "ConIn$.txt", "COM¹.log",
+            "LPT9 .log", "control\0character"
+        })
+        {
+            check(!WindowsFileScope.TryCreateResourceId(@"D:\Approved", child, out var rejected) && rejected is null,
+                $"Invalid Win32 descendant syntax is rejected: {JsonSerializer.Serialize(child)}");
+        }
+
+        foreach (var root in new[]
+        {
+            "", @"D:relative", @"\Approved", @"\\server\share", @"\\?\D:\Approved",
+            @"D:\root\..", @"D:\NUL", @"D:\two\\separators", @"D:\part:stream"
+        })
+        {
+            check(!WindowsFileScope.TryCreateResourceId(root, "safe.txt", out var rejected) && rejected is null,
+                $"Invalid approved root syntax is rejected: {root}");
+        }
     }
 
     private sealed class ConsentClock(DateTimeOffset utcNow) : TimeProvider
