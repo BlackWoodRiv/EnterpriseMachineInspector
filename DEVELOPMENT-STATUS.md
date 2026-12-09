@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REL-04B | Jarvis | 2026-12-09 | Own `docs/release-tools.md` plus status row. No change to `.github/workflows/ci.yml`, shared registry, README or Windows smoke. | Existing Codex reservations and other independent paths proceed. |
 | REL-01C | Jarvis | 2026-12-09 | Own `.github/workflows/release-tools.yml` plus status row. No change to `.github/workflows/ci.yml`, shared registry, README or Windows smoke. | Existing Codex reservations and other independent paths proceed. |
 | REL-05B | Jarvis | 2026-12-09 | Own `tools/export_dependency_inventory.py`, `tests/test_export_dependency_inventory.py` plus status row. No change to `.github/workflows/ci.yml`, shared registry, README or Windows smoke. | Existing Codex reservations and other independent paths proceed. |
 | WIN-05A | Codex local group inventory | 2026-12-09 | Own module 05 collector and fixtures. Shared overlap: collector registration, fixture runner, existing Windows smoke, README and DEVELOPMENT-STATUS.md. | Other collectors and release tools can proceed without editing the shared paths. |
@@ -133,7 +132,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-05B | In progress | Export package-version evidence from explicitly supplied dotnet dependency-list JSON without invoking restore or querying feeds. | Synthetic fixtures; candidate-bound SBOM and signing separate |
 | REP-03B | Verified (synthetic CLI) | Compare two minimal coverage CSVs and distinguish status changes from omitted modules. | Synthetic CSV fixtures; no underlying machine or snapshot identity claim |
 | REL-01C | In progress | Exercise the separate portable release-tool unit suite on CI without changing the existing smoke pipeline. | Python unit suite on isolated hosted runners; CI results tracked separately |
-| REL-04B | In progress | Document reproducible CLI usage and evidence boundaries for the release helpers. | Synthetic local command walkthrough only; no release approval |
+| REL-04B | Verified (documentation) | Document reproducible CLI usage and evidence boundaries for the release helpers. | Synthetic local command walkthrough only; no release approval |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
@@ -221,3 +220,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-03D | Added system-wide active logical processor and group counts from Windows, preserving the existing process-visible count. A failed native count remains unresolved. | Release build and 326 portable assertions passed, including a two-group fixture. [Windows Server 2022 smoke passed](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48219531916/job/148015839842), checking both observations and comparing the logical CPU count with CIM on a single-group host. Live multi-group and physical core/socket topology remain pending. |
 | 2026-12-09 | REPORT-39G | Added native comparison smoke that generates two private OS reports, compares stable evidence, then rejects the deliberately changed current fixture. | Release build passed with zero warnings, 326 portable assertions passed, and schema and CLI smoke passed. [Windows Server 2022 smoke passed](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48219602497). |
 | 2026-12-09 | REP-03B | Compare projected module coverage summaries | Five synthetic CLI tests passed. Reports status changes and missing IDs separately; no scan parity or machine identity claim. |
+| 2026-12-09 | REL-04B | Document release helper commands and evidence boundaries | Six repository links checked and all three command examples ran with synthetic inputs. Real acceptance remains open. |
