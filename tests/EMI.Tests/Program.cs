@@ -125,6 +125,7 @@ await WindowsSoftwareTests.RunAsync(Check);
 await WindowsServiceTests.RunAsync(Check);
 await WindowsNetworkTests.RunAsync(Check);
 await WindowsProcessTests.RunAsync(Check);
+ProcessSamplingWindowTests.Run(Check);
 await WindowsCertificateTests.RunAsync(Check);
 await WindowsContextTests.RunAsync(Check);
 await WindowsUpdateTests.RunAsync(Check);
