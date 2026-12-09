@@ -23,6 +23,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REP-03B | Jarvis | 2026-12-09 | Own `tools/compare_module_coverage.py`, `tests/test_compare_module_coverage.py` plus status row. No change to `.github/workflows/ci.yml`, shared registry, README or Windows smoke. | Existing Codex reservations and other independent paths proceed. |
 | REL-05B | Jarvis | 2026-12-09 | Own `tools/export_dependency_inventory.py`, `tests/test_export_dependency_inventory.py` plus status row. No change to `.github/workflows/ci.yml`, shared registry, README or Windows smoke. | Existing Codex reservations and other independent paths proceed. |
 | WIN-05A | Codex local group inventory | 2026-12-09 | Own module 05 collector and fixtures. Shared overlap: collector registration, fixture runner, existing Windows smoke, README and DEVELOPMENT-STATUS.md. | Other collectors and release tools can proceed without editing the shared paths. |
+| CORE-02G | Codex | 2026-12-09 | Own native Windows directory handles for approved local roots and dedicated reparse-boundary fixtures. Shared overlap: DEVELOPMENT-STATUS.md and a dedicated step in .github/workflows/ci.yml. Preserve the existing Windows smoke script and fixture runner. | Other collectors and release workflows can proceed. |
 
 ## Parallel implementation queue
 
@@ -39,6 +40,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-02D | Verified (portable) | Account for cumulative scoped-operation limits per approval before I/O, including competing requests. | CORE-02B, CORE-02C and synthetic fixtures |
 | CORE-02E | Verified (portable) | Route exact-scope requests to one cumulative approval budget owned by a scan. | CORE-02D and synthetic fixtures |
 | CORE-02F | Verified (portable) | Build canonical Windows drive-path resource identifiers beneath approved roots, rejecting traversal and ambiguous Win32 path forms. | CORE-02E and synthetic paths |
+| CORE-02G | In progress | Open approved Windows local directories relative to verified parent handles, refusing reparse points before enumeration. | CORE-02F and disposable Windows fixtures |
 | CORE-02 | Ready | Add capability results, consent and audit contracts, scoped adapter enforcement and path boundary tests. | Live scoped features depend on this |
 | CORE-03A | Verified (portable) | Apply a cooperative deadline per collector, distinguish user cancellation from deadline expiry and preserve sequential isolation. | Synthetic fixtures |
 | CORE-03 | Partial | Add isolated hard timeouts for unresponsive synchronous native calls and remaining scheduler budgets. | CORE-03A baseline |
