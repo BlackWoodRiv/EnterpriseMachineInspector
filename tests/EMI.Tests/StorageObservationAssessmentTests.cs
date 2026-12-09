@@ -1,0 +1,56 @@
+using EMI.Application.Analysis;
+using EMI.Domain;
+
+internal static class StorageObservationAssessmentTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        const string volume = "Fixture-A";
+        var observedAt = new DateTimeOffset(2026, 12, 9, 0, 0, 0, TimeSpan.Zero);
+        var capacity = new Observation(volume, "capacity", 1000L, "System.IO.DriveInfo", observedAt, "bytes");
+        var free = capacity with { Field = "free", Value = 100L, ObservedAtUtc = observedAt.AddTicks(1) };
+
+        StorageCapacityAssessment Assess(params Observation[] evidence) =>
+            StorageObservationAssessment.Assess("fixture-a", evidence, warningPercent: 20, criticalPercent: 10);
+
+        check(Assess(free, capacity) == new StorageCapacityAssessment(StorageCapacityStatus.Critical, 10m),
+            "Storage assessment pairs case-insensitive volume names and the measured byte fields");
+        check(Assess(capacity, free with { Value = 250L }) ==
+            new StorageCapacityAssessment(StorageCapacityStatus.Healthy, 25m),
+            "Matched normalized observations use the capacity classifier");
+        check(Assess(capacity, free with { Entity = "Fixture-B" }) ==
+            new StorageCapacityAssessment(StorageCapacityStatus.Unknown, null),
+            "Observations for another volume are not paired");
+        check(Assess(capacity, free with { Field = "availableToCaller" }, free with { Field = "used" }) ==
+            new StorageCapacityAssessment(StorageCapacityStatus.Unknown, null),
+            "Other byte measurements never substitute for total free space");
+        check(Assess(capacity, free with { Value = null, ValueStatus = "NotAccessible" }) ==
+            new StorageCapacityAssessment(StorageCapacityStatus.Unknown, null),
+            "Inaccessible free space remains unknown");
+        check(Assess(capacity, free, free) ==
+            new StorageCapacityAssessment(StorageCapacityStatus.InvalidEvidence, null),
+            "Even identical duplicate measurements are ambiguous");
+        check(Assess(capacity, free, free with { Value = 900L }).Status == StorageCapacityStatus.InvalidEvidence
+            && Assess(capacity, free with { Value = 900L }, free).Status == StorageCapacityStatus.InvalidEvidence,
+            "Conflicting measurements are invalid regardless of order");
+        check(Assess(capacity, free with { Value = 1000L, ValueStatus = "NotAccessible" }).Status ==
+            StorageCapacityStatus.InvalidEvidence,
+            "An inaccessible observation must not supply a byte count");
+        check(Assess(capacity, free with { Value = null }).Status == StorageCapacityStatus.InvalidEvidence
+            && Assess(capacity, free with { Value = "100" }).Status == StorageCapacityStatus.InvalidEvidence
+            && Assess(capacity, free with { Value = 100.5m }).Status == StorageCapacityStatus.InvalidEvidence,
+            "Present bytes require the collector's normalized long value");
+        check(Assess(capacity, free with { Unit = "KiB" }).Status == StorageCapacityStatus.InvalidEvidence
+            && Assess(capacity, free with { Source = "Untrusted fixture source" }).Status ==
+                StorageCapacityStatus.InvalidEvidence
+            && Assess(capacity, free with { EvidenceType = "Inferred" }).Status ==
+                StorageCapacityStatus.InvalidEvidence
+            && Assess(capacity, free with { ObservedAtUtc = default }).Status ==
+                StorageCapacityStatus.InvalidEvidence,
+            "Mismatched or missing units and provenance do not yield a health verdict");
+        check(Assess(capacity, free with { Value = 1001L }).Status == StorageCapacityStatus.InvalidEvidence
+            && Assess(capacity with { Value = 0L }, free with { Value = 0L }).Status ==
+                StorageCapacityStatus.InvalidEvidence,
+            "Impossible byte counts stay invalid through the adapter");
+    }
+}
