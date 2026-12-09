@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-04L | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-04L | In progress | Verify fixed system-volume allocation geometry against CIM | Disposable hosted NTFS system volume only; distinguish absent independent size evidence. |
+| WIN-04L | Verified statically; Windows CI pending | Verify fixed system-volume allocation geometry against CIM | Hosted exact result pending. Unavailable CIM evidence is explicit, never interpreted as an exact pass. |
 | DOC-01C | Verified (configuration and documentation) | Publish security reporting guidance and connect the Wiki and maintenance settings | Public Wiki and protections confirmed; separate paid or unavailable Code Quality tier not enabled. |
 | DOC-01B | Verified (documentation) | Rewrite the public README around Windows inventory, reports, and roadmap | Quickstart, module limitations, output and release gates documented. |
 | DOC-01A | Verified (generated documentation) | Publish an evidence-backed project status and repeatable update command | All forty modules and the exact implementation rubric are shown; no release approval inferred. |
@@ -740,3 +739,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-01A | Publish an evidence-backed project status and repeatable update command | Generated and checked the evidence snapshot against the curated ledger. All 88 Python tests passed before a regex-only simplification; the two focused status-generator tests and exact output check passed again afterward. Every module, delivered criterion and open criterion is retained. |
 | 2026-12-09 | DOC-01B | Rewrite the public README around Windows inventory, reports, and roadmap | Verified 17 repository links, command examples against the CLI, and menu progress location. README links to generated current status and exact CI evidence without asserting release readiness. |
 | 2026-12-09 | DOC-01C | Publish security reporting guidance and connect the Wiki and maintenance settings | Verified six public Wiki pages, GitHub protection settings, first successful CodeQL run across four languages, and initial dependency graph job. Parsed maintenance YAML and checked documentation links. Version-update scheduling is separate from auto-merge and first update runs have not yet been claimed. |
+| 2026-12-09 | WIN-04L | Verify fixed system-volume allocation geometry against CIM | Checked the exact source, unit, value and classification contract for the existing fixed system volume. Independent CIM access asks only for the NTFS block-size field; no extra data or user machine access. |

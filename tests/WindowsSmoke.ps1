@@ -324,6 +324,25 @@ public static class EmiWindowsSmokeVolumeProbe
     }
     Write-Host 'Verified four system-volume filesystem capability flags on hosted Windows.'
 
+    $stage = 'Fixed system volume allocation unit'
+    # Win32_Volume exposes allocation size for formatted NTFS volumes; request just BlockSize on this runner.
+    # https://learn.microsoft.com/en-us/previous-versions/windows/desktop/legacy/aa394515(v=vs.85)
+    if ($env:SystemDrive -notmatch '^[A-Za-z]:$') { throw 'The hosted system drive is not a fixed drive-letter fixture.' }
+    $cimVolume = @(Get-CimInstance -ClassName Win32_Volume -Property BlockSize -Filter "DriveLetter = '$($env:SystemDrive)' AND FileSystem = 'NTFS'" -ErrorAction Stop)
+    if ($cimVolume.Count -ne 1 -or $cimVolume[0].BlockSize -le 1) {
+        Write-Host 'System-volume allocation unit not independently verified: no usable NTFS CIM block size.'
+    }
+    else {
+        $allocationUnit = @($systemVolume | Where-Object { $_.field -ceq 'allocationUnitBytes' })
+        if ($allocationUnit.Count -ne 1 -or $allocationUnit[0].valueStatus -cne 'Present' -or
+            $allocationUnit[0].unit -cne 'bytes' -or $allocationUnit[0].evidenceType -cne 'Inferred' -or
+            $allocationUnit[0].source -cne 'GetDiskFreeSpaceW sectors per cluster and bytes per sector' -or
+            $allocationUnit[0].value -ne $cimVolume[0].BlockSize) {
+            throw 'Fixed system-volume allocation unit did not match hosted NTFS CIM evidence.'
+        }
+        Write-Host 'Verified the system-volume allocation unit against hosted NTFS CIM evidence.'
+    }
+
     $stage = 'OS registry evidence'
     $os = $report.runs | Where-Object { $_.collector.id -eq '02' }
     $boot = $os.result.observations | Where-Object { $_.field -eq 'estimatedBootTimeUtc' }
