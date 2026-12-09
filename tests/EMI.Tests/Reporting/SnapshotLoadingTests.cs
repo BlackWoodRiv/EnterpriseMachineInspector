@@ -121,6 +121,22 @@ internal static class SnapshotLoadingTests
                 is { Changes.Classification: DataClassification.Internal },
                 "Two internal bundles produce an internal comparison");
 
+            const string otherMachine = "synthetic-other-machine-sentinel";
+            var differentMachine = current.CreateSubdirectory("different-machine");
+            ReportWriter.Write(revised with
+            {
+                ScanId = Guid.NewGuid(),
+                MachineId = otherMachine,
+            }, differentMachine);
+            check(ReportValidator.LoadSnapshot(differentMachine) is { Validation.Valid: true, Report: not null } &&
+                SnapshotBundles.Compare(baseline, differentMachine, sameMachineConfirmed: false) is
+                    { Code: "MachineIdentityUnconfirmed", FailedInput: null, Changes: null },
+                "Two valid bundles still require same-machine confirmation before comparison");
+            var mismatched = SnapshotBundles.Compare(baseline, differentMachine, sameMachineConfirmed: true);
+            check(mismatched is { Code: "MachineIdMismatch", FailedInput: null, Changes: null } &&
+                !JsonSerializer.Serialize(mismatched).Contains(otherMachine, StringComparison.Ordinal),
+                "Explicit confirmation cannot override a verified identifier mismatch or disclose either identifier");
+
             var beforeScope = baseline.CreateSubdirectory("narrow-scope");
             var afterScope = current.CreateSubdirectory("different-scope");
             CollectorRun ScopeRun(string module, RunStatus status) => first with

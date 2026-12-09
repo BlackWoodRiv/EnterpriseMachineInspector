@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| REPORT-39K | Jarvis | 2026-12-09 | tests/EMI.Tests/Reporting/SnapshotLoadingTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-39K | In progress | Reject a valid comparison bundle with a different machine identity | Synthetic verified reports only; never weaken same-machine confirmation or reveal identities |
+| REPORT-39K | Verified (portable) | Reject a valid comparison bundle with a different machine identity | Release build without warnings and 1007 assertions passed. The separately verified bundle with a different machine identifier is rejected even with explicit confirmation; rejection retains no identifier, fields or changes. |
 | APP-14D | Verified (portable) | Compare aggregate provider ambiguity across two bounded scopes | Release build without warnings and 1005 assertions passed; checked signed coverage changes, empty comparisons, no identity output and atomic rejection when either scope exceeds its budget. |
 | REPORT-31AE | Verified statically; hosted Chromium pending | Clarify matched evidence counts and add a local reset control | Release build with 1003 assertions and offline CSP/escape policy passed. Local reset clears only the current module, returns to its first page and restores focus; browser exercises singular matches, no results and print. |
 | WIN-38C | Verified (portable) | Check exact daylight-saving transition and repeated local hour | Release build without warnings and 1003 assertions passed. Checked the first instant after the spring offset change and identical fall wall time at two distinct UTC instants with coherent offsets. |
@@ -538,3 +537,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-38C | Check exact daylight-saving transition and repeated local hour |  |
 | 2026-12-09 | REPORT-31AE | Clarify matched evidence counts and add a local reset control |  |
 | 2026-12-09 | APP-14D | Compare aggregate provider ambiguity across two bounded scopes |  |
+| 2026-12-09 | REPORT-39K | Reject a valid comparison bundle with a different machine identity |  |
