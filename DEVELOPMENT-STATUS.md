@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REP-03A | Jarvis | 2026-12-09 | Own `tools/export_module_coverage.py`, `tests/test_export_module_coverage.py` plus this task's status row. Coordinate only the shared development status; no other shared paths. | Existing Codex reservations and other independent paths may proceed. |
 | WIN-20A | Codex scheduled-task inventory | 2026-12-09 | New module 20 collector and fixtures, collector registration, fixture runner, dedicated Windows task smoke script and CI step. Existing WindowsSmoke.ps1 and README belong to WIN-28B. | Other independent collectors and reporting can proceed. |
 | CORE-02F | Codex | 2026-12-09 | Own Windows local file-scope path parsing and synthetic consent fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, fixture runner, CI and Windows smoke can proceed. |
 
@@ -117,6 +118,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | RELEASE-01B | Verified (Windows CI) | Diagnose the Windows smoke failure and make its test failures visible in CI annotations. | GitHub-hosted Windows runner |
 | REL-04A | Verified (documentation) | Document release evidence and the supported-platform and acceptance gates. | Candidate-specific verification remains open |
 | REL-02A | Verified (synthetic harness) | Add bounded timings for non-collecting CLI commands. | Actual Windows measurements and representative full-scan budgets remain open |
+| REP-03A | In progress | Add a CSV export of module IDs and execution status from normalized report metadata without exporting observations. | Synthetic reports; no collector, schema or runtime changes |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
