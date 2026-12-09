@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| DOC-01B | Jarvis | 2026-12-09 | README.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-01B | In progress | Rewrite the public README around Windows inventory, reports, and roadmap | Verify examples against the CLI, preserve links and distinguish current features from planned coverage. |
+| DOC-01B | Verified (documentation) | Rewrite the public README around Windows inventory, reports, and roadmap | Quickstart, module limitations, output and release gates documented. |
 | DOC-01A | Verified (generated documentation) | Publish an evidence-backed project status and repeatable update command | All forty modules and the exact implementation rubric are shown; no release approval inferred. |
 | CI-01A | Verified (documentation) | Audit hosted workflow failures and verify current outcomes | Four workflow outcomes verified; no active regression found. Historical failures retain original status. |
 | REL-04O | Verified (documentation) | Reconcile hosted and portable wave evidence and document pending prerequisites | Exact hosted/synthetic evidence recorded; release and deployment not approved. |
@@ -736,3 +735,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REL-04O | Reconcile hosted and portable wave evidence and document pending prerequisites | Reconciled exact hosted Windows, Chromium, and portable evidence with implementation coverage and remaining real release prerequisites. No coverage inferred for incompatible CIM fields or desktop Excel. |
 | 2026-12-09 | CI-01A | Audit hosted workflow failures and verify current outcomes | Audited all 75 currently exposed workflow failures, classified by actual job logs, and confirmed the latest completed applicable runs passed for all four active workflows. No CI test or permission was weakened. |
 | 2026-12-09 | DOC-01A | Publish an evidence-backed project status and repeatable update command | Generated and checked the evidence snapshot against the curated ledger. All 88 Python tests passed before a regex-only simplification; the two focused status-generator tests and exact output check passed again afterward. Every module, delivered criterion and open criterion is retained. |
+| 2026-12-09 | DOC-01B | Rewrite the public README around Windows inventory, reports, and roadmap | Verified 17 repository links, command examples against the CLI, and menu progress location. README links to generated current status and exact CI evidence without asserting release readiness. |
