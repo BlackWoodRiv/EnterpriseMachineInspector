@@ -5,11 +5,14 @@ using EMI.Application;
 using EMI.Domain;
 using EMI.Reporting;
 
-bool emitFixture = args is ["--emit-summary"];
+bool emitSummary = args is ["--emit-summary"];
+bool emitHtml = args is ["--emit-html"];
+bool emitFixture = emitSummary || emitHtml;
 if (args.Length != 0 && !emitFixture)
-    throw new ArgumentException("Expected no arguments or --emit-summary.");
+    throw new ArgumentException("Expected no arguments, --emit-summary, or --emit-html.");
 
 string? summaryFixture = null;
+byte[]? htmlFixture = null;
 const string unsafeText = "<script>alert(1)</script>";
 const string providerSecret = "synthetic-provider-secret";
 var descriptors = Catalog.ForProfile("quick");
@@ -53,7 +56,7 @@ try
     ReportWriter.Write(report, directory);
     string Read(string name) => File.ReadAllText(Path.Combine(directory.FullName, name));
     string summaryJson = Read("summary.json");
-    if (emitFixture)
+    if (emitSummary)
         summaryFixture = summaryJson;
     using var summary = JsonDocument.Parse(summaryJson);
     var observations = summary.RootElement.GetProperty("runs")[0].GetProperty("result").GetProperty("observations");
@@ -61,6 +64,8 @@ try
     Check(observations[1].GetProperty("value").ValueKind == JsonValueKind.Null &&
         observations[1].GetProperty("valueStatus").GetString() == "NotAccessible", "Unknown value has explicit status");
     var html = Read("index.html");
+    if (emitHtml)
+        htmlFixture = File.ReadAllBytes(Path.Combine(directory.FullName, "index.html"));
     Check(html.Contains("&lt;script&gt;") && !html.Contains(unsafeText), "Report escapes inspected values");
     Check(html.Contains("default-src 'none'"), "Offline dashboard forbids network resources");
     using var manifest = JsonDocument.Parse(Read("manifest.json"));
@@ -166,8 +171,14 @@ EligibleWorkbookEvidenceTests.Run(Check);
 CoverageWorkbookIntegrityTests.Run(Check);
 var resultWriter = emitFixture ? Console.Error : Console.Out;
 resultWriter.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
-if (emitFixture)
+if (emitSummary)
     Console.WriteLine(summaryFixture);
+else if (emitHtml)
+{
+    // Keep the original UTF-8 bytes independent of the platform console code page.
+    using var output = Console.OpenStandardOutput();
+    output.Write(htmlFixture ?? throw new InvalidOperationException("Synthetic HTML fixture was not generated."));
+}
 
 static void CheckReportClassification(ScanReport original, DirectoryInfo directory)
 {
