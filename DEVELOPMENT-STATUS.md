@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-01S | Jarvis | 2026-12-09 | docs/module-completion-wave-g-open-gates.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-01S | In progress | Record verified hosted IIS and W3C fixture scope without advancing the rubric | Exact Windows CI proof for isolated local configuration only; shared configuration and native log discovery remain open. |
 | IIS-11G | Scoped correction; hosted CI pending | Compare the native IIS log-format enum in the disposable fixture | Scope unchanged: owner-approved GitHub-hosted CI only; exact Windows rerun required. |
 | IIS-11F | Verified statically; hosted CI pending | Verify isolated IIS configuration and synthetic W3C log fixtures on hosted Windows | Owner-approved GitHub-hosted CI only; no live site, real log reads, shared configuration, or APP-16K edits. |
 | DOC-01R | Verified (documentation) | Reconcile the remaining wave-G prerequisites after Startup and share evidence | Supplemental only; reflect exact evidence and keep fixture/SBOM decisions pending. No new task count, criterion or approval inferred. |
