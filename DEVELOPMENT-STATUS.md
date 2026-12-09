@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MODULE-01S | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MODULE-01S | In progress | Credit the verified synthetic container negative-access boundary | Only exact MOD-G58 negative boundary fixture; no Windows/daemon or overall container platform promotion. |
 | MOD-G54C | Implemented (hosted verification pending) | Create the disposable denied file with its own ACL rather than changing it | Fixture ACL installed at creation only; verify unchanged descriptor after open-only probe. Hosted proof pending. |
 | MOD-G25 | Implemented (hosted verification pending) | Validate scoped owner and group reads without changing Windows ACLs | Hosted Windows exact test pending; only owned temporary empty file, scope validation, no ACL writes or SID export/resolution. |
 | MOD-G54B | Implemented (hosted verification pending) | Reapply the original disposable fixture DACL descriptor | Fixture ACL exact original descriptor applies explicitly; hosted proof pending. No real log ACLs or user machine tested. |
