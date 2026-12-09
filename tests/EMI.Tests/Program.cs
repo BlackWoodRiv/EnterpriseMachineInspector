@@ -221,6 +221,7 @@ WorkbookHardwareSheetTests.Run(Check);
 ModuleCoverageFormatParityTests.Run(Check);
 MemoryThresholdCoverageTests.Run(Check);
 PackageEvidenceConsistencyTests.Run(Check);
+NuGetArtifactEvidenceTests.Run(Check);
 WorkbookCompatibilityTests.Run(Check);
 ModuleDeliveryProgressTests.Run(Check);
 ModuleProgressLedgerTests.Run(Check);

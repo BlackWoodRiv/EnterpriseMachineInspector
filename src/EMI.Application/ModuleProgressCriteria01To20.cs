@@ -129,7 +129,7 @@ public static class ModuleProgressCriteria01To20
                 new("Summarize normalized opaque package relationships with separate direct, transitive and unknown evidence.", "APP-15A"),
                 new("Distinguish inconsistent normalized dependency relationship evidence from valid mixed sources.", "APP-15B"),
                 new("Inspect authorized PE and assembly metadata statically and keep assembly and package versions separate.", "MOD-G15"),
-                new("Parse approved NuGet artifacts and distinguish missing and target-specific assets."),
+                new("Parse approved NuGet artifacts and distinguish missing and target-specific assets.", "MOD-H43"),
                 new("Extract supported non-NuGet ecosystem dependencies and preserve incomplete source coverage."),
                 new("Produce and validate the chosen SBOM schema with relationship provenance and license coverage.")),
             new("16", ModulePlatformValidation.PortableFixtures,
