@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-04L | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-04L | In progress | Verify fixed system-volume allocation geometry against CIM | Disposable hosted NTFS system volume only; distinguish absent independent size evidence. |
 | DOC-01C | Verified (configuration and documentation) | Publish security reporting guidance and connect the Wiki and maintenance settings | Public Wiki and protections confirmed; separate paid or unavailable Code Quality tier not enabled. |
 | DOC-01B | Verified (documentation) | Rewrite the public README around Windows inventory, reports, and roadmap | Quickstart, module limitations, output and release gates documented. |
 | DOC-01A | Verified (generated documentation) | Publish an evidence-backed project status and repeatable update command | All forty modules and the exact implementation rubric are shown; no release approval inferred. |
