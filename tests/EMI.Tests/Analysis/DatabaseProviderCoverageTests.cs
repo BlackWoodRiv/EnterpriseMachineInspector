@@ -5,6 +5,7 @@ internal static class DatabaseProviderCoverageTests
 {
     internal static void Run(Action<bool, string> check)
     {
+        CheckBackupAndHealthWindow(check);
         string?[] evidence =
         [
             "Microsoft.Data.SqlClient", "System.Data.SqlClient", "Microsoft.Data.SqlClient",
@@ -97,4 +98,56 @@ internal static class DatabaseProviderCoverageTests
         check(nullRejected, "Null metadata input is rejected rather than counted as absent declarations");
 
     }
+    private static void CheckBackupAndHealthWindow(Action<bool, string> check)
+    {
+        const DatabaseMeasurementCoverage observed = DatabaseMeasurementCoverage.Observed;
+        const DatabaseMeasurementCoverage partial = DatabaseMeasurementCoverage.Partial;
+        const DatabaseMeasurementCoverage unavailable = DatabaseMeasurementCoverage.Unavailable;
+        const DatabaseMeasurementCoverage cancelled = DatabaseMeasurementCoverage.Cancelled;
+        var start = new DateTimeOffset(2026, 12, 9, 8, 0, 0, TimeSpan.Zero);
+        var end = start.AddHours(2);
+        DatabaseBackupHealthWindowResult Evaluate(BackupWindowEvidence backup, HealthWindowEvidence health) =>
+            DatabaseBackupHealthWindow.Evaluate(start, end, backup, health);
+
+        var missing = Evaluate(new(unavailable), new(cancelled));
+        var zero = Evaluate(new(observed, 0), new(observed, 0, 0));
+        check(missing is { Backup.SuccessfulBackups: null, Health.FailedChecks: null,
+                LatestObservedBackupAgeAtEnd: null } &&
+            missing.Backup.Coverage == unavailable && missing.Health.Coverage == cancelled &&
+            zero is { Backup.SuccessfulBackups: 0, Health.FailedChecks: 0, LatestObservedBackupAgeAtEnd: null },
+            "Database coverage preserves unavailable, cancelled and explicitly observed zero as different evidence");
+        var slice = DatabaseBackupHealthWindow.Evaluate(
+            start.ToOffset(TimeSpan.FromHours(-5)), end.ToOffset(TimeSpan.FromHours(5)),
+            new(partial, 1, start.AddMinutes(30).ToOffset(TimeSpan.FromHours(3))),
+            new(partial, 4, 1));
+        check(slice.WindowStartUtc.Offset == TimeSpan.Zero && slice.WindowEndUtc == end &&
+            slice.Backup.LatestSuccess?.Offset == TimeSpan.Zero &&
+            slice.LatestObservedBackupAgeAtEnd == TimeSpan.FromMinutes(90) &&
+            slice.Backup.Coverage == partial && slice.Health is { Coverage: partial, CompletedChecks: 4, FailedChecks: 1 },
+            "Partial snapshot counters and backup age retain actual observed coverage and one UTC window");
+        check(Evaluate(new(observed, 1, end), new(observed, 1, 0)).LatestObservedBackupAgeAtEnd == TimeSpan.Zero &&
+            Evaluate(new(partial), new(partial)).LatestObservedBackupAgeAtEnd is null,
+            "An actually observed zero backup age cannot be confused with an unavailable age");
+
+        static bool Reject(Action operation)
+        {
+            try { operation(); }
+            catch (ArgumentException) { return true; }
+            return false;
+        }
+        check(Reject(() => Evaluate(new(observed, 1, end.AddTicks(1)), new(unavailable))) &&
+            Reject(() => Evaluate(new(observed, 1), new(unavailable))),
+            "A declared successful backup requires a latest observation inside the measurement window");
+        check(Reject(() => Evaluate(new(cancelled, 0), new(unavailable))) &&
+            Reject(() => Evaluate(new(unavailable), new(cancelled, 0, 0))) &&
+            Reject(() => Evaluate(new(unavailable), new(observed, 1, 2))),
+            "Unavailable or cancelled windows cannot contain fabricated counters and failures cannot exceed observations");
+        check(Reject(() => DatabaseBackupHealthWindow.Evaluate(end, start, new(unavailable), new(unavailable))) &&
+            Reject(() => DatabaseBackupHealthWindow.Evaluate(start, start.AddDays(367),
+                new(unavailable), new(unavailable))) &&
+            Reject(() => Evaluate(new(observed, DatabaseBackupHealthWindow.MaxObservations + 1, start),
+                new(unavailable))),
+            "Window duration and normalized evidence counts have explicit bounds");
+    }
+
 }

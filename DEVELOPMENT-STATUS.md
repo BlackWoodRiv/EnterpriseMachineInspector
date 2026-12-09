@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G52 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DatabaseBackupHealthWindow.cs, tests/EMI.Tests/Analysis/DatabaseProviderCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 | MODULE-01N | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
@@ -48,7 +47,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | MODULE-01N | In progress | Reconcile verified package metadata and database measurement criteria | Credit only independently delivered exact scoped criteria; no live/database, package-feed or Windows grade change. |
-| MOD-G52 | In progress | Preserve normalized database backup and health window coverage | Only bounded synthetic measurement metadata; no database connections, credentials, data queries, mutation, or live validation. |
+| MOD-G52 | Verified (portable fixtures) | Preserve normalized database backup and health window coverage | Normalized caller-supplied evidence only; no database connections, actual backups or native engine acceptance. |
 | MOD-G15 | Verified (portable fixtures) | Inspect approved portable executable and managed assembly metadata without loading code | Bounded provided bytes only; package label supplied independently; no file discovery or trust verdict. |
 | DOC-01H | Verified (generated status) | Publish scoped policy module completion in the rubric | Generated from exact committed ledger; portable grade and live acceptance unchanged. |
 | MODULE-01M | Verified (rubric reconciliation) | Credit the verified scoped policy report criterion | Only exact portable MOD-G60 JSON report evidence; no Windows acceptance or default dashboard integration inferred. |
@@ -939,3 +938,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MODULE-01M | Credit the verified scoped policy report criterion | MOD-G60 0c85021774f45d3aadd9624539e1dc4f9315aeec; 1265 .NET assertions, 88 Python tests; module 40 is 4/4 with portable fixtures only. |
 | 2026-12-09 | DOC-01H | Publish scoped policy module completion in the rubric | Generator exact --check passed against ledger e78b14de7330d976494df90a47896c742be540b1; 103/232 (44.4%) overall; policy evaluation 4/4 (100%) in portable scope. |
 | 2026-12-09 | MOD-G15 | Inspect approved portable executable and managed assembly metadata without loading code | Release 0 warnings/errors; 1271 .NET assertions, 88 Python tests; managed header, metadata absence, format mismatch, truncation, bounds and independent package label tested. |
+| 2026-12-09 | MOD-G52 | Preserve normalized database backup and health window coverage | Release 0 warnings/errors; 1277 .NET assertions, 88 Python tests; UTC window, backup age, partial, missing, cancelled, observed zero and malformed counts. |
