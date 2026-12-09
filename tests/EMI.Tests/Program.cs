@@ -194,6 +194,7 @@ ConfigurationPresencePrecedenceTests.Run(Check);
 ConfigurationSourceOwnershipTests.Run(Check);
 DatabaseProviderCoverageTests.Run(Check);
 EventRetentionWindowTests.Run(Check);
+AclEntryEvidenceTests.Run(Check);
 ClockOffsetEvidenceTests.Run(Check);
 PerformanceCounterWindowTests.Run(Check);
 LocalProxyModeEvidenceTests.Run(Check);

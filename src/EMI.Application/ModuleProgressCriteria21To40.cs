@@ -32,9 +32,9 @@ internal static class ModuleProgressCriteria21To40
             new("Report share ACLs separately from related NTFS ACL references"),
             new("Summarize sessions or open files only in an explicitly authorized local scope without remote crawling")),
 
-        new("25", ModulePlatformValidation.NotVerified,
+        new("25", ModulePlatformValidation.PortableFixtures,
             new("Read owner and group for approved paths without changing ACLs"),
-            new("Preserve access allow and deny entries together with explicit and inherited distinctions"),
+            new("Preserve access allow and deny entries together with explicit and inherited distinctions", "MOD-H21"),
             new("Resolve supported SIDs and preserve unresolved identifiers explicitly"),
             new("Calculate requested effective-access estimates with documented limitations")),
 

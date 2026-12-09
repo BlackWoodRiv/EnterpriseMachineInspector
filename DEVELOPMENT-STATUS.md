@@ -47,7 +47,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| MOD-H21 | Codex | 2026-12-09 | src/EMI.Application/Analysis/AclEntryEvidence.cs, tests/EMI.Tests/Analysis/AclEntryEvidenceTests.cs, test registration in tests/EMI.Tests/Program.cs, and module 25 rubric criterion; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed outside the reserved files. |
 | MOD-H30 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MemoryModuleTopology.cs, tests/EMI.HardwareTopology.Fixtures/EMI.HardwareTopology.Fixtures.csproj, tests/EMI.HardwareTopology.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
@@ -67,7 +66,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
-| MOD-H21 | In progress | Preserve ordered allow and deny entries with explicit and inherited flags | Bounded synthetic DACL evidence. |
+| MOD-H21 | Verified (portable modeling) | Preserve ordered allow and deny entries with explicit and inherited flags | Synthetic DACL evidence covers criterion 25.2. Native collection, SID resolution, and effective access remain open. |
 | MOD-H58 | Verified (portable partial) | Distinguish explicit policy removal from unavailable evidence in stable snapshot drift | Canonical Windows Time policy only. Equivalent complete coverage and matching field evidence required for additions or removals. |
 | DOC-01Z | Verified (documentation) | Publish the refreshed Module 02 rubric and Wave H checkpoint | Evidence snapshot generated and checked against the hosted-verified ledger. |
 | MOD-H59 | Verified (portable partial) | Separate supplied licensing metadata from Windows edition and activation | Typed synthetic licensing channel coverage. Native source and entitlement evidence remain open. |
@@ -1142,3 +1141,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H28 | Credit OS criterion 02.4 with hosted smoke evidence | Exact delivery 5ce42eb passed [Windows smoke](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48341107319/job/148435494091) and portable CI. The hosted smoke checks install record comparisons, runtime build, and the native architecture against the approved local evidence. |
 | 2026-12-09 | DOC-01Z | Publish the refreshed Module 02 rubric and Wave H checkpoint | Generated status reproduced from the exact credited ledger at 4e5ac89. Module 02 is 4/7 and the project has 118/232 verified criteria. |
 | 2026-12-09 | MOD-H58 | Distinguish explicit policy removal from unavailable evidence | Release build clean, 1482 portable assertions with nine new policy checks, schema and console smoke passed. Stable keys distinguish readable absence from omitted, partial, denied, conflicting or restricted observations. Output carries keys and changes only. Other authorized policy families and criterion credit remain open. |
+| 2026-12-09 | MOD-H21 | Preserve ordered ACL entry evidence | Release clean, 1491 portable assertions with nine new ACL checks, schema and console smoke passed. Entry order, duplicates, explicit/inherited flags, unsupported slots, empty/absent/denied evidence, and bounds verified. Criterion 25.2 only, with portable platform evidence. |
