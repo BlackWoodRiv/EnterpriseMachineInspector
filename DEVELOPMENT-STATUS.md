@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H26B | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Security/WindowsDirectoryBoundary.BackupAttributes.cs, src/EMI.Infrastructure.Windows/Collectors/30/WindowsBackupFileMetadataReader.cs, tests/EMI.WindowsBackupMetadataSmoke/EMI.WindowsBackupMetadataSmoke.csproj, tests/EMI.WindowsBackupMetadataSmoke/Program.cs, .github/workflows/backup-metadata-fixture.yml; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H26B | In progress | Verify scoped Windows backup metadata using two owned disposable CI files | Owner reply Sentinel_5e888f061ba08191888016ecca9a5dbb approves only up to two synthetic .bak files in temporary GitHub-hosted Windows CI, sizes and times only, cleanup in same run. No content/other files/user machine/recovery; existing FS-19G sources unchanged. |
 | MOD-H26A | Verified (portable partial) | Prepare scoped backup-file metadata reports without file access | Wave J25 portable preparation only; no native file or content access. Disposable Windows CI metadata verification requires separate owner approval. |
 | MOD-H34 | Verified locally; hosted CI pending | Report scoped effective firewall profiles with independent policy provenance | Wave J13; existing hosted read-only ActiveStore harness only, without expanding reads. No rules, endpoint probes, policy writes or user machine. |
 | DOC-J09 | Verified | Publish updated backup criteria and completed scoped system health module | Documentation only; no native collector, platform or release promotion. |
