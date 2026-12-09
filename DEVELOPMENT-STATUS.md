@@ -19,6 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | REPORT-39D | Codex | 2026-12-09 | Own verified snapshot loading from report bundles and its fixtures. Shared overlap: ReportValidator and DEVELOPMENT-STATUS.md. Reuse an existing reporting fixture entry point. | Collector development, CLI and Windows smoke can proceed. |
+| WIN-37A | Codex Windows edition task | 2026-12-09 | New module 37 collector and fixtures, collector registration, shared fixture runner, Windows smoke and README. Coordinate shared test edits. | Other independent collectors and reporting can proceed. |
 
 ## Parallel implementation queue
 
@@ -92,7 +93,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-24 | Partial | Add share paths and scoped ACL metadata. | Local read APIs and scoped policy |
 | WIN-21A | Verified (portable and Windows CI) | Report Run and RunOnce registry entry names with explicit source coverage. | Local registry reads only |
 | WIN-21 | Partial | Add scoped startup folder evidence and reviewed configuration metadata. | Scoped filesystem and privacy policy |
-| WIN-20, WIN-26, WIN-37 | Ready | Separate collectors for scheduled tasks, drivers and licenses. | Local read APIs; scoped capabilities where required |
+| WIN-37A | In progress | Add Windows edition SKU evidence via GetProductInfo without collecting product keys. | Local read API only |
+| WIN-37 | Partial | Add activation and approved vendor license evidence. | Local licensing APIs and policy |
+| WIN-20, WIN-26 | Ready | Separate collectors for scheduled tasks and drivers. | Local read APIs; scoped capabilities where required |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
 | APP-12, APP-13, APP-14, APP-15, APP-16 | Ready for fixtures | Application discovery, config precedence, passive DB connection metadata, dependencies/SBOM, log parsing and analytics. Develop separately from synthetic roots and inputs. | CORE-02 for live file access; distinct approval for active DB |
 | FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
