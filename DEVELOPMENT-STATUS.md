@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REPORT-31L | Jarvis | 2026-12-09 | tests/test_report_html_policy.py; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -228,7 +227,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-04I | Verified (documentation) | Check the candidate reference across synthetic acceptance and workbook smoke results | Release evidence only, not approval |
 | REPORT-31J | Verified (portable workbook) | Add an eligible hardware sheet to the workbook only when explicitly selected | Only REPORT-31F allowlist; exact integers above Excel precision are stored as text |
 | REPORT-31K | Verified (portable fixture) | Emit a synthetic report HTML artifact for reproducible browser fixtures | Explicit fixture-only --emit-html option; no machine collection |
-| REPORT-31L | In progress | Exercise static HTML CSS and script integrity with synthetic fixture data | Offline structural checks; actual browser assertions separate |
+| REPORT-31L | Verified (portable fixture) | Exercise static HTML CSS and script integrity with synthetic fixture data | Offline structural checks; actual browser assertions separate |
 | REPORT-31M | Verified (documentation) | Document keyboard, print and workbook acceptance scenarios | Scenario definitions only |
 | CORE-04D | Verified (portable) | Check aggregate export status taxonomy consistency across existing formats | Synthetic differential fixtures |
 | REL-04J | Verified (documentation) | Add quick review guidance for HTML and workbook to the README | Links to verified formats and no false desktop acceptance |
@@ -414,3 +413,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-31M | Document keyboard, print and workbook acceptance scenarios | Internal links and current commands verified. Manual browser and desktop Excel acceptance remains unrun. |
 | 2026-12-09 | REL-04J | Add packaged HTML and Excel quick-start guidance | Verified format command and links. Review/export does not rewrite HTML; open the newly generated report. |
 | 2026-12-09 | CORE-04D | Verify synthetic coverage parity across CSV, text, NDJSON and XLSX | Eight fixture comparisons preserve the same sorted sparse coverage and no raw evidence. |
+| 2026-12-09 | REPORT-31L | Test generated HTML structural CSP and escaping | Seven unit tests and actual --emit-html synthetic fixture passed. Static byte policy and markup only, not a browser or request observation. |
