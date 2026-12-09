@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| WIN-23D | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedWindowsUpdateSourceReport.cs, tests/EMI.Tests/Collectors/23/WindowsUpdateTests.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-23D | In progress | Report scoped supplied Windows Update source policy and latest observed outcomes | Criterion 23.3 supplemental. Approved normalized synthetic policy and outcome windows with separate provenance; no live update, COM, servicing operations, endpoint or registry, data/credentials. |
 | DOC-J40 | Verified | Publish dated Windows servicing criteria and current project progress | Regenerate from exactly published ledger and keep Windows servicing and native verification separate. |
 | WIN-23C | Verified (portable criterion) | Project published Windows servicing from matched approved OS evidence | Criterion 23.4 supplemental. Approved normalized OS fixture plus explicit GA channel; published offline Microsoft table with exact evidence. No live OS, entitlement, updates, activation, policy changes or domain reads. |
 | WIN-05D | Verified (portable criterion) | Report separately approved supplied local-console and RDP session evidence | Criterion 05.4 supplemental. Approved supplied synthetic session state and UTC event timestamps only; no live WTS, host or endpoint probes, network, usernames, addresses, creds, or session access. |
