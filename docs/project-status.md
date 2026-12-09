@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [5586ffbe](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/5586ffbe736c9541c6e052cc42f83923ea596753).
+Evidence snapshot: **2026-12-09 UTC** at [24bd0737](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/24bd07373c07213d87f953ab6e70b156ba4eb377).
 
-**Implementation coverage: 178/232 criteria (76.7%).**
+**Implementation coverage: 179/232 criteria (77.2%).**
 Modules: 13 complete, 27 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -30,7 +30,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 04 | [Storage](#module-04) | 5/9 (55%) | Partial | Scoped Windows |
 | 05 | [Windows users and groups](#module-05) | 5/5 (100%) | Complete | Scoped Windows |
 | 06 | [Network infrastructure](#module-06) | 5/8 (62%) | Partial | Scoped Windows |
-| 07 | [Windows Firewall](#module-07) | 3/5 (60%) | Partial | Scoped Windows |
+| 07 | [Windows Firewall](#module-07) | 4/5 (80%) | Partial | Scoped Windows |
 | 08 | [Installed software](#module-08) | 4/7 (57%) | Partial | Portable fixtures |
 | 09 | [Windows services](#module-09) | 8/9 (88%) | Partial | Scoped Windows |
 | 10 | [Processes and performance](#module-10) | 6/8 (75%) | Partial | Scoped Windows |
@@ -150,7 +150,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 - Delivered (MOD-H34): Report effective Domain, Private, and Public firewall profiles and their policy provenance.
 - Delivered (WIN-07C): Join rules with applicable address, port, application, service, and protocol filters.
-- Open: Distinguish local and effective stores and preserve group-policy and filter coverage gaps.
+- Delivered (WIN-07D): Distinguish local and effective stores and preserve group-policy and filter coverage gaps.
 - Open: Keep supported third-party policy evidence separate and never equate allow rules with actual exposure.
 - Delivered (MOD-G46): Apply the no-modification requirement in an authorized Windows fixture.
 
