@@ -20,7 +20,7 @@ static void VerifyTemporaryBoundaries()
         string locked = Path.Combine(root.FullName, "locked.fixture");
         string denied = Path.Combine(root.FullName, "denied.fixture");
         string readable = Path.Combine(root.FullName, "empty.fixture");
-        foreach (var path in new[] { locked, denied, readable })
+        foreach (var path in new[] { locked, readable })
         {
             using var empty = File.Open(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         }
@@ -29,32 +29,23 @@ static void VerifyTemporaryBoundaries()
             Expect(new(ObserveOpenOnly(locked)), LogReadOutcome.Locked);
 
         var deniedFile = new FileInfo(denied);
-        var original = deniedFile.GetAccessControl(AccessControlSections.Access);
-        string originalDacl = original.GetSecurityDescriptorSddlForm(AccessControlSections.Access);
-        var modified = deniedFile.GetAccessControl(AccessControlSections.Access);
         using var identity = WindowsIdentity.GetCurrent();
         var user = identity.User ?? throw new InvalidOperationException("No Windows identity for disposable fixture.");
-        var denial = new FileSystemAccessRule(user, FileSystemRights.ReadData, AccessControlType.Deny);
-        modified.AddAccessRule(denial);
-        deniedFile.SetAccessControl(modified);
-        try
-        {
-            Expect(new(ObserveOpenOnly(denied)), LogReadOutcome.AccessDenied);
-        }
-        finally
-        {
-            // The persisted deny ACE can be canonicalized by NTFS. Reapply the original
-            // access section explicitly instead of assuming the added rule can be matched.
-            var restoration = new FileSecurity();
-            restoration.SetSecurityDescriptorSddlForm(originalDacl, AccessControlSections.Access);
-            deniedFile.SetAccessControl(restoration);
-        }
+        var initialPolicy = new FileSecurity();
+        initialPolicy.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        initialPolicy.AddAccessRule(new FileSystemAccessRule(user, FileSystemRights.FullControl, AccessControlType.Allow));
+        initialPolicy.AddAccessRule(new FileSystemAccessRule(user, FileSystemRights.ReadData, AccessControlType.Deny));
+        // Supply the DACL on creation. No existing source ACL is changed by the fixture or probe.
+        using (deniedFile.Create(FileMode.CreateNew, FileSystemRights.WriteData, FileShare.None,
+            4096, FileOptions.None, initialPolicy)) { }
+        string before = deniedFile.GetAccessControl(AccessControlSections.Access)
+            .GetSecurityDescriptorSddlForm(AccessControlSections.Access);
+        Expect(new(ObserveOpenOnly(denied)), LogReadOutcome.AccessDenied);
+        string after = deniedFile.GetAccessControl(AccessControlSections.Access)
+            .GetSecurityDescriptorSddlForm(AccessControlSections.Access);
+        if (!string.Equals(before, after, StringComparison.Ordinal))
+            throw new InvalidOperationException("The read-only fixture probe altered the initial access descriptor.");
 
-        if (ObserveOpenOnly(denied) != LogAccessAttempt.Readable)
-            throw new InvalidOperationException("The restored disposable fixture was not readable.");
-        if (deniedFile.GetAccessControl(AccessControlSections.Access)
-                .GetSecurityDescriptorSddlForm(AccessControlSections.Access) != originalDacl)
-            throw new InvalidOperationException("The restored disposable fixture did not match its original access descriptor.");
         var safeAccess = ObserveOpenOnly(readable);
         if (safeAccess != LogAccessAttempt.Readable)
             throw new InvalidOperationException("The empty local fixture must be readable.");
