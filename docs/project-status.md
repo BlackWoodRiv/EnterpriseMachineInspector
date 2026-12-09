@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [1de52b3c](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/1de52b3c4f72178a983e6e7bfa0d5e0906ef80f7).
+Evidence snapshot: **2026-12-09 UTC** at [8768891d](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/8768891d1e9db48bbed6f415061a29f15a835dbf).
 
-**Implementation coverage: 169/232 criteria (72.8%).**
-Modules: 11 complete, 29 partial, 0 not started, out of 40.
+**Implementation coverage: 170/232 criteria (73.3%).**
+Modules: 12 complete, 28 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -54,7 +54,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 28 | [Virtualization](#module-28) | 2/4 (50%) | Partial | Scoped Windows |
 | 29 | [Containers](#module-29) | 1/4 (25%) | Partial | Not verified |
 | 30 | [Backup](#module-30) | 4/4 (100%) | Complete | Scoped Windows |
-| 31 | [Environment](#module-31) | 6/7 (85%) | Partial | Scoped Windows |
+| 31 | [Environment](#module-31) | 7/7 (100%) | Complete | Scoped Windows |
 | 32 | [Application health](#module-32) | 5/5 (100%) | Complete | Portable fixtures |
 | 33 | [Dependency graph](#module-33) | 4/4 (100%) | Complete | Portable fixtures |
 | 34 | [Vulnerabilities](#module-34) | 4/4 (100%) | Complete | Portable fixtures |
@@ -408,7 +408,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-31F): Report bounded installer-declared SDK registration versions by architecture without assuming on-disk installation
 - Delivered (WIN-31H): Distinguish readable shared-runtime registry scopes with and without valid version labels from unavailable scopes
 - Delivered (APP-31K): Inventory approved machine and current-user environment metadata and allowed PATH entries with source scopes
-- Open: Identify supported SDKs, tools and unregistered runtime installations
+- Delivered (APP-31L): Identify supported SDKs, tools and unregistered runtime installations
 - Delivered (APP-31J): Report approved application-specific overrides without secret values or other-process memory
 
 ### Module 32
