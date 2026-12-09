@@ -21,7 +21,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | APP-12A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHostingHints.cs, tests/EMI.Tests/Analysis/ApplicationHostingHintsTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | APP-15A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PackageEvidenceCoverage.cs, tests/EMI.Tests/Analysis/PackageEvidenceCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 | CORE-03E | Freebuff agent on `freebuff/5e3f6e42ecf1c8dfe1445ed5` | 2026-12-09 | Owns `src/EMI.Application/HardTimeout.cs` and `tests/EMI.Tests/HardTimeoutTests.cs`, plus one line in `tests/EMI.Tests/Program.cs`. Does not edit `Scanner.cs`, the CLI or collector code. | Collectors, reporting, CLI and other analysis files are unaffected. |
 
@@ -208,7 +207,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-32C | Verified (portable) | Summarize explicit application health readiness from component outcomes | Synthetic typed outcomes; no discovery or active probes |
 | CORE-04C | Verified (portable) | Render minimal deterministic JSON lines for module coverage | Synthetic summary evidence; no observations or identity |
 | REPORT-36E | Verified (portable) | Classify aggregate drift review priority with uncertain evidence kept explicit | Synthetic compared fields; no investigator targets or identifiers |
-| REL-04H | In progress | Document offline evidence boundaries and verification status vocabulary | Independent public docs; no release approval |
+| REL-04H | Verified (documentation) | Document offline evidence boundaries and verification status vocabulary | Independent public docs; no release approval |
 | REL-06C | In progress | Integrate the candidate template and validator with release CI using synthetic evidence | Hosted disposable fixture; no real release or approval |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
@@ -371,3 +370,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | ANALYSIS-32C | Summarize application health readiness from explicit component outcomes | Nine synthetic fixture checks passed. Opaque keys are not returned; a known failure dominates independent uncertainty. |
 | 2026-12-09 | CORE-04C | Render deterministic module coverage as compact JSON lines | Eight new portable synthetic checks passed. Only resolved catalog ID and status are exported; no command is changed. |
 | 2026-12-09 | REPORT-36E | Classify aggregate drift review priority without hiding uncertainty | Nine fixture checks passed. No comparable evidence is never reported as no confirmed change. |
+| 2026-12-09 | REL-04H | Document offline evidence boundaries and verification status vocabulary | All three internal relative links resolve. Documented scopes distinguish passing fixtures, bundle integrity, and operator acceptance. |
