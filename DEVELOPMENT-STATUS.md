@@ -41,11 +41,10 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| MOD-H20 | Codex | 2026-12-09 | Module 25 rubric criterion and generated docs/project-status.md and Wave H checkpoint; shared overlap: DEVELOPMENT-STATUS.md. | Other implementation work may proceed. |
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 119/232 (51.3%). Wave H has five finished tasks (MOD-H11/H13/H21/H28/H37), four newly credited criteria (MOD-H13/H21/H28/H37), and fourteen partials. The [40-task direct queue](docs/module-development-wave-j.md) records independent ownership and its first two verified portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 120/232 (51.7%). Wave H has six finished tasks (MOD-H11/H13/H20/H21/H28/H37), five newly credited criteria (MOD-H13/H20/H21/H28/H37), and fourteen partials. The [40-task direct queue](docs/module-development-wave-j.md) records independent ownership and its first two verified portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
