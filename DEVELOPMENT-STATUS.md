@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H47 | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/22/WindowsSecurityPostureCollector.cs, tests/EMI.Tests/Collectors/22/WindowsSecurityPostureTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H47 | In progress | Separate supplied security-provider signature date and policy-relative freshness | Wave J11; synthetic supplied provider metadata and explicit fixture freshness threshold only. No live security queries, policy changes, remediation or health conclusion. |
 | DOC-J04 | Verified | Publish ten verified direct portable slices and exact follow-up limits | Documentation only; no full acceptance claimed; preserve Codex reservations and existing official rubric. |
 | MOD-H09B | Verified (portable partial) | Project restricted aggregate diagnostics without forwarding raw audit identifiers | Wave J10; supplied aggregate normalization and synthetic audit only. No raw messages, source identifiers, production audit sink or APP-16K edits. |
 | MOD-H03B | Verified (portable partial) | Project scoped IIS pool lifecycle into standard report observations | Wave J09; supplied synthetic runtime and configuration only. No IIS activity, actual pool names, endpoints, live reads, or APP-16K edits. |
