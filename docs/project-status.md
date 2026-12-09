@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [ffba07b1](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/ffba07b1193354b7dc0fb2dc9ee2d4d952b163f0).
+Evidence snapshot: **2026-12-09 UTC** at [bd471e84](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/bd471e846eb82bbac30a85570f9aa202883abcba).
 
-**Implementation coverage: 97/232 criteria (41.8%).**
+**Implementation coverage: 99/232 criteria (42.7%).**
 Modules: 0 complete, 35 partial, 5 not started, out of 40.
 Platform evidence: 0 full Windows, 22 scoped Windows, 13 portable fixtures, 5 not verified.
 
@@ -40,7 +40,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 14 | [Databases](#module-14) | 2/7 (28%) | Partial | Portable fixtures |
 | 15 | [Dependencies and packages](#module-15) | 2/6 (33%) | Partial | Portable fixtures |
 | 16 | [Application logs](#module-16) | 3/8 (37%) | Partial | Portable fixtures |
-| 17 | [Certificates and PKI](#module-17) | 7/10 (70%) | Partial | Scoped Windows |
+| 17 | [Certificates and PKI](#module-17) | 8/10 (80%) | Partial | Scoped Windows |
 | 18 | [Windows event logs](#module-18) | 0/5 (0%) | Not started | Not verified |
 | 19 | [File system](#module-19) | 4/7 (57%) | Partial | Scoped Windows |
 | 20 | [Scheduled tasks](#module-20) | 1/5 (20%) | Partial | Scoped Windows |
@@ -55,7 +55,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 29 | [Containers](#module-29) | 0/4 (0%) | Not started | Not verified |
 | 30 | [Backup](#module-30) | 0/4 (0%) | Not started | Not verified |
 | 31 | [Environment](#module-31) | 4/7 (57%) | Partial | Scoped Windows |
-| 32 | [Application health](#module-32) | 3/5 (60%) | Partial | Portable fixtures |
+| 32 | [Application health](#module-32) | 4/5 (80%) | Partial | Portable fixtures |
 | 33 | [Dependency graph](#module-33) | 2/4 (50%) | Partial | Portable fixtures |
 | 34 | [Vulnerabilities](#module-34) | 1/4 (25%) | Partial | Portable fixtures |
 | 35 | [System health](#module-35) | 4/6 (66%) | Partial | Portable fixtures |
@@ -274,7 +274,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-17I): Count observed, missing and unavailable public extension declarations in each sampled store.
 - Delivered (WIN-17J): Summarize the duration of public certificate validity intervals independently from current expiry and trust.
 - Open: Cover additional approved stores and preserve the same certificate's distinct store associations.
-- Open: Separate expiry from chain trust and preserve explicitly unchecked revocation coverage.
+- Delivered (MOD-G55): Separate expiry from chain trust and preserve explicitly unchecked revocation coverage.
 - Open: Verify authorized local binding associations and offline behavior without private key access.
 
 ### Module 18
@@ -418,7 +418,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (ANALYSIS-32A): Evaluate expected-running status from supplied service evidence and distinguish uncertain or conflicting observations
 - Delivered (ANALYSIS-32B): Aggregate supplied expected service states without confusing uncertain evidence with application availability
 - Delivered (ANALYSIS-32C): Summarize supplied typed application component outcomes with unknown readiness kept explicit
-- Open: Derive site, pool, service and process health from normalized application evidence
+- Delivered (MOD-G32): Derive site, pool, service and process health from normalized application evidence
 - Open: Correlate error trends and support specifically authorized health checks with timeout and no automatic credentials
 
 ### Module 33

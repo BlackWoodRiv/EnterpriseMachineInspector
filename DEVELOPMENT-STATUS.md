@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-01E | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-01E | In progress | Publish updated certificate and application-health rubric evidence | Regenerate from exactly published criteria; preserve tests-only availability and full release prerequisites. |
+| DOC-01E | Verified (generated documentation) | Publish updated certificate and application-health rubric evidence | Regenerated from the exact published ledger; no broader Windows or live acceptance claimed. |
 | MODULE-01J | Verified (rubric reconciliation) | Credit verified certificate scope and typed application-health criteria | Exactly two fully scoped criteria; module grades and open live/availability scenarios unchanged. |
 | MOD-G32 | Verified (portable implementation) | Derive scoped site, pool, service and process readiness from typed observations | Portable normalized analysis verified. Availability, live data collection and correlation remain separate. |
 | MOD-G55 | Verified (portable implementation) | Expose unchecked certificate trust and revocation separately from expiry | Portable fixtures pass. Exact hosted scope check pending; no trust, revocation or key access. |
@@ -911,3 +910,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G55 | Expose unchecked certificate trust and revocation separately from expiry | Release without warnings, 1225 .NET assertions and 88 Python tests passed. Offline output separates time validity from explicit unchecked trust and revocation, with an added Windows smoke assertion. |
 | 2026-12-09 | MOD-G32 | Derive scoped site, pool, service and process readiness from typed observations | Release without warnings, 1231 .NET assertions and 88 Python tests passed. Typed site/pool/service/process observations feed readiness while wrong types, conflict and missing observations stay explicit. |
 | 2026-12-09 | MODULE-01J | Credit verified certificate scope and typed application-health criteria | Release without warnings, 1232 .NET assertions, 88 Python tests. MOD-G55 direct hosted scope assertion passed in 48289265922; MOD-G32 typed normalized application readiness proven portably. No live IIS certification. |
+| 2026-12-09 | DOC-01E | Publish updated certificate and application-health rubric evidence | Generator and --check passed at bd471e8; 99/232 (42.7%) overall, certificates 8/10 and application health 4/5. Validation grades unchanged. |
