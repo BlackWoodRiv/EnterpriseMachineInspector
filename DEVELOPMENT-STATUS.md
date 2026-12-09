@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H07C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/RotatedLogSegments.cs, tests/EMI.RotatedLog.Fixtures/EMI.RotatedLog.Fixtures.csproj, tests/EMI.RotatedLog.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H07C | In progress | Verify ordered diagnostic rotation, explicit encoding and bounded gzip fixtures | Criterion 16.5 / J04. Synthetic W3C JSONL and NCSA bytes only, explicit UTF-8/UTF-16LE BOM and single fixture gzip integrity checks, rotation and budgets. No real files, archives from other sources, extraction paths, host access, or APP-16K edits. |
 | DOC-J22 | Verified | Publish exact UTC diagnostic window correlation rubric | Documentation only. Synthetic rubric proof, no live log or full Windows verification. |
 | MOD-H08 | Verified (criterion complete) | Correlate explicitly scoped application log windows with exact UTC overlap | Criterion 16.7, J22, using existing bounded NCSA/W3C/JSON adapters over explicitly supplied synthetic bytes. No live logs, source expansion, causal inference, or APP-16K edits. |
 | DOC-J21 | Verified | Publish complete diagnostic redaction and aggregate export verification | Documentation only. Synthetic rubric proof, no live log or full Windows verification. |
