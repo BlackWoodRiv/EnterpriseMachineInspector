@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G10 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ProcessSamplingWindow.cs, tests/EMI.Tests/Analysis/ProcessSamplingWindowTests.cs, tests/EMI.Tests/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G10 | In progress | Classify bounded monotonic process windows without merging reused PIDs | Use normalized synthetic process identity evidence and monotonic sample timestamps only. No added collector, payload, network or live process reads. |
 | MOD-G09 | Verified (portable implementation) | Preserve observed shared service hosts without attributing CPU or RAM | Portable fixtures pass. Same-snapshot shared-host counts only; no resource attribution or more process reads. |
 | DOC-01E | Verified (generated documentation) | Publish updated certificate and application-health rubric evidence | Regenerated from the exact published ledger; no broader Windows or live acceptance claimed. |
 | MODULE-01J | Verified (rubric reconciliation) | Credit verified certificate scope and typed application-health criteria | Exactly two fully scoped criteria; module grades and open live/availability scenarios unchanged. |
