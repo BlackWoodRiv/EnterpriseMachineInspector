@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | APP-16B | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/DiagnosticTimeWindow.cs`, `tests/EMI.Tests/DiagnosticTimeWindowTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | REP-03C | Jarvis | 2026-12-09 | Own `src/EMI.Reporting/ModuleCoverageCsv.cs`, `tests/EMI.Tests/ModuleCoverageCsvTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | ANALYSIS-35D | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/MemoryCapacityHealth.cs`, `tests/EMI.Tests/MemoryCapacityHealthTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
-| ANALYSIS-35C | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/StorageHealthSummary.cs`, `tests/EMI.Tests/StorageHealthSummaryTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 
 ## Parallel implementation queue
 
@@ -157,7 +156,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-05C | Verified (synthetic CLI) | Export bounded CycloneDX component evidence from normalized dependency inventory with explicit candidate version. | Synthetic fixtures; candidate supply-chain attestation and signing remain separate |
 | REL-04C | Verified (documentation) | Record independently verifiable Windows and Linux release tool CI evidence and explain supported usage. | Documentation; not release acceptance |
 | REPORT-39H | Verified (portable CLI) | Expose a summary-only snapshot comparison option after normal bundle verification without returning field or entity identifiers. | Portable fixture CLI and full solution; no new scan or schema change |
-| ANALYSIS-35C | In progress | Summarize capacity assessments from supplied module 04 observations without emitting volume identities. | Portable fixtures; no new native collection |
+| ANALYSIS-35C | Verified (portable) | Summarize capacity assessments from supplied module 04 observations without emitting volume identities. | Portable fixtures; no new native collection |
 | ANALYSIS-35D | In progress | Assess available memory using matching normalized OS-usable and available observations, keeping uncertainty explicit. | Portable fixtures; no new native collection |
 | REP-03C | In progress | Render deterministic native module-status CSV without values or identifiers beyond catalog IDs. | Portable fixtures; no observation export |
 | APP-16B | In progress | Summarize normalized severity counters in a caller-supplied UTC time window. | Synthetic timestamps and counts only; no logs or file collection |
@@ -277,3 +276,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-36D | Summarize snapshot drift by catalog module | Seven synthetic assertions passed; deterministic counts only, keeps uncertainty and omits observation identifiers. |
 | 2026-12-09 | REL-05C | Export CycloneDX component evidence from normalized dependencies | Six synthetic CLI tests and official CycloneDX 1.6 schema validation passed. Not binary attestation or signing. |
 | 2026-12-09 | REPORT-39H | Add aggregate-only verified snapshot comparison option | Release build and 445 portable assertions passed; CLI fixtures covered restricted aggregate, unchanged legacy output, missing confirmation, duplicate flag and tamper rejection. |
+| 2026-12-09 | ANALYSIS-35C | Summarize bounded disk health without volume identifiers | Nine synthetic assertions passed under .NET 10; reports aggregate counts only, no native reads. |
