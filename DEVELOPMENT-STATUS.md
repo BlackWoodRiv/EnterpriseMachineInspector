@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G35 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PerformanceCounterWindow.cs, tests/EMI.Tests/Analysis/PerformanceCounterWindowTests.cs, tests/EMI.Tests/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G35 | In progress | Derive bounded CPU memory and disk metrics from supplied counter windows | Normalized existing synthetic counters only; no live collection, benchmark load, saturation threshold policies or machine changes. |
 | MOD-G59 | Implemented (portable partial) | Normalize supplied clock offset measurements with units and uncertainty | Normalized caller-supplied existing measurement only; Windows producer, report integration and synchronization evidence remain open. |
 | MOD-G41A | Implemented (hosted verification pending) | Verify the typed permissions command on hosted Windows | Hosted Windows exact smoke run must pass before credit; no privilege elevation, approval or scoped access. |
 | MOD-G41 | Verified (portable implementation) | Expose platform limitations access denial and scoped consent separately in CLI | Only preexisting local capability probes; never opens scoped targets, elevates, authorizes or runs scoped operations. Native CLI boundary verification pending. |
