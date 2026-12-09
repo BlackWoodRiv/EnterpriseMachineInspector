@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-04M | Jarvis | 2026-12-09 | tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-04M | In progress | Distinguish absent allocation geometry from failed collection in fixed-volume coverage | Existing collector behavior; add focused no-result, failed and unrequested geometry regression coverage. |
+| WIN-04M | Verified (portable) | Distinguish absent allocation geometry from failed collection in fixed-volume coverage | Existing collector covered via portable fixtures; no changed Windows API calls. |
 | REVIEW-F01 | Verified (source review) | Audit the OS version evidence contract against collector and tests | Source audit complete; no new runtime verification claimed. |
 | WIN-03P | Verified statically; Windows CI pending | Verify coherent installed versus usable memory on hosted Windows | Hosted exact result pending. Arithmetic and absence semantics only, not independent hardware measurements. |
 | WIN-02G | Verified (portable) | Publish explicit provenance for upgrade-reported installation dates in module output | Portable fixtures verified; registry record is not proof of initial installation or upgrade. |
@@ -754,3 +753,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-02G | Publish explicit provenance for upgrade-reported installation dates in module output | Release build: 0 warnings; 1173 .NET assertions and 88 Python tests passed. Usable, absent, malformed and denied install-time scope preserves the sampled source. Hosted package separate. |
 | 2026-12-09 | WIN-03P | Verify coherent installed versus usable memory on hosted Windows | Checked scope and exact additive smoke diff. Windows CI pending; the assertion compares two emitted source observations and does not infer a firmware cause. |
 | 2026-12-09 | REVIEW-F01 | Audit the OS version evidence contract against collector and tests | Reviewed immutable collector and fixture references plus exact Windows logs. Recorded a denied-source regression test opportunity without changing behavior. |
+| 2026-12-09 | WIN-04M | Distinguish absent allocation geometry from failed collection in fixed-volume coverage | Release build: 0 warnings; 1175 .NET assertions and 88 Python tests passed. Native no-result and read failure retain unavailable coverage, separately from an unrequested probe. |

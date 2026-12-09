@@ -159,6 +159,22 @@ internal static class WindowsVolumeTests
             Intersection("fixedDriveLettersSampled") == 4 && readChecks == 2,
             "The four storage coverage buckets partition the fixed-drive sample without repeating metadata reads");
 
+        var memoryGeometry = await new WindowsVolumeCollector(() => true, () =>
+        [
+            fixedVolume with { Path = "geometry-not-requested", ReadAllocationGeometry = null },
+            fixedVolume with { Path = "geometry-native-no-result", ReadAllocationGeometry = () => null },
+            fixedVolume with { Path = "geometry-failed-read", ReadAllocationGeometry = () => throw new IOException() }
+        ]).CollectAsync(default);
+        var geometryFields = memoryGeometry.Observations.Where(item => item.Field == "allocationUnitBytes").ToArray();
+        check(geometryFields.Length == 3 && geometryFields.All(item => item.Value is null && item.Unit == "bytes") &&
+            geometryFields.Single(item => item.Entity == "geometry-not-requested").ValueStatus == "NotCollected" &&
+            geometryFields.Single(item => item.Entity == "geometry-native-no-result").ValueStatus == "NotAccessible" &&
+            geometryFields.Single(item => item.Entity == "geometry-failed-read").ValueStatus == "NotAccessible",
+            "A native probe without usable geometry is unavailable, not an unrequested probe or a zero allocation unit");
+        check(memoryGeometry.Observations.Single(item => item.Field == "allocationUnitNotAccessibleVolumeCount").Value is 2 &&
+            memoryGeometry.Observations.Single(item => item.Field == "allocationUnitNotCollectedVolumeCount").Value is 1,
+            "The volume summary keeps unavailable geometry separate from geometry that was never requested");
+
         var allocation = await new WindowsVolumeCollector(() => true, () =>
         [
             fixedVolume with { ReadAllocationGeometry = () => (8, 512) },
