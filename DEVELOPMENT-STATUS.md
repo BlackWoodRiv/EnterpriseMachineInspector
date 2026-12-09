@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| APP-16C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticSeverityTrend.cs, tests/EMI.Tests/Analysis/DiagnosticSeverityTrendTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-05D | Jarvis | 2026-12-09 | tools/verify_candidate_evidence.py, tests/test_verify_candidate_evidence.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | ANALYSIS-35E | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MemoryHealthSummary.cs, tests/EMI.Tests/Analysis/MemoryHealthSummaryTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-05B | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotCadence.cs, tests/EMI.Tests/Reporting/SnapshotCadenceTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
@@ -164,7 +163,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-04E | Verified locally; CI pending | Test aggregate review and coverage export against deterministic locally generated bundles in hosted CI. | Synthetic fixtures; independent workflow, existing CI unchanged |
 | REL-04D | Verified (documentation) | Document aggregate review, minimal coverage export and their verification boundaries. | Documented commands tested against synthetic fixture bundles |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
-| APP-16C | In progress | Add bounded diagnostic severity trend from two caller-supplied UTC windows | Synthetic severity counts; no log content |
+| APP-16C | Verified (portable) | Add bounded diagnostic severity trend from two caller-supplied UTC windows | Synthetic severity counts; no log content |
 | REL-05D | In progress | Verify candidate SHA-256 manifest and CycloneDX evidence together before handoff | Synthetic candidate artifacts; not signing or release approval |
 | ANALYSIS-35E | In progress | Summarize normalized hardware reports over multiple snapshots with coverage counts only | Synthetic normalized module 03 observations; no new native collection |
 | REPORT-05B | In progress | Summarize bounded normalized timeline cadence without exposing snapshot identifiers | In-memory timestamps; no filesystem or host identity claim |
@@ -289,3 +288,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-04E | Add hosted synthetic review and CSV smoke coverage | Portable CLI fixture passed capacity, rejection of tampering, malformed arguments and minimal output; new hosted workflow pending. |
 | 2026-12-09 | REL-04D | Document verified report review and minimal CSV | Both repository links checked and the commands exercised with synthetic fixtures; documents evidence limitations and exit codes. |
 | 2026-12-09 | REL-04E | Document a candidate evidence cross-reference and retention procedure | Local check resolved all five documentation links and anchors. This does not close compatibility, signing, or operator acceptance. |
+| 2026-12-09 | APP-16C | Add bounded diagnostic severity trend | Eleven new synthetic assertions passed in the portable Release fixture suite. No live logs or rate claims. |
