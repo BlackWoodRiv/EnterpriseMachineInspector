@@ -25,6 +25,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-36E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDriftPriority.cs, tests/EMI.Tests/Reporting/SnapshotDriftPriorityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| WIN-17F | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -35,6 +36,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-17F | In progress | Verify declared certificate Basic Constraints in hosted Windows smoke | Use existing disposable Windows runner root store and public extension metadata only; no key, store mutation or trust evaluation |
 | CORE-01 | Verified (portable) | Centralize trusted registration and derive availability from registered collectors. Validate duplicate/unknown IDs, maintain deterministic scan order and add one integration point for each provider. | Existing contract |
 | CORE-02A | Verified (Windows CI) | Mark topology observations as Restricted and propagate the maximum sensitivity to generated HTML and manifest artifacts. | Existing private report ACL |
 | CORE-02B | Verified (portable) | Evaluate explicit, time-bound consent for an exact scan, module, operation and resource with a bounded request. | Synthetic fixtures and no live I/O |
