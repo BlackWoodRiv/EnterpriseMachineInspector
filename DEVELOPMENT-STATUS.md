@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-J17 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J17 | In progress | Publish the verified static application fixture matrix criterion | Documentation only. No live discovery, Windows execution, general obfuscation detection or direct queue slot increase. |
 | APP-12K | Verified (criterion complete) | Verify publish-only and symbol-renamed application fixture matrix | Criterion 12.5 fixture acceptance only. Build benign source variants with known private symbol rename, inspect owned normal/single-file SDK outputs, unavailable evidence and report limitations. No general obfuscation detector or execution of the target files. |
 | APP-12J | Verified (portable partial) | Make owned single-file publish acceptance reproducible for Linux and Windows targets | Criterion 12.5 supplemental fixture only. Default offline restore against the installed SDK; optional caller-supplied local official host pack. Never execute, inspect external artifacts, or claim Windows runtime verification. |
 | APP-12I | Verified (portable partial) | Validate bounded single-file deployment evidence with owned publish fixtures | Criterion 12.5 portable slice. Use synthetic and owned SDK publish outputs only. Inspect fixed marker/header fields, no extraction, no execution, no user artifacts, and no inferred obfuscation or deployment outside reviewed support. |
