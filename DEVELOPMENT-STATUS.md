@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-J58 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J58 | In progress | Publish scoped local network evidence and current rubric coverage | Use exactly published ledger and distinguish supplied categories from native endpoint or proxy coverage. |
 | WIN-06K | Verified (portable supplied network-context fixtures) | Separate approved supplied interface protocol route and neighbor-cache evidence | W70-15 / 06.6: synthetic normalized identity and aggregate categories only in an exact scope and snapshot; no native route/cache reads, remote targets, addresses, identifiers or network operation. |
 | QA-W70-62B | Verified (portable reconciliation audit) | Make Wave 70 criterion and evidence reconciliation reproducible | Use repository text only; require one-to-one mapping, stable rubric text and tracked evidence; this check does not award implementation credit or platform validation. |
 | DOC-J57 | Verified (generated from exact published ledger) | Publish distinct local listener and declared firewall association coverage | Use exactly published ledger and distinguish supplied observations or declarations from verified reachability. |
