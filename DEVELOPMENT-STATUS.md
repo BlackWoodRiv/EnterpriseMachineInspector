@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G40 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ComplianceRuleSet.cs, tests/EMI.Tests/ComplianceRuleSetTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G40 | In progress | Evaluate explicit applicability and policy criteria across a versioned rule set | Portable normalized evidence only; no live collection or certification; disjoint from APP-16K and FS-19G. Preserve coverage-only behavior. |
 | DOC-01F | Verified (generated documentation) | Publish updated software and services rubric evidence | Regenerated from exact published rubric; no broader Windows or live acceptance claimed. |
 | MODULE-01K | Verified (rubric reconciliation) | Credit verified software duplicate-evidence and shared-service-host criteria | Exactly two fully scoped criteria; platform grades, broader inventory and live acceptance unchanged. |
 | MOD-G10 | Verified (portable implementation) | Classify bounded monotonic process windows without merging reused PIDs | Portable normalized timing verified. Live repeated sampling and utilization remain separate. |
