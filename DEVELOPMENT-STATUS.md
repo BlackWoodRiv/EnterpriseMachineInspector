@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| WIN-17G | Jarvis | 2026-12-09 | tests/EMI.Tests/Collectors/17/WindowsCertificateTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-17G | In progress | Verify declared non-CA and missing constraints remain distinct in certificate export | Public synthetic DER and JSON only; no key generation, trust checks or network |
+| WIN-17G | Verified (portable) | Verify declared non-CA and missing constraints remain distinct in certificate export | Release build without warnings and 1024 assertions passed. Actual observation JSON preserves declared false, missing null and an absent path length independently. |
 | WIN-03G | Verified (portable) | Report native allocation granularity independently of memory page size | Release build without warnings and 1022 assertions passed. Positive allocation granularity is separate from page size; zero is unresolved, and unrelated hardware fields remain independent. |
 | REP-03J | Verified (synthetic CLI) | Check coverage parity across report exports at sparse and empty boundaries | Python review CLI smoke passed; all four output modes agree on the sparse coverage and reject an empty bundle without inventing coverage. |
 | REPORT-31AH | Verified (hosted Windows) | Verify opt-in workbook export leaves source report identity unchanged on Windows | Hosted Windows run 48244458388 passed source report identity and export integrity checks; Desktop Excel remains unrun. |
@@ -574,3 +573,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-31AH | Verify opt-in workbook export leaves source report identity unchanged on Windows | Checked executable arguments and source/export contracts. The staged Windows check validates both bundles separately, compares original scan IDs and exact source bytes, and never prints observations. |
 | 2026-12-09 | REP-03J | Check coverage parity across report exports at sparse and empty boundaries |  |
 | 2026-12-09 | WIN-03G | Report native allocation granularity independently of memory page size |  |
+| 2026-12-09 | WIN-17G | Verify declared non-CA and missing constraints remain distinct in certificate export |  |

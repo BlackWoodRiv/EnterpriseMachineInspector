@@ -1,3 +1,5 @@
+using System.Text.Json;
+using EMI.Reporting;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using EMI.Domain;
@@ -115,6 +117,38 @@ internal static class WindowsCertificateTests
             result.Coverage.Contains("Certificate trust was not evaluated.", StringComparison.Ordinal),
             "Basic Constraints observations report only declaration, never certificate trust");
 
+        var onlyEndEntity = new X509Extension("2.5.29.19", [0x30, 0x00], critical: false);
+        var leafFixture = cert with
+        {
+            Fingerprint = "fixture-end-entity",
+            BasicConstraints = WindowsCertificateCollector.ReadBasicConstraints([onlyEndEntity])
+        };
+        var withoutExtension = leafFixture with
+        {
+            Fingerprint = "fixture-no-constraints",
+            BasicConstraints = WindowsCertificateCollector.ReadBasicConstraints([])
+        };
+        var observed = await new WindowsCertificateCollector(() => true, (name, _) => name == StoreName.My
+            ? new Snapshot([leafFixture, withoutExtension]) : new Snapshot([]), clock).CollectAsync(default);
+        var serialized = JsonSerializer.SerializeToElement(observed, ReportWriter.Json)
+            .GetProperty("observations").EnumerateArray().ToArray();
+        JsonElement Constraint(string fixture, string field) => serialized.Single(row =>
+            row.GetProperty("field").GetString() == field &&
+            row.GetProperty("entity").GetString() == machine + "My/" + fixture);
+        var leafCa = Constraint("fixture-end-entity", "basicConstraintsCa");
+        var absentCa = Constraint("fixture-no-constraints", "basicConstraintsCa");
+        check(leafCa.GetProperty("value").ValueKind == JsonValueKind.False &&
+            leafCa.GetProperty("valueStatus").GetString() == "Present" &&
+            absentCa.GetProperty("value").ValueKind == JsonValueKind.Null &&
+            absentCa.GetProperty("valueStatus").GetString() == "Missing",
+            "A DER end-entity declaration persists as JSON false rather than the missing-extension null");
+        check(new[] { "fixture-end-entity", "fixture-no-constraints" }.All(fixture =>
+        {
+            var pathLength = Constraint(fixture, "basicConstraintsPathLength");
+            return pathLength.GetProperty("value").ValueKind == JsonValueKind.Null &&
+                pathLength.GetProperty("valueStatus").GetString() == "Missing" &&
+                pathLength.GetProperty("unit").GetString() == "count";
+        }), "Absent path length stays missing and never becomes a synthetic zero");
         var unsupported = new WindowsCertificateCollector(() => false, (_, _) =>
             throw new InvalidOperationException(), clock);
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
