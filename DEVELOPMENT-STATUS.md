@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| WIN-06D | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/06/WindowsNetworkCollector.cs, tests/EMI.Tests/Collectors/06/WindowsNetworkTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-06D | In progress | Distinguish observed local adapter states from unknown provider values | Existing local adapter metadata only; no reachability probes, remote traffic, or endpoints |
 | WIN-03H | Verified (portable) | Inventory Windows processor package counts from bounded topology records | Portable injected and parser tests only; exact Windows topology comparison remains separate. |
 | WIN-31F1 | Verified (hosted Windows) | Restore syntax for hosted SDK fixture without widening its scope | Repair confirmed by hosted Windows run 48246687815; not counted as a separate wave task. |
 | WIN-04D | Verified (portable) | Track fixed-drive filesystem coverage independently of capacity | Release build without warnings and 1033 assertions passed. The same bounded fixed-drive sample now shows separate filesystem and positive-capacity coverage, without hiding incomplete enumeration. |
