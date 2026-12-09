@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [95e449a8](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/95e449a823abddcc2faee8d0685f4b5dbba188b9).
+Evidence snapshot: **2026-12-09 UTC** at [3067bfe2](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/3067bfe2ce664c52f4a45f5ae9d99e38d9c8e28e).
 
-**Implementation coverage: 154/232 criteria (66.4%).**
-Modules: 7 complete, 33 partial, 0 not started, out of 40.
+**Implementation coverage: 156/232 criteria (67.2%).**
+Modules: 8 complete, 32 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -47,8 +47,8 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 21 | [Startup](#module-21) | 4/4 (100%) | Complete | Scoped Windows |
 | 22 | [Security posture](#module-22) | 1/4 (25%) | Partial | Scoped Windows |
 | 23 | [Windows Update](#module-23) | 1/4 (25%) | Partial | Scoped Windows |
-| 24 | [Shared folders](#module-24) | 1/4 (25%) | Partial | Scoped Windows |
-| 25 | [NTFS permissions](#module-25) | 3/4 (75%) | Partial | Scoped Windows |
+| 24 | [Shared folders](#module-24) | 2/4 (50%) | Partial | Scoped Windows |
+| 25 | [NTFS permissions](#module-25) | 4/4 (100%) | Complete | Scoped Windows |
 | 26 | [Drivers](#module-26) | 1/4 (25%) | Partial | Scoped Windows |
 | 27 | [Remote access](#module-27) | 2/4 (50%) | Partial | Scoped Windows |
 | 28 | [Virtualization](#module-28) | 2/4 (50%) | Partial | Scoped Windows |
@@ -342,7 +342,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 - Delivered (WIN-24A): Enumerate visible local share names and types with bounded results and coverage
 - Open: Report approved share paths and descriptions
-- Open: Report share ACLs separately from related NTFS ACL references
+- Delivered (MOD-H49): Report share ACLs separately from related NTFS ACL references
 - Open: Summarize sessions or open files only in an explicitly authorized local scope without remote crawling
 
 ### Module 25
@@ -352,7 +352,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (MOD-H20): Read owner and group for approved paths without changing ACLs
 - Delivered (MOD-H21): Preserve access allow and deny entries together with explicit and inherited distinctions
 - Delivered (MOD-H22): Resolve supported SIDs and preserve unresolved identifiers explicitly
-- Open: Calculate requested effective-access estimates with documented limitations
+- Delivered (MOD-H23): Calculate requested effective-access estimates with documented limitations
 
 ### Module 26
 
