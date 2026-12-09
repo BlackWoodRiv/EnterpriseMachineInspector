@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-36C | Jarvis | 2026-12-09 | Own `src/EMI.Reporting/SnapshotDriftOverview.cs`, `tests/EMI.Tests/SnapshotDriftOverviewTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this status entry. Root serializes both shared files; no schema, CI, Windows smoke or CLI change. | Other agents may proceed; reconcile any fixture runner updates before publish. |
 | CORE-02G | Codex | 2026-12-09 | Own native Windows directory handles for approved local roots and dedicated reparse-boundary fixtures. Shared overlap: DEVELOPMENT-STATUS.md and a dedicated step in .github/workflows/ci.yml. Preserve the existing Windows smoke script and fixture runner. | Other collectors and release workflows can proceed. |
 
 ## Parallel implementation queue
@@ -134,7 +133,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-35A | Verified (portable) | Evaluate disk capacity thresholds for bounded normalized numbers; preserve missing and invalid evidence. | Portable synthetic fixtures; no collector integration or live read |
 | ANALYSIS-32A | Verified (portable) | Evaluate explicit expected-running service evidence while distinguishing transitional, missing and conflicting observations. | Portable synthetic fixtures; no SCM calls or app discovery |
 | ANALYSIS-40A | Verified (portable) | Evaluate explicit required module coverage without inferring compliance from unavailable evidence. | Portable synthetic fixtures; no live policy feed or broad compliance claim |
-| REPORT-36C | In progress | Summarize verified field deltas and uncertainty without copying field values. | Portable synthetic fixtures; no comparison CLI or schema changes |
+| REPORT-36C | Verified (portable) | Summarize verified field deltas and uncertainty without copying field values. | Portable synthetic fixtures; no comparison CLI or schema changes |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
@@ -229,3 +228,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | ANALYSIS-35A | Classify supplied disk-capacity evidence | Twelve new fixture assertions including missing and invalid evidence, inclusive thresholds and large values. Release build and portable suite passed; no collector integration. |
 | 2026-12-09 | ANALYSIS-32A | Evaluate expected-running service evidence | Fifteen new fixture assertions including conflicts and unavailable evidence. Release build and portable suite passed; no live service or application-wide result. |
 | 2026-12-09 | ANALYSIS-40A | Evaluate explicit required module coverage | Fifteen new fixture assertions. Release build and portable suite passed; no host compliance result, live policy or runtime integration. |
+| 2026-12-09 | REPORT-36C | Summarize snapshot change counts without identifiers | Six new fixture assertions. Release build and 378 combined portable assertions passed; no CLI, schema or Windows runtime change. |
