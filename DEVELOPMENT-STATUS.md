@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| MODULE-01B | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs; no other owned implementation paths | Independent work outside those paths can proceed |
 | MODULE-01C | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria21To40.cs; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
@@ -242,7 +241,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31Q | Verified (portable) | Test old-bundle and export integrity compatibility fixtures independently | Synthetic old and current fixture contracts |
 | REPORT-31R | Verified (portable CLI) | Verify workbook export metadata through a dedicated local CLI command | Use bounded workbook integrity, exact file allowlist and validated local paths |
 | MODULE-01A | Verified (portable) | Define evidence-based implementation percentages independently of Windows validation | Bounded criterion model, no manual percent bump |
-| MODULE-01B | In progress | Baseline explicit acceptance criteria and delivered evidence for modules 01 through 20 | Use Master Plan and verified-development evidence, never infer completion |
+| MODULE-01B | Verified (ledger) | Baseline explicit acceptance criteria and delivered evidence for modules 01 through 20 | Use Master Plan and verified-development evidence, never infer completion |
 | MODULE-01C | In progress | Baseline explicit acceptance criteria and delivered evidence for modules 21 through 40 | Use Master Plan and verified-development evidence; keep Windows separate |
 | REL-06D | Verified (synthetic CLI) | Compare sanitized UAT coverage between two validated records | No candidate equivalence/signing judgments, synthetic only |
 
@@ -438,3 +437,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-31R | Verify workbook export metadata through a dedicated local CLI command | Release CLI passed on intact synthetic workbook, same-size tampering exit 4, invalid arguments exit 2. Scope is hash integrity, not trust. |
 | 2026-12-09 | MODULE-01A | Define implementation percentages independently of Windows validation | Nine synthetic checks passed. Catalog scope, evidence validation and integer progress are separate from test status. |
 | 2026-12-09 | REL-06D | Compare sanitized UAT coverage between two validated records | Six synthetic CLI checks passed, validating both records independently. No candidate likeness, publisher, or approval assertion. |
+| 2026-12-09 | MODULE-01B | Baseline evidence-backed criteria for modules 01 through 20 | Verified twenty ordered definitions and 39 verified task references. No complete implementation or Windows acceptance claim. |
