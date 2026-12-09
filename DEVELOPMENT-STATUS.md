@@ -25,7 +25,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-36E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDriftPriority.cs, tests/EMI.Tests/Reporting/SnapshotDriftPriorityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| CORE-03F | Jarvis | 2026-12-09 | src/EMI.Application/ScanBudgetAllocation.cs, tests/EMI.Tests/ScanBudgetAllocationTests.cs, docs/report-followup-wave.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -36,7 +35,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| CORE-03F | In progress | Classify truncated scan budget plans without runtime claims | Pure caller-supplied durations; CORE-03E already belongs to the isolated hard-timeout task |
+| CORE-03F | Verified (portable) | Classify truncated scan budget plans without runtime claims | Release build with zero warnings and 991 assertions passed; checked clamped, exhausted, exact, empty and invalid allocations. The wave uses CORE-03F to avoid reusing the existing CORE-03E hard-timeout ID. |
 | ANALYSIS-40E | Verified (portable) | Separate blocked compliance criteria from explicit noncompliance | Release build with zero warnings and 988 assertions passed; checked failed, denied and duplicate coverage, and distinct explicit noncompliant, unknown, and satisfied criterion outcomes. |
 | ANALYSIS-32D | Verified (portable) | Explain health readiness with aggregate reason counts | Release build with zero warnings and 985 assertions passed; checked known failure versus uncertainty, non-attributed scope errors and identifier-free explanations. |
 | ANALYSIS-35J | Verified (portable) | Separate stale and missing normalized storage evidence | Release build with zero warnings and 982 assertions passed; checked stale versus absent, inclusive age boundary, future timestamps and no health classification from stale measurements. |
@@ -503,3 +502,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | ANALYSIS-35J | Separate stale and missing normalized storage evidence |  |
 | 2026-12-09 | ANALYSIS-32D | Explain health readiness with aggregate reason counts |  |
 | 2026-12-09 | ANALYSIS-40E | Separate blocked compliance criteria from explicit noncompliance |  |
+| 2026-12-09 | CORE-03F | Classify truncated scan budget plans without runtime claims |  |

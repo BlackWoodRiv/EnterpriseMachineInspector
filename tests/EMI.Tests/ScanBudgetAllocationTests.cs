@@ -24,5 +24,20 @@ internal static class ScanBudgetAllocationTests
             TimeSpan.Zero, "Elapsed arithmetic does not overflow");
         check(ScanBudgetAllocation.Plan(TimeSpan.FromSeconds(10), []).Unallocated == TimeSpan.FromSeconds(10),
             "Empty request list leaves the entire budget");
+
+        check(ScanBudgetAllocation.SummarizeCoverage(TimeSpan.FromSeconds(6), requests) ==
+                new ScanPlanCoverage(ScanPlanCoverageState.Truncated, 1, 1, 1) &&
+            ScanBudgetAllocation.SummarizeCoverage(TimeSpan.FromSeconds(2), [requests[0]]) ==
+                new ScanPlanCoverage(ScanPlanCoverageState.Truncated, 0, 1, 0),
+            "A shortened last slot is truncated even if no request is completely excluded");
+        check(ScanBudgetAllocation.SummarizeCoverage(TimeSpan.Zero, requests) ==
+                new ScanPlanCoverage(ScanPlanCoverageState.NoAllocation, 0, 0, 3) &&
+            ScanBudgetAllocation.SummarizeCoverage(TimeSpan.Zero, []).State == ScanPlanCoverageState.NoRequests &&
+            ScanBudgetAllocation.SummarizeCoverage(TimeSpan.Zero, [requests[0], requests[0]]).State ==
+                ScanPlanCoverageState.InvalidPlan,
+            "An exhausted plan, no requests and invalid inputs have separate planning states");
+        check(ScanBudgetAllocation.SummarizeCoverage(TimeSpan.FromSeconds(9), requests) ==
+            new ScanPlanCoverage(ScanPlanCoverageState.FullyAllocated, 3, 0, 0),
+            "An exact budget funds all planned slots without claiming runtime completion");
     }
 }

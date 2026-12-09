@@ -27,7 +27,7 @@ land after this list is written.
 | 17 | ANALYSIS-35J | Assess storage observation staleness and missing evidence separately | Synthetic normalized samples |
 | 18 | ANALYSIS-32D | Explain health readiness outcomes in aggregate reason counts | Synthetic outcomes, no live probes |
 | 19 | ANALYSIS-40E | Distinguish blocked compliance rule coverage from explicit noncompliance | Synthetic normalized criteria; not certification |
-| 20 | CORE-03E | Classify budget plan coverage for truncated schedules separately from runtime outcome | Pure supplied allocation, no I/O |
+| 20 | CORE-03F | Classify budget plan coverage for truncated schedules separately from runtime outcome | Pure supplied allocation, no I/O |
 | 21 | REP-03I | Exercise exact NDJSON text, order and empty coverage boundaries | Synthetic format checks |
 | 22 | REPORT-39J | Test verified bundle comparison with missing and new module coverage | Synthetic snapshots, same-machine requirement preserved |
 | 23 | REPORT-37A | Review workbook lossless integers against independently supplied synthetic readings | Synthetic no credential data; desktop Excel separate |
