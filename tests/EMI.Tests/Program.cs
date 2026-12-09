@@ -103,6 +103,7 @@ await WindowsProcessTests.RunAsync(Check);
 await WindowsCertificateTests.RunAsync(Check);
 await WindowsContextTests.RunAsync(Check);
 await WindowsUpdateTests.RunAsync(Check);
+await WindowsStartupTests.RunAsync(Check);
 await WindowsShareTests.RunAsync(Check);
 await WindowsRemoteAccessTests.RunAsync(Check);
 await WindowsSecurityPostureTests.RunAsync(Check);

@@ -59,6 +59,8 @@ Module `28` reports whether Windows exposes second-level address translation and
 
 Module `31` reports shared .NET runtime versions recorded by Windows installers. The report identifies the runtime family, architecture and registry view. Unregistered installations and SDKs are outside this module's current coverage.
 
+Module `21` lists the names of machine and current-user `Run` and `RunOnce` registry registrations. It marks this inventory Restricted and records the source view and access status. It reads no command values.
+
 ## Roadmap status
 
 Track active work, module ownership and validation in [DEVELOPMENT-STATUS.md](DEVELOPMENT-STATUS.md). Contributors follow [AGENTS.md](AGENTS.md).

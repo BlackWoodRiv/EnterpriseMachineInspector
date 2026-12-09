@@ -7,7 +7,7 @@ $stage = 'Create smoke output directory'
 try {
     $root = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) "EMI-$([guid]::NewGuid())")
     $stage = 'Portable scan and coverage'
-    $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '22', '23', '24', '27', '28', '31', '38'
+    $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '21', '22', '23', '24', '27', '28', '31', '38'
     $scanArgs = foreach ($id in $moduleIds) { '--module'; $id }
     $stdout = & $Executable scan @scanArgs --output $root.FullName
     if ($LASTEXITCODE -ne 1) { throw "Expected partial scan exit 1, got $LASTEXITCODE." }
@@ -244,6 +244,21 @@ try {
     }
     finally {
         $rootCertificate.Dispose()
+    }
+
+    $stage = 'Startup registry metadata'
+    $startupSource = 'Registry:HKLM (64-bit view)\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+    $startup = $observationsByModule['21'] | Where-Object { $_.source -eq $startupSource }
+    $startupCount = $startup | Where-Object { $_.field -eq 'registrationCount' }
+    $startupKey = Get-Item -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue
+    if ($startupKey) {
+        $expectedCount = @($startupKey.GetValueNames() | Where-Object { $_ }).Count
+        if ($startupCount.valueStatus -ne 'Present' -or $startupCount.value -ne [Math]::Min($expectedCount, 256)) {
+            throw 'Startup registry count did not match the local Run key.'
+        }
+    }
+    elseif ($startupCount.valueStatus -ne 'Missing') {
+        throw 'An absent local Run key was not reported as missing.'
     }
 
     $stage = 'Windows security posture'
