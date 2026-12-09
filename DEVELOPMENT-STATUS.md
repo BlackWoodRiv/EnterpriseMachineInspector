@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| REPORT-39L | Jarvis | 2026-12-09 | tests/SnapshotIdentitySmoke.py, docs/module-development-wave-f.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-39L | In progress | Verify comparing identical normalized inputs has stable public schema and no false drift | Compare separately verified synthetic reports with the same stable fields and distinct scan IDs; 39K was already used by an unrelated task. |
+| REPORT-39L | Verified (portable CLI) | Verify comparing identical normalized inputs has stable public schema and no false drift | Portable synthetic CLI verified; no real machine, scans or public schema change. |
 | REVIEW-F27 | Verified (source review) | Audit JSON report compatibility and version boundaries | Source audit complete; no unsupported version or source-data migration accepted. |
 | APP-16L | Verified (portable fixture) | Summarize bounded expected log windows without treating unavailable evidence as empty | Synthetic evidence only; APP-16K files unchanged and live log access unverified. |
 | IIS-11E | Verified (portable fixture) | Separate IIS pool auto-start from sampled worker evidence | Synthetic portable fixtures cover independent configured and observed states. Live IIS remains unverified. |
@@ -877,3 +876,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | IIS-11E | Separate IIS pool auto-start from sampled worker evidence | Release without warnings, 1200 .NET assertions, 88 Python tests and 35 IIS fixture checks passed. Eight new synthetic pool/worker checks; no native IIS or process queries. |
 | 2026-12-09 | APP-16L | Summarize bounded expected log windows without treating unavailable evidence as empty | Release without warnings, 1200 .NET assertions, 88 Python tests, 16 prior access fixtures and 7 new expected-window checks passed. No source paths, raw messages, native reads, or APP-16K file edits. |
 | 2026-12-09 | REVIEW-F27 | Audit JSON report compatibility and version boundaries | Mapped additive observation rows versus closed structural/schema compatibility and proposed specific synthetic acceptance. |
+| 2026-12-09 | REPORT-39L | Verify comparing identical normalized inputs has stable public schema and no false drift | Release without warnings, 1200 .NET assertions, 88 Python tests and separate verified-identical snapshot CLI checks passed. Wave ID renamed to avoid existing REPORT-39K. |

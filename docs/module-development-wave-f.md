@@ -34,7 +34,7 @@ Baseline: [`30152d1`](https://github.com/BlackWoodRiv/EnterpriseMachineInspector
 | 26 | REPORT-31AK | Verify offline module search handles no results and clears filters by keyboard | Portable focused fixtures and unchanged public contract where applicable |
 | 27 | REPORT-31AL | Verify visible focus and module details remain closed during offline initial render | Portable focused fixtures and unchanged public contract where applicable |
 | 28 | REPORT-37I | Verify workbook round-trip for numeric levels and unit labels with synthetic data | Portable focused fixtures and unchanged public contract where applicable |
-| 29 | REPORT-39K | Verify comparing identical normalized inputs has stable public schema and no false drift | Portable focused fixtures and unchanged public contract where applicable |
+| 29 | REPORT-39L | Verify comparing identical normalized inputs has stable public schema and no false drift | Portable focused fixtures and unchanged public contract where applicable |
 | 30 | REL-04P | Record exact new wave validation, remaining gates and regenerate project status if rubric changes | Trace to accepted evidence and regenerate/check documentation |
 
 Keep all new coverage local, read-only and bounded. Use sanitized synthetic fixtures only. Hosted CI does not replace real operator acceptance, Windows compatibility, desktop Excel or signed release checks. If existing coverage or an external dependency blocks an item, record the reason before selecting a distinct ready item.
