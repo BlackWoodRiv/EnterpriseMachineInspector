@@ -33,6 +33,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | IIS-11D | Dot | 2026-12-09 | src/EMI.Application/Analysis/IisConfigurationEvidence.cs, tests/EMI.IisEvidence.Fixtures/ConfigurationCases.cs, tests/EMI.IisEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| REPORT-31AL | Jarvis | 2026-12-09 | tests/ReportDashboardBrowserSmoke.cjs; shared status serialized by head lease | Independent work outside those paths can proceed |
+
 
 ## Parallel implementation queue
 
@@ -42,6 +44,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-31AL | In progress | Verify visible focus and module details remain closed during offline initial render | Test visible keyboard focus and initial disclosure state in the existing offline 40-module Chromium fixture. |
 | IIS-11D | In progress | P08 / MOD-G11 and MOD-G49: distinguish synthetic installation, effective shared configuration and HTTPS SNI claim evidence | No real IIS, binding target, certificate or Windows acceptance. |
 | APP-16J | Verified (portable fixture) | P11 / MOD-G54: distinguish synthetic readable, denied, locked, unsupported and empty log evidence | No real log reads, format parser or Windows lock verification. |
 | REVIEW-F24 | Verified (source review) | Audit empty module filter and empty scan distinctions | Source audit complete; no-run synthetic rendering remains a separate acceptance case. |
