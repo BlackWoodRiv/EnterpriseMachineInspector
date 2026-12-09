@@ -56,5 +56,22 @@ internal static class ApplicationHealthReadinessTests
             "Application readiness: over-limit inputs return no partial results");
         check(!JsonSerializer.Serialize(counts).Contains(ids[0].ToString(), StringComparison.OrdinalIgnoreCase),
             "Application readiness: serialization does not expose component identifiers");
+
+        var explanation = ApplicationHealthReadiness.Explain(required, evidence);
+        check(explanation.State == ApplicationReadinessState.Failed &&
+            explanation.Reasons.SequenceEqual(Enum.GetValues<ReadinessReason>().Skip(2)
+                .Select(reason => new ReadinessReasonCount(reason, 1))),
+            "Readiness reasons separate known failure from each type of component uncertainty");
+        check(ApplicationHealthReadiness.Explain([], []).Reasons.SequenceEqual(
+                [new ReadinessReasonCount(ReadinessReason.InvalidScope, null)]) &&
+            ApplicationHealthReadiness.Explain(
+                Enumerable.Repeat(ids[0], ApplicationHealthReadiness.MaximumRequiredComponents + 1).ToArray(), [])
+                .Reasons.SequenceEqual([new ReadinessReasonCount(ReadinessReason.LimitExceeded, null)]),
+            "An assessment that could not run does not attribute invented counts to components");
+        check(ApplicationHealthReadiness.Explain([ids[0]], [
+                new(ids[0], RequiredComponentOutcome.Passed), new(ids[7], RequiredComponentOutcome.Failed)])
+                .Reasons.Count == 0 &&
+            !JsonSerializer.Serialize(explanation).Contains(ids[0].ToString(), StringComparison.OrdinalIgnoreCase),
+            "Ignored rows do not become readiness failures and explanations contain no component identifiers");
     }
 }

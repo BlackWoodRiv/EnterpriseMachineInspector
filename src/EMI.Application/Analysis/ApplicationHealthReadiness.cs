@@ -21,6 +21,16 @@ public readonly record struct ApplicationHealthReadinessResult(
     int DuplicateRows,
     int OutOfScopeRows);
 
+public enum ReadinessReason
+{
+    InvalidScope, LimitExceeded, RequiredFailed, Conflicting, Invalid, Missing, Incomplete, Unknown
+}
+
+public readonly record struct ReadinessReasonCount(ReadinessReason Reason, int? AffectedComponents);
+
+public sealed record ReadinessExplanation(
+    ApplicationReadinessState State, IReadOnlyList<ReadinessReasonCount> Reasons);
+
 public static class ApplicationHealthReadiness
 {
     public const int MaximumRequiredComponents = 256;
@@ -105,6 +115,37 @@ public static class ApplicationHealthReadiness
             : ApplicationReadinessState.Indeterminate;
         return new(state, components.Count, passed, failed, unknown, incomplete, missing,
             conflicting, invalidComponents, invalidRows, duplicateRows, outOfScope);
+    }
+
+    /// <summary>
+    /// Explains the decision using affected component counts, not identifiers or raw evidence.
+    /// Scope and limit errors have no component count because the assessment did not run.
+    /// </summary>
+    public static ReadinessExplanation Explain(
+        IReadOnlyList<Guid> requiredComponents, IReadOnlyList<RequiredComponentHealthEvidence?> evidence)
+    {
+        var result = Evaluate(requiredComponents, evidence);
+        if (result.State is ApplicationReadinessState.InvalidScope or ApplicationReadinessState.LimitExceeded)
+            return new(result.State, Array.AsReadOnly(new[]
+            {
+                new ReadinessReasonCount(result.State == ApplicationReadinessState.InvalidScope
+                    ? ReadinessReason.InvalidScope : ReadinessReason.LimitExceeded, null)
+            }));
+
+        var reasons = new List<ReadinessReasonCount>();
+        Add(ReadinessReason.RequiredFailed, result.Failed);
+        Add(ReadinessReason.Conflicting, result.Conflicting);
+        Add(ReadinessReason.Invalid, result.InvalidComponents);
+        Add(ReadinessReason.Missing, result.Missing);
+        Add(ReadinessReason.Incomplete, result.Incomplete);
+        Add(ReadinessReason.Unknown, result.Unknown);
+        return new(result.State, reasons.AsReadOnly());
+
+        void Add(ReadinessReason reason, int count)
+        {
+            if (count > 0)
+                reasons.Add(new(reason, count));
+        }
     }
 
     private static ApplicationHealthReadinessResult Empty(ApplicationReadinessState state) =>
