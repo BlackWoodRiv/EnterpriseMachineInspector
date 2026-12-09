@@ -88,6 +88,7 @@ internal static class OperationConsentTests
             }, "Invalid request metadata stays out of the audit record");
 
         CheckCumulativeBudget(check, request, approval, now);
+        CheckScanOwnership(check, request, approval, now);
     }
 
     private static void CheckCumulativeBudget(Action<bool, string> check, OperationRequest request,
@@ -121,6 +122,50 @@ internal static class OperationConsentTests
         clock.UtcNow = approval.ExpiresAt;
         check(expiring.TryCharge(Request(1)).Decision == OperationConsentResult.OutsideApprovalWindow,
             "A charge at expiry cannot consume still-available capacity");
+    }
+
+    private static void CheckScanOwnership(Action<bool, string> check, OperationRequest request,
+        OperationApproval approval, DateTimeOffset now)
+    {
+        var clock = new ConsentClock(now);
+        var otherScope = request.Scope with { ResourceId = "fixture/other" };
+        var otherApproval = approval with { ConsentId = Guid.NewGuid(), Scope = otherScope };
+        var owner = new ScanOperationConsent(request.Scope.ScanId, [approval, otherApproval], clock);
+        var fullCharge = owner.TryCharge(request);
+        check(fullCharge.Decision == OperationConsentResult.Approved && fullCharge.ConsentId == approval.ConsentId &&
+            owner.TryCharge(request).Decision == OperationConsentResult.BudgetExceeded,
+            "The scan owner keeps one budget per approved scope across requests");
+        var otherCharge = owner.TryCharge(request with { Scope = otherScope });
+        check(otherCharge.Decision == OperationConsentResult.Approved && otherCharge.ConsentId == otherApproval.ConsentId,
+            "A distinct explicitly approved resource keeps an independent budget");
+        check(owner.TryCharge(request with { Scope = otherScope with { ResourceId = "fixture/other/child" } })
+            is { Decision: OperationConsentResult.RequiresConsent, ConsentId: null },
+            "An unapproved resource receives no grant metadata");
+        check(owner.TryCharge(request with { Scope = request.Scope with { ScanId = Guid.NewGuid() } })
+            is { Decision: OperationConsentResult.ScopeMismatch, ConsentId: null },
+            "Requests for a different scan cannot charge this scan's budgets");
+        check(owner.TryCharge(request with { Scope = request.Scope with { ScanId = Guid.Empty } })
+            .Decision == OperationConsentResult.InvalidRequest, "Malformed requests retain the invalid outcome");
+
+        bool Rejects(params OperationApproval[] grants)
+        {
+            try
+            {
+                _ = new ScanOperationConsent(request.Scope.ScanId, grants, clock);
+                return false;
+            }
+            catch (ArgumentException error)
+            {
+                return error.ParamName == "approvals";
+            }
+        }
+
+        check(Rejects(approval, otherApproval with { ConsentId = approval.ConsentId }) &&
+            Rejects(approval, approval with { ConsentId = Guid.NewGuid() }),
+            "Duplicate approvals cannot multiply the budget for a scope");
+        check(Rejects(approval with { Scope = approval.Scope with { ScanId = Guid.NewGuid() } }) &&
+            Rejects(approval with { ExpiresAt = approval.ApprovedAt }),
+            "Cross-scan approvals and malformed consent windows are rejected on initialization");
     }
 
     private sealed class ConsentClock(DateTimeOffset utcNow) : TimeProvider

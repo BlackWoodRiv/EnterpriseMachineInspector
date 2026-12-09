@@ -19,7 +19,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | WIN-21A | Codex registry startup task | 2026-12-09 | New module 21 collector, registration, its fixtures, fixture runner, Windows smoke and README. Coordinate shared test edits. | Other independent collectors and reporting can proceed. |
-| CORE-02E | Codex | 2026-12-09 | Own scan-local approval routing and existing consent fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI and Windows smoke can proceed. |
 
 ## Parallel implementation queue
 
@@ -34,7 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-02B | Verified (portable) | Evaluate explicit, time-bound consent for an exact scan, module, operation and resource with a bounded request. | Synthetic fixtures and no live I/O |
 | CORE-02C | Verified (portable) | Record a sanitized, structured audit decision for evaluated scoped operations. | CORE-02B and synthetic fixtures |
 | CORE-02D | Verified (portable) | Account for cumulative scoped-operation limits per approval before I/O, including competing requests. | CORE-02B, CORE-02C and synthetic fixtures |
-| CORE-02E | In progress | Route exact-scope requests to one cumulative approval budget owned by a scan. | CORE-02D and synthetic fixtures |
+| CORE-02E | Verified (portable) | Route exact-scope requests to one cumulative approval budget owned by a scan. | CORE-02D and synthetic fixtures |
 | CORE-02 | Ready | Add capability results, consent and audit contracts, scoped adapter enforcement and path boundary tests. | Live scoped features depend on this |
 | CORE-03A | Verified (portable) | Apply a cooperative deadline per collector, distinguish user cancellation from deadline expiry and preserve sequential isolation. | Synthetic fixtures |
 | CORE-03 | Partial | Add isolated hard timeouts for unresponsive synchronous native calls and remaining scheduler budgets. | CORE-03A baseline |
@@ -172,3 +171,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | CORE-02D | Added atomic cumulative charging per approval, with expiry checks, rejection audit outcomes and conservative accounting across retries. | Release build passed with zero warnings and 241 portable assertions passed, including concurrent callers. An owning scan and the live I/O adapters still need to share and enforce the budget instance. |
 | 2026-12-09 | WIN-31B | Added installer-registered shared .NET runtime versions by family, architecture and registry view, with bounded output and explicit missing and denied states. | Release build and 235 portable assertions passed. The conditional installer-registry smoke check passed in [GitHub Actions run 48217168960](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48217168960). SDKs and unregistered runtimes remain pending. |
 | 2026-12-09 | REPORT-39C | Added stable OS and service configuration comparison that excludes uptime, service runtime state and process IDs. | Release build passed with zero warnings and 243 portable assertions passed. Trusted snapshot loading and CLI/export integration remain pending. |
+| 2026-12-09 | CORE-02E | Added a scan-local owner that binds each explicitly approved scope to one cumulative budget and rejects duplicate or cross-scan approvals. | Release build passed with zero warnings and 254 portable assertions passed. Trusted consent intake and live adapter enforcement remain pending. |

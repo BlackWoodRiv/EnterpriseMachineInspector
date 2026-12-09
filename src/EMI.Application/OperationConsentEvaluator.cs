@@ -15,8 +15,7 @@ public static class OperationConsentEvaluator
             return OperationConsentResult.InvalidRequest;
         if (approval is null)
             return OperationConsentResult.RequiresConsent;
-        if (approval.ConsentId == Guid.Empty || !IsValid(approval.Scope, approval.Budget) ||
-            approval.ExpiresAt <= approval.ApprovedAt)
+        if (!IsValidApproval(approval))
             return OperationConsentResult.InvalidApproval;
         if (now < approval.ApprovedAt || now >= approval.ExpiresAt)
             return OperationConsentResult.OutsideApprovalWindow;
@@ -54,6 +53,10 @@ public static class OperationConsentEvaluator
             now.ToUniversalTime(),
             decision);
     }
+
+    internal static bool IsValidApproval(OperationApproval approval) =>
+        approval.ConsentId != Guid.Empty && IsValid(approval.Scope, approval.Budget) &&
+        approval.ExpiresAt > approval.ApprovedAt;
 
     private static bool IsValid(OperationScope scope, OperationBudget budget) =>
         scope.ScanId != Guid.Empty &&
