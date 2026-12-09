@@ -23,6 +23,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-02B | Jarvis | 2026-12-09 | Own `tools/compare_startup_timings.py`, `tests/test_compare_startup_timings.py` plus this task's status row. Coordinate only the shared development status; no other shared paths. | Existing Codex reservations and other independent paths may proceed. |
 | REP-03A | Jarvis | 2026-12-09 | Own `tools/export_module_coverage.py`, `tests/test_export_module_coverage.py` plus this task's status row. Coordinate only the shared development status; no other shared paths. | Existing Codex reservations and other independent paths may proceed. |
 | WIN-20A | Codex scheduled-task inventory | 2026-12-09 | New module 20 collector and fixtures, collector registration, fixture runner, dedicated Windows task smoke script and CI step. Existing WindowsSmoke.ps1 and README belong to WIN-28B. | Other independent collectors and reporting can proceed. |
+| FS-19A | Codex | 2026-12-09 | Own fixture-backed traversal policy for module 19 with depth, entry and reparse boundaries. Shared overlap: DEVELOPMENT-STATUS.md. Reuse an existing fixture entry point or coordinate runner changes. | Live collector registration, CI and Windows smoke can proceed. |
 
 ## Parallel implementation queue
 
@@ -106,6 +107,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-20 | Partial | Add bounded folder traversal and approved task schedule metadata. | Local read APIs and scoped policy |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
 | APP-12, APP-13, APP-14, APP-15, APP-16 | Ready for fixtures | Application discovery, config precedence, passive DB connection metadata, dependencies/SBOM, log parsing and analytics. Develop separately from synthetic roots and inputs. | CORE-02 for live file access; distinct approval for active DB |
+| FS-19A | In progress | Exercise bounded scoped traversal with synthetic entries, refusing reparse descent and recording incomplete coverage. | Synthetic traversal fixtures; live I/O stays gated by CORE-02 |
 | FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
 | ANALYSIS-32, ANALYSIS-33, ANALYSIS-34, ANALYSIS-35, ANALYSIS-40 | Ready for fixtures | App health, evidence graph, offline advisory matching, system health and versioned compliance rules. | Use synthetic normalized observations first; live correlation depends only on relevant producers |
 | REPORT-39A | Verified (portable) | Check schema compatibility, machine identity evidence and equivalent planned module scope before comparing synthetic snapshots. | In-memory fixtures |
