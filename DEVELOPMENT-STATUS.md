@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G09 | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/09/WindowsServiceCollector.cs, tests/EMI.Tests/Collectors/09/WindowsServiceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G09 | In progress | Preserve observed shared service hosts without attributing CPU or RAM | Use only same-snapshot, valid PIDs and hosting types already in the local SCM report; no additional process reads or resource attribution. |
 | DOC-01E | Verified (generated documentation) | Publish updated certificate and application-health rubric evidence | Regenerated from the exact published ledger; no broader Windows or live acceptance claimed. |
 | MODULE-01J | Verified (rubric reconciliation) | Credit verified certificate scope and typed application-health criteria | Exactly two fully scoped criteria; module grades and open live/availability scenarios unchanged. |
 | MOD-G32 | Verified (portable implementation) | Derive scoped site, pool, service and process readiness from typed observations | Portable normalized analysis verified. Availability, live data collection and correlation remain separate. |
