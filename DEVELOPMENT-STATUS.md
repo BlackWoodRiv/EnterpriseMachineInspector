@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-28B | Codex | 2026-12-09 | Own module 28 hypervisor-presence evidence and its fixtures. Shared overlap: README.md, tests/WindowsSmoke.ps1 and DEVELOPMENT-STATUS.md. | Other collectors and reporting can proceed. |
 
 ## Parallel implementation queue
 
@@ -85,6 +87,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-22A | Verified (Windows CI) | Read selected UAC settings and the Secure Boot registry indicator, preserving source and uncertainty. | Local registry reads only |
 | WIN-22 | Partial | Add Defender, TPM, BitLocker, VBS and additional posture evidence. | Local security APIs and scoped policy |
 | WIN-28A | Verified (Windows CI) | Report Windows-visible CPU virtualization feature flags. | Local Windows API |
+| WIN-28B | In progress | Report the x86/x64 CPUID hypervisor-present bit as observed processor evidence. | Read-only local processor instruction |
 | WIN-28 | Partial | Hypervisor and VM inventory remain pending. | Local read APIs |
 | WIN-24A | Verified (portable and Windows CI) | Enumerate visible local share names and types through NetShareEnum. | No remote targets or file-content reads |
 | WIN-24 | Partial | Add share paths and scoped ACL metadata. | Local read APIs and scoped policy |
