@@ -30,7 +30,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | IIS-11C | Dot | 2026-12-09 | src/EMI.Application/Analysis/IisVirtualDirectoryCoverage.cs and tests/EMI.IisEvidence.Fixtures/; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other module, CLI, catalog and CI work may proceed. |
-| REVIEW-F24 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -41,7 +40,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REVIEW-F24 | In progress | Audit empty module filter and empty scan distinctions | Review offline empty-state paths separately from keyboard-only recovery. |
+| REVIEW-F24 | Verified (source review) | Audit empty module filter and empty scan distinctions | Source audit complete; no-run synthetic rendering remains a separate acceptance case. |
 | REPORT-31AK | Verified statically; Chromium CI pending | Verify offline module search handles no results and clears filters by keyboard | JavaScript syntax verified. Exact hosted Chromium acceptance pending. |
 | IIS-11C | In progress | P08 / MOD-G49: classify synthetic IIS virtual-directory, site and application-pool relationships | Bounded opaque evidence only; no IIS activation, native reads, registration or Windows acceptance. |
 | REVIEW-F23 | Verified (source review) | Audit the offline HTML keyboard navigation contract | Source audit complete; new focus-visibility and reverse-navigation browser acceptance unrun. |
@@ -846,3 +845,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-38H | Verify signed UTC-minute offset against current hosted Windows offset | Checked additive assertion: exact signed offset using UTC sample, expected local timezone and unchanged registry/synchronization semantics. |
 | 2026-12-09 | REVIEW-F23 | Audit the offline HTML keyboard navigation contract | Mapped existing 40-module keyboard checks and recorded visible-focus and reverse-tab follow-up independent of output changes. |
 | 2026-12-09 | REPORT-31AK | Verify offline module search handles no results and clears filters by keyboard | Added keyboard-only empty-filter recovery, Tab order, Enter reset and unchanged live-region focus checks; node --check passed. |
+| 2026-12-09 | REVIEW-F24 | Audit empty module filter and empty scan distinctions | Mapped independent no-run and zero-match paths and recorded a distinct true-empty fixture proposal. |
