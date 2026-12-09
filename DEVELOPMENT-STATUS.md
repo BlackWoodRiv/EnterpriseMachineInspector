@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-38H | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-38H | In progress | Verify signed UTC-minute offset against current hosted Windows offset | Compare signed minutes and seconds to hosted local timezone at the sampled UTC instant; do not infer synchronization. |
 | REVIEW-F22 | Verified (source review) | Audit Windows Time configuration and live-sync distinctions | Source audit complete; live synchronization remains unverified. |
 | WIN-31I | Verified statically; Windows CI pending | Verify SDK architecture and major-count consistency in current Windows package | Hosted exact result pending. Registration and major summary only; no on-disk verification. |
 | REVIEW-F21 | Verified (source review) | Audit .NET registration, runtime and installed-tool wording | Source audit complete; usable and unregistered runtimes remain a separate verification gate. |
