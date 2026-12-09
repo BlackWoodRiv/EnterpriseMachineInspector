@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G32 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationRuntimeComponentHealth.cs, tests/EMI.Tests/Analysis/ApplicationRuntimeComponentHealthTests.cs, tests/EMI.Tests/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G32 | In progress | Derive scoped site, pool, service and process readiness from typed observations | Use only normalized required-known component types and observed states. Do not query endpoints, IIS, services, processes or real data. |
 | MOD-G55 | Verified (portable implementation) | Expose unchecked certificate trust and revocation separately from expiry | Portable fixtures pass. Exact hosted scope check pending; no trust, revocation or key access. |
 | MOD-G47 | Verified (portable implementation) | Report unresolved cross-view software registration candidates without merging installations | Portable fixtures verified; no further registry reads, no merge or running-installation claim. |
 | MOD-G50 | Verified (portable implementation) | Classify static application deployment and source evidence by technology | Portable normalized analysis verified. Discovery producers, CLI integration and live acceptance remain separate. |
