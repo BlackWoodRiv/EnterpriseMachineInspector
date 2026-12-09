@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [8e8f074d](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/8e8f074df0e33abdbb41ee798b1b64c32aca5ba9).
+Evidence snapshot: **2026-12-09 UTC** at [ad3cf3a9](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/ad3cf3a93442c0c572ec8f7612172d75736a9b8f).
 
-**Implementation coverage: 174/232 criteria (75.0%).**
+**Implementation coverage: 175/232 criteria (75.4%).**
 Modules: 13 complete, 27 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -32,7 +32,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 06 | [Network infrastructure](#module-06) | 5/8 (62%) | Partial | Scoped Windows |
 | 07 | [Windows Firewall](#module-07) | 2/5 (40%) | Partial | Scoped Windows |
 | 08 | [Installed software](#module-08) | 4/7 (57%) | Partial | Portable fixtures |
-| 09 | [Windows services](#module-09) | 7/9 (77%) | Partial | Scoped Windows |
+| 09 | [Windows services](#module-09) | 8/9 (88%) | Partial | Scoped Windows |
 | 10 | [Processes and performance](#module-10) | 6/8 (75%) | Partial | Scoped Windows |
 | 11 | [IIS infrastructure](#module-11) | 4/7 (57%) | Partial | Portable fixtures |
 | 12 | [Application discovery](#module-12) | 4/5 (80%) | Partial | Portable fixtures |
@@ -176,7 +176,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-09E2): Distinguish observed dedicated and shared SCM service hosting; preserve unknown flags.
 - Delivered (WIN-09H): Summarize configured start-mode coverage separately for running, stopped and other observed states.
 - Delivered (WIN-09I): Summarize service PID availability without treating stopped, transitional or unknown states as reliable PIDs.
-- Open: Report service relationships, triggers, recovery settings, and permitted configuration and binary metadata.
+- Delivered (MOD-H36B): Report service relationships, triggers, recovery settings, and permitted configuration and binary metadata.
 - Delivered (MOD-G09): Preserve shared process ownership without inventing per-service CPU or RAM attribution.
 - Open: Classify service origins with provenance and verify read-only enumeration across access scopes.
 
