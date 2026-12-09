@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-01V | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-g-open-gates.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-01V | In progress | Publish Windows Event Log verification and the updated delivery checkpoint | Generate status from the exact published source ledger; only criterion 18.5 advances. |
 | MODULE-01U | Verified (rubric reconciliation) | Credit only the verified Windows Event Log fixture criterion | Exact Windows CI proof for criterion 18.5 only; no authorized live Application collector or other criteria credited. |
 | MOD-G56 | Verified (hosted Windows fixture) | Verify synthetic Windows Event Log UTC boundaries, level exclusion and denied reads | [Windows job 148362141945](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48320712808/job/148362141945); scope is synthetic, not a live channel collector. |
 | DOC-01U | Verified (documentation) | Record hosted EMI analysis of isolated IIS and synthetic W3C observations | Exact Windows CI evidence for normalization only; no criterion credit or new source approval. |
