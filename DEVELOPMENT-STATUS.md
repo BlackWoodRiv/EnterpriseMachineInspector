@@ -25,7 +25,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-14E | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/DatabaseProviderCoverage.cs, tests/EMI.Tests/Analysis/DatabaseProviderCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
-| APP-16I | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticTimeWindow.cs, tests/EMI.Tests/DiagnosticTimeWindowTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -36,7 +35,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| APP-16I | In progress | Summarize explicitly observed diagnostic intervals and gaps | Caller-supplied synthetic intervals only; no logs, payloads, or assertion of historical completeness |
+| APP-16I | Verified (portable) | Summarize explicitly observed diagnostic intervals and gaps | Release build without warnings and 1077 assertions passed. Overlapping and adjacent intervals are clipped and merged by UTC instant, with explicit uncovered gaps and bounded-input validation. |
 | APP-12E | Verified (portable) | Distinguish deployment declarations from contradictory runtime hints | Release build without warnings and 1074 assertions passed. Mismatching, missing, agreeing and ambiguous deployment/runtime hints remain separate; package hints never stand in for deployment evidence. |
 | ANALYSIS-35M | Verified (portable) | Summarize storage timing and evidence quality across supplied volume assessments | Release build without warnings and 1072 assertions passed. Case aliases count as one volume; timing statuses and overlapping stale/missing/invalid gaps remain distinct; no volume identities enter the result. |
 | ANALYSIS-35L | Verified (portable) | Summarize memory evidence quality without exposing hardware values | Portable normalized inputs only; no real machine assessment. |
@@ -644,3 +643,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | ANALYSIS-35L | Summarize memory evidence quality without exposing hardware values | Release build without warnings and 1070 assertions passed. Checked typed byte values, valid available zero, exact provenance, conflicting evidence, empty/missing slots and bounded input. |
 | 2026-12-09 | ANALYSIS-35M | Summarize storage timing and evidence quality across supplied volume assessments |  |
 | 2026-12-09 | APP-12E | Distinguish deployment declarations from contradictory runtime hints |  |
+| 2026-12-09 | APP-16I | Summarize explicitly observed diagnostic intervals and gaps |  |

@@ -59,6 +59,26 @@ internal static class DiagnosticTimeWindowTests
             Throws<ArgumentException>(() => DiagnosticTimeWindow.Assess(from, to, [NormalizedDiagnosticSeverity.Unknown], [])),
             "A caller must specify unique named severity requirements");
 
+        var extent = DiagnosticTimeWindow.SummarizeObservedIntervals(from, to, [
+            new(from.AddMinutes(40), to.AddMinutes(2)),
+            new(from.AddMinutes(10), from.AddMinutes(20)),
+            new(from.AddMinutes(-5), from.AddMinutes(10).ToOffset(TimeSpan.FromHours(2))),
+            new(from.AddMinutes(42), from.AddMinutes(45)),
+            new(to, to.AddHours(1))
+        ]);
+        check(extent == new DiagnosticIntervalExtent(TimeSpan.FromHours(1), TimeSpan.FromMinutes(40), 2, 1),
+            "Observed intervals are clipped, coalesced and counted once across offsets and overlaps");
+        check(DiagnosticTimeWindow.SummarizeObservedIntervals(from, to, []) is { ObservedSegments: 0, UnobservedGaps: 1 } &&
+            DiagnosticTimeWindow.SummarizeObservedIntervals(from, to, [new(from, to)]) is
+                { ObservedSegments: 1, UnobservedGaps: 0 },
+            "No supplied observation does not become a complete observation window");
+        check(Throws<ArgumentException>(() => DiagnosticTimeWindow.SummarizeObservedIntervals(from, to,
+                [new(from.AddDays(1), from.AddDays(1))])) &&
+            Throws<ArgumentException>(() => DiagnosticTimeWindow.SummarizeObservedIntervals(from, to,
+                Enumerable.Repeat(new DiagnosticObservationInterval(from, to), DiagnosticTimeWindow.MaxEntries + 1).ToArray())),
+            "Invalid intervals outside the requested window and oversized input are rejected");
+
+
     }
 
     private static bool Throws<T>(Action action) where T : Exception
