@@ -1,3 +1,4 @@
+using EMI.Application.Analysis;
 using System.Net;
 using System.Net.NetworkInformation;
 using EMI.Domain;
@@ -10,6 +11,7 @@ internal static class WindowsNetworkTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckPassiveRouteCoverage(check);
         var adapter = new Adapter("fixture", "Test Adapter", NetworkInterfaceType.Ethernet, OperationalStatus.Up,
             1_000_000_000, () =>
             [
@@ -212,4 +214,33 @@ internal static class WindowsNetworkTests
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "06") is WindowsNetworkCollector,
             "Independent network collector is registered and platform-guarded");
     }
+    private static void CheckPassiveRouteCoverage(Action<bool, string> check)
+    {
+        var a = Guid.Parse("247a0feb-42f3-4848-bccf-92397390d34b");
+        var b = Guid.Parse("956e3194-b535-4029-a724-d5d37b049f6c");
+        var c = Guid.Parse("0a700256-0a47-4a2d-85c1-a00bd023401a");
+        const PassiveRouteScope complete = PassiveRouteScope.ObservedComplete;
+        const PassiveRouteFamily ipv4 = PassiveRouteFamily.Ipv4;
+        const PassiveRouteFamily ipv6 = PassiveRouteFamily.Ipv6;
+        var default4 = new PassiveRouteRow(a, ipv4, 0, ReportedMetric: 0);
+        var rows = PassiveRouteCoverage.Summarize(complete, [default4, default4,
+            new(b, ipv6, 0), new(c, ipv6, 128, 40)]);
+        check(rows.Scope == complete && rows.AmbiguousIdentities == 0 &&
+            rows.Families.SequenceEqual([new(ipv4, 1, 1, 0, 0), new(ipv6, 2, 1, 1, 1)]),
+            "Exact duplicates, default prefixes, families and known zero metrics are distinct");
+
+        var conflict = PassiveRouteCoverage.Summarize(complete, [default4, default4 with { ReportedMetric = 10 },
+            new(c, ipv6, 128)]);
+        check(conflict.Scope == PassiveRouteScope.ObservedPartial && conflict.AmbiguousIdentities == 1 &&
+            conflict.Families[0].Rows == 0 && conflict.Families[1].Rows == 1,
+            "Contradictory passive identities downgrade coverage rather than publish an arbitrary route");
+        check(PassiveRouteCoverage.Summarize(PassiveRouteScope.AccessDenied, []).Families.Count == 0 &&
+            PassiveRouteCoverage.Summarize(complete, []).Families.All(group => group.Rows == 0),
+            "Denied route evidence does not become a complete observed zero");
+        bool rejected = false;
+        try { _ = PassiveRouteCoverage.Summarize(complete, [default4 with { PrefixLength = 33 }]); }
+        catch (ArgumentException) { rejected = true; }
+        check(rejected, "Out-of-family prefix lengths are rejected without inspecting any address");
+    }
+
 }

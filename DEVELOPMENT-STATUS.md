@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G06 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PassiveRouteCoverage.cs, tests/EMI.Tests/Collectors/06/WindowsNetworkTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G06 | In progress | Summarize bounded supplied passive route coverage without destinations | Only typed opaque route identities and family/prefix metadata; no addresses, neighbor discovery, active probes or network calls. |
+| MOD-G06 | Implemented (portable partial) | Summarize bounded supplied passive route coverage without destinations | Only typed supplied scope; no actual adapters, routes or neighbors queried, no addresses or reachability inference. |
 | MOD-G03 | Implemented (portable partial) | Summarize bounded supplied DIMM capacity transfer rates and processor clocks | Only supplied normalized samples; no actual topology, devices, clocks or DIMM enumeration verified. |
 | DOC-01M | Verified (generated status) | Publish updated Task Scheduler and Windows timezone rubric evidence | Generated from exact committed ledger; no broader privileges, scheduling or time synchronization claim. |
 | MODULE-01R | Verified (rubric reconciliation) | Credit exact hosted Task Scheduler and Windows timezone evidence | Only exact MOD-G57 and MOD-G38 criteria; no task actions, time sync, new privilege or broader module acceptance. |
@@ -1011,3 +1010,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MODULE-01R | Credit exact hosted Task Scheduler and Windows timezone evidence | MOD-G57 exact hosted marker 48303717593, MOD-G38 exact hosted marker 48304323417; CI smoke fixed and verified 48304271471; 1348 .NET, 88 Python, actual PTY CLI passed. |
 | 2026-12-09 | DOC-01M | Publish updated Task Scheduler and Windows timezone rubric evidence | Generator exact --check against ledger 415da0d9eb9275948618ac3c530c20e223fa37d7 passed; 110/232 (47.4%) overall; Tasks 2/5 and Time 4/6, scoped Windows. |
 | 2026-12-09 | MOD-G03 | Summarize bounded supplied DIMM capacity transfer rates and processor clocks | Release 0 warnings/errors; 1351 .NET assertions, 88 Python tests; MT/s separate from MHz, distinct explicit clock categories and missing or overflowing capacities. |
+| 2026-12-09 | MOD-G06 | Summarize bounded supplied passive route coverage without destinations | Release 0 warnings/errors; 1355 .NET assertions, 88 Python tests; default/specific families, observed zero, ambiguity and denied scope stay distinct. |
