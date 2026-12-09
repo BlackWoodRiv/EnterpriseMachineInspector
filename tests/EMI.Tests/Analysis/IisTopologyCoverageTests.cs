@@ -1,4 +1,5 @@
 using System.Text.Json;
+using EMI.Application;
 using EMI.Application.Analysis;
 using EMI.Domain;
 using EMI.Reporting;
@@ -10,6 +11,7 @@ internal static class IisTopologyCoverageTests
         CheckApprovedFixture(check);
         CheckApprovedLocalConfiguration(check);
         CheckApprovedLogCorrelation(check);
+        CheckScopedIisScan(check).GetAwaiter().GetResult();
         var a = Guid.Parse("cd703100-6fc1-4677-9023-ec8d18560001");
         var b = Guid.Parse("cd703100-6fc1-4677-9023-ec8d18560002");
         var c = Guid.Parse("cd703100-6fc1-4677-9023-ec8d18560003");
@@ -240,5 +242,69 @@ internal static class IisTopologyCoverageTests
                 "Standard reports preserve temporal limits without outputting identity references or payloads.");
         }
         finally { directory.Delete(recursive: true); }
+    }
+
+    private static async Task CheckScopedIisScan(Action<bool, string> check)
+    {
+        var clock = new IisFixtureClock(new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.Zero));
+        var at = clock.GetUtcNow();
+        var approval = new IisConfigurationCollectionScope(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), at.AddMinutes(2));
+        var inputs = new SuppliedIisConfigurationInputs(
+            new(approval.Scope, approval.Snapshot, approval.ServerReference, at, IisInstallationEvidence.Installed),
+            new(approval.Scope, approval.Snapshot, approval.ServerReference, at, IisConfigurationSource.Local),
+            new(approval.Scope, approval.Snapshot, approval.ServerReference, at,
+                new(IisConfigurationRead.Readable, IisConfigurationSource.Local)));
+        int calls = 0;
+        bool receivedExactScope = false;
+        ValueTask<SuppliedIisConfigurationInputs> Supply(IisConfigurationCollectionScope approved, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            receivedExactScope = approved == approval;
+            calls++;
+            return ValueTask.FromResult(inputs);
+        }
+
+        var missing = new ScopedIisConfigurationCollector(approval with { Snapshot = Guid.Empty }, Supply, clock);
+        var expired = new ScopedIisConfigurationCollector(approval with { ExpiresAt = at }, Supply, clock);
+        check((await missing.CollectAsync(default)).Status == RunStatus.Skipped &&
+            (await expired.CollectAsync(default)).Status == RunStatus.Skipped && calls == 0,
+            "Incomplete and expired IIS approval scopes cannot invoke the provider.");
+
+        var collector = new ScopedIisConfigurationCollector(approval, Supply, clock);
+        var scanner = new Scanner(new CollectorRegistry([collector]), clock);
+        var scan = await scanner.ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        check(scan.Status == RunStatus.Success && receivedExactScope && calls == 1 &&
+            scan.Runs.Single().Result.Observations.Any(item =>
+                item.Field == "configurationEvidenceOutcome" && item.Value is "EffectiveLocal"),
+            "The standard scanner can project exactly scoped supplied IIS evidence without registering an operating system reader.");
+
+        var unregistered = new Scanner(new CollectorRegistry([]), clock);
+        var defaultScan = await unregistered.ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        check(defaultScan.Runs.Single().Result.Status == RunStatus.NotSupported && calls == 1,
+            "A selected module with no injected IIS provider does not perform default collection.");
+
+        var wrongScope = new ScopedIisConfigurationCollector(approval, (_, _) =>
+            ValueTask.FromResult(inputs with { EffectiveRead = inputs.EffectiveRead!.Value with { Snapshot = Guid.NewGuid() } }), clock);
+        var wrong = await wrongScope.CollectAsync(default);
+        check(wrong.Status == RunStatus.Partial &&
+            wrong.Observations.Any(item => item.Field == "localEffectiveReadEvidence" && item.Value is "ScopeMismatch") &&
+            wrong.Observations.All(item => item.Field != "observedEffectiveSource"),
+            "An injected observation from a different snapshot cannot become local effective evidence.");
+
+        var expiresDuringRead = new ScopedIisConfigurationCollector(approval, (_, _) =>
+        {
+            clock.Now = approval.ExpiresAt;
+            return ValueTask.FromResult(inputs);
+        }, clock);
+        var rejected = await expiresDuringRead.CollectAsync(default);
+        check(rejected.Status == RunStatus.Partial && rejected.Observations.Count == 0 &&
+            rejected.ErrorCode == "IisConfigurationScopeExpired",
+            "The scanner discards provider evidence if the explicit approval expires during collection.");
+    }
+
+    private sealed class IisFixtureClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 }

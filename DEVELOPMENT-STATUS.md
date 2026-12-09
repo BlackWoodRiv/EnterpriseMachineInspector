@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| APP-11F | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ScopedIisConfigurationCollector.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| APP-11F | In progress | Connect supplied IIS configuration evidence to explicitly scoped scan orchestration | W70-29 preparation: portable injected normalized provider only, explicit expiry and exact evidence scope, never auto-register or read files or OS. No second CI attempt or rubric promotion. |
+| APP-11F | Implemented (portable scan bridge; default native provider remains open) | Connect supplied IIS configuration evidence to explicitly scoped scan orchestration | W70-29 preparation: portable injected normalized provider only, explicit expiry and exact evidence scope, never auto-register or read files or OS. No second CI attempt or rubric promotion. |
 | DOC-11E | Verified (exact approved Windows fixture) | Record exact approved IIS configuration fixture disposition | Use only the exact attempt-1 job from APP-11E commit. Verify host marker and cleanup where present; no rubric, candidate or native collector promotion; no rerun. |
 | APP-11E | Verified (scoped native Windows fixture; production integration open) | Verify isolated IIS effective settings in the approved disposable Windows job | W70-29 / 11.3: exact owner approval Sentinel_79128d530e4c81919a2a3c3a6e59712a in reply to Sentinel_09b6caed280c8191935c7c1822a85fe2 covers one disposable GitHub-hosted Windows job, isolated synthetic config and cleanup only. No live/shared configuration, logs, default ServerManager or explicit activation. Do not retry job or claim full native adapter. |
 | QA-W70-68B | Verified (exact development CI evidence) | Record the exact hosted development evidence and unrun candidate matrix | W70-68: compare verified exact job IDs and path-filtered scope, preserve older failure audit. No rerun of scoped workflows, publication, candidate or criterion promotion. |
@@ -1475,3 +1474,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | QA-W70-68B | Record the exact hosted development evidence and unrun candidate matrix | Exact APP-11D hosted Windows smoke 148718474428, portable 148718475096, Chromium 148718474709 and both report review jobs passed; QA-W70-67B release tools 148712937419 and 148712938062 passed. Historical failures preserved; native IIS, candidate matrix and sign-off not implied. Read-only Wave 70 audit and 96 Python tests passed. |
 | 2026-12-09 | APP-11E | Verify isolated IIS effective settings in the approved disposable Windows job | Local static workflow and synthetic XML boundaries verified, normalized positive report and negative argument case passed, 96 Python tests passed. The one scoped push is the only authorized native run; do not dispatch or rerun. No current criterion credit. |
 | 2026-12-09 | DOC-11E | Record exact approved IIS configuration fixture disposition | Exact APP-11E workflow run 48422488892 job 148727219627 passed. Both EMI_NORMALIZED_IIS_LOCAL_REPORT_PASSED and EMI_APPROVED_IIS_LOCAL_CONFIG_PASSED observed; inherited native setting, unchanged fixture hash, report integrity and cleanup verified. Approval consumed. No broader 11.3, candidate or rubric credit. |
+| 2026-12-09 | APP-11F | Connect supplied IIS configuration evidence to explicitly scoped scan orchestration | Standard scanner output now accepts a scoped injected IIS provider, rejecting absent/expired approval before reads and discarding returns after expiry or foreign evidence. Clean Release, 1795 .NET assertions, 96 Python tests, menu/console smoke and Wave 70 audit. No Windows-native action, default provider, rerun or criterion credit. |
