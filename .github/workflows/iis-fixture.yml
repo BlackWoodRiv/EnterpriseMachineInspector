@@ -1,0 +1,25 @@
+name: Disposable IIS fixture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/iis-fixture.yml'
+      - 'tests/WindowsIisFixtureSmoke.ps1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  iis-fixture:
+    if: github.repository == 'BlackWoodRiv/EnterpriseMachineInspector' && github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the disposable IIS configuration and synthetic W3C file
+        shell: powershell
+        run: ./tests/WindowsIisFixtureSmoke.ps1
