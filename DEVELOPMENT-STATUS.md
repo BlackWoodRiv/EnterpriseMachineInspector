@@ -19,7 +19,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | WIN-06B | Codex network interface task | 2026-12-09 | Module 06 collector and fixtures, Windows smoke and README. Coordinate changes to the network evidence fields or shared smoke test. | Other independent collectors and reporting can proceed. |
-| CORE-02B | Codex | 2026-12-09 | Own the operation consent contract, decision evaluator and synthetic tests. Shared overlap: DEVELOPMENT-STATUS.md and tests/EMI.Tests/Program.cs for test registration. | Existing collectors, CLI and Windows smoke can proceed. |
 
 ## Parallel implementation queue
 
@@ -31,7 +30,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 |---|---|---|---|
 | CORE-01 | Verified (portable) | Centralize trusted registration and derive availability from registered collectors. Validate duplicate/unknown IDs, maintain deterministic scan order and add one integration point for each provider. | Existing contract |
 | CORE-02A | Verified (Windows CI) | Mark topology observations as Restricted and propagate the maximum sensitivity to generated HTML and manifest artifacts. | Existing private report ACL |
-| CORE-02B | In progress | Evaluate explicit, time-bound consent for an exact scan, module, operation and resource with a bounded request. | Synthetic fixtures and no live I/O |
+| CORE-02B | Verified (portable) | Evaluate explicit, time-bound consent for an exact scan, module, operation and resource with a bounded request. | Synthetic fixtures and no live I/O |
 | CORE-02 | Ready | Add capability results, consent and audit contracts, scoped adapter enforcement and path boundary tests. | Live scoped features depend on this |
 | CORE-03A | Verified (portable) | Apply a cooperative deadline per collector, distinguish user cancellation from deadline expiry and preserve sequential isolation. | Synthetic fixtures |
 | CORE-03 | Partial | Add isolated hard timeouts for unresponsive synchronous native calls and remaining scheduler budgets. | CORE-03A baseline |
@@ -140,3 +139,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-17B | Added signature and public-key algorithm OIDs without key export or trust evaluation. | Release build and 154 portable assertions passed, and Windows Server 2022 smoke matched both OIDs to the root-store certificate in [GitHub Actions run 48214413731](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48214413731). Key usage and trust evaluation remain pending. |
 | 2026-12-09 | WIN-03C | Added separately sourced installed physical RAM in bytes. An unavailable firmware result remains explicit. | Release build and 155 portable assertions passed. Windows Server 2022 smoke verified the new observation's source, unit and conditional consistency with usable RAM in [GitHub Actions run 48214712036](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48214712036). Per-DIMM metadata remains pending. |
 | 2026-12-09 | WIN-09C | Added the SCM delayed automatic start flag, with explicit unreadable and inapplicable states. | Release build and 156 portable assertions passed. Windows Server 2022 smoke passed in [GitHub Actions run 48215209641](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48215209641). Service dependencies remain pending. |
+| 2026-12-09 | CORE-02B | Added a single-request consent evaluator bound to the exact scan, module, operation, resource, time window and budget unit. | Release build passed with zero warnings and 174 portable assertions passed, alongside schema and CLI menu smoke checks. Trusted approval sources, audit, cumulative limits, resource canonicalization and live enforcement remain in CORE-02. |
