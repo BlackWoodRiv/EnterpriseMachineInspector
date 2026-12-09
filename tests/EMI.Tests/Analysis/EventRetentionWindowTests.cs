@@ -6,6 +6,7 @@ internal static class EventRetentionWindowTests
     {
         var start = new DateTimeOffset(2026, 12, 9, 8, 0, 0, TimeSpan.Zero);
         var end = start.AddHours(1);
+        CheckQueryFilter(check, start, end);
         var requested = new EventUtcInterval(start, end);
         var partial = EventRetentionWindow.Evaluate("fixture-application",
             new(start.ToOffset(TimeSpan.FromHours(-5)), end.ToOffset(TimeSpan.FromHours(2))),
@@ -49,6 +50,33 @@ internal static class EventRetentionWindowTests
                 EventWindowQueryState.Partial)) &&
             Reject(() => EventRetentionWindow.Evaluate("private/path", requested, EventWindowQueryState.Partial)),
             "Out-of-bounds intervals, falsely complete windows and non-opaque inputs are rejected");
+    }
+
+    private static void CheckQueryFilter(Action<bool, string> check, DateTimeOffset start, DateTimeOffset end)
+    {
+        const WindowsEventLevels selected = WindowsEventLevels.Error | WindowsEventLevels.Warning;
+        var filter = WindowsEventQueryFilter.Build(
+            new(start.ToOffset(TimeSpan.FromHours(-5)), end.ToOffset(TimeSpan.FromHours(2))), selected);
+        check(filter == "*[System[(Level = 2 or Level = 3) and TimeCreated[@SystemTime >= '2026-12-09T08:00:00.0000000Z' and @SystemTime < '2026-12-09T09:00:00.0000000Z']]]",
+            "Window predicates preserve exact half-open UTC endpoints and explicitly selected levels");
+        var oneTick = WindowsEventQueryFilter.Build(new(start, start.AddTicks(1)), WindowsEventLevels.LogAlways);
+        check(oneTick.Contains("Level = 0", StringComparison.Ordinal) &&
+            oneTick.Contains("08:00:00.0000001Z", StringComparison.Ordinal),
+            "An explicitly selected level zero and seven-digit timestamp precision are retained");
+        var longest = WindowsEventQueryFilter.Build(new(start, start.AddDays(EventRetentionWindow.MaxDays)),
+            WindowsEventLevels.Critical | WindowsEventLevels.Information | WindowsEventLevels.Verbose);
+        check(longest.Contains("(Level = 1 or Level = 4 or Level = 5)", StringComparison.Ordinal),
+            "The exact maximum window is accepted and a noncontiguous selection excludes unselected levels");
+        check(Reject(() => WindowsEventQueryFilter.Build(new(start, end), 0)) &&
+            Reject(() => WindowsEventQueryFilter.Build(new(start, end), selected | (WindowsEventLevels)64)) &&
+            Reject(() => WindowsEventQueryFilter.Build(new(start, end), (WindowsEventLevels)(-1))),
+            "Empty, unknown and negative level masks are rejected rather than broadening the query");
+        check(Reject(() => WindowsEventQueryFilter.Build(default, selected)) &&
+            Reject(() => WindowsEventQueryFilter.Build(new(start, start), selected)) &&
+            Reject(() => WindowsEventQueryFilter.Build(new(end, start), selected)) &&
+            Reject(() => WindowsEventQueryFilter.Build(new(start,
+                start.AddDays(EventRetentionWindow.MaxDays).AddTicks(1)), selected)),
+            "Uninitialized, zero, reversed and over-budget query windows are rejected");
     }
 
     private static bool Reject(Action operation)
