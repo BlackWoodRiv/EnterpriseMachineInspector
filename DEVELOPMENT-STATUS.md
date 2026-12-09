@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| WIN-03L | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-03L | In progress | Cross-check processor topology counts on the hosted Windows package | Follow-up beyond completed module wave; disposable Windows CI only; read aggregate CIM counts, no hardware IDs or addresses |
+| WIN-03L | Verified statically; Windows CI pending | Cross-check processor topology counts on the hosted Windows package | Hosted runtime pending; exact sampled runner only. |
 | WIN-04G | Verified (portable) | Report fixed-volume filesystem capability evidence coverage | Release build without warnings, 1081 .NET assertions and 86 Python tests passed. Successful, denied and uncollected feature flags count once per sampled fixed volume; no new native calls. |
 | REL-04N | Verified (documentation) | Record exact Windows and portable outcomes for module development | Documentation only; no unsupported Windows editions or release acceptance asserted. |
 | MODULE-01G | Verified (portable) | Record narrow module advancement from verified implementation slices | Release build without warnings, 1080 assertions and console keyboard/redirected smoke passed. Added ten exact verified subfeatures while preserving wider criteria and platform evidence. |
@@ -652,3 +651,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REL-04N | Record exact Windows and portable outcomes for module development | Rechecked six exact Windows and portable job results and recorded separate validated and unrun module scopes plus the console and release limitations. |
 | 2026-12-09 | WIN-04G | Report fixed-volume filesystem capability evidence coverage |  |
 | 2026-12-09 | APP-14E | Count four mutually exclusive normalized provider/version declaration states with bounded input | PR #1 merged; [CI run 48251698621](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48251698621): 1084 assertions, zero build warnings/errors, portable and Windows smoke passed. No live database evidence or connectivity claims. |
+| 2026-12-09 | WIN-03L | Cross-check processor topology counts on the hosted Windows package | Checked the exact module fields, original topology sources and independent CIM aggregate calculation. No actual outcome claimed before the hosted run. |

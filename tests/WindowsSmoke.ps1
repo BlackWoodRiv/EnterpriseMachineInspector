@@ -127,6 +127,36 @@ try {
         throw 'The local Administrators group was absent or its name was not classified.'
     }
 
+    $stage = 'Native processor topology counts'
+    # The disposable runner's CIM provider is an independent sanity check on the OS-reported counts.
+    $processorRows = @(Get-CimInstance -ClassName Win32_Processor -Property NumberOfCores,NumberOfEnabledCore,NumberOfLogicalProcessors)
+    $expectedCoreCount = 0
+    $expectedLogicalCount = 0
+    foreach ($processorRow in $processorRows) {
+        $enabled = if ($processorRow.NumberOfEnabledCore -gt 0) { $processorRow.NumberOfEnabledCore } else { $processorRow.NumberOfCores }
+        if ($enabled -lt 1 -or $processorRow.NumberOfLogicalProcessors -lt $enabled) {
+            throw 'The hosted processor fixture did not expose a coherent CIM topology.'
+        }
+        $expectedCoreCount += $enabled
+        $expectedLogicalCount += $processorRow.NumberOfLogicalProcessors
+    }
+    if ($processorRows.Count -eq 0) { throw 'The hosted processor fixture reported no processors.' }
+    $topologyChecks = @{
+        systemProcessorPackageCount = @($processorRows.Count, 'RelationProcessorPackage')
+        systemPhysicalCoreCount = @($expectedCoreCount, 'RelationProcessorCore')
+        topologyLogicalProcessorCount = @($expectedLogicalCount, 'RelationProcessorCore')
+    }
+    foreach ($field in $topologyChecks.Keys) {
+        $expected = $topologyChecks[$field]
+        $item = @($observationsByModule['03'] | Where-Object { $_.entity -eq 'cpu' -and $_.field -eq $field })
+        if ($item.Count -ne 1 -or $item[0].valueStatus -cne 'Present' -or
+            $item[0].value -ne $expected[0] -or $item[0].unit -cne 'count' -or
+            $item[0].source -cne ('GetLogicalProcessorInformationEx.' + $expected[1])) {
+            throw 'Native processor topology did not match the hosted CIM aggregate.'
+        }
+    }
+    Write-Host 'Verified package, enabled-core and logical topology counts on hosted Windows.'
+
     $stage = 'System volume identity'
     $storage = $report.runs | Where-Object { $_.collector.id -eq '04' }
     $systemVolume = $storage.result.observations | Where-Object { $_.entity -eq "$env:SystemDrive\" }
