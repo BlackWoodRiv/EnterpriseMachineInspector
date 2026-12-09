@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H25C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedBackupScheduleInventoryReport.cs, src/EMI.Application/Analysis/ApprovedBackupInventoryReport.cs, tests/EMI.BackupScheduleInventory.Fixtures/EMI.BackupScheduleInventory.Fixtures.csproj, tests/EMI.BackupScheduleInventory.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H25C | In progress | Report configured backup schedules and recent evidence per approved product | Wave J05 continuation; explicitly scoped supplied schedule and history only. No live scheduler, filesystem, backup or restore. |
+| MOD-H25C | Verified (criterion complete) | Report configured backup schedules and recent evidence per approved product | Wave J05 continuation; explicitly scoped supplied schedule and history only. No live scheduler, filesystem, backup or restore. |
 | MOD-H24 | Verified (criterion complete) | Inventory approved backup software and service evidence in standard reports | Wave J17; supplied explicitly approved product scope and synthetic registration/service evidence only. No machine, service start, real backup or restore. |
 | DOC-J08 | Verified | Publish verified completion of offline advisory module criteria | Documentation only; no live feed, Windows platform or release promotion. |
 | MOD-H56C | Verified (criterion complete) | Verify explicit consent, immutable provenance and default-offline advisory refresh | Supplementary module 34.4; injected synthetic advisory batches only. No HTTP client, external feeds, network activity or target inspection. |
@@ -1209,3 +1208,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H56C | Verify explicit consent, immutable provenance and default-offline advisory refresh | Release and focused builds clean; 12 approved-refresh fixture checks, 1573 main .NET assertions, 88 Python tests and interactive console smoke passed. Default offline never calls a feed, exact module/source/item authorization precedes callbacks, expiry and cancellation preserve the cache, over-budget or misattributed data cannot publish, and a valid synthetic refresh preserves immutable UTC provenance. Criterion 34.4 verified; no network adapter was configured or contacted. |
 | 2026-12-09 | DOC-J08 | Publish verified completion of offline advisory module criteria | Regenerated and checked 126/232 against exact MOD-H56C ledger. Confirmed module 34 has four verified criteria and two project modules are rubric-complete. Supplemental work does not inflate Wave J; no platform or live adapter promotion. |
 | 2026-12-09 | MOD-H24 | Inventory approved backup software and service evidence in standard reports | Release and focused builds clean; 9 approved backup-inventory checks through standard restricted JSON and HTML, 1573 main .NET assertions, 88 Python tests and interactive console smoke passed. Explicit approved labels, independent registration and service scope, denied/partial/ambiguous states, duplicate detection and no raw identifiers validated. Criterion 30.1 verified in supplied-evidence workflow; no live collection or backup operation. |
+| 2026-12-09 | MOD-H25C | Report configured backup schedules and recent evidence per approved product | Release and focused builds clean; 9 per-product schedule inventory checks through standard restricted JSON and HTML, 1573 main .NET assertions, 88 Python tests and interactive console smoke passed. Bounded UTC recent window, approved labels, independent configuration/history availability, cross-product identity isolation and global row budget validated. Criterion 30.2 verified. No scheduler, live source, backup or restore ran. |

@@ -14,14 +14,9 @@ public static class ApprovedBackupInventoryReport
         BackupInventorySource<BackupRegistrationObservation> registrations,
         BackupInventorySource<BackupServiceObservation> services, DateTimeOffset projectedAt)
     {
-        ArgumentNullException.ThrowIfNull(approved);
+        ValidateApproved(approved);
         ArgumentNullException.ThrowIfNull(registrations);
         ArgumentNullException.ThrowIfNull(services);
-        if (approved.Count is < 1 or > BackupSoftwareServiceEvidence.MaxProducts ||
-            approved.Any(row => row is null || row.Key == Guid.Empty || !ValidLabel(row.Label)) ||
-            approved.Select(row => row.Key).Distinct().Count() != approved.Count ||
-            approved.Select(row => row.Label).Distinct(StringComparer.OrdinalIgnoreCase).Count() != approved.Count)
-            throw new ArgumentException("Expected a bounded, unique approved product inventory.", nameof(approved));
 
         var keys = approved.Select(row => row.Key).ToArray();
         var registrationState = Analyze(registrations, rows => BackupSoftwareServiceEvidence.Assess(keys, rows, []));
@@ -80,6 +75,16 @@ public static class ApprovedBackupInventoryReport
             return (source.Coverage, []);
         try { return (source.Coverage, evaluate(source.Rows)); }
         catch (ArgumentException) { return (BackupInventoryCoverage.Invalid, []); }
+    }
+
+    internal static void ValidateApproved(IReadOnlyList<ApprovedBackupProduct> approved)
+    {
+        ArgumentNullException.ThrowIfNull(approved);
+        if (approved.Count is < 1 or > BackupSoftwareServiceEvidence.MaxProducts ||
+            approved.Any(row => row is null || row.Key == Guid.Empty || !ValidLabel(row.Label)) ||
+            approved.Select(row => row.Key).Distinct().Count() != approved.Count ||
+            approved.Select(row => row.Label).Distinct(StringComparer.OrdinalIgnoreCase).Count() != approved.Count)
+            throw new ArgumentException("Expected a bounded, unique approved product inventory.", nameof(approved));
     }
 
     private static bool ValidLabel(string? label) => label is { Length: > 0 and <= 80 } &&

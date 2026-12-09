@@ -64,7 +64,7 @@ internal static class ModuleProgressCriteria21To40
 
         new("30", ModulePlatformValidation.NotVerified,
             new("Inventory approved backup software and service evidence", "MOD-H24"),
-            new("Report configured backup schedules and recent observed history"),
+            new("Report configured backup schedules and recent observed history", "MOD-H25C"),
             new("Summarize scoped backup-file metadata, age and coverage"),
             new("Preserve existing restore-test evidence separately from file presence without initiating backup or restore", "MOD-H27B")),
 
