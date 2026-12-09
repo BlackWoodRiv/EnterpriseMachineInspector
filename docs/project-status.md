@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [4e1d3fad](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/4e1d3fade5c89b9581ad39074f15c4c7d9111263).
+Evidence snapshot: **2026-12-09 UTC** at [268007be](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/268007befc64849ac15257aae695c05caed566d9).
 
-**Implementation coverage: 101/232 criteria (43.5%).**
+**Implementation coverage: 102/232 criteria (44.0%).**
 Modules: 0 complete, 35 partial, 5 not started, out of 40.
 Platform evidence: 0 full Windows, 22 scoped Windows, 13 portable fixtures, 5 not verified.
 
@@ -63,7 +63,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 37 | [Licenses](#module-37) | 1/3 (33%) | Partial | Scoped Windows |
 | 38 | [Time synchronization](#module-38) | 3/6 (50%) | Partial | Scoped Windows |
 | 39 | [Report comparison](#module-39) | 4/6 (66%) | Partial | Scoped Windows |
-| 40 | [Compliance](#module-40) | 2/4 (50%) | Partial | Portable fixtures |
+| 40 | [Compliance](#module-40) | 3/4 (75%) | Partial | Portable fixtures |
 
 ## Criteria by module
 
@@ -496,7 +496,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 - Delivered (ANALYSIS-40A): Evaluate an explicit required-module coverage rule without interpreting unavailable evidence as compliant
 - Delivered (ANALYSIS-40C): Evaluate a supplied versioned rule set with applicability and waived exceptions over module coverage
-- Open: Evaluate organization-defined evidence rules beyond required-module coverage with applicability and uncertainty
+- Delivered (MOD-G40): Evaluate organization-defined evidence rules beyond required-module coverage with applicability and uncertainty
 - Open: Report scoped policy evidence and exceptions without remediation or certification
 
 ## Updating this page
