@@ -87,6 +87,22 @@ internal static class WindowsNetworkTests
                     EvidenceType: "Observed", Classification: DataClassification.Restricted }),
             "The local adapter reports known states while unknown or future codes stay unresolved");
 
+        var zeroAndDenied = await new WindowsNetworkCollector(() => true, () =>
+        [
+            adapter with { Id = "reported-zero", Speed = 0 },
+            adapter with { Id = "speed-denied", ReadSpeed = () => throw new NetworkInformationException() },
+            adapter with { Id = "reported-speed", Speed = 0, ReadSpeed = () => 10_000_000_000L }
+        ]).CollectAsync(default);
+        Observation Speed(string id) => zeroAndDenied.Observations.Single(item =>
+            item.Entity == $"adapter:{id}" && item.Field == "linkSpeed");
+        check(Speed("reported-zero") is { Value: null, ValueStatus: "Unresolved", Unit: "bits/second" } &&
+            Speed("speed-denied") is { Value: null, ValueStatus: "NotAccessible" } &&
+            Speed("reported-speed") is { Value: 10_000_000_000L, ValueStatus: "Present",
+                Source: "NetworkInterface.Speed", Unit: "bits/second" } &&
+            zeroAndDenied.Observations.Any(item => item.Entity == "adapter:speed-denied" &&
+                item.Field == "operationalStatus" && item.Value is "Up"),
+            "Zero, denied, and positive reported link speeds stay distinct without losing independent state");
+
         var unsupported = new WindowsNetworkCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "06") is WindowsNetworkCollector,

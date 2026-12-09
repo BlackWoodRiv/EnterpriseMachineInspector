@@ -53,8 +53,17 @@ public sealed class WindowsNetworkCollector : ICollector
             };
             Add(entity, "operationalStatus", observedStatus, "NetworkInterface.OperationalStatus",
                 valueStatus: observedStatus is null ? "Unresolved" : "Present");
-            Add(entity, "linkSpeed", adapter.Speed >= 0 ? adapter.Speed : null,
-                "NetworkInterface.Speed", "bits/second", adapter.Speed >= 0 ? "Present" : "Unresolved");
+            // This speed is reported by the interface provider, not sampled throughput.
+            try
+            {
+                long linkSpeed = adapter.ReadSpeed?.Invoke() ?? adapter.Speed;
+                Add(entity, "linkSpeed", linkSpeed > 0 ? linkSpeed : null,
+                    "NetworkInterface.Speed", "bits/second", linkSpeed > 0 ? "Present" : "Unresolved");
+            }
+            catch (Exception ex) when (ex is NetworkInformationException or UnauthorizedAccessException)
+            {
+                Add(entity, "linkSpeed", null, "NetworkInterface.Speed", "bits/second", "NotAccessible");
+            }
 
             try
             {
@@ -120,8 +129,8 @@ public sealed class WindowsNetworkCollector : ICollector
 
     private static IEnumerable<AdapterProbe> ReadLocalAdapters() =>
         NetworkInterface.GetAllNetworkInterfaces().Select(adapter => new AdapterProbe(adapter.Id, adapter.Name,
-            adapter.NetworkInterfaceType, adapter.OperationalStatus, adapter.Speed, () => ReadAddresses(adapter),
-            () => ReadIpv4(adapter), () => ReadIpv6(adapter)));
+            adapter.NetworkInterfaceType, adapter.OperationalStatus, 0, () => ReadAddresses(adapter),
+            () => ReadIpv4(adapter), () => ReadIpv6(adapter), () => adapter.Speed));
 
     private static Ipv4Settings? ReadIpv4(NetworkInterface adapter)
     {
@@ -154,7 +163,8 @@ public sealed class WindowsNetworkCollector : ICollector
     }
 
     internal sealed record AdapterProbe(string Id, string Name, NetworkInterfaceType Type, OperationalStatus Status,
-        long Speed, Func<IEnumerable<AddressEntry>> ReadAddresses, Func<Ipv4Settings?> ReadIpv4, Func<Ipv6Settings?> ReadIpv6);
+        long Speed, Func<IEnumerable<AddressEntry>> ReadAddresses, Func<Ipv4Settings?> ReadIpv4, Func<Ipv6Settings?> ReadIpv6,
+        Func<long>? ReadSpeed = null);
 
     internal sealed record Ipv4Settings(int Index, int Mtu, bool DhcpEnabled);
 
