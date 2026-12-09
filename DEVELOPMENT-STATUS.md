@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G26 | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/26/WindowsDriverCollector.cs, tests/EMI.Tests/Collectors/26/WindowsDriverTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G26 | In progress | Normalize scoped driver package version provider and date evidence | Typed supplied package evidence only; no binary/path access, driver installation, loading or trust inference. |
 | MOD-G48 | Implemented (portable partial) | Preserve explicit scoped service-origin provenance without name inference | Typed supplied declarations only; native SCM origin, elevated/standard scope acceptance and genuine trust verification not claimed. |
 | MOD-G14 | Implemented (portable partial) | Normalize approved provider connection metadata without values | Presence-only scoped fixture categories; no raw connection parsing or live provider verification. |
 | MOD-G30 | Implemented (portable partial) | Separate approved backup software registration and service evidence | Only caller-supplied scoped metadata, with no live catalog/service integration, schedules, actual backup or restore validation. |
