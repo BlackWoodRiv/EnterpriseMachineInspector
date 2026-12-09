@@ -162,12 +162,15 @@ async function verifyLargeEvidence(page, javaScriptEnabled) {
 
     await controls.waitFor({ state: "visible" });
     assert.equal(await detail.locator("tbody tr:visible").count(), 100, "only the first page is shown");
+    const resetEvidence = controls.getByRole("button", { name: "Reset evidence view" });
+    assert.equal(await resetEvidence.isDisabled(), true, "reset is inactive in the initial evidence view");
+    assert.equal(await controls.getByRole("status").innerText(), "Showing 100 of " + total + " evidence rows.");
     await controls.getByRole("button", { name: "Show 100 more" }).click();
     assert.equal(await detail.locator("tbody tr:visible").count(), total, "the next page reveals remaining rows");
     const search = controls.getByRole("searchbox");
     await search.fill("FIXTURE LARGE ROW 125");
     assert.equal(await detail.locator("tbody tr:visible").count(), 1, "search checks all rows, including later pages");
-    assert.match(await controls.getByRole("status").innerText(), /1 of 1 matches/);
+    assert.match(await controls.getByRole("status").innerText(), /^Showing 1 of 1 matching row[.] [0-9]+ rows in this module[.]$/);
     await search.fill("not-a-synthetic-evidence-match");
     assert.equal(await detail.locator("tbody tr:visible").count(), 0, "no match state does not invent a row");
     assert.match(await controls.getByRole("status").innerText(), /No evidence matches/);
@@ -175,8 +178,12 @@ async function verifyLargeEvidence(page, javaScriptEnabled) {
     assert.equal(await controls.isVisible(), false, "print omits table controls");
     assert.equal(await detail.locator("tbody tr:visible").count(), total, "all rows in an opened module print");
     await page.emulateMedia({ media: "screen" });
-    await search.fill("");
-    assert.equal(await detail.locator("tbody tr:visible").count(), 100, "clearing search returns to first page");
+    await resetEvidence.focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await search.inputValue(), "", "reset clears the module's search text");
+    assert.equal(await search.evaluate(node => document.activeElement === node), true, "reset returns focus to local search");
+    assert.equal(await resetEvidence.isDisabled(), true, "reset leaves the evidence view in its initial state");
+    assert.equal(await detail.locator("tbody tr:visible").count(), 100, "reset returns to the first evidence page");
     assert.equal(await rows.count(), total, "paging and search do not remove evidence");
     await detail.locator("summary").click();
 }

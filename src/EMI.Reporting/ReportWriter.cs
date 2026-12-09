@@ -194,7 +194,8 @@ public static class ReportWriter
             const controls = detail.querySelector(".evidence-controls");
             if (!controls) continue;
             const search = controls.querySelector("input");
-            const more = controls.querySelector("button");
+            const more = controls.querySelector("[data-evidence-more]");
+            const resetEvidence = controls.querySelector("[data-evidence-reset]");
             const info = controls.querySelector("[role=status]");
             const rows = Array.from(detail.querySelectorAll("tbody > tr"));
             const pageSize = Number(controls.dataset.pageSize);
@@ -211,11 +212,25 @@ public static class ReportWriter
                 rows[i].classList.toggle("evidence-excluded", !match || matches > limit);
               }
               more.disabled = matches <= limit;
-              info.textContent = Math.min(matches, limit) + " of " + matches + " matches · " + rows.length +
-                " total rows." + (matches === 0 ? " No evidence matches this search." : "");
+              resetEvidence.disabled = search.value === "" && limit === pageSize;
+              const shown = Math.min(matches, limit);
+              if (!needle) {
+                info.textContent = "Showing " + shown + " of " + rows.length + " evidence rows.";
+              } else {
+                const total = " " + rows.length + " rows in this module.";
+                info.textContent = matches === 0 ? "No evidence matches this search." + total
+                    : "Showing " + shown + " of " + matches + " matching " +
+                      (matches === 1 ? "row." : "rows.") + total;
+              }
             }
             search.addEventListener("input", () => { limit = pageSize; page(); });
             more.addEventListener("click", () => { limit += pageSize; page(); });
+            resetEvidence.addEventListener("click", () => {
+              search.value = "";
+              limit = pageSize;
+              page();
+              search.focus();
+            });
             function initialize() {
               if (!detail.open || !controls.hidden) return;
               page();
@@ -342,8 +357,9 @@ public static class ReportWriter
                         .Append(Number(EvidencePageSize)).Append("\"><div class=\"evidence-control-fields\"><label for=\"")
                         .Append(searchId).Append("\">Search evidence in this module<input id=\"").Append(searchId)
                         .Append("\" type=\"search\" maxlength=\"160\" autocomplete=\"off\"></label>")
-                        .Append("<button type=\"button\">Show ").Append(Number(EvidencePageSize))
-                        .Append(" more</button></div><p role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"></p></div>");
+                        .Append("<button type=\"button\" data-evidence-more>Show ").Append(Number(EvidencePageSize))
+                        .Append(" more</button><button type=\"button\" data-evidence-reset>Reset evidence view</button>")
+                        .Append("</div><p role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"></p></div>");
                 }
                 string captionId = "evidence-caption-" + Number(i + 1);
                 page.Append("<div class=\"table-scroll\" tabindex=\"0\" role=\"region\" aria-labelledby=\"")
