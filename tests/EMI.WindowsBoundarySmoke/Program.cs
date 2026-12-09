@@ -1,3 +1,5 @@
+using EMI.Application;
+using EMI.Domain;
 using EMI.Infrastructure.Windows.Collectors;
 using EMI.Infrastructure.Windows.Security;
 
@@ -29,6 +31,7 @@ using (WindowsDirectoryBoundary.OpenApprovedRoot(outside))
 }
 
 VerifyListing(approved, nested, outside);
+VerifyConsent(approved);
 Directory.Move(ancestor, moved);
 Console.WriteLine("Pinned approved Windows directories and rejected final and intermediate junctions.");
 
@@ -85,6 +88,32 @@ static void VerifyListing(string approved, string nested, string outside)
     catch (OperationCanceledException error) when (error.CancellationToken == cancellation.Token)
     {
     }
+}
+
+static void VerifyConsent(string approved)
+{
+    var clock = TimeProvider.System;
+    var now = clock.GetUtcNow();
+    var scanId = Guid.NewGuid();
+    var request = WindowsScopedMetadataTraversal.CreateRequest(scanId, approved, 1, 8);
+    var approval = new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, now, now.AddMinutes(10));
+    var consent = new ScanOperationConsent(scanId, [approval], clock);
+    var traversal = new WindowsScopedMetadataTraversal();
+
+    Require(traversal.Walk(consent, scanId, Path.Combine(approved, "absent-fixture"), 1, 8, default)
+        is { Audit.Decision: OperationConsentResult.RequiresConsent, Traversal: null },
+        "An unapproved path must be denied before a native open.");
+    Require(traversal.Walk(consent, scanId, approved, 2, 8, default)
+        is { Audit.Decision: OperationConsentResult.RequiresConsent, Traversal: null },
+        "An unapproved depth must be denied before native traversal.");
+    var accepted = traversal.Walk(consent, scanId, approved, 1, 8, default);
+    Require(accepted is
+        { Audit.Decision: OperationConsentResult.Approved, Traversal: { Entries.Count: 2, ReparsePoints: 1 } } &&
+        accepted.Audit.ConsentId == approval.ConsentId,
+        "An exact approval should reach native traversal without following the junction.");
+    Require(traversal.Walk(consent, scanId, approved, 1, 1, default)
+        is { Audit.Decision: OperationConsentResult.BudgetExceeded, Traversal: null },
+        "A spent approval must not reopen the root.");
 }
 
 static void Require(bool condition, string message)
