@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| WIN-08H | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedSoftwareArchitectureReport.cs, tests/EMI.Tests/Collectors/08/WindowsSoftwareTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-08H | In progress | Separate supplied package identity, application architecture, and non-registry runtime evidence | W70-22 / 08.5: approved synthetic package references with independent manifest, registry and runtime-layout coverage. No host paths, live collection, installation, or runtime execution. |
 | DOC-J55 | Verified (generated from exact published ledger) | Publish module 07 rubric completion and scoped Windows evidence | Use exactly published ledger and distinguish portable third-party fixtures and generic Windows smoke from native vendor validation. |
 | WIN-07E | Verified (portable normalized third-party policy fixture) | Separate supplied third-party firewall policy from Windows and exposure evidence | W70-20 / 07.4: exercise only an explicitly supported normalized fixture schema. No live vendor source, host configuration, network, actual enforcement, or endpoint inference. |
 | DOC-J54 | Verified (generated from exact published ledger) | Publish scoped firewall store comparison progress | Use exactly published ledger and distinguish supplied store evidence from native policy or network exposure. |
