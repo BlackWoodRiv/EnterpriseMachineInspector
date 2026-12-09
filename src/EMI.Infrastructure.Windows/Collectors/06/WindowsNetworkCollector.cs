@@ -43,7 +43,16 @@ public sealed class WindowsNetworkCollector : ICollector
             var observedAt = DateTimeOffset.UtcNow;
             Add(entity, "name", adapter.Name, InterfaceSource);
             Add(entity, "interfaceType", adapter.Type.ToString(), InterfaceSource);
-            Add(entity, "operationalStatus", adapter.Status.ToString(), InterfaceSource);
+            // The local link's observed state is not evidence that an endpoint is reachable.
+            string? observedStatus = adapter.Status switch
+            {
+                OperationalStatus.Up or OperationalStatus.Down or OperationalStatus.Testing or
+                OperationalStatus.Dormant or OperationalStatus.NotPresent or OperationalStatus.LowerLayerDown
+                    => adapter.Status.ToString(),
+                _ => null
+            };
+            Add(entity, "operationalStatus", observedStatus, "NetworkInterface.OperationalStatus",
+                valueStatus: observedStatus is null ? "Unresolved" : "Present");
             Add(entity, "linkSpeed", adapter.Speed >= 0 ? adapter.Speed : null,
                 "NetworkInterface.Speed", "bits/second", adapter.Speed >= 0 ? "Present" : "Unresolved");
 

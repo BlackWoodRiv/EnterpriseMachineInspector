@@ -71,6 +71,22 @@ internal static class WindowsNetworkTests
         check(capped.Observations.Single(item => item.Field == "ipv6Mtu") is { Value: null, ValueStatus: "NotApplicable" },
             "An interface without IPv6 properties does not report a zero MTU");
 
+        var stateCases = new WindowsNetworkCollector(() => true, () =>
+        [
+            adapter with { Id = "missing-link", Status = OperationalStatus.NotPresent },
+            adapter with { Id = "down-link", Status = OperationalStatus.Down },
+            adapter with { Id = "unknown-link", Status = OperationalStatus.Unknown },
+            adapter with { Id = "future-link", Status = (OperationalStatus)12345 }
+        ]);
+        var observedStates = (await stateCases.CollectAsync(default)).Observations
+            .Where(item => item.Field == "operationalStatus").ToDictionary(item => item.Entity);
+        check(observedStates["adapter:missing-link"] is { Value: "NotPresent", ValueStatus: "Present" } &&
+            observedStates["adapter:down-link"] is { Value: "Down", ValueStatus: "Present" } &&
+            new[] { "adapter:unknown-link", "adapter:future-link" }.All(key => observedStates[key] is
+                { Value: null, ValueStatus: "Unresolved", Source: "NetworkInterface.OperationalStatus",
+                    EvidenceType: "Observed", Classification: DataClassification.Restricted }),
+            "The local adapter reports known states while unknown or future codes stay unresolved");
+
         var unsupported = new WindowsNetworkCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "06") is WindowsNetworkCollector,
