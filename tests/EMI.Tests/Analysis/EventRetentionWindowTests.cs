@@ -9,6 +9,7 @@ internal static class EventRetentionWindowTests
         CheckQueryFilter(check, start, end);
         CheckRecordProjection(check, start);
         CheckBoundedRead(check, start, end);
+        CheckEventTrends(check, start, end);
         var requested = new EventUtcInterval(start, end);
         var partial = EventRetentionWindow.Evaluate("fixture-application",
             new(start.ToOffset(TimeSpan.FromHours(-5)), end.ToOffset(TimeSpan.FromHours(2))),
@@ -220,6 +221,71 @@ internal static class EventRetentionWindowTests
         }
 
         public void Dispose() => Disposed = true;
+    }
+
+    private static void CheckEventTrends(Action<bool, string> check, DateTimeOffset start, DateTimeOffset end)
+    {
+        Guid Key(int n) => new(n, 0, 0, new byte[8]);
+        var (left, right, missing, denied) = (Key(1), Key(2), Key(3), Key(4));
+        var range = new EventUtcInterval(start, end);
+        var half = TimeSpan.FromMinutes(30);
+        EventTrendSource[] sources = [new(missing, EventTrendCoverage.Unobserved),
+            new(right, EventTrendCoverage.Complete, range), new(left, EventTrendCoverage.Complete, range),
+            new(denied, EventTrendCoverage.AccessDenied)];
+        EventTrendObservation row(Guid source, long record, DateTimeOffset time, byte level) =>
+            new(source, new(record, 301, level, time));
+        var startEvent = row(left, 1, start, 3);
+        EventTrendObservation[] input = [row(right, 3, start.AddMinutes(29), 2), startEvent,
+            row(left, 2, start.Add(half).ToOffset(TimeSpan.FromHours(-5)), 4), startEvent];
+
+        var complete = BoundedEventTrend.Summarize(range, half, sources, input);
+        var a = complete.Sources[0].Buckets;
+        var b = complete.Sources[1].Buckets;
+        check(complete.Outcome == EventTrendOutcome.Summarized && a[0].CompleteCount == 1 &&
+            a[0].ObservedByLevel[3] == 1 && a[1].ObservedByLevel[4] == 1 && a[1].ChangeFromPrevious == 0 &&
+            a[1].StartUtc == start.Add(half) && a[1].StartUtc.Offset == TimeSpan.Zero,
+            "Half-open UTC membership, scoped deduplication, and level counts stay deterministic");
+        check(b[1].CompleteCount == 0 && b[1].ChangeFromPrevious == -1 &&
+            complete.Sources[2].Buckets.All(bucket => bucket.CompleteCount is null && bucket.Coverage == EventTrendCoverage.Unobserved) &&
+            complete.Sources[3].Buckets.All(bucket => bucket.CompleteCount is null && bucket.Coverage == EventTrendCoverage.AccessDenied),
+            "Observed zero is distinct from unobserved or denied coverage");
+        check(complete.CoObservation.First() == new EventTrendOverlap(left, right, 2, 1) &&
+            complete.CoObservation.Count == 6 &&
+            complete.CoObservation.Where(edge => edge.First == missing || edge.Second == missing).All(edge => edge.JointlyObservedBuckets == 0),
+            "Co-observation counts only jointly complete windows without suggesting causality");
+
+        var clipped = BoundedEventTrend.Summarize(range, half,
+            [new(left, EventTrendCoverage.Complete, new(start, start.AddMinutes(40))),
+             new(right, EventTrendCoverage.Partial, range)], [startEvent]);
+        check(clipped.Sources[0].Buckets[0].CompleteCount == 1 &&
+            clipped.Sources[0].Buckets[1] is { Coverage: EventTrendCoverage.Partial, CompleteCount: null, ChangeFromPrevious: null } &&
+            clipped.CoObservation.Single().JointlyObservedBuckets == 0,
+            "Coverage clipped mid-bucket does not produce a zero or a trend delta");
+        var bad = BoundedEventTrend.Summarize(range, half, sources,
+            [startEvent, startEvent with { Fields = startEvent.Fields with { Level = 2 } },
+             row(left, 2, end, 3), row(Key(9), 2, start, 3), row(right, 4, start, 2)]);
+        check(bad.ConflictingIdentities == 1 && bad.InvalidObservations == 2 &&
+            bad.Sources[0].Buckets.All(bucket => bucket.CompleteCount is null && bucket.ObservedCount == 0) &&
+            bad.Sources[1].Buckets[0].CompleteCount == 1,
+            "Conflicting or out-of-scope records do not become evidence and degrade only the affected scope");
+        check(BoundedEventTrend.Summarize(range, half, [sources[0], sources[0]], []).Outcome == EventTrendOutcome.InvalidSource &&
+            BoundedEventTrend.Summarize(range, half, [new(left, EventTrendCoverage.AccessDenied, range)], []).Outcome == EventTrendOutcome.InvalidSource,
+            "Duplicate source declarations and inconsistent coverage are rejected");
+        check(BoundedEventTrend.Summarize(range, TimeSpan.FromMinutes(1), sources, []).Outcome == EventTrendOutcome.LimitExceeded &&
+            BoundedEventTrend.Summarize(range, half, sources, Enumerable.Repeat(startEvent, BoundedEventTrend.MaxObservations + 1).ToArray()) is
+                { Outcome: EventTrendOutcome.LimitExceeded, Sources.Count: 0 },
+            "Oversize buckets or input do not emit partial results");
+        var differentFilters = BoundedEventTrend.Summarize(range, half,
+            [new(left, EventTrendCoverage.Complete, range, WindowsEventLevels.Warning),
+             new(right, EventTrendCoverage.Complete, range, WindowsEventLevels.Error)], [startEvent]);
+        check(differentFilters.Sources[0].Buckets[0].ObservedByLevel[2] is null &&
+            differentFilters.Sources[0].Buckets[0].ObservedByLevel[3] == 1 &&
+            differentFilters.CoObservation.Single() is { ComparableLevels: false, JointlyObservedBuckets: 0 },
+            "Unselected levels are not observed zero and unmatched filters are not compared");
+        var lastBucket = BoundedEventTrend.Summarize(range, TimeSpan.FromMinutes(40), sources.Reverse().ToArray(), input.Reverse().ToArray());
+        check(lastBucket.Sources[0].Buckets[1].EndUtc == end &&
+            lastBucket.Sources[0].Buckets[1].EndUtc - lastBucket.Sources[0].Buckets[1].StartUtc == TimeSpan.FromMinutes(20),
+            "Final partial-length bucket remains bounded by the requested UTC window");
     }
 
     private static bool Reject(Action operation)

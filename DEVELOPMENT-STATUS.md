@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H13 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/BoundedEventTrend.cs, tests/EMI.Tests/Analysis/EventRetentionWindowTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H13 | In progress | Derive bounded Event Log trends and co-observation with explicit coverage | Normalized synthetic records only; no live channel reads, no payload retention, no causal or release claims. |
+| MOD-H13 | Verified (portable analysis) | Derive bounded Event Log trends and co-observation with explicit coverage | Normalized synthetic records only; no live channel reads, no payload retention, no causal or release claims. |
 | MOD-H02 | Implemented (portable partial) | Project IIS topology, path presence and binding provenance without exposing names or paths | Portable caller-supplied topology only; approved inert fixture can verify separately, no effective config or active server access. |
 | MOD-H07 | Implemented (portable partial) | Count bounded synthetic W3C and JSONL log segments without retaining payloads | Portable synthetic parser slice for 16.5; no log discovery, filesystem reads, archived formats, real payloads, or APP-16K edits. |
 | WAVE-60H-PLAN | Verified (planning and documentation) | Create a 60-task module completion queue tied to the open rubric and refresh the README | Planning only, no task completion, elevation, live reads, or release claim; preserve prior ownership and nine Wave G gates. |
@@ -1093,3 +1092,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WAVE-60H-PLAN | Create a 60-task module completion queue tied to the open rubric and refresh the README | Validated 60 sequential IDs, 60 distinct published open targets across 39 unfinished modules, acyclic dependencies, 33/12/13/2 split, and README link. No change to 111/120 delivered or 115/232 criteria. |
 | 2026-12-09 | MOD-H07 | Count bounded synthetic W3C and JSONL log segments without retaining payloads | Release and focused fixture build clean; 9 new W3C/JSONL checks, 7 existing log-window checks, 1407 .NET assertions, 88 Python tests and interactive console smoke passed. UTF-8/rotation, raw line/byte/row caps and no retained payload verified. Archive, additional formats and approved native source integration remain open; no criterion credit. |
 | 2026-12-09 | MOD-H02 | Project IIS topology, path presence and binding provenance without exposing names or paths | Release and focused fixture build clean; 7 new scoped IIS checks, 35 existing IIS checks, 1407 .NET assertions, 88 Python tests and interactive console smoke passed. Verified aggregate topology, path presence and declared binding provenance with no returned paths or IDs. Native project collector and effective configuration remain open; no criterion credit. |
+| 2026-12-09 | MOD-H13 | Derive bounded Event Log trends and co-observation with explicit coverage | Release 0 warnings/errors, 1416 .NET assertions, 88 Python tests and interactive console smoke passed. Verified UTC membership, selected levels, absent-versus-zero, coverage-limited change, conflict isolation and jointly observed activity without causal claims. No event channel or message read; criterion 18.4 only. |
