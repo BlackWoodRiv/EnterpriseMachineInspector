@@ -12,12 +12,15 @@ public sealed partial class WindowsServiceCollector : ICollector
     private const int MaximumConfigQueries = 256;
     private const int MaximumConfigBytes = 8192;
     private const uint QueryConfigAccess = 0x0001;
+    private const uint AutomaticStart = 2;
+    private const uint DelayedAutoStartInfo = 3;
     private const uint EnumerateServiceAccess = 0x0004;
     private const uint Win32Services = 0x0030;
     private const uint AllStates = 0x0003;
     private const int ErrorAccessDenied = 5;
     private const int ErrorMoreData = 234;
     private const int ErrorServiceDoesNotExist = 1060;
+    private const string DelayedStartSource = "Service Control Manager:QueryServiceConfig2W(SERVICE_CONFIG_DELAYED_AUTO_START_INFO)";
     private const string ConfigSource = "Service Control Manager:QueryServiceConfigW";
     private const string Source = "Service Control Manager:EnumServicesStatusExW";
 
@@ -85,6 +88,15 @@ public sealed partial class WindowsServiceCollector : ICollector
             observations.Add(new Observation(service.Name, "startMode", mode, ConfigSource, readAt,
                 ValueStatus: mode is null && configStatus == "Present" ? "Unresolved" : configStatus,
                 EvidenceType: "Configured"));
+            string delayStatus = config?.Code switch
+            {
+                AutomaticStart => config.DelayStatus,
+                <= 4 => "NotApplicable",
+                null => configStatus,
+                _ => "Unresolved"
+            };
+            observations.Add(new Observation(service.Name, "delayedAutomaticStart", config?.DelayedAutomaticStart,
+                DelayedStartSource, readAt, ValueStatus: delayStatus, EvidenceType: "Configured"));
         }
 
         if (snapshot.ConfigLimited)
@@ -92,7 +104,7 @@ public sealed partial class WindowsServiceCollector : ICollector
 
         string coverage = snapshot.Truncated
             ? "The local SCM enumeration limit was reached. Start modes are read for a bounded set of visible services."
-            : "Local Win32 service state and bounded start mode coverage. Drivers and delayed automatic start are pending.";
+            : "Local Win32 service state and bounded start mode coverage. Driver and dependency inventory are pending.";
         return Task.FromResult(new Collection(RunStatus.Partial, coverage, observations,
             snapshot.Truncated ? "ServiceEnumerationLimit" : snapshot.ConfigLimited ? "ServiceConfigurationLimit" : null));
     }
@@ -168,7 +180,14 @@ public sealed partial class WindowsServiceCollector : ICollector
 
             // QUERY_SERVICE_CONFIGW begins with dwServiceType and dwStartType. No pointer fields are needed.
             uint startType = BinaryPrimitives.ReadUInt32LittleEndian(buffer[sizeof(uint)..]);
-            return new StartConfiguration(startType, "Present", observedAt);
+            if (startType != AutomaticStart)
+                return new StartConfiguration(startType, "Present", observedAt);
+
+            bool readDelay = QueryServiceConfig2(service, DelayedAutoStartInfo, out int delayed, sizeof(int), out _);
+            return readDelay
+                ? new StartConfiguration(startType, "Present", observedAt, delayed != 0, "Present")
+                : new StartConfiguration(startType, "Present", observedAt,
+                    DelayStatus: ConfigurationFailureStatus(Marshal.GetLastPInvokeError()));
         }
         finally
         {
@@ -178,12 +197,14 @@ public sealed partial class WindowsServiceCollector : ICollector
     }
 
     private static StartConfiguration FailedConfiguration(int error, DateTimeOffset observedAt) =>
-        new(null, error switch
+        new(null, ConfigurationFailureStatus(error), observedAt);
+
+    private static string ConfigurationFailureStatus(int error) => error switch
         {
             ErrorAccessDenied => "NotAccessible",
             ErrorServiceDoesNotExist => "Missing",
             _ => "Unresolved"
-        }, observedAt);
+        };
 
     internal static bool ProbeEnumerationAccess()
     {
@@ -245,11 +266,17 @@ public sealed partial class WindowsServiceCollector : ICollector
     [return: MarshalAs(UnmanagedType.Bool)]
     private static unsafe partial bool QueryServiceConfig(IntPtr service, byte* buffer, uint size, out uint bytesNeeded);
 
+    [LibraryImport("advapi32.dll", EntryPoint = "QueryServiceConfig2W", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool QueryServiceConfig2(IntPtr service, uint infoLevel, out int delayed,
+        uint size, out uint bytesNeeded);
+
     [LibraryImport("advapi32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool CloseServiceHandle(IntPtr manager);
 
-    internal sealed record StartConfiguration(uint? Code, string Status, DateTimeOffset ObservedAtUtc);
+    internal sealed record StartConfiguration(uint? Code, string Status, DateTimeOffset ObservedAtUtc,
+        bool? DelayedAutomaticStart = null, string DelayStatus = "NotCollected");
     internal sealed record ServiceEntry(string Name, string DisplayName, uint State, uint ProcessId,
         StartConfiguration? StartConfig = null);
     internal sealed record ServiceSnapshot(IReadOnlyList<ServiceEntry> Services, DateTimeOffset ObservedAtUtc, bool Truncated,

@@ -162,6 +162,17 @@ try {
         throw 'SCM start mode did not match the Windows Event Log service configuration.'
     }
 
+    if ($eventLog.StartType.ToString() -eq 'Automatic') {
+        $serviceKey = Get-Item -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\EventLog'
+        $expectedDelay = $serviceKey.GetValue('DelayedAutoStart', 0) -ne 0
+        $delay = $observationsByModule['09'] | Where-Object {
+            $_.entity -eq $eventLog.Name -and $_.field -eq 'delayedAutomaticStart'
+        }
+        if ($delay.valueStatus -ne 'Present' -or $delay.value -isnot [bool] -or $delay.value -ne $expectedDelay) {
+            throw 'SCM delayed automatic start did not match the Windows Event Log service configuration.'
+        }
+    }
+
     # The scanner itself remains alive throughout its process snapshot and is always visible to itself.
     $stage = 'Process inventory'
     $scannerProcess = $observationsByModule['10'] | Where-Object {

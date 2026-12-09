@@ -12,8 +12,10 @@ internal static class WindowsServiceTests
         var time = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
         var collector = new WindowsServiceCollector(() => true, _ => new Snapshot(
         [
-            new Entry("running", "Running Fixture", 4, 321, new Configuration(2, "Present", time)),
+            new Entry("running", "Running Fixture", 4, 321, new Configuration(2, "Present", time, true, "Present")),
             new Entry("stopped", "Stopped Fixture", 1, 123, new Configuration(null, "NotAccessible", time)),
+            new Entry("plain-auto", "Plain Automatic Fixture", 1, 0, new Configuration(2, "Present", time, false, "Present")),
+            new Entry("manual", "Manual Fixture", 1, 0, new Configuration(3, "Present", time)),
             new Entry("pending", "Pending Fixture", 2, 654),
             new Entry("future", "Unknown Fixture", 99, 0, new Configuration(91, "Present", time))
         ], time, true, ConfigLimited: true));
@@ -43,6 +45,12 @@ internal static class WindowsServiceTests
             "Denied, unqueried and unknown start types remain distinct");
         check(Find("scm", "configurationLimitReached").Value is true,
             "The configuration budget is visible even when enumeration is also truncated");
+
+        check(Find("running", "delayedAutomaticStart") is { Value: true, EvidenceType: "Configured" } &&
+            Find("plain-auto", "delayedAutomaticStart") is { Value: false, ValueStatus: "Present" } &&
+            Find("manual", "delayedAutomaticStart") is { Value: null, ValueStatus: "NotApplicable" } &&
+            Find("stopped", "delayedAutomaticStart").ValueStatus == "NotAccessible",
+            "Delayed start distinguishes true, false, inapplicable and unreadable settings");
 
         var unsupported = new WindowsServiceCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&

@@ -39,7 +39,7 @@ Module `06` reports local interface type, operational status, link speed and con
 
 Module `08` reads software display names, versions and publishers from the machine and current-user uninstall registry keys. Machine registry views remain separate. The report identifies the source and indicates whether the limit of 1,024 entries per source was reached. It does not invoke uninstall commands or query Windows Installer.
 
-Module `09` enumerates visible Win32 services through the local Service Control Manager. It records display names, current states and PIDs when valid for the reported state. It also queries the configured start mode for up to 256 visible services using read-only SCM access. Delayed automatic start and service command lines are outside this module's current coverage.
+Module `09` enumerates visible Win32 services through the local Service Control Manager. It records display names, current states and PIDs when valid for the reported state. It also queries the configured start mode for up to 256 visible services using read-only SCM access. For automatic services it also reports the SCM delayed-start flag when readable. Service command lines are outside this module's current coverage.
 
 Module `10` records a bounded local process snapshot with PID, name, start time, working set and private memory. Missing or inaccessible fields remain explicit. CPU sampling, I/O and endpoint attribution are pending.
 
