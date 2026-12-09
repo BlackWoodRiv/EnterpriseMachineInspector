@@ -38,6 +38,63 @@ internal static class WindowsVolumeTests
         check((await inconsistent.CollectAsync(default)).Observations.All(item => item.Field != "used"),
             "Inconsistent samples do not generate negative used bytes");
 
+        check(Find("storage:fixedDriveLetters", "driveCandidateCoverage").Value is "Complete" &&
+            Find("storage:fixedDriveLetters", "driveCandidatesSampled").Value is 4 &&
+            Find("storage:fixedDriveLetters", "fixedDriveLettersSampled").Value is 3,
+            "Candidate enumeration coverage is separate from individual field access");
+        var empty = await new WindowsVolumeCollector(() => true, () => []).CollectAsync(default);
+        check(empty.Observations.Any(item => item.Field == "driveCandidateCoverage" && item.Value is "Complete") &&
+            empty.Observations.Any(item => item.Field == "fixedDriveLettersSampled" && item.Value is 0),
+            "An actually empty candidate list is distinguished from inaccessible enumeration");
+
+        IEnumerable<WindowsVolumeCollector.VolumeProbe> Interrupted()
+        {
+            yield return fixedVolume;
+            throw new UnauthorizedAccessException("synthetic access denial");
+        }
+        var interrupted = await new WindowsVolumeCollector(() => true, Interrupted).CollectAsync(default);
+        check(interrupted.Observations.Any(item => item.Field == "driveCandidateCoverage" && item.Value is "NotAccessible") &&
+            interrupted.Observations.Any(item => item.Field == "capacity" && item.Value is 1000L),
+            "Enumeration access denial preserves already discovered fixed volumes");
+
+        var visited = 0;
+        IEnumerable<WindowsVolumeCollector.VolumeProbe> Oversized()
+        {
+            for (var index = 0; index < 32; index++)
+            {
+                visited++;
+                yield return index < WindowsVolumeCollector.MaximumDriveCandidates ? network : network with
+                {
+                    Type = DriveType.Fixed,
+                    FileSystem = () => throw new InvalidOperationException("Lookahead fields must not be queried.")
+                };
+            }
+        }
+        var bounded = await new WindowsVolumeCollector(() => true, Oversized).CollectAsync(default);
+        check(visited == WindowsVolumeCollector.MaximumDriveCandidates + 1 &&
+            bounded.Observations.Any(item => item.Field == "driveCandidateCoverage" && item.Value is "Truncated") &&
+            bounded.Observations.Any(item => item.Field == "driveCandidatesSampled" && item.Value is 26),
+            "Oversized provider is bounded to 26 samples plus one detection step");
+
+        using var cancellation = new CancellationTokenSource();
+        IEnumerable<WindowsVolumeCollector.VolumeProbe> Cancelled()
+        {
+            cancellation.Cancel();
+            yield return fixedVolume with
+            {
+                FileSystem = () => throw new InvalidOperationException("Cancelled sampling must not query metadata.")
+            };
+        }
+        try
+        {
+            await new WindowsVolumeCollector(() => true, Cancelled).CollectAsync(cancellation.Token);
+            check(false, "Cancelled drive candidate sampling should propagate cancellation");
+        }
+        catch (OperationCanceledException ex)
+        {
+            check(ex.CancellationToken == cancellation.Token, "Drive candidate cancellation propagates its token");
+        }
+
         var unsupported = new WindowsVolumeCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "04") is WindowsVolumeCollector,

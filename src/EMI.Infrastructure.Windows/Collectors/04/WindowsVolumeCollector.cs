@@ -7,6 +7,9 @@ namespace EMI.Infrastructure.Windows.Collectors;
 
 public sealed partial class WindowsVolumeCollector : ICollector
 {
+    internal const int MaximumDriveCandidates = 26;
+    private const string CoverageEntity = "storage:fixedDriveLetters";
+
     private readonly Func<bool> isSupported;
     private readonly Func<IEnumerable<VolumeProbe>> enumerate;
 
@@ -25,16 +28,20 @@ public sealed partial class WindowsVolumeCollector : ICollector
     public Task<Collection> CollectAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         if (!isSupported())
             return Task.FromResult(new Collection(RunStatus.NotSupported, "Live collection requires Windows.", []));
 
         var observations = new List<Observation>();
-        foreach (var volume in enumerate())
+        var (sampled, coverage) = SampleDriveCandidates(enumerate, cancellationToken);
+        var fixedCount = 0;
+        foreach (var volume in sampled)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (volume.Type != DriveType.Fixed)
                 continue;
 
+            fixedCount++;
             Read("fileSystem", volume.FileSystem);
             Read("volumeLabel", volume.Label);
             Read("volumeGuidPath", volume.GuidPath, source: "GetVolumeNameForVolumeMountPointW");
@@ -70,8 +77,43 @@ public sealed partial class WindowsVolumeCollector : ICollector
             }
         }
 
+        var summaryTime = DateTimeOffset.UtcNow;
+        observations.Add(new Observation(CoverageEntity, "driveCandidateCoverage", coverage,
+            "System.IO.DriveInfo", summaryTime));
+        observations.Add(new Observation(CoverageEntity, "driveCandidatesSampled", sampled.Count,
+            "System.IO.DriveInfo", summaryTime, "count"));
+        observations.Add(new Observation(CoverageEntity, "fixedDriveLettersSampled", fixedCount,
+            "System.IO.DriveInfo", summaryTime, "count"));
+
         return Task.FromResult(new Collection(RunStatus.Partial,
             "Fixed drive letters only. Physical disks, partitions and mount-only volumes are pending.", observations));
+    }
+
+    private static (List<VolumeProbe> Sampled, string Coverage) SampleDriveCandidates(
+        Func<IEnumerable<VolumeProbe>> enumerate, CancellationToken cancellationToken)
+    {
+        var sampled = new List<VolumeProbe>(MaximumDriveCandidates);
+        try
+        {
+            using var candidates = enumerate().GetEnumerator();
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var hasNext = candidates.MoveNext();
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!hasNext)
+                    return (sampled, "Complete");
+                // One lookahead detects an oversized provider without reading any fields on the extra entry.
+                if (sampled.Count == MaximumDriveCandidates)
+                    return (sampled, "Truncated");
+                sampled.Add(candidates.Current);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return (sampled, "NotAccessible");
+        }
     }
 
     private static IEnumerable<VolumeProbe> EnumerateDriveLetters() =>
