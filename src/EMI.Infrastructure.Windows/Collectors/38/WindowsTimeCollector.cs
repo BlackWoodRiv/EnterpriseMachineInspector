@@ -40,6 +40,7 @@ public sealed class WindowsTimeCollector : ICollector
         var utc = clock.GetUtcNow().ToUniversalTime();
         TimeZoneInfo? zone = null;
         DateTimeOffset? local = null;
+        bool? daylightSaving = null;
         string zoneStatus = "Present";
         try
         {
@@ -47,7 +48,10 @@ public sealed class WindowsTimeCollector : ICollector
             var converted = TimeZoneInfo.ConvertTime(utc, zone);
             // Conversion can clamp at the supported date boundaries. A clamped value is not the same instant.
             if (converted.ToUniversalTime() == utc && converted.Offset == zone.GetUtcOffset(utc))
+            {
+                daylightSaving = zone.IsDaylightSavingTime(utc);
                 local = converted;
+            }
         }
         catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException or SecurityException)
         {
@@ -60,7 +64,9 @@ public sealed class WindowsTimeCollector : ICollector
             new("clock", "utcTime", utc, "TimeProvider.GetUtcNow", utc),
             new("clock", "timeZone", zone?.Id, "TimeProvider.LocalTimeZone.Id", utc, ValueStatus: zoneStatus),
             new("clock", "utcOffset", local is DateTimeOffset localValue ? (long)localValue.Offset.TotalSeconds : null,
-                "DateTimeOffset.Offset", utc, "seconds", localStatus)
+                "DateTimeOffset.Offset", utc, "seconds", localStatus),
+            new("clock", "daylightSavingTimeActive", daylightSaving,
+                "TimeZoneInfo.IsDaylightSavingTime", utc, ValueStatus: localStatus, EvidenceType: "Inferred")
         };
 
         // Keep policy and service settings separate. Registry values do not prove which peer is in use.
@@ -102,7 +108,7 @@ public sealed class WindowsTimeCollector : ICollector
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Local clock and configured Windows Time settings only. Effective peer and last synchronization are unverified.",
+            "Local clock, current daylight-saving state derived from the time zone, and configured Windows Time settings only. Effective peer and last synchronization are unverified.",
             observations));
     }
 
