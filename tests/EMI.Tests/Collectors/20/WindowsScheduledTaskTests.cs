@@ -13,6 +13,7 @@ internal static class WindowsScheduledTaskTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedTaskScheduleAndExecution(check);
+        CheckApprovedTaskDeclarations(check);
         var collector = new WindowsScheduledTaskCollector(() => true, _ =>
         [
             new Folder(@"\", [new Entry(@"\Fixture", false, 1), new Entry(@"\Unknown", true, 0)], "Present",
@@ -141,6 +142,60 @@ internal static class WindowsScheduledTaskTests
                 new[] {scope, task}.All(identifier => !html.Contains(identifier.ToString("N"), StringComparison.Ordinal) &&
                     !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
                 "Standard reports preserve schedule semantics without task identifiers, actual commands, or execution claims.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+    private static void CheckApprovedTaskDeclarations(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), task = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        var input = new SuppliedTaskDeclarations(scope, task, now,
+            new(TaskObservationCoverage.Complete, TaskDeclaredPrincipalClass.ServiceAccount, TaskDeclaredLogonClass.ServiceAccount),
+            new(TaskObservationCoverage.Complete, [TaskDeclaredActionClass.ComHandler, TaskDeclaredActionClass.Executable]),
+            new(TaskObservationCoverage.Complete, false, true, TaskDeclaredOverlapPolicy.Queue, 120),
+            new(TaskObservationCoverage.Complete, TaskDeclaredOwnerClass.System));
+        Collection Project(SuppliedTaskDeclarations? declarations) =>
+            ApprovedTaskDeclarationEvidence.Project(scope, task, now, declarations);
+        Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var valid = Project(input);
+        check(valid.Status == RunStatus.Success &&
+            Get(valid, "principalCategory").Value is "ServiceAccount" && Get(valid, "ownerCategory").Value is "System" &&
+            Get(valid, "actionCategory1").Value is "ComHandler" && Get(valid, "actionCategory2").Value is "Executable" &&
+            Get(valid, "allowDemandStart").Value is false && Get(valid, "declaredOverlapPolicy").Value is "Queue" &&
+            Get(valid, "executionTimeLimit") is { Value: 120u, Unit: "seconds" } &&
+            valid.Observations.All(row => row.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "Approved task observations separately report principal, ownership, ordered action type and settings.");
+        var limited = Project(input with { Owner = new(TaskObservationCoverage.AccessDenied, null),
+            Actions = new(TaskObservationCoverage.Partial, []), Settings = null });
+        check(limited.Status == RunStatus.Partial &&
+            Get(limited, "ownerCoverage").Value is "AccessDenied" && Get(limited, "ownerCategory").Value is null &&
+            Get(limited, "settingsCoverage").Value is "NotCollected" && Get(limited, "observedActionCount").Value is 0 &&
+            Get(limited, "actionCoverage").Value is "Partial" && Get(limited, "principalCategory").Value is "ServiceAccount",
+            "Denied and missing declarations stay distinct from a limited action count.");
+        var rejected = Project(input with { Actions = new(TaskObservationCoverage.Complete, new TaskDeclaredActionClass[17]),
+            Settings = new(TaskObservationCoverage.Complete, false, null, (TaskDeclaredOverlapPolicy)99, 120) });
+        var deniedWithPayload = Project(input with { Owner = new(TaskObservationCoverage.AccessDenied, TaskDeclaredOwnerClass.Operator) });
+        check(Get(rejected, "actionCoverage").Value is "LimitExceeded" &&
+            Get(rejected, "settingsCoverage").Value is "InvalidEvidence" && Get(rejected, "allowDemandStart").Value is null &&
+            Get(deniedWithPayload, "ownerCategory").Value is null &&
+            Project(input with { Scope = Guid.NewGuid() }) is { ErrorCode: "TaskDeclarationScopeNotApproved", Observations.Count: 0 },
+            "Oversize, unsupported, denied-with-payload and foreign declarations cannot leak details.");
+        var directory = Directory.CreateTempSubdirectory("emi-approved-task-declaration-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("20", "Scheduled tasks"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("ownerCategory", StringComparison.Ordinal) &&
+                html.Contains("No account identifiers", StringComparison.Ordinal) &&
+                new[] {scope, task}.All(identifier => !html.Contains(identifier.ToString("N"), StringComparison.Ordinal) &&
+                    !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
+                "Standard reports do not export account or task identifiers, command text, or action payload.");
         }
         finally { directory.Delete(recursive: true); }
     }

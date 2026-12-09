@@ -148,7 +148,8 @@ internal static class ModuleProgressLedgerTests
         var time = definitions.Single(item => item.Id == "38");
         check(tasks.Criteria.Count(item => item.EvidenceTask == "MOD-G57") == 1 &&
             tasks.Criteria.Count(item => item.EvidenceTask == "WIN-20G") == 1 &&
-            ModuleDeliveryProgress.Calculate(tasks) is { DeliveredCriteria: 3, TotalCriteria: 5,
+            tasks.Criteria.Count(item => item.EvidenceTask == "WIN-20H") == 1 &&
+            ModuleDeliveryProgress.Calculate(tasks) is { DeliveredCriteria: 4, TotalCriteria: 5,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial } &&
             time.Criteria.Count(item => item.EvidenceTask == "MOD-G38") == 1 &&
             ModuleDeliveryProgress.Calculate(time) is { DeliveredCriteria: 6, TotalCriteria: 6,
