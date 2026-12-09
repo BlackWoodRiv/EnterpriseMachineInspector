@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| ANALYSIS-32B | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/RequiredServiceHealth.cs`, `tests/EMI.Tests/RequiredServiceHealthTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | ANALYSIS-35B | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/StorageObservationAssessment.cs`, `tests/EMI.Tests/StorageObservationAssessmentTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 
 ## Parallel implementation queue
@@ -139,6 +140,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-05B1 | Verified locally; CI pending | Make the dependency inventory test compare logical stderr lines on both platforms. | Hosted Windows and Linux Python suite |
 | REL-05A1 | Verified locally; CI pending | Separate Windows path snapshot identity from opened-handle stability in checksum verification. | Synthetic regression, hosted Python checks |
 | ANALYSIS-35B | In progress | Convert normalized module 04 total and free capacity evidence into a conservative disk-capacity assessment. | Portable fixtures only; no new native collection |
+| ANALYSIS-32B | In progress | Roll up explicitly required service-state evidence while preserving uncertain and duplicate evidence. | Portable fixtures only; not overall application availability |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
