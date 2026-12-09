@@ -19,7 +19,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | WIN-06C | Codex IPv6 link inventory | 2026-12-09 | Module 06 collector, its fixtures and Windows smoke. README is outside this reservation. | Other independent collectors and reporting can proceed. |
-| REPORT-36A | Codex | 2026-12-09 | Own in-memory module coverage comparison and fixtures. Shared overlap: DEVELOPMENT-STATUS.md and tests/EMI.Tests/Program.cs for test registration. | Collector development and existing reporting can proceed. |
 
 ## Parallel implementation queue
 
@@ -45,7 +44,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-01B | Verified (Windows CI) | Add read-only capability observations for a fixed registry key, SCM enumeration access and the machine root store. | Local read APIs |
 | WIN-01 | Partial | Add remaining scoped capability probes and effective privilege details. | CORE-02 and Windows permission matrix |
 | WIN-02A | Verified (portable) | Separate OS inventory and add recorded install time and inferred boot time. Preserve version, edition and architecture evidence. | Local APIs |
-| WIN-02B | Verified (portable) | Report the currently running Windows firmware boot mode through GetFirmwareType. | Read-only Windows API |
+| WIN-02B | Verified (Windows CI) | Report the currently running Windows firmware boot mode through GetFirmwareType. | Read-only Windows API |
 | WIN-02 | Partial | Lifecycle, activation, features and security posture remain pending. | Local APIs |
 | WIN-03A | Verified (portable) | Separate hardware inventory and add selected system, board and BIOS metadata with source and coverage. | Local APIs |
 | WIN-03B | Verified (Windows CI) | Read processor 0 model and vendor labels from the Windows hardware registry. | Local read APIs |
@@ -90,7 +89,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
 | ANALYSIS-32, ANALYSIS-33, ANALYSIS-34, ANALYSIS-35, ANALYSIS-40 | Ready for fixtures | App health, evidence graph, offline advisory matching, system health and versioned compliance rules. | Use synthetic normalized observations first; live correlation depends only on relevant producers |
 | REPORT-39A | Verified (portable) | Check schema compatibility, machine identity evidence and equivalent planned module scope before comparing synthetic snapshots. | In-memory fixtures |
-| REPORT-36A | In progress | Identify module pairs whose reported coverage can support comparisons and preserve partial or unavailable coverage explicitly. | REPORT-39A and synthetic snapshots |
+| REPORT-36A | Verified (portable) | Identify module pairs whose reported coverage can support comparisons and preserve partial or unavailable coverage explicitly. | REPORT-39A and synthetic snapshots |
 | REPORT-36, REPORT-39 | Ready for fixtures | Drift and comparison with partial coverage, integrity and version compatibility. | CORE-04 for live artifact validation |
 | RELEASE-01A | Verified (Windows CI) | Expand the existing portable Windows smoke test across the new collectors and the report integrity CLI. | Windows runner for execution |
 | RELEASE-01B | Verified (Windows CI) | Diagnose the Windows smoke failure and make its test failures visible in CI annotations. | GitHub-hosted Windows runner |
@@ -149,6 +148,7 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | CORE-02B | Added a single-request consent evaluator bound to the exact scan, module, operation, resource, time window and budget unit. | Release build passed with zero warnings and 174 portable assertions passed, alongside schema and CLI menu smoke checks. Trusted approval sources, audit, cumulative limits, resource canonicalization and live enforcement remain in CORE-02. |
 | 2026-12-09 | WIN-06B | Added IPv4 interface index, MTU and DHCP state as Restricted local evidence. IPv4 absence and access failure remain distinct. | Release build and 157 portable assertions passed. The Windows Server 2022 smoke check passed in [GitHub Actions run 48215520396](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48215520396). IPv6 link properties, routes and endpoint ownership remain pending. |
 | 2026-12-09 | REPORT-39A | Added an in-memory compatibility check for snapshot schema, independently confirmed machine identity and matching planned scope. | Release build passed with zero warnings and 184 portable assertions passed. Validated input loading, observed-coverage assessment, field deltas and CLI integration remain pending. |
-| 2026-12-09 | WIN-02B | Added observed BIOS or UEFI boot mode with explicit unreadable and unresolved states. | Release build passed with zero warnings, 190 portable assertions passed, schema and module planning checks passed, and the win-x64 package cross-published. Live Windows smoke remains pending. |
+| 2026-12-09 | WIN-02B | Added observed BIOS or UEFI boot mode with explicit unreadable and unresolved states. | Release build passed with zero warnings, 190 portable assertions passed, schema and module planning checks passed, and the win-x64 package cross-published. [Windows Server 2022 smoke passed](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48216068470). |
 | 2026-12-09 | WIN-10B | Added cumulative process CPU time in milliseconds with an independent availability status. | Release build and 185 portable assertions passed. The Windows scan regression passed in [GitHub Actions run 48215942435](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48215942435). The new field's numeric result was checked with fixtures; direct Windows comparison and timed utilization remain pending. |
 | 2026-12-09 | WIN-17C | Added the declared X.509 Key Usage bitmask, preserving missing and unresolved extensions. | Release build passed with zero warnings, 193 portable assertions passed, and schema and module planning passed. Live Windows collection of these flags remains unverified. |
+| 2026-12-09 | REPORT-36A | Added module pairing for compatible snapshots with explicit incomplete, changed version and changed coverage outcomes. | Release build passed with zero warnings and 206 portable assertions passed. Entity matching, field deltas and CLI integration remain pending. |
