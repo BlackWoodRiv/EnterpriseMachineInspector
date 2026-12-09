@@ -88,6 +88,16 @@ internal static class ModuleProgressLedgerTests
             ModuleDeliveryProgress.Calculate(appHealth).State == ModuleDeliveryState.Partial,
             "Explicit unchecked PKI scope and normalized application readiness count, without live acceptance or full module completion");
 
+        var software = definitions.Single(item => item.Id == "08");
+        var services = definitions.Single(item => item.Id == "09");
+        check(software.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G47") == 1 &&
+            software.Criteria.Any(criterion => criterion.EvidenceTask is null &&
+                criterion.Title.Contains("MSIX", StringComparison.Ordinal)) &&
+            services.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G09") == 1 &&
+            services.Validation == ModulePlatformValidation.WindowsPartial &&
+            ModuleDeliveryProgress.Calculate(services).State == ModuleDeliveryState.Partial,
+            "Registry declaration and same-snapshot sharing evidence do not imply broader inventory or runtime support");
+
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,
             new ModuleDeliveryCriterion("Synthetic completed criterion", "FIXTURE-01")));

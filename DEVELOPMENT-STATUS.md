@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MODULE-01K | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MODULE-01K | In progress | Credit verified software duplicate-evidence and shared-service-host criteria | Credit exactly the bounded implemented criteria. Keep Windows validation classifications and all broader deployment and runtime gates intact. |
+| MODULE-01K | Verified (rubric reconciliation) | Credit verified software duplicate-evidence and shared-service-host criteria | Exactly two fully scoped criteria; platform grades, broader inventory and live acceptance unchanged. |
 | MOD-G10 | Verified (portable implementation) | Classify bounded monotonic process windows without merging reused PIDs | Portable normalized timing verified. Live repeated sampling and utilization remain separate. |
 | MOD-G09 | Verified (portable implementation) | Preserve observed shared service hosts without attributing CPU or RAM | Portable fixtures pass. Same-snapshot shared-host counts only; no resource attribution or more process reads. |
 | DOC-01E | Verified (generated documentation) | Publish updated certificate and application-health rubric evidence | Regenerated from the exact published ledger; no broader Windows or live acceptance claimed. |
@@ -917,3 +916,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-01E | Publish updated certificate and application-health rubric evidence | Generator and --check passed at bd471e8; 99/232 (42.7%) overall, certificates 8/10 and application health 4/5. Validation grades unchanged. |
 | 2026-12-09 | MOD-G09 | Preserve observed shared service hosts without attributing CPU or RAM | Release without warnings, 1234 .NET assertions and 88 Python tests passed. Shared hosts require compatible observed service rows, single/stopped/conflicting rows cannot corroborate, no CPU/RAM attribution. |
 | 2026-12-09 | MOD-G10 | Classify bounded monotonic process windows without merging reused PIDs | Release without warnings, 1239 .NET assertions and 88 Python tests passed. Monotonic window, reused PID, unknown identity, one-sided incomplete observations and bounded counters independently verified. |
+| 2026-12-09 | MODULE-01K | Credit verified software duplicate-evidence and shared-service-host criteria | Release without warnings, 1240 .NET assertions, 88 Python tests. MOD-G47 and MOD-G09 targeted portable cases plus green package runs 48288958874 and 48290269845 support two explicit rows. |
