@@ -25,6 +25,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-14E | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/DatabaseProviderCoverage.cs, tests/EMI.Tests/Analysis/DatabaseProviderCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| MODULE-01G | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -35,6 +36,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MODULE-01G | In progress | Record narrow module advancement from verified implementation slices | Only exact observed deliverables. Keep broader requirements and each platform verification status independent. |
 | REPORT-36H | Verified (portable) | Show per-module execution coverage transitions and remaining comparability gates | Release build without warnings and 1079 assertions passed. Checked ordered fixed module IDs, one-sided omission, gained or lost success, incomplete and unchanged states, and atomic rejection of bad input. |
 | APP-16I | Verified (portable) | Summarize explicitly observed diagnostic intervals and gaps | Release build without warnings and 1077 assertions passed. Overlapping and adjacent intervals are clipped and merged by UTC instant, with explicit uncovered gaps and bounded-input validation. |
 | APP-12E | Verified (portable) | Distinguish deployment declarations from contradictory runtime hints | Release build without warnings and 1074 assertions passed. Mismatching, missing, agreeing and ambiguous deployment/runtime hints remain separate; package hints never stand in for deployment evidence. |
