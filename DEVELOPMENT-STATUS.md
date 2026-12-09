@@ -19,7 +19,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | REPORT-39H | Jarvis | 2026-12-09 | Own `src/EMI.Console/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
-| REL-05C | Jarvis | 2026-12-09 | Own `tools/export_candidate_components.py`, `tests/test_export_candidate_components.py`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 
 ## Parallel implementation queue
 
@@ -146,7 +145,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | APP-16A | Verified (portable) | Aggregate normalized diagnostic severity counters without retaining message payloads. | Synthetic severity-only fixtures; no live log or parser |
 | REPORT-36D | Verified (portable) | Build per-module drift totals from compared fields without exposing entity names or field keys. | Synthetic comparisons; no schema or CLI edits |
 | CORE-03B | Verified (portable) | Compute remaining deterministic time allowance for a single operation from an overall budget with no scheduling side effects. | Portable fixtures; no runtime threading or native I/O |
-| REL-05C | In progress | Export bounded CycloneDX component evidence from normalized dependency inventory with explicit candidate version. | Synthetic fixtures; candidate supply-chain attestation and signing remain separate |
+| REL-05C | Verified (synthetic CLI) | Export bounded CycloneDX component evidence from normalized dependency inventory with explicit candidate version. | Synthetic fixtures; candidate supply-chain attestation and signing remain separate |
 | REL-04C | Verified (documentation) | Record independently verifiable Windows and Linux release tool CI evidence and explain supported usage. | Documentation; not release acceptance |
 | REPORT-39H | In progress | Expose a summary-only snapshot comparison option after normal bundle verification without returning field or entity identifiers. | Portable fixture CLI and full solution; no new scan or schema change |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
@@ -257,3 +256,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | ANALYSIS-32B | Summarize explicitly required service readiness | Eleven new synthetic assertions passed in .NET Release; aggregate output only, no live or overall application readiness claim. |
 | 2026-12-09 | ANALYSIS-40B | Evaluate required coverage from normalized report runs | Ten fixture assertions passed under .NET 10; retains unselected, duplicate, contradictory and partial evidence without claiming compliance. |
 | 2026-12-09 | REPORT-36D | Summarize snapshot drift by catalog module | Seven synthetic assertions passed; deterministic counts only, keeps uncertainty and omits observation identifiers. |
+| 2026-12-09 | REL-05C | Export CycloneDX component evidence from normalized dependencies | Six synthetic CLI tests and official CycloneDX 1.6 schema validation passed. Not binary attestation or signing. |
