@@ -32,6 +32,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | MODULE-01D | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressLedger.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | PLAN-32A | Jarvis | 2026-12-09 | AGENTS.md, EMI-MASTER-PLAN-v1.0.0.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | MENU-01B | Jarvis | 2026-12-09 | tests/ConsoleMenuSmoke.py; no other owned implementation paths | Independent work outside those paths can proceed |
+| REL-04K | Jarvis | 2026-12-09 | docs/report-validation-evidence.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -253,6 +254,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MODULE-01D | In progress | Verify the 40-module progress ledger is complete and consistent | Coverage across registered and unimplemented modules |
 | PLAN-32A | In progress | Require evidence-backed module progress updates in contributor and master plan guidance | Never increase percentage without newly delivered criterion evidence |
 | MENU-01B | In progress | Exercise interactive navigation and progress display from a pseudo-terminal | Keep unattended and browse behavior regression-tested |
+| REL-04K | In progress | Document verified browser, Windows and Excel validation distinctions | Cite exact runs when verified, otherwise explicitly pending |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
