@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [bcbaccf9](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/bcbaccf958783804f9f3c6678f90083ca3d0be7f).
+Evidence snapshot: **2026-12-09 UTC** at [72a20cbf](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/72a20cbf8fad4a3301a375aa91897c14144bc901).
 
-**Implementation coverage: 123/232 criteria (53.0%).**
-Modules: 1 complete, 38 partial, 1 not started, out of 40.
+**Implementation coverage: 124/232 criteria (53.4%).**
+Modules: 1 complete, 39 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 24 scoped Windows, 13 portable fixtures, 3 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -53,7 +53,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 27 | [Remote access](#module-27) | 2/4 (50%) | Partial | Scoped Windows |
 | 28 | [Virtualization](#module-28) | 2/4 (50%) | Partial | Scoped Windows |
 | 29 | [Containers](#module-29) | 1/4 (25%) | Partial | Not verified |
-| 30 | [Backup](#module-30) | 0/4 (0%) | Not started | Not verified |
+| 30 | [Backup](#module-30) | 1/4 (25%) | Partial | Not verified |
 | 31 | [Environment](#module-31) | 4/7 (57%) | Partial | Scoped Windows |
 | 32 | [Application health](#module-32) | 4/5 (80%) | Partial | Portable fixtures |
 | 33 | [Dependency graph](#module-33) | 2/4 (50%) | Partial | Portable fixtures |
@@ -397,7 +397,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Open: Inventory approved backup software and service evidence
 - Open: Report configured backup schedules and recent observed history
 - Open: Summarize scoped backup-file metadata, age and coverage
-- Open: Preserve existing restore-test evidence separately from file presence without initiating backup or restore
+- Delivered (MOD-H27B): Preserve existing restore-test evidence separately from file presence without initiating backup or restore
 
 ### Module 31
 
