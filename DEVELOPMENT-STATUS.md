@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-02C | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/02/WindowsOsCollector.cs, tests/EMI.Tests/Collectors/02/WindowsOsTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-02C | In progress | Validate Windows release family metadata from existing documented registry values | Only conservative labels from existing installation-type evidence; no licensing, lifecycle or exact edition inference. |
 | WIN-08E | Verified (portable) | Distinguish blank and unavailable install dates in normalized coverage | Portable fixtures verified; retains exact Windows registry buffer limit; Windows runtime separate. |
 | WIN-17K | Verified (portable) | Summarize observable public certificate version coverage | Portable fixtures verified; no identity or private-key read added. |
 | WIN-17J | Verified (portable) | Summarize public certificate validity-window duration bands | Portable fixtures verified; counts only, no extra certificates, keys, or trust. |
