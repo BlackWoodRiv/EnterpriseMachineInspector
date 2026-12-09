@@ -36,6 +36,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | DOC-J37 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
+| MOD-H03C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedIisPoolRuntimeReport.cs, tests/EMI.Tests/Analysis/IisAppPoolReadinessTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,6 +51,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H03C | In progress | Report approved IIS pool lifecycle and scoped worker relationships independently | J09 and 11.5. Supplied approved synthetic pool declarations and runtime snapshots only, bound exact pool scope and time. No IIS or worker start/query, names, PID, site health, live or shared config, or APP-16K edits. |
 | DOC-J37 | In progress | Publish scoped IIS topology and pool evidence progress | Regenerate from exactly published ledger and keep IIS and Windows verification scoped. |
 | MOD-H02B | Verified (portable criterion) | Connect approved supplied IIS fixture XML to bounded topology and standard reports | Criterion 11.4 scoped supplied inert local fixture only. No filesystem loading, remote or shared configuration, site/pool activation, real names/path values in output, native Windows rerun, or APP-16K edits. |
 | DOC-J36 | Verified | Publish verified ACL estimates and separate share permission evidence | Regenerate from exactly published ledger and keep Windows verification scoped. |
