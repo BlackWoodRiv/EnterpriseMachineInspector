@@ -39,12 +39,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| DOC-01Y | Jarvis | 2026-12-09 | docs/module-completion-wave-h.md, docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) remains 116/232 (50.0%). Wave H has two finished tasks (MOD-H11/H13), one newly credited criterion (MOD-H13), and five portable partials (MOD-H02/H03/H07/H09/H27). The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 117/232 (50.4%). Wave H has three finished tasks (MOD-H11/H13/H37), two newly credited criteria (MOD-H13/H37), and seven partials (MOD-H02/H03/H07/H09/H12/H27/H38). The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -54,8 +53,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-01Y | In progress | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
-| MOD-H12 | Verified locally; hosted CI pending | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
+| DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
+| MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
 | MOD-H38 | Verified (portable partial) | Calculate timed CPU and process I/O counter deltas | Supplied process samples only. Native Windows process counter acquisition and report integration remain open. |
 | MOD-H37 | Verified (portable sampling) | Verify bounded monotonic process sampling and preserve PID reuse and short-lived process evidence | Injected snapshot source and clock. Live Windows sampling and utilization remain open. |
 | DOC-01X | Verified | Record verified Windows event cursor evidence and the Wave H checkpoint | Documentation only; no rubric, platform grade, README/Wiki links or product code changes. |
@@ -1119,3 +1118,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H37 | Verify bounded monotonic process sampling | Release build clean, 1438 portable assertions, report schema and console smoke passed. The injected clock verified interval, PID reuse, one-sided coverage, caller cancellation and a stalled read deadline. Criterion 10.5 only. |
 | 2026-12-09 | MOD-H12 | Carry bounded event-query coverage and independent retention evidence to the report boundary | Release and focused probe build clean, 1440 .NET assertions (6 new), 88 Python tests and interactive console smoke passed. Report contract distinguishes requested/evaluated/retained windows, prevents capped or empty reads claiming retention coverage, and treats exact end as excluded. Same isolated synthetic Windows CI probe pending; no product registration or rubric credit. |
 | 2026-12-09 | MOD-H38 | Calculate timed CPU and process I/O counter deltas | Six portable assertions cover CPU time and capacity, read/write/other I/O deltas, resets, missing counters, instance reuse and invalid windows. Release, schema and console smoke passed. No native collector or module progress credit. |
+| 2026-12-09 | DOC-01Y | Synchronize Wave H and regenerate the public rubric after Codex delivery | Regenerated against the exact H37 ledger commit, confirmed its Linux and Windows jobs, verified the synthetic H12 job 148431037609, and checked all 60 Wave H IDs and current counts. The rubric is 117/232; no platform-evidence promotion. |

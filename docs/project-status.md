@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [114a417e](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/114a417e2c3dc5b5faf7a9281d0a7a904500e18f).
+Evidence snapshot: **2026-12-09 UTC** at [8f36ea5d](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/8f36ea5d34b7b81b1a10a7bf9fc26ed4c7b6f57f).
 
-**Implementation coverage: 116/232 criteria (50.0%).**
+**Implementation coverage: 117/232 criteria (50.4%).**
 Modules: 1 complete, 37 partial, 2 not started, out of 40.
 Platform evidence: 0 full Windows, 23 scoped Windows, 13 portable fixtures, 4 not verified.
 
@@ -33,7 +33,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 07 | [Windows Firewall](#module-07) | 1/5 (20%) | Partial | Not verified |
 | 08 | [Installed software](#module-08) | 4/7 (57%) | Partial | Portable fixtures |
 | 09 | [Windows services](#module-09) | 7/9 (77%) | Partial | Scoped Windows |
-| 10 | [Processes and performance](#module-10) | 4/8 (50%) | Partial | Scoped Windows |
+| 10 | [Processes and performance](#module-10) | 5/8 (62%) | Partial | Scoped Windows |
 | 11 | [IIS infrastructure](#module-11) | 2/7 (28%) | Partial | Portable fixtures |
 | 12 | [Application discovery](#module-12) | 1/5 (20%) | Partial | Portable fixtures |
 | 13 | [Application configuration](#module-13) | 2/6 (33%) | Partial | Portable fixtures |
@@ -188,7 +188,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-10B): Report cumulative CPU time with units and an independent availability status.
 - Delivered (WIN-10D): Classify finite cumulative CPU-time evidence counts separately from denial and uncertainty.
 - Delivered (WIN-10F): Report thread count and explicit coverage for bounded local process snapshots without recording stacks.
-- Open: Verify PID reuse and short-lived process handling with bounded, monotonic sampling.
+- Delivered (MOD-H37): Verify PID reuse and short-lived process handling with bounded, monotonic sampling.
 - Open: Calculate timed CPU and I/O deltas without conflating totals, rates or physical disk I/O.
 - Open: Relate optional authorized endpoint and ETW evidence to supported processes with missing-event coverage.
 - Open: Report permitted additional process identity and ownership metadata without claiming inaccessible data.
