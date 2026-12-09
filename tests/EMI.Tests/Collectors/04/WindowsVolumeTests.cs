@@ -159,6 +159,26 @@ internal static class WindowsVolumeTests
             Intersection("fixedDriveLettersSampled") == 4 && readChecks == 2,
             "The four storage coverage buckets partition the fixed-drive sample without repeating metadata reads");
 
+        var allocation = await new WindowsVolumeCollector(() => true, () =>
+        [
+            fixedVolume with { ReadAllocationGeometry = () => (8, 512) },
+            restricted with { ReadAllocationGeometry = () => throw new UnauthorizedAccessException() },
+            unavailable with { ReadAllocationGeometry = () => (0, 512) },
+            fixedVolume with { Path = "unprobed" },
+            network with { ReadAllocationGeometry = () => throw new InvalidOperationException("Nonfixed geometry read.") }
+        ]).CollectAsync(default);
+        var allocationRows = allocation.Observations.Where(item => item.Field == "allocationUnitBytes").ToArray();
+        check(allocationRows.Length == 4 &&
+            allocationRows.Single(item => item.Entity == fixedVolume.Path) is { Value: 4096UL, Unit: "bytes", EvidenceType: "Inferred" } &&
+            allocationRows.Single(item => item.Entity == restricted.Path) is { Value: null, ValueStatus: "NotAccessible" } &&
+            allocationRows.Single(item => item.Entity == unavailable.Path) is { Value: null, ValueStatus: "Unresolved" } &&
+            allocationRows.Single(item => item.Entity == "unprobed") is { Value: null, ValueStatus: "NotCollected" },
+            "Allocation units use only positive geometry and retain denied, unavailable, and uncollected states for fixed roots");
+        check(new[] { "Present", "NotAccessible", "Unresolved", "NotCollected" }.All(status =>
+            allocation.Observations.Single(item => item.Entity == "storage:fixedDriveLetters" &&
+                item.Field == "allocationUnit" + status + "VolumeCount").Value is 1),
+            "Allocation-unit coverage partitions the bounded fixed-root sample");
+
         var unsupported = new WindowsVolumeCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "04") is WindowsVolumeCollector,

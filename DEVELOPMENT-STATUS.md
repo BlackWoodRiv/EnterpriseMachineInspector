@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-04K | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/04/WindowsVolumeCollector.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-04K | In progress | Project allocation-unit evidence availability for existing fixed roots | Read allocation geometry of already sampled fixed roots only; no file reads or new volume scope. |
+| WIN-04K | Verified (portable) | Project allocation-unit evidence availability for existing fixed roots | Portable fixtures verified; exact Windows allocation evidence pending. |
 | WIN-02C | Verified (portable) | Validate Windows release family metadata from existing documented registry values | Portable fixtures verified; no further native reads or exact edition inference. |
 | WIN-08E | Verified (portable) | Distinguish blank and unavailable install dates in normalized coverage | Portable fixtures verified; retains exact Windows registry buffer limit; Windows runtime separate. |
 | WIN-17K | Verified (portable) | Summarize observable public certificate version coverage | Portable fixtures verified; no identity or private-key read added. |
@@ -724,3 +723,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-17K | Summarize observable public certificate version coverage | Release build without warnings; 1153 .NET assertions and 86 Python tests passed on the reserved baseline. Counts X.509 format versions in the existing bounded public store sample. Unknown and unavailable versions do not imply trust, and no new per-certificate identifiers are exposed. |
 | 2026-12-09 | WIN-08E | Distinguish blank and unavailable install dates in normalized coverage | Release build without warnings; 1154 .NET assertions and 86 Python tests passed on the reserved baseline. Counts short blank, valid, and unavailable synthetic install-date declarations separately. Raw malformed data is neither returned nor expanded. |
 | 2026-12-09 | WIN-02C | Validate Windows release family metadata from existing documented registry values | Release build without warnings; 1161 .NET assertions and 86 Python tests passed on the reserved baseline. Reports known Windows installation-family declarations from existing labels; missing and invalid labels never infer edition, generation, or support. |
+| 2026-12-09 | WIN-04K | Project allocation-unit evidence availability for existing fixed roots | Release build without warnings; 1163 .NET assertions and 86 Python tests passed on the reserved baseline. Computes allocation units from positive geometry of existing sampled fixed roots only; free/total cluster counts are discarded. Coverage distinguishes denied, unresolved, and uncollected reads. |

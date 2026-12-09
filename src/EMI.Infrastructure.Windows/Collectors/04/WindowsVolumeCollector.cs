@@ -45,6 +45,8 @@ public sealed partial class WindowsVolumeCollector : ICollector
         var fileSystemsReported = 0;
         var capacitiesReported = 0;
         int bothReported = 0;
+        const string allocationSource = "GetDiskFreeSpaceW sectors per cluster and bytes per sector";
+        var allocationCoverage = new Dictionary<string, int>(StringComparer.Ordinal);
         int featureReadsReported = 0, featureReadsDenied = 0, featureReadsSkipped = 0;
         foreach (var volume in sampled)
         {
@@ -84,6 +86,31 @@ public sealed partial class WindowsVolumeCollector : ICollector
                 observations.Add(new Observation(volume.Path, field,
                     fileSystemFlags is uint flags ? (flags & flag) != 0 : null, capabilitiesSource,
                     DateTimeOffset.UtcNow, ValueStatus: capabilitiesStatus));
+            cancellationToken.ThrowIfCancellationRequested();
+            string allocationStatus = "NotCollected";
+            ulong? allocationBytes = null;
+            if (volume.ReadAllocationGeometry is { } readAllocation)
+            {
+                try
+                {
+                    if (readAllocation() is { } geometry)
+                    {
+                        if (geometry.SectorsPerCluster > 0 && geometry.BytesPerSector > 0)
+                            allocationBytes = (ulong)geometry.SectorsPerCluster * geometry.BytesPerSector;
+                        allocationStatus = allocationBytes.HasValue ? "Present" : "Unresolved";
+                    }
+                    else
+                        allocationStatus = "NotAccessible";
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+                {
+                    allocationStatus = "NotAccessible";
+                }
+            }
+            allocationCoverage[allocationStatus] = allocationCoverage.GetValueOrDefault(allocationStatus) + 1;
+            observations.Add(new Observation(volume.Path, "allocationUnitBytes", allocationBytes, allocationSource,
+                DateTimeOffset.UtcNow, "bytes", allocationStatus, EvidenceType: "Inferred"));
+
             Read("volumeGuidPath", volume.GuidPath, source: "GetVolumeNameForVolumeMountPointW");
             var capacity = Read("capacity", volume.Capacity, "bytes");
             if (capacity is long positiveCapacity && positiveCapacity > 0)
@@ -163,6 +190,10 @@ public sealed partial class WindowsVolumeCollector : ICollector
             observations.Add(new Observation(CoverageEntity, field, count, "GetVolumeInformationW.lpFileSystemFlags",
                 summaryTime, "count", EvidenceType: "Inferred"));
 
+        foreach (var status in new[] { "Present", "NotAccessible", "Unresolved", "NotCollected" })
+            observations.Add(new Observation(CoverageEntity, "allocationUnit" + status + "VolumeCount",
+                allocationCoverage.GetValueOrDefault(status), allocationSource, summaryTime, "count", EvidenceType: "Inferred"));
+
         return Task.FromResult(new Collection(RunStatus.Partial,
             "Fixed drive letters only. Physical disks, partitions and mount-only volumes are pending.", observations));
     }
@@ -198,7 +229,17 @@ public sealed partial class WindowsVolumeCollector : ICollector
         DriveInfo.GetDrives().Select(drive => new VolumeProbe(drive.Name, drive.DriveType,
             () => drive.DriveFormat, () => drive.VolumeLabel, () => ReadGuidPath(drive.Name),
             () => drive.TotalSize, () => drive.TotalFreeSpace, () => drive.AvailableFreeSpace,
-            () => ReadFileSystemFlags(drive.Name)));
+            () => ReadFileSystemFlags(drive.Name), () => ReadAllocationGeometry(drive.Name)));
+
+    // Allocation unit size uses only this API's geometry, not its free/total cluster counts.
+    // https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-getdiskfreespacew
+    private static (uint SectorsPerCluster, uint BytesPerSector)? ReadAllocationGeometry(string root) =>
+        GetDiskFreeSpace(root, out uint sectors, out uint bytes, out _, out _) ? (sectors, bytes) : null;
+
+    [LibraryImport("kernel32.dll", EntryPoint = "GetDiskFreeSpaceW", StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetDiskFreeSpace(string root, out uint sectorsPerCluster, out uint bytesPerSector,
+        out uint freeClusters, out uint totalClusters);
 
     private static unsafe string? ReadGuidPath(string root)
     {
@@ -226,5 +267,6 @@ public sealed partial class WindowsVolumeCollector : ICollector
 
     internal sealed record VolumeProbe(string Path, DriveType Type, Func<object?> FileSystem, Func<object?> Label,
         Func<object?> GuidPath, Func<object?> Capacity, Func<object?> Free, Func<object?> AvailableToCaller,
-        Func<uint?>? ReadFileSystemFlags = null);
+        Func<uint?>? ReadFileSystemFlags = null,
+        Func<(uint SectorsPerCluster, uint BytesPerSector)?>? ReadAllocationGeometry = null);
 }
