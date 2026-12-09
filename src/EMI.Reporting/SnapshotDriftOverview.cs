@@ -18,6 +18,12 @@ public sealed record SnapshotDriftOverview(
     int Unknown,
     int Ambiguous)
 {
+    /// <summary>Stable fields with a confirmed addition, removal, or modification.</summary>
+    public long ConfirmedChangedFields => (long)Added + Removed + Modified;
+
+    /// <summary>Fields whose evidence is unknown or ambiguous.</summary>
+    public long UncomparableFields => (long)Unknown + Ambiguous;
+
     public bool HasConfirmedChanges => Added != 0 || Removed != 0 || Modified != 0;
 
     public bool HasComparableFields => HasConfirmedChanges || Unchanged != 0;

@@ -35,7 +35,7 @@ public static class SnapshotDriftPriority
             overview.Unchanged < 0 || overview.Unknown < 0 || overview.Ambiguous < 0)
             return new(SnapshotDriftPriorityState.InvalidEvidence, null, false);
 
-        long changes = (long)overview.Added + overview.Removed + overview.Modified;
+        long changes = overview.ConfirmedChangedFields;
         bool uncertain = overview.HasUncertainFields;
         if (changes == 0 && overview.Unchanged == 0)
             return new(SnapshotDriftPriorityState.NoComparableEvidence, null, uncertain);

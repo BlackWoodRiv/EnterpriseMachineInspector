@@ -20,12 +20,23 @@ internal static class SnapshotDriftOverviewTests
         check(changes is { HasConfirmedChanges: true, HasComparableFields: true, HasUncertainFields: true },
             "Confirmed changes and uncertain fields can coexist");
 
+        check(changes is { ConfirmedChangedFields: 3, UncomparableFields: 2 },
+            "Changed, unchanged and uncomparable stable fields are counted independently");
+        using var normalized = System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(changes));
+        check(normalized.RootElement.GetProperty(nameof(SnapshotDriftOverview.ConfirmedChangedFields)).GetInt64() == 3 &&
+            normalized.RootElement.GetProperty(nameof(SnapshotDriftOverview.UncomparableFields)).GetInt64() == 2,
+            "The normalized drift output exposes both aggregate counts");
+        var large = new SnapshotDriftOverview(SnapshotCompatibilityResult.Eligible,
+            int.MaxValue, int.MaxValue, int.MaxValue, 0, int.MaxValue, int.MaxValue);
+        check(large.ConfirmedChangedFields == 3L * int.MaxValue && large.UncomparableFields == 2L * int.MaxValue,
+            "Both aggregate counts use 64-bit arithmetic");
+
         var ambiguous = SnapshotDriftOverview.Summarize(new(SnapshotCompatibilityResult.Eligible,
         [
             Field("duplicate", SnapshotFieldChange.Added),
             Field("duplicate", SnapshotFieldChange.Removed)
         ]));
-        check(ambiguous is { Added: 0, Removed: 0, Ambiguous: 1, HasComparableFields: false, HasUncertainFields: true },
+        check(ambiguous is { Added: 0, Removed: 0, Ambiguous: 1, ConfirmedChangedFields: 0, UncomparableFields: 1, HasComparableFields: false, HasUncertainFields: true },
             "Duplicate keys cannot produce false confirmed drift");
 
         var empty = SnapshotDriftOverview.Summarize(new(SnapshotCompatibilityResult.Eligible, []));
@@ -38,7 +49,8 @@ internal static class SnapshotDriftOverviewTests
 
         var rejected = Enum.GetValues<SnapshotCompatibilityResult>().First(value => value != SnapshotCompatibilityResult.Eligible);
         var incompatible = SnapshotDriftOverview.Summarize(new(rejected, [Field("stray", SnapshotFieldChange.Added)]));
-        check(incompatible.Compatibility == rejected && !incompatible.HasComparableFields && !incompatible.HasUncertainFields,
+        check(incompatible.Compatibility == rejected && incompatible is { ConfirmedChangedFields: 0, UncomparableFields: 0 } &&
+            !incompatible.HasComparableFields && !incompatible.HasUncertainFields,
             "Ineligible comparisons ignore any supplied deltas and preserve incompatibility");
 
         var protectedField = Field("raw-field-sentinel", SnapshotFieldChange.Added);

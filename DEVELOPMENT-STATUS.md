@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-36I | Codex | 2026-12-09 | src/EMI.Reporting/SnapshotDriftOverview.cs, src/EMI.Reporting/SnapshotDriftPriority.cs, tests/EMI.Tests/SnapshotDriftOverviewTests.cs. Shared overlap: DEVELOPMENT-STATUS.md. | Independent work outside these paths can proceed. |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-36I | In progress | Summarize confirmed stable changes separately from uncomparable fields | Aggregate normalized report metadata only |
+| REPORT-36I | Verified (portable) | Summarize confirmed stable changes separately from uncomparable fields | Aggregate normalized report metadata only |
 | WIN-38G | Verified (portable) | Distinguish missing, unknown, and configured Windows Time modes | Portable fixtures verified; registry declaration only, not Windows synchronization behavior. |
 | REPORT-05H | Verified (portable) | Separate duplicate timestamps from unique snapshot coverage | Bounded caller-supplied timestamps and synthetic fixtures |
 | WIN-38F | Verified (portable) | Report local UTC offset in minutes as typed evidence | Portable fixtures verified; no additional reads or Windows synchronization claims. |
@@ -702,3 +701,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-38F | Report local UTC offset in minutes as typed evidence | Release build without warnings; 1127 .NET assertions and 86 Python tests passed. Adds signed UTC offset in minutes from the original captured instant, preserves seconds and fractional-hour offsets, and retains denial and unresolved states. |
 | 2026-12-09 | REPORT-05H | Separate duplicate timestamps from unique snapshot coverage | Release build passed with zero warnings and 1130 portable assertions passed, including three synthetic checks for exact UTC duplicates, missing evidence and limits. Runtime counts only; serialized cadence and existing interval semantics are preserved. |
 | 2026-12-09 | WIN-38G | Distinguish missing, unknown, and configured Windows Time modes | Release build without warnings; 1134 .NET assertions and 86 Python tests passed on the reserved baseline. Separates recognized, missing, denied and unrecognized Windows Time modes for local config and policy, without changing declared values or claiming live sync. |
+| 2026-12-09 | REPORT-36I | Summarize confirmed stable changes separately from uncomparable fields | Release build passed with zero warnings and 1140 portable assertions passed. Aggregate JSON exposes independent 64-bit totals for added, removed and modified fields and for unknown or ambiguous fields. Synthetic evidence only. |
