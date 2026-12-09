@@ -192,9 +192,10 @@ internal static class ModuleProgressLedgerTests
         check(localGroups.Criteria.Count(item => item.EvidenceTask == "WIN-05B") == 1 &&
             localGroups.Criteria.Count(item => item.EvidenceTask == "WIN-05C") == 1 &&
             localGroups.Criteria.Count(item => item.EvidenceTask == "MOD-H32B") == 1 &&
-            ModuleDeliveryProgress.Calculate(localGroups) is { DeliveredCriteria: 4, TotalCriteria: 5,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
-            "Supplied offline membership and policy metadata preserve scope without extending Windows evidence");
+            localGroups.Criteria.Count(item => item.EvidenceTask == "WIN-05D") == 1 &&
+            ModuleDeliveryProgress.Calculate(localGroups) is { DeliveredCriteria: 5, TotalCriteria: 5,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial },
+            "Supplied offline account, policy and session evidence completes the rubric but does not extend Windows validation");
 
         var iis = definitions.Single(item => item.Id == "11");
         check(iis.Criteria.Count(item => item.EvidenceTask == "MOD-H02B") == 1 &&

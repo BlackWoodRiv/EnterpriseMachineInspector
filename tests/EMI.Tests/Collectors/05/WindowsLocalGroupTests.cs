@@ -18,6 +18,7 @@ internal static class WindowsLocalGroupTests
     {
         CheckApprovedSidMembership(check);
         CheckApprovedAccountStates(check);
+        CheckApprovedDesktopSessions(check);
         await CheckUserFlagsAsync(check);
         var collector = new WindowsLocalGroupCollector(() => true,
             _ => new WindowsLocalGroupCollector.GroupSnapshot(["Zeta", "Administrateurs"], "Present", Truncated: true));
@@ -225,6 +226,72 @@ internal static class WindowsLocalGroupTests
                 !html.Contains(scope.ToString("N"), StringComparison.Ordinal) &&
                 !json.Contains(scope.ToString("N"), StringComparison.Ordinal),
                 "Validated reports use only opaque account references without inferring never signed in.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    private static void CheckApprovedDesktopSessions(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), foreign = Guid.NewGuid(), consoleId = Guid.NewGuid(), rdpId = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.FromHours(3.5));
+        const ApprovedDesktopChannels both = ApprovedDesktopChannels.LocalConsole | ApprovedDesktopChannels.RemoteDesktop;
+        var consoleRow = new DesktopSessionClaim(consoleId, DesktopSessionState.Active, now.AddMinutes(-60),
+            now.AddMinutes(-59), null);
+        var rdpRow = new DesktopSessionClaim(rdpId, DesktopSessionState.Disconnected, now.AddMinutes(-19),
+            now.AddMinutes(-18), now.AddMinutes(-1));
+        var console = new DesktopSessionSample(scope, ApprovedDesktopChannels.LocalConsole, now,
+            DesktopSessionCoverage.Complete, [consoleRow, consoleRow]);
+        var rdp = new DesktopSessionSample(scope, ApprovedDesktopChannels.RemoteDesktop, now,
+            DesktopSessionCoverage.Complete, [rdpRow]);
+        Collection Project(ApprovedDesktopChannels granted, params DesktopSessionSample[] supplied) =>
+            ApprovedDesktopSessionReport.Project(scope, granted, supplied, now);
+        Observation Get(Collection report, string entity, string field) => report.Observations.Single(row =>
+            row.Entity.StartsWith("desktop.session:", StringComparison.Ordinal) &&
+            row.Entity["desktop.session:".Length..] == entity && row.Field == field);
+
+        var valid = Project(both, console, rdp, rdp with { Scope = foreign });
+        check(valid.Status == RunStatus.Success &&
+            Get(valid, "LocalConsole", "observedSessionCount").Value is 1 &&
+            Get(valid, "RemoteDesktop", "observedSessionCount").Value is 1 &&
+            Get(valid, "RemoteDesktop:" + rdpId.ToString("N"), "observedSessionState").Value is "Disconnected" &&
+            Get(valid, "RemoteDesktop:" + rdpId.ToString("N"), "disconnectUtc").Value is string timestamp &&
+            timestamp.EndsWith("+00:00", StringComparison.Ordinal),
+            "Approved local and RDP snapshots retain independent counts, state and UTC timestamps while ignoring foreign samples.");
+        var onlyConsole = Project(ApprovedDesktopChannels.LocalConsole, console, rdp);
+        var emptyRdp = Project(both, console, rdp with { Sessions = [] });
+        var deniedRdp = Project(both, console, rdp with { Coverage = DesktopSessionCoverage.Denied, Sessions = [] });
+        var missingRdp = Project(both, console, rdp with { Scope = foreign });
+        check(onlyConsole.Observations.All(row => row.Entity.StartsWith("desktop.session:LocalConsole", StringComparison.Ordinal)) &&
+            Get(emptyRdp, "RemoteDesktop", "observedSessionCount").Value is 0 &&
+            Get(deniedRdp, "RemoteDesktop", "observedSessionCount").Value is null &&
+            Get(deniedRdp, "RemoteDesktop", "channelCoverage").Value is "Denied" &&
+            Get(missingRdp, "RemoteDesktop", "channelCoverage").Value is "NotCollected",
+            "A separate field approval is required; denied and missing evidence never become empty sessions.");
+        var conflicts = Project(both, console with { Sessions =
+            [consoleRow, consoleRow with { State = DesktopSessionState.Idle, ConnectAt = now.AddTicks(1) }] },
+            rdp with { Sessions = [rdpRow with { LogonAt = now.AddTicks(1) }] });
+        var limited = Project(both, console, rdp with { Sessions = new DesktopSessionClaim[ApprovedDesktopSessionReport.MaximumSessionsPerChannel + 1] });
+        check(conflicts.Status == RunStatus.Partial &&
+            Get(conflicts, "LocalConsole:" + consoleId.ToString("N"), "observedSessionState").Value is "ConflictingEvidence" &&
+            Get(conflicts, "LocalConsole:" + consoleId.ToString("N"), "connectUtc").ValueStatus == "ConflictingEvidence" &&
+            Get(conflicts, "RemoteDesktop:" + rdpId.ToString("N"), "logonUtc").ValueStatus == "InvalidEvidence" &&
+            Get(limited, "RemoteDesktop", "channelCoverage").Value is "LimitExceeded",
+            "Contradictory states, future timestamps and excessive input fail independently.");
+        var directory = Directory.CreateTempSubdirectory("emi-approved-desktop-sessions-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("05", "Users and groups"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("Approved supplied RDP snapshot", StringComparison.Ordinal) &&
+                html.Contains("not proof of endpoint reachability", StringComparison.Ordinal) &&
+                !html.Contains(scope.ToString("N"), StringComparison.Ordinal) &&
+                !json.Contains(scope.ToString("N"), StringComparison.Ordinal),
+                "Validated scoped reporting shows independently sourced sessions without a live connection claim.");
         }
         finally { directory.Delete(recursive: true); }
     }
