@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H29B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedOsSupplementalInventory.cs, tests/EMI.Tests/Collectors/02/WindowsOsTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H29B | In progress | Integrate scoped supplied runtime, Windows feature and regional OS inventory | W70-06, J16 and criterion 02.6 continuation. Approved synthetic supplied sources only, identify evidence separately with no live OS, registry, environment, devices, accounts or scope expansion. |
 | DOC-J47 | Verified | Publish complete scoped Windows Time rubric and 70-task kickoff progress | Regenerate from exactly published ledger and keep synthetic runtime observations separate from live Windows verification. |
 | PLAN-70 | Verified (planning) | Map 70 development tasks to every remaining rubric criterion and nine acceptance checks | Planning only. Exact main snapshot, preserve external scope gates and existing reservations, no rubric change and no claim of completion. |
 | MOD-H60B | Verified (portable criterion) | Report scoped sampled time synchronization separately from configured mode | Criterion 38.5 and J01/W70-01 continuation. Approved supplied synthetic runtime status/source/last-success with distinct configuration and coverage. No clock change, w32tm, live peers, NTP or network. |
