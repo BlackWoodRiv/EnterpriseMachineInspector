@@ -40,6 +40,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | MOD-H48 | Codex | 2026-12-09 | src/EMI.Application/Analysis/InstalledUpdateHistoryEvidence.cs and tests/EMI.Tests/Collectors/23/WindowsUpdateTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
+| DOC-J01 | Jarvis | 2026-12-09 | docs/module-development-wave-j.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -54,6 +55,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J01 | In progress | Keep the forty-task direct queue disjoint and record its first verified slices | Documentation only; preserve Codex MOD-H20 and MOD-H48; maintain forty direct slots without duplicate criterion credit. |
 | MOD-H36 | Verified (portable partial) | Summarize declared service dependencies, triggers and recovery independently from runtime | Wave J03; synthetic typed service evidence only. No command lines, identities, native SCM reads or writes. |
 | MOD-H60 | Verified (portable partial) | Separate observed time synchronization, peer category and last-success age | Wave J01; supplied synthetic timestamps and normalized source states only. No w32tm, resynchronization, network requests or real machine reads. |
 | WAVE-40J-PLAN | Verified | Define a prioritized forty-task owner queue without duplicate claims | Planning only; individual main reservations remain serialized and prior approvals/dependencies are unchanged. |
