@@ -40,6 +40,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | MOD-H12B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/EventWindowReportEvidence.cs, tests/EMI.EventWindowReport.Fixtures/EMI.EventWindowReport.Fixtures.csproj, tests/EMI.EventWindowReport.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
+| MOD-H50 | Codex | 2026-12-09 | module 26 collector files under src/EMI.Infrastructure.Windows/Collectors/26/ and tests/EMI.Tests/Collectors/26/WindowsDriverTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
+
 ## Wave H module-completion queue
 
 [Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 121/232 (52.2%). Wave H has seven finished tasks (MOD-H11/H13/H20/H21/H28/H37/H43), six newly credited criteria (MOD-H13/H20/H21/H28/H37/H43), and fifteen partials. The [40-task direct queue](docs/module-development-wave-j.md) records independent ownership and its first two verified portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
@@ -65,6 +67,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
+| MOD-H50 | In progress | Normalize supplied signed-driver records and match them to the SCM sample | Wave J10; synthetic evidence only. |
 | MOD-H40 | Verified (portable partial) | Parse bounded synthetic JSON and XML setting presence with ordered provenance | Wave J09; supplied JSON objects and XML appSettings only. Broader formats, source integration and criterion credit remain open. |
 | MOD-H41 | Verified (portable partial) | Normalize supplied redacted database-provider field markers | Wave J08; synthetic key markers across ten provider families. Approved source integration and criterion credit remain open. |
 | MOD-H32 | Verified (portable partial) | Normalize supplied local account disabled and lockout flag coverage | Wave J07; independent supplied flag coverage. Native user sampling and criterion credit remain open. |
