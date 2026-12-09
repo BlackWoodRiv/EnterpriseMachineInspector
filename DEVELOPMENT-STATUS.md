@@ -36,6 +36,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | WIN-07C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedFirewallFilterReport.cs, tests/EMI.Tests/Analysis/FirewallProfilePolicyEvidenceTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| DOC-J53 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,6 +51,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J53 | In progress | Publish scoped firewall filter progress | Use exactly published ledger and distinguish supplied filter metadata from actual enforcement or exposure. |
 | WIN-07C | In progress | Join scoped supplied firewall rule and normalized filter evidence | W70-18/07.2. Approved synthetic supplied rule and filter categories only, exact scoped references and independent missing/denied/ambiguous states. No active filtering, enumeration, network, endpoints, credentials, raw addresses or reachability conclusions. |
 | DOC-J52 | Verified | Publish scoped scheduled-task declaration progress | Use exactly published ledger and keep supplied declaration evidence distinct from native scheduler scope. |
 | WIN-20H | Verified (portable criterion) | Report approved task principal action settings and owner categories | W70-45 / criterion 20.4. Bounded supplied synthetic declarations and broad categories only. No raw names/SIDs/paths, commands, arguments, credentials, actual scheduler read or execution. |
