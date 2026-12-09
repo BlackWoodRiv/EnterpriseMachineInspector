@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| QA-W70-68B | Jarvis | 2026-12-09 | docs/ci-workflow-audit.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| QA-W70-68B | In progress | Record the exact hosted development evidence and unrun candidate matrix | W70-68: compare verified exact job IDs and path-filtered scope, preserve older failure audit. No rerun of scoped workflows, publication, candidate or criterion promotion. |
 | QA-W70-62C | Verified (portable prerequisite audit) | Expose the exact tasks and prerequisites for the remaining module criteria | Use repository text and verified rubric only. Distinguish documented prerequisites from authorization or release readiness; no criterion credit. |
 | APP-11D | Implemented (portable partial; APP-16K dependency remains) | Prepare exact synthetic IIS topology runtime and log-window correlation | W70-31 / 11.7 preparation only; requires APP-16K before native integration credit. Approved normalized topology, worker observation and aggregate log evidence only; no payloads, native reads, endpoints, or foreign files. |
 | APP-11C | Implemented (portable partial; native gate open) | Report independent supplied IIS role and local effective-configuration coverage | W70-29 / 11.3 preparation only: normalized synthetic role, declaration, and local effective-read evidence in standard reports; no shared configuration, filesystem, native IIS access or implementation credit. |
