@@ -33,6 +33,7 @@ public sealed class WindowsProcessCollector : ICollector
 
         var snapshot = takeSnapshot(cancellationToken);
         var observations = new List<Observation>();
+        int workingReported = 0, workingDenied = 0, workingUnresolved = 0, workingZero = 0;
         foreach (var process in snapshot.Entries)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -44,14 +45,39 @@ public sealed class WindowsProcessCollector : ICollector
                 ValueStatus: process.Name.Status));
             observations.Add(new Observation(entity, "startTimeUtc", process.StartTime.Value, "Process.StartTime",
                 process.ObservedAtUtc, ValueStatus: process.StartTime.Status));
-            observations.Add(new Observation(entity, "workingSet", process.WorkingSet.Value, "Process.WorkingSet64",
-                process.ObservedAtUtc, "bytes", process.WorkingSet.Status));
+            var workingSet = process.WorkingSet;
+            string workingStatus = workingSet.Status == "Present" && workingSet.Value is >= 0 ? "Present"
+                : workingSet.Status == "NotAccessible" ? "NotAccessible" : "Unresolved";
+            if (workingStatus == "Present")
+            {
+                workingReported++;
+                if (workingSet.Value == 0) workingZero++;
+            }
+            else if (workingStatus == "NotAccessible")
+                workingDenied++;
+            else
+                workingUnresolved++;
+            observations.Add(new Observation(entity, "workingSet", workingStatus == "Present" ? workingSet.Value : null,
+                "Process.WorkingSet64", process.ObservedAtUtc, "bytes", workingStatus));
             observations.Add(new Observation(entity, "privateMemory", process.PrivateMemory.Value, "Process.PrivateMemorySize64",
                 process.ObservedAtUtc, "bytes", process.PrivateMemory.Status));
             observations.Add(new Observation(entity, "totalProcessorTime", process.TotalProcessorMilliseconds.Value,
                 "Process.TotalProcessorTime", process.ObservedAtUtc, "milliseconds",
                 process.TotalProcessorMilliseconds.Status));
         }
+
+        var coverageAt = DateTimeOffset.UtcNow;
+        observations.Add(new Observation("process:coverage", "processSampleTruncated", snapshot.Truncated,
+            "Process.GetProcesses", coverageAt, EvidenceType: "Inferred"));
+        AddCoverageCount("sampledProcesses", snapshot.Entries.Count, "Process.GetProcesses");
+        AddCoverageCount("workingSetReported", workingReported, "Process.WorkingSet64");
+        AddCoverageCount("workingSetDenied", workingDenied, "Process.WorkingSet64");
+        AddCoverageCount("workingSetUnresolved", workingUnresolved, "Process.WorkingSet64");
+        AddCoverageCount("workingSetReportedZero", workingZero, "Process.WorkingSet64");
+
+        void AddCoverageCount(string field, int count, string source) =>
+            observations.Add(new Observation("process:coverage", field, count, source, coverageAt, "count",
+                EvidenceType: "Inferred"));
 
         return Task.FromResult(new Collection(RunStatus.Partial,
             "Local process identity, memory and cumulative CPU time. CPU utilization sampling, I/O and network attribution are pending.",

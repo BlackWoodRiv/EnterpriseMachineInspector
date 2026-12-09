@@ -25,7 +25,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-14E | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/DatabaseProviderCoverage.cs, tests/EMI.Tests/Analysis/DatabaseProviderCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
-| WIN-10C | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/10/WindowsProcessCollector.cs, tests/EMI.Tests/Collectors/10/WindowsProcessTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -36,7 +35,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-10C | In progress | Add aggregate working-set evidence coverage to the local process sample | Existing bounded local measurements only; no new process identifiers, memory reads or command lines |
+| WIN-10C | Verified (portable) | Add aggregate working-set evidence coverage to the local process sample | Release build without warnings and 1066 assertions passed. The bounded sample now distinguishes positive or zero reports, denied values and unresolved/invalid measurements. |
 | APP-14E | In progress | Summarize declared provider/version metadata presence without connectivity assertions | Synthetic values only; no connection strings, queries or connections |
 | WIN-09H | Verified (portable) | Distinguish start-mode coverage across local service runtime states | Release build without warnings and 1064 assertions passed. Observed running, stopped and other states now each report independent configured start-mode coverage; missing or denied reports do not become runtime conclusions. |
 | WIN-08C | Verified (portable) | Report bounded uninstall registry dates with independent coverage | Release build without warnings and 1062 assertions passed. Configured date uses a fixed string-only native buffer, preserves valid ISO calendar dates, and never emits malformed text or claims this is the first install time. |
@@ -634,3 +633,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-17I | Summarize declared certificate extension coverage by sampled store |  |
 | 2026-12-09 | WIN-08C | Report bounded uninstall registry dates with independent coverage |  |
 | 2026-12-09 | WIN-09H | Distinguish start-mode coverage across local service runtime states |  |
+| 2026-12-09 | WIN-10C | Add aggregate working-set evidence coverage to the local process sample |  |
