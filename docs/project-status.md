@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [325fd892](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/325fd89254680b13a1695dd494225ccd2d0ee469).
+Evidence snapshot: **2026-12-09 UTC** at [f0a8a8dd](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/f0a8a8dddf4e8a5d5b4adfb035b6c9af94100243).
 
-**Implementation coverage: 126/232 criteria (54.3%).**
-Modules: 2 complete, 38 partial, 0 not started, out of 40.
+**Implementation coverage: 129/232 criteria (55.6%).**
+Modules: 3 complete, 37 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 24 scoped Windows, 13 portable fixtures, 3 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -53,12 +53,12 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 27 | [Remote access](#module-27) | 2/4 (50%) | Partial | Scoped Windows |
 | 28 | [Virtualization](#module-28) | 2/4 (50%) | Partial | Scoped Windows |
 | 29 | [Containers](#module-29) | 1/4 (25%) | Partial | Not verified |
-| 30 | [Backup](#module-30) | 1/4 (25%) | Partial | Not verified |
+| 30 | [Backup](#module-30) | 3/4 (75%) | Partial | Not verified |
 | 31 | [Environment](#module-31) | 4/7 (57%) | Partial | Scoped Windows |
 | 32 | [Application health](#module-32) | 4/5 (80%) | Partial | Portable fixtures |
 | 33 | [Dependency graph](#module-33) | 2/4 (50%) | Partial | Portable fixtures |
 | 34 | [Vulnerabilities](#module-34) | 4/4 (100%) | Complete | Portable fixtures |
-| 35 | [System health](#module-35) | 5/6 (83%) | Partial | Portable fixtures |
+| 35 | [System health](#module-35) | 6/6 (100%) | Complete | Portable fixtures |
 | 36 | [Configuration drift](#module-36) | 4/5 (80%) | Partial | Portable fixtures |
 | 37 | [Licenses](#module-37) | 1/3 (33%) | Partial | Scoped Windows |
 | 38 | [Time synchronization](#module-38) | 4/6 (66%) | Partial | Scoped Windows |
@@ -394,8 +394,8 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 **Backup** · Not verified
 
-- Open: Inventory approved backup software and service evidence
-- Open: Report configured backup schedules and recent observed history
+- Delivered (MOD-H24): Inventory approved backup software and service evidence
+- Delivered (MOD-H25C): Report configured backup schedules and recent observed history
 - Open: Summarize scoped backup-file metadata, age and coverage
 - Delivered (MOD-H27B): Preserve existing restore-test evidence separately from file presence without initiating backup or restore
 
@@ -447,7 +447,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (ANALYSIS-35C): Summarize scoped fixed-volume capacity assessments without emitting volume identity
 - Delivered (ANALYSIS-35D): Assess available memory using matching normalized OS-usable and available measurements
 - Delivered (ANALYSIS-35G): Evaluate fixed-volume and memory observation freshness against an explicit time policy
-- Open: Report CPU, RAM and disk performance or saturation within supported units and time windows
+- Delivered (ANALYSIS-35H): Report CPU, RAM and disk performance or saturation within supported units and time windows
 - Delivered (MOD-H57): Combine service and event trends with health coverage without assuming unavailable evidence is healthy
 
 ### Module 36
