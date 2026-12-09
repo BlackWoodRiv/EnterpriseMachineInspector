@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security;
 using System.Text.RegularExpressions;
@@ -163,11 +164,34 @@ public sealed class WindowsRuntimeCollector : ICollector
                 source, now, EvidenceType: "Configured"));
             observations.Add(new Observation(entity, "sdkRegistrationCount", readableCount, source, now, "count",
                 readableCount.HasValue ? "Present" : registration.Coverage, EvidenceType: "Configured"));
+            var majorVersionCounts = new SortedDictionary<int, int>();
+            int unclassifiable = 0;
             foreach (string version in registration.VersionLabels)
             {
                 token.ThrowIfCancellationRequested();
                 observations.Add(new Observation($"{entity}/{version}", "registeredSdkVersion", version,
                     source, now, EvidenceType: "Configured"));
+                int separator = version.IndexOf('.');
+                if (separator > 0 && int.TryParse(version.AsSpan(0, separator), NumberStyles.None,
+                        CultureInfo.InvariantCulture, out int major))
+                    majorVersionCounts[major] = majorVersionCounts.GetValueOrDefault(major) + 1;
+                else
+                    unclassifiable++;
+            }
+
+            string countStatus = readableCount.HasValue ? "Present" : registration.Coverage;
+            observations.Add(new Observation(entity, "sdkRegisteredMajorCount",
+                readableCount.HasValue ? majorVersionCounts.Count : null, source, now, "count",
+                countStatus, EvidenceType: "Inferred"));
+            observations.Add(new Observation(entity, "sdkMajorUnclassifiableVersionCount",
+                readableCount.HasValue ? unclassifiable : null, source, now, "count",
+                countStatus, EvidenceType: "Inferred"));
+            foreach (var (major, count) in majorVersionCounts)
+            {
+                token.ThrowIfCancellationRequested();
+                string group = entity + "/major:" + major.ToString(CultureInfo.InvariantCulture);
+                observations.Add(new Observation(group, "sdkMajorRegisteredVersionCount", count,
+                    source, now, "count", EvidenceType: "Inferred"));
             }
         }
         return limited;

@@ -113,6 +113,26 @@ internal static class WindowsRuntimeTests
             sdkReport.Observations.Any(item => item.Field == "fullRelease" && item.Value is 533320),
             "Truncated and denied SDK scopes do not discard independent SDK or Framework metadata");
 
+        var majorReport = await new WindowsRuntimeCollector(() => true, () => null, (_, _) => null, true,
+            (architecture, _) => architecture switch
+            {
+                SdkArchitecture.X64 => WindowsRuntimeCollector.AssessSdkRegistrationFixture(
+                    [("9.0.306", 1), ("10.0.100-preview.1", 1), ("10.0.404", 1), ("2147483648.0.1", 1)]),
+                SdkArchitecture.Arm64 => WindowsRuntimeCollector.AssessSdkRegistrationFixture([]),
+                _ => new("Missing", [])
+            }).CollectAsync(default);
+        Observation Major(string entity, string field) =>
+            majorReport.Observations.Single(item => item.Entity == entity && item.Field == field);
+        check(Major("registeredSdk:x64", "sdkRegisteredMajorCount") is { Value: 2, EvidenceType: "Inferred" } &&
+            Major("registeredSdk:x64/major:10", "sdkMajorRegisteredVersionCount").Value is 2 &&
+            Major("registeredSdk:x64/major:9", "sdkMajorRegisteredVersionCount").Value is 1 &&
+            Major("registeredSdk:x64", "sdkMajorUnclassifiableVersionCount").Value is 1,
+            "Architecture-scoped SDK labels group previews and stable versions without overflowing or discarding a raw declaration");
+        check(Major("registeredSdk:arm64", "sdkRegisteredMajorCount") is { Value: 0, ValueStatus: "Present" } &&
+            Major("registeredSdk:x86", "sdkRegisteredMajorCount") is { Value: null, ValueStatus: "Missing" } &&
+            majorReport.Observations.Count(item => item.Field == "registeredSdkVersion") == 4,
+            "Missing declarations are not zero, and grouping does not narrow the existing normalized label inventory");
+
         var unsupported = new WindowsRuntimeCollector(() => false, () =>
             throw new InvalidOperationException("Unsupported platforms must not read the registry."),
             (_, _) => throw new InvalidOperationException(), true);

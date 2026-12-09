@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-31G | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/31/WindowsRuntimeCollector.cs, tests/EMI.Tests/Collectors/31/WindowsRuntimeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-31G | In progress | Summarize declared SDK major versions by installer architecture | Group existing normalized SDK labels only; no new native calls or disk claims. |
+| WIN-31G | Verified (portable) | Summarize declared SDK major versions by installer architecture | Portable fixtures verified; no additional reads or disk-presence claims. |
 | WIN-06H | Verified (portable) | Show observed DHCP mode coverage independent of IPv4 properties availability | Portable fixtures verified; no network activity or extra reads. |
 | WIN-06G | Verified (portable) | Emit aggregate interface MTU coverage by address family | Portable fixtures verified; no network activity or extra reads. |
 | WIN-10E | Verified (portable) | Summarize accessible process-handle count metadata when supported | Portable fixtures verified; no handle names, types, targets or per-process handle output. |
@@ -688,3 +687,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-13D | Integrate and verify Pedram's bounded configuration outcome summary | Integrated the two original files authored by pedramsaharkhiz in closed unmerged PR #2, source 0e85ded. Build passed without warnings, with 1105 .NET assertions and 86 Python tests. Unknown, ambiguous and invalid evidence remain distinct from absence; over-limit input yields no partial counts, with no names or values. |
 | 2026-12-09 | WIN-06G | Emit aggregate interface MTU coverage by address family | Release build without warnings; 1107 .NET assertions and 86 Python tests passed. Separately counts usable, denied, not applicable and malformed MTU values per local address family. Restricted classification retained. |
 | 2026-12-09 | WIN-06H | Show observed DHCP mode coverage independent of IPv4 properties availability | Release build without warnings; 1109 .NET assertions and 86 Python tests passed. Counts enabled, disabled, not applicable and unavailable DHCP observations independently of MTU and address coverage. No new network reads or configuration changes. |
+| 2026-12-09 | WIN-31G | Summarize declared SDK major versions by installer architecture | Release build without warnings; 1111 .NET assertions and 86 Python tests passed. Groups existing installer declarations by architecture and numeric major version, distinguishes zero from unavailable scopes, and preserves unclassifiable labels without overflow. |
