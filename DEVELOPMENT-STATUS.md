@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| WIN-38I | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedClockOffsetReport.cs, tests/EMI.Tests/Collectors/38/WindowsTimeTests.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-38I | In progress | Verify scoped existing reference-clock offset report with no synchronization action | Criterion 38.6. Reuse existing supplied synthetic clock offset normalizer and verify scoped fresh/stale/denied reporting and distinction from zone offset. No system-clock alteration, NTP, w32tm, peer address or network requests. |
 | DOC-J45 | Verified | Publish complete scoped .NET module rubric and current project status | Regenerate from exact published ledger and distinguish supplied runtime footprints from Windows acceptance. |
 | APP-31L | Verified (portable criterion) | Reconcile approved SDK tool and unregistered runtime footprint evidence | Criterion 31.6. Start with approved synthetic supplied SDK/runtime/tool footprint and matching installer coverage. No live traversal, process execution, installs, real paths or claiming unregistered without complete exact architecture/source evidence. |
 | DOC-J44 | Verified | Publish scoped runtime environment evidence and refreshed project progress | Regenerate from verified source ledger; keep supplied environment distinct from native installation proof. |
