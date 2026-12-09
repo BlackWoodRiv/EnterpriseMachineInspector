@@ -487,6 +487,31 @@ public static class EmiWindowsSmokeVolumeProbe
          ([DateTimeOffset]$install.value).ToUnixTimeSeconds() -ne $expectedInstall)) {
         throw 'OS install time did not match the registry record.'
     }
+    $fileTime = $os.result.observations | Where-Object { $_.field -eq 'registryReportedInstallFileTimeUtc' }
+    $installAgreement = $os.result.observations | Where-Object { $_.field -eq 'registryInstallRecordAgreement' }
+    $expectedFileTime = $osKey.GetValue('InstallTime')
+    if ($fileTime.evidenceType -ne 'Configured' -or $installAgreement.evidenceType -ne 'Inferred') {
+        throw 'Installation record cross-check provenance was missing.'
+    }
+    if ($expectedFileTime -is [long] -and $expectedFileTime -gt 0 -and
+        $expectedFileTime -le ([DateTimeOffset]::MaxValue).ToFileTime()) {
+        if ($fileTime.valueStatus -ne 'Present' -or ([DateTimeOffset]$fileTime.value).ToFileTime() -ne $expectedFileTime) {
+            throw 'OS FILETIME did not match its registry record.'
+        }
+        if ($install.valueStatus -eq 'Present') {
+            $expectedAgreement = if (([DateTimeOffset]$fileTime.value).ToUnixTimeSeconds() -eq
+                ([DateTimeOffset]$install.value).ToUnixTimeSeconds()) { 'Match' } else { 'Different' }
+            if ($installAgreement.valueStatus -ne 'Present' -or $installAgreement.value -cne $expectedAgreement) {
+                throw 'Installation record comparison did not match the observed timestamps.'
+            }
+        } elseif ($installAgreement.valueStatus -ne 'Unresolved' -or $null -ne $installAgreement.value) {
+            throw 'An unavailable InstallDate produced an installation record comparison.'
+        }
+    } elseif ($fileTime.valueStatus -eq 'Present' -or $null -ne $fileTime.value -or
+        $installAgreement.valueStatus -ne 'Unresolved' -or $null -ne $installAgreement.value) {
+        throw 'Missing or invalid FILETIME produced a usable installation record comparison.'
+    }
+    Write-Host 'Verified the installation record cross-check against the hosted registry.'
 
     $stage = 'OS runtime build and bit width'
     # OSArchitecture is localized and indicates bit width, not the CPU instruction set.
@@ -513,6 +538,25 @@ public static class EmiWindowsSmokeVolumeProbe
         $reportedArchitecture.source -ne 'RuntimeInformation.OSArchitecture' -or $reportedWidth -eq 0) {
         throw 'Missing or unsupported reported Windows architecture evidence.'
     }
+    $nativeArchitecture = $os.result.observations | Where-Object { $_.field -eq 'nativeMachineArchitecture' }
+    $architectureAgreement = $os.result.observations | Where-Object { $_.field -eq 'nativeRuntimeArchitectureAgreement' }
+    $processorArchitectures = @(Get-CimInstance -ClassName Win32_Processor -Property Architecture -ErrorAction Stop |
+        Select-Object -ExpandProperty Architecture -Unique)
+    if ($processorArchitectures.Count -ne 1) { throw 'Expected one native processor architecture on the hosted VM.' }
+    $expectedArchitecture = switch ($processorArchitectures[0]) {
+        0 { 'X86' }
+        5 { 'Arm' }
+        9 { 'X64' }
+        12 { 'Arm64' }
+        default { throw 'Unsupported native architecture on the hosted VM.' }
+    }
+    $expectedAgreement = if ($expectedArchitecture -ceq $reportedArchitecture.value) { 'Match' } else { 'Different' }
+    if ($nativeArchitecture.source -cne 'IsWow64Process2.pNativeMachine' -or
+        $nativeArchitecture.valueStatus -ne 'Present' -or $nativeArchitecture.value -cne $expectedArchitecture -or
+        $architectureAgreement.valueStatus -ne 'Present' -or $architectureAgreement.value -cne $expectedAgreement) {
+        throw 'The native architecture cross-check did not match the hosted processor evidence.'
+    }
+    Write-Host 'Verified the native architecture cross-check against hosted CIM processor evidence.'
     if ([string]$osCim.OSArchitecture -match '^\s*(32|64)-bit\s*$') {
         if ($reportedWidth -ne [int]$Matches[1]) {
             throw 'Reported Windows architecture bit width did not match CIM.'

@@ -154,6 +154,7 @@ internal static class WindowsOsTests
             Find("resourceCulture") is { Value: null, ValueStatus: "NotCollected" },
             "Invariant culture, invalid tags and a missing current-context observation are distinct");
 
+        await CheckArchitectureAndInstallRecordsAsync(runtime, installTime, check);
         CheckPublishedLifecycle(check);
 
         var unsupported = new WindowsOsCollector(() => null, _ =>
@@ -180,6 +181,51 @@ internal static class WindowsOsTests
             check(reads == 1, "Cancellation prevents further OS registry reads");
         }
     }
+    private static async Task CheckArchitectureAndInstallRecordsAsync(WindowsOsCollector.RuntimeSnapshot runtime,
+        DateTimeOffset installTime, Action<bool, string> check)
+    {
+        foreach (var (architecture, expected) in new (Architecture?, string?)[]
+        {
+            (Architecture.X64, "Match"), (Architecture.Arm64, "Different"), (null, null)
+        })
+        {
+            var result = await new WindowsOsCollector(() => runtime with
+                { Architecture = Architecture.X64, NativeArchitecture = architecture }, _ => null).CollectAsync(default);
+            var native = result.Observations.Single(item => item.Field == "nativeMachineArchitecture");
+            var agreement = result.Observations.Single(item => item.Field == "nativeRuntimeArchitectureAgreement");
+            check(Equals(native.Value, architecture?.ToString()) &&
+                native.Source == "IsWow64Process2.pNativeMachine" &&
+                Equals(agreement.Value, expected) &&
+                agreement.ValueStatus == (expected is null ? "Unresolved" : "Present"),
+                "The native machine architecture remains independent of the runtime source");
+        }
+
+        foreach (var (fileTime, expectedValue, status, expectedAgreement) in
+            new (object?, DateTimeOffset?, string, string?)[]
+            {
+                (installTime.AddMilliseconds(200).ToFileTime(), installTime.AddMilliseconds(200), "Present", "Match"),
+                (installTime.AddDays(1).ToFileTime(), installTime.AddDays(1), "Present", "Different"),
+                (long.MaxValue, null, "Unresolved", null),
+                (0L, null, "Unresolved", null),
+                (null, null, "Missing", null)
+            })
+        {
+            var result = await new WindowsOsCollector(() => runtime, field => field switch
+            {
+                "InstallDate" => (object)(int)installTime.ToUnixTimeSeconds(),
+                "InstallTime" => fileTime,
+                _ => null
+            }).CollectAsync(default);
+            Observation Read(string field) => result.Observations.Single(item => item.Field == field);
+            check(Equals(Read("registryReportedInstallFileTimeUtc").Value, expectedValue) &&
+                Read("registryReportedInstallFileTimeUtc").ValueStatus == status &&
+                Read("registryReportedInstallTimeScope").Value is "CurrentRegistryRecordOnly" &&
+                Equals(Read("registryInstallRecordAgreement").Value, expectedAgreement) &&
+                Read("registryInstallRecordAgreement").ValueStatus == (expectedAgreement is null ? "Unresolved" : "Present"),
+                "The installation registry records retain distinct values, precision and scope");
+        }
+    }
+
     private static void CheckPublishedLifecycle(Action<bool, string> check)
     {
         const WindowsClientChannel ga = WindowsClientChannel.GeneralAvailability;

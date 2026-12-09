@@ -11,7 +11,7 @@ public sealed partial class WindowsOsCollector : ICollector
 {
     internal const string VersionKey = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
     private static readonly string[] RegistryFields =
-        ["EditionID", "DisplayVersion", "CurrentBuild", "UBR", "InstallationType", "ProductName", "InstallDate"];
+        ["EditionID", "DisplayVersion", "CurrentBuild", "UBR", "InstallationType", "ProductName", "InstallDate", "InstallTime"];
 
     private readonly Func<RuntimeSnapshot?> readRuntime;
     private readonly Func<string, object?> readRegistry;
@@ -78,6 +78,7 @@ public sealed partial class WindowsOsCollector : ICollector
         }
 
         int? parsedRegistryBuild = null;
+        DateTimeOffset? registryInstallDate = null, registryInstallTime = null;
         bool registryBuildPresent = false, registryRevisionPresent = false;
         foreach (string field in RegistryFields)
         {
@@ -91,8 +92,10 @@ public sealed partial class WindowsOsCollector : ICollector
                 {
                     "InstallDate" when raw is int seconds && seconds != 0 =>
                         DateTimeOffset.FromUnixTimeSeconds(unchecked((uint)seconds)),
+                    "InstallTime" when raw is long ticks && ticks > 0 && ticks <= MaximumFileTime =>
+                        new DateTimeOffset(DateTime.FromFileTimeUtc(ticks)),
                     "UBR" when raw is int revision && revision >= 0 => revision,
-                    not ("InstallDate" or "UBR") when raw is string text => text,
+                    not ("InstallDate" or "InstallTime" or "UBR") when raw is string text => text,
                     _ => null
                 };
                 status = value is not null ? "Present" : raw is null ? "Missing" : "Unresolved";
@@ -135,16 +138,25 @@ public sealed partial class WindowsOsCollector : ICollector
             }
 
             // Windows can update InstallDate during an upgrade. It describes the registry record.
-            observations.Add(new Observation("os", field == "InstallDate" ? "registryReportedInstallTimeUtc" : field,
+            string observationField = field switch
+            {
+                "InstallDate" => "registryReportedInstallTimeUtc",
+                "InstallTime" => "registryReportedInstallFileTimeUtc",
+                _ => field
+            };
+            observations.Add(new Observation("os", observationField,
                 value, $@"Registry:HKLM\{VersionKey}\{field}", DateTimeOffset.UtcNow, ValueStatus: status,
                 EvidenceType: "Configured"));
             if (field == "InstallDate")
             {
+                registryInstallDate = value as DateTimeOffset?;
                 observations.Add(new Observation("os", "registryReportedInstallTimeScope",
                     value is DateTimeOffset ? "CurrentRegistryRecordOnly" : null,
                     $@"Registry:HKLM\{VersionKey}\{field}", runtime.ObservedAtUtc,
                     ValueStatus: status, EvidenceType: "Inferred"));
             }
+            else if (field == "InstallTime")
+                registryInstallTime = value as DateTimeOffset?;
         }
 
         string registryBuildCoverage = (registryBuildPresent, registryRevisionPresent) switch
@@ -166,6 +178,23 @@ public sealed partial class WindowsOsCollector : ICollector
             runtime.ObservedAtUtc, ValueStatus: buildAgreement is null ? "Unresolved" : "Present",
             EvidenceType: "Inferred"));
 
+        string? installRecordAgreement = registryInstallDate is { } installDate && registryInstallTime is { } installTime
+            ? installDate.ToUnixTimeSeconds() == installTime.ToUnixTimeSeconds() ? "Match" : "Different"
+            : null;
+        observations.Add(new Observation("os", "registryInstallRecordAgreement", installRecordAgreement,
+            $@"Registry:HKLM\{VersionKey}\InstallDate and InstallTime", runtime.ObservedAtUtc,
+            ValueStatus: installRecordAgreement is null ? "Unresolved" : "Present", EvidenceType: "Inferred"));
+
+        observations.Add(new Observation("os", "nativeMachineArchitecture", runtime.NativeArchitecture?.ToString(),
+            "IsWow64Process2.pNativeMachine", runtime.ObservedAtUtc,
+            ValueStatus: runtime.NativeArchitecture is null ? "NotCollected" : "Present"));
+        string? architectureAgreement = runtime.NativeArchitecture is { } nativeArchitecture
+            ? nativeArchitecture == runtime.Architecture ? "Match" : "Different"
+            : null;
+        observations.Add(new Observation("os", "nativeRuntimeArchitectureAgreement", architectureAgreement,
+            "IsWow64Process2.pNativeMachine and RuntimeInformation.OSArchitecture", runtime.ObservedAtUtc,
+            ValueStatus: architectureAgreement is null ? "Unresolved" : "Present", EvidenceType: "Inferred"));
+
         return Task.FromResult(new Collection(RunStatus.Partial,
             "OS version, architecture, firmware boot mode, estimated boot time and selected registry metadata. The installer record may reflect an upgrade.",
             observations));
@@ -179,8 +208,36 @@ public sealed partial class WindowsOsCollector : ICollector
         var now = DateTimeOffset.UtcNow;
         return new RuntimeSnapshot(Environment.OSVersion.Version, RuntimeInformation.OSArchitecture,
             Environment.TickCount64, now, GetFirmwareType(out uint firmwareType) ? firmwareType : null,
-            CultureInfo.CurrentCulture.Name, CultureInfo.CurrentUICulture.Name);
+            CultureInfo.CurrentCulture.Name, CultureInfo.CurrentUICulture.Name, ReadNativeArchitecture());
     }
+
+    private static readonly long MaximumFileTime = DateTimeOffset.MaxValue.ToFileTime();
+
+    private static Architecture? ReadNativeArchitecture()
+    {
+        try
+        {
+            // The current-process pseudo handle requires no open or close operation.
+            if (!IsWow64Process2(new IntPtr(-1), out _, out ushort machine))
+                return null;
+            return machine switch
+            {
+                0x014c => Architecture.X86,
+                0x8664 => Architecture.X64,
+                0x01c4 => Architecture.Arm,
+                0xaa64 => Architecture.Arm64,
+                _ => null
+            };
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    [LibraryImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsWow64Process2(IntPtr process, out ushort processMachine, out ushort nativeMachine);
 
     private static object? ReadRegistry(string field)
     {
@@ -198,5 +255,6 @@ public sealed partial class WindowsOsCollector : ICollector
 
     internal sealed record RuntimeSnapshot(
         Version Version, Architecture Architecture, long UptimeMilliseconds, DateTimeOffset ObservedAtUtc,
-        uint? FirmwareType, string? FormattingCulture = null, string? ResourceCulture = null);
+        uint? FirmwareType, string? FormattingCulture = null, string? ResourceCulture = null,
+        Architecture? NativeArchitecture = null);
 }
