@@ -114,7 +114,7 @@ internal static class ModuleProgressCriteria21To40
         new("37", ModulePlatformValidation.WindowsPartial,
             new("Report the observed Windows edition SKU without collecting product keys", "WIN-37A"),
             new("Report approved product activation and licensing metadata separately from edition"),
-            new("Present supplied entitlement evidence and visible expiry metadata without claiming legal compliance")),
+            new("Present supplied entitlement evidence and visible expiry metadata without claiming legal compliance", "MOD-H59C")),
 
         new("38", ModulePlatformValidation.WindowsPartial,
             new("Report locally configured Windows Time mode, peers and client settings with explicit coverage", "WIN-38A"),

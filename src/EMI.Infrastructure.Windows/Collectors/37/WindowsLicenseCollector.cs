@@ -17,6 +17,13 @@ internal sealed record WindowsActivationEvidence(
     WindowsLicensingCoverage Coverage, WindowsActivationState? State = null,
     WindowsLicenseChannelEvidence? Licensing = null);
 
+internal enum WindowsEntitlementRecord { Recorded, NoRecordInSuppliedScope }
+
+internal sealed record WindowsEntitlementExpiry(WindowsLicensingCoverage Coverage, DateTimeOffset? ExpiresAt = null);
+
+internal sealed record WindowsEntitlementEvidence(WindowsLicensingCoverage Coverage,
+    WindowsEntitlementRecord? Record = null, WindowsEntitlementExpiry? Expiry = null);
+
 public sealed partial class WindowsLicenseCollector : ICollector
 {
     private const uint ProductUnlicensed = 0xABCDABCD;
@@ -24,16 +31,20 @@ public sealed partial class WindowsLicenseCollector : ICollector
     private readonly Func<uint?> getSku;
     private readonly Func<WindowsActivationEvidence?>? readApprovedActivation;
 
+    private readonly Func<WindowsEntitlementEvidence?>? readApprovedEntitlement;
+
     public WindowsLicenseCollector() : this(OperatingSystem.IsWindows, ReadSku)
     {
     }
 
     internal WindowsLicenseCollector(Func<bool> isSupported, Func<uint?> getSku,
-        Func<WindowsActivationEvidence?>? readApprovedActivation = null)
+        Func<WindowsActivationEvidence?>? readApprovedActivation = null,
+        Func<WindowsEntitlementEvidence?>? readApprovedEntitlement = null)
     {
         this.isSupported = isSupported;
         this.getSku = getSku;
         this.readApprovedActivation = readApprovedActivation;
+        this.readApprovedEntitlement = readApprovedEntitlement;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("37", "Licenses");
@@ -70,10 +81,26 @@ public sealed partial class WindowsLicenseCollector : ICollector
                 ValueStatus: channelStatus, Classification: DataClassification.Restricted));
         }
 
-        return Task.FromResult(new Collection(RunStatus.Partial, readApprovedActivation is null
+        string coverage = readApprovedActivation is null
             ? "Windows edition SKU only. Activation status and license entitlement were not queried."
-            : "Windows edition SKU and scoped supplied activation and licensing metadata.",
-            observations));
+            : "Windows edition SKU and scoped supplied activation and licensing metadata.";
+        if (readApprovedEntitlement is not null)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            WindowsEntitlementEvidence? supplied = readApprovedEntitlement();
+            var (record, recordStatus) = Normalize(supplied?.Coverage, supplied?.Record);
+            var (expiry, expiryStatus) = NormalizeExpiry(supplied, recordStatus);
+            var observedAt = DateTimeOffset.UtcNow;
+            const string entity = "windowsLicense.entitlement";
+            const string source = "Supplied entitlement record; not a legal compliance determination";
+            observations.Add(new(entity, "suppliedEntitlementRecord", record, source, observedAt,
+                ValueStatus: recordStatus, EvidenceType: "Observed", Classification: DataClassification.Restricted));
+            observations.Add(new(entity, "suppliedExpiryUtc", expiry, source, observedAt,
+                ValueStatus: expiryStatus, EvidenceType: "Observed", Classification: DataClassification.Restricted));
+            coverage += " Scoped supplied entitlement metadata is shown separately; it does not determine legal compliance.";
+        }
+
+        return Task.FromResult(new Collection(RunStatus.Partial, coverage, observations));
     }
 
     private static (string? Value, string Status) Normalize<T>(WindowsLicensingCoverage? coverage, T? value)
@@ -86,6 +113,23 @@ public sealed partial class WindowsLicenseCollector : ICollector
                 (observed.ToString(), "Present"),
             _ => (null, "Unresolved")
         };
+
+    private static (DateTimeOffset? Value, string Status) NormalizeExpiry(
+        WindowsEntitlementEvidence? supplied, string recordStatus)
+    {
+        if (supplied?.Expiry is not { } expiry)
+            return (null, "NotCollected");
+        if (recordStatus != "Present" || supplied.Record != WindowsEntitlementRecord.Recorded)
+            return (null, "Unresolved");
+
+        return (expiry.Coverage, expiry.ExpiresAt) switch
+        {
+            (WindowsLicensingCoverage.Observed, DateTimeOffset value) when value != default => (value.ToUniversalTime(), "Present"),
+            (WindowsLicensingCoverage.AccessDenied, null) => (null, "NotAccessible"),
+            (WindowsLicensingCoverage.NotCollected, null) => (null, "NotCollected"),
+            _ => (null, "Unresolved")
+        };
+    }
 
     private static uint? ReadSku()
     {

@@ -85,22 +85,86 @@ internal static class WindowsLicenseTests
             Channel(activatedWithoutEdition) is { Value: null, ValueStatus: "NotCollected", Classification: DataClassification.Restricted },
             "Supplied channel and activation keep independent restricted labels, including an uncollected channel");
 
+        var expiryAt = new DateTimeOffset(2028, 3, 5, 8, 15, 0, TimeSpan.FromHours(2));
+        var entitlement = new WindowsEntitlementEvidence(WindowsLicensingCoverage.Observed,
+            WindowsEntitlementRecord.Recorded, new(WindowsLicensingCoverage.Observed, expiryAt));
+        static Task<Collection> ReadEntitlement(WindowsEntitlementEvidence? evidence) =>
+            new WindowsLicenseCollector(() => true, () => 7, readApprovedEntitlement: () => evidence)
+                .CollectAsync(default);
+        static Observation Entitlement(Collection value, string field) =>
+            value.Observations.Single(item => item.Entity == "windowsLicense.entitlement" && item.Field == field);
+
+        var recorded = await ReadEntitlement(entitlement);
+        check(Entitlement(recorded, "suppliedEntitlementRecord") is
+                { Value: "Recorded", ValueStatus: "Present", EvidenceType: "Observed" } &&
+            Entitlement(recorded, "suppliedExpiryUtc") is { Value: DateTimeOffset visible, ValueStatus: "Present" } &&
+            visible.Offset == TimeSpan.Zero && visible == expiryAt &&
+            recorded.Observations.All(item => item.Field != "activationState"),
+            "Supplied entitlement expiry uses UTC and neither requires nor infers activation");
+        var noRecord = await ReadEntitlement(new(WindowsLicensingCoverage.Observed,
+            WindowsEntitlementRecord.NoRecordInSuppliedScope));
+        check(Entitlement(noRecord, "suppliedEntitlementRecord").Value is "NoRecordInSuppliedScope" &&
+            Entitlement(noRecord, "suppliedExpiryUtc").ValueStatus == "NotCollected" &&
+            noRecord.Coverage.Contains("does not determine legal compliance", StringComparison.Ordinal),
+            "No record in supplied scope implies neither unlimited validity nor a legal conclusion");
+        var denied = await ReadEntitlement(new(WindowsLicensingCoverage.AccessDenied));
+        check(Entitlement(denied, "suppliedEntitlementRecord") is { Value: null, ValueStatus: "NotAccessible" } &&
+            Entitlement(await ReadEntitlement(null), "suppliedEntitlementRecord") is
+                { Value: null, ValueStatus: "Unresolved" },
+            "Denied and absent entitlement observations are distinct from an observed absence");
+        check(Entitlement(await ReadEntitlement(entitlement with
+            { Expiry = new(WindowsLicensingCoverage.AccessDenied) }), "suppliedExpiryUtc") is
+                { Value: null, ValueStatus: "NotAccessible" } &&
+            Entitlement(await ReadEntitlement(entitlement with { Expiry = null }), "suppliedExpiryUtc") is
+                { Value: null, ValueStatus: "NotCollected" },
+            "No expiry metadata does not invent a date or an unlimited duration");
+        check(Entitlement(await ReadEntitlement(entitlement with { Record = WindowsEntitlementRecord.NoRecordInSuppliedScope }),
+                "suppliedExpiryUtc") is { Value: null, ValueStatus: "Unresolved" } &&
+            Entitlement(await ReadEntitlement(entitlement with
+                { Expiry = new(WindowsLicensingCoverage.Observed, default(DateTimeOffset)) }),
+                "suppliedExpiryUtc") is { Value: null, ValueStatus: "Unresolved" },
+            "Contradictory or invalid dates are not exposed");
+        check(recorded.Observations.Where(item => item.Entity == "windowsLicense.entitlement").Count(item =>
+            item.Classification == DataClassification.Restricted) == 2 &&
+            recognized.Observations.Count == 1, "Entitlement is restricted and not collected by default");
+        var canceledSourceInvoked = false;
+        using (var cancellation = new CancellationTokenSource())
+        {
+            cancellation.Cancel();
+            try
+            {
+                await new WindowsLicenseCollector(() => true, () => 7, readApprovedEntitlement: () =>
+                    { canceledSourceInvoked = true; return entitlement; }).CollectAsync(cancellation.Token);
+                check(false, "Canceled entitlement collection must throw");
+            }
+            catch (OperationCanceledException)
+            {
+                check(!canceledSourceInvoked, "Cancellation occurs before consulting supplied evidence");
+            }
+        }
+
         var reportTime = DateTimeOffset.UnixEpoch.AddDays(1);
         var directory = Directory.CreateTempSubdirectory("emi-licensing-report-");
         try
         {
             var descriptor = new CollectorDescriptor("37", "Licenses");
             var report = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", reportTime, reportTime,
-                RunStatus.Partial, [new(Guid.NewGuid(), descriptor, reportTime, reportTime, 0, channelWithoutActivation)]);
+                RunStatus.Partial, [new(Guid.NewGuid(), descriptor, reportTime, reportTime, 0, channelWithoutActivation with
+                    { Observations = channelWithoutActivation.Observations.Concat(recorded.Observations.Where(
+                        item => item.Entity == "windowsLicense.entitlement")).ToArray() })]);
             ReportWriter.Write(report, directory);
             var snapshot = ReportValidator.LoadSnapshot(directory);
             check(snapshot is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
                 snapshot.Report?.Runs.SingleOrDefault()?.Result.Observations.Single(item => item.Field == "licenseChannel")
+                    .Classification == DataClassification.Restricted &&
+                snapshot.Report?.Runs.SingleOrDefault()?.Result.Observations.Single(item => item.Field == "suppliedExpiryUtc")
                     .Classification == DataClassification.Restricted,
                 "The standard validated JSON bundle retains the restricted classification");
             string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
             check(html.Contains("Classification: Restricted", StringComparison.Ordinal) &&
                 html.Contains("licenseChannel", StringComparison.Ordinal) &&
+                html.Contains("suppliedExpiryUtc", StringComparison.Ordinal) &&
+                html.Contains("not a legal compliance determination", StringComparison.Ordinal) &&
                 !html.Contains("productKey", StringComparison.OrdinalIgnoreCase),
                 "The standard HTML output marks the bundle without adding secret identifiers");
         }
