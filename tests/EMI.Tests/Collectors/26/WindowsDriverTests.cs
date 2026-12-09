@@ -3,6 +3,8 @@ using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
 using Entry = EMI.Infrastructure.Windows.Collectors.WindowsServiceCollector.ServiceEntry;
 using Snapshot = EMI.Infrastructure.Windows.Collectors.WindowsServiceCollector.ServiceSnapshot;
+using PackageCoverage = EMI.Infrastructure.Windows.Collectors.WindowsDriverCollector.DriverPackageCoverage;
+using PackageEvidence = EMI.Infrastructure.Windows.Collectors.WindowsDriverCollector.DriverPackageEvidence;
 
 internal static class WindowsDriverTests
 {
@@ -40,6 +42,33 @@ internal static class WindowsDriverTests
             combined.Observations.Single(item => item.Field == "sampledDriverTypesUnresolved").Value is 1 &&
             combined.Observations.Single(item => item.Field == "driverSampleTruncated").Value is false,
             "Combined type bits do not become a supported single discriminator even in a complete bounded sample");
+
+        var packageDate = new DateOnly(2026, 12, 1);
+        var packageReport = await new WindowsDriverCollector(() => true, _ => new Snapshot([
+            new Entry("Known", "Known", 4, 0, ServiceType: 1),
+            new Entry("Denied", "Denied", 1, 0, ServiceType: 1),
+            new Entry("Invalid", "Invalid", 1, 0, ServiceType: 1)
+        ], clock, false), new Dictionary<string, PackageEvidence>
+        {
+            ["Known"] = new(PackageCoverage.Observed, new Version(2, 4, 1), "Approved Fixture & Co.", packageDate),
+            ["Denied"] = new(PackageCoverage.AccessDenied),
+            ["Invalid"] = new(PackageCoverage.Observed, Provider: "private/path", DeclaredDate: DateOnly.MinValue),
+            ["Unmatched"] = new(PackageCoverage.Observed, Provider: "Unapproved fixture")
+        }).CollectAsync(default);
+        Observation Package(string name, string field) => packageReport.Observations.Single(item =>
+            item.Entity == $"driver:{name}" && item.Field == field);
+        check(Package("Known", "driverPackageVersion") is { Value: "2.4.1", EvidenceType: "Configured" } &&
+            Package("Known", "driverPackageProvider") is { Value: "Approved Fixture & Co." } &&
+            Equals(Package("Known", "driverPackageDeclaredDate").Value, packageDate) &&
+            Package("Known", "state").Value is "Running",
+            "A declared package version, provider and date remain separate from observed driver runtime state");
+        check(Package("Denied", "driverPackageVersion") is { Value: null, ValueStatus: "NotAccessible" } &&
+            Package("Invalid", "driverPackageProvider") is { Value: null, ValueStatus: "Unresolved" } &&
+            Package("Invalid", "driverPackageDeclaredDate") is { Value: null, ValueStatus: "Unresolved" } &&
+            Package("Invalid", "driverPackageVersion") is { Value: null, ValueStatus: "Missing" } &&
+            packageReport.Observations.All(item => item.Entity != "driver:Unmatched") &&
+            result.Observations.All(item => !item.Field.StartsWith("driverPackage", StringComparison.Ordinal)),
+            "Denied, malformed, missing and out-of-sample package metadata are not fabricated");
 
         var unsupported = new WindowsDriverCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&

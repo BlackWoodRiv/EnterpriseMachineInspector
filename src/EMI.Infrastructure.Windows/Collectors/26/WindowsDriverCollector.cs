@@ -9,15 +9,18 @@ public sealed class WindowsDriverCollector : ICollector
     private const string Source = "Service Control Manager:EnumServicesStatusExW(SERVICE_DRIVER)";
     private readonly Func<bool> isSupported;
     private readonly Func<CancellationToken, Snapshot> takeSnapshot;
+    private readonly IReadOnlyDictionary<string, DriverPackageEvidence>? packageEvidence;
 
     public WindowsDriverCollector() : this(OperatingSystem.IsWindows, WindowsServiceCollector.ReadLocalDrivers)
     {
     }
 
-    internal WindowsDriverCollector(Func<bool> isSupported, Func<CancellationToken, Snapshot> takeSnapshot)
+    internal WindowsDriverCollector(Func<bool> isSupported, Func<CancellationToken, Snapshot> takeSnapshot,
+        IReadOnlyDictionary<string, DriverPackageEvidence>? packageEvidence = null)
     {
         this.isSupported = isSupported;
         this.takeSnapshot = takeSnapshot;
+        this.packageEvidence = packageEvidence;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("26", "Drivers");
@@ -55,6 +58,8 @@ public sealed class WindowsDriverCollector : ICollector
             observations.Add(new Observation(entity, "stateCode", driver.State, Source, snapshot.ObservedAtUtc));
             observations.Add(new Observation(entity, "state", state, Source, snapshot.ObservedAtUtc,
                 ValueStatus: state is null ? "Unresolved" : "Present"));
+            if (packageEvidence?.TryGetValue(driver.Name, out var supplied) == true && supplied is not null)
+                AddPackageEvidence(observations, entity, supplied, snapshot.ObservedAtUtc);
         }
 
         observations.Add(new Observation("localDrivers:coverage", "sampledDriverTypesKnown",
@@ -64,8 +69,46 @@ public sealed class WindowsDriverCollector : ICollector
         observations.Add(new Observation("localDrivers:coverage", "driverSampleTruncated",
             snapshot.Truncated, Source, snapshot.ObservedAtUtc, EvidenceType: "Inferred"));
 
-        return Task.FromResult(new Collection(RunStatus.Partial,
-            "Visible local SCM driver services. PnP devices, driver packages and binaries were not queried.", observations,
-            snapshot.Truncated ? "DriverEnumerationLimit" : null));
+        return Task.FromResult(new Collection(RunStatus.Partial, packageEvidence is null
+            ? "Visible local SCM driver services. PnP devices, driver packages and binaries were not queried."
+            : "Visible SCM driver services and independently supplied package metadata. No PnP or driver binary query.",
+            observations, snapshot.Truncated ? "DriverEnumerationLimit" : null));
     }
+
+    private static void AddPackageEvidence(List<Observation> output, string entity,
+        DriverPackageEvidence supplied, DateTimeOffset observedAt)
+    {
+        const string provenance = "Supplied normalized driver package declaration";
+        if (supplied.Coverage != DriverPackageCoverage.Observed)
+        {
+            string status = (supplied.Version, supplied.Provider, supplied.DeclaredDate, supplied.Coverage) switch
+            {
+                (null, null, null, DriverPackageCoverage.AccessDenied) => "NotAccessible",
+                (null, null, null, DriverPackageCoverage.NotCollected) => "NotCollected",
+                _ => "Unresolved"
+            };
+            Add("driverPackageVersion", null, status);
+            Add("driverPackageProvider", null, status);
+            Add("driverPackageDeclaredDate", null, status);
+            return;
+        }
+
+        string? value = supplied.Provider;
+        bool validProvider = value is { Length: > 0 and <= 80 } && value == value.Trim() &&
+            value.Any(char.IsLetterOrDigit) &&
+            value.All(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '.' or ',' or '&' or '(' or ')' or '+');
+        Add("driverPackageVersion", supplied.Version?.ToString(), supplied.Version is null ? "Missing" : "Present");
+        Add("driverPackageProvider", validProvider ? value : null,
+            validProvider ? "Present" : value is null ? "Missing" : "Unresolved");
+        Add("driverPackageDeclaredDate", supplied.DeclaredDate is { } date && date > DateOnly.MinValue ? date : null,
+            supplied.DeclaredDate is null ? "Missing" : supplied.DeclaredDate > DateOnly.MinValue ? "Present" : "Unresolved");
+
+        void Add(string field, object? fieldValue, string status) =>
+            output.Add(new(entity, field, fieldValue, provenance, observedAt,
+                ValueStatus: status, EvidenceType: fieldValue is null ? "NotChecked" : "Configured"));
+    }
+
+    internal enum DriverPackageCoverage { NotCollected, AccessDenied, Observed }
+    internal sealed record DriverPackageEvidence(DriverPackageCoverage Coverage, Version? Version = null,
+        string? Provider = null, DateOnly? DeclaredDate = null);
 }
