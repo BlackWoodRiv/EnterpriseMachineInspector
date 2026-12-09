@@ -124,6 +124,14 @@ internal static class ModuleProgressLedgerTests
                 item.Title.Contains("authorized policy", StringComparison.Ordinal)),
             "Saved-snapshot time settings count without closing broader policy comparison");
 
+        var remoteAccess = definitions.Single(item => item.Id == "27");
+        check(remoteAccess.Criteria.Count(item => item.EvidenceTask == "MOD-G27") == 1 &&
+            ModuleDeliveryProgress.Calculate(remoteAccess) is { DeliveredCriteria: 2, TotalCriteria: 4,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial } &&
+            remoteAccess.Criteria.Any(item => item.EvidenceTask is null &&
+                item.Title.Contains("WinRM", StringComparison.Ordinal)),
+            "A hosted passive TCP fixture does not establish remote reachability or WinRM");
+
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,
             new ModuleDeliveryCriterion("Synthetic completed criterion", "FIXTURE-01")));
