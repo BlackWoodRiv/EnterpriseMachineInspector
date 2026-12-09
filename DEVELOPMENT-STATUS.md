@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-J30 | Jarvis | 2026-12-09 | docs/module-development-wave-j.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J30 | In progress | Record verified synthetic certificate-store associations | Documentation only. No criterion increase or Windows evidence claim. |
 | MOD-H44 | Verified (portable partial) | Preserve distinct public certificate-store associations in portable scoped evidence | J14 / 17.8 portable partial. Explicit synthetic approved store tokens and opaque test certificate keys only; no real store, private key, trust checks, activation, or native coverage. |
 | REPORT-39R | Verified (portable partial) | Compare shared-runtime registrations without merging architecture or registry views | 39.6 offline slice. Compare fixed .NET runtime families only with exact source/view/architecture and readable, counted coverage. No disk/runtime query, paths in output or broad criterion promotion. |
 | REPORT-39Q | Verified (portable partial) | Distinguish SDK registration removal from unobserved evidence in snapshot comparison | 39.6 portable slice for canonical installer-declared .NET SDK registrations. Exact architecture/source/coverage and count verification; no filesystem, machine access, or full criterion claim. |
