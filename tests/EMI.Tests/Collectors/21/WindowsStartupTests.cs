@@ -29,6 +29,17 @@ internal static class WindowsStartupTests
             counts.Any(item => item is { Value: 0, ValueStatus: "Present" }),
             "Inaccessible, missing and empty sources remain distinct");
 
+        Observation ViewCount(string scope, string field) => result.Observations.Single(item =>
+            item.Entity == "startup:" + scope + "Coverage" && item.Field == field);
+        check(ViewCount("machine", "populatedViews").Value is 1 &&
+            ViewCount("machine", "deniedViews").Value is 1 &&
+            ViewCount("machine", "missingViews").Value is 2 &&
+            ViewCount("machine", "emptyViews").Value is 0 &&
+            ViewCount("currentUser", "emptyViews") is { Value: 1, Classification: DataClassification.Restricted } &&
+            ViewCount("currentUser", "populatedViews").Value is 1 &&
+            ViewCount("currentUser", "deniedViews").Value is 0,
+            "Named startup registration coverage distinguishes empty, absent and denied machine and user views");
+
         var many = new WindowsStartupCollector(() => true, source => source.IsCurrentUser ? null
             : Enumerable.Range(0, WindowsStartupCollector.MaximumNamesPerKey + 1)
                 .Select(index => $"Fixture-{index}").ToArray(), false);
@@ -37,6 +48,12 @@ internal static class WindowsStartupTests
             capped.Observations.Count(item => item.Field == "registrationName") ==
                 WindowsStartupCollector.MaximumNamesPerKey * 2,
             "The per-key startup registration limit is enforced");
+
+        check(capped.Observations.Single(item =>
+                item.Entity == "startup:machineCoverage" && item.Field == "truncatedViews").Value is 2 &&
+            capped.Observations.Single(item =>
+                item.Entity == "startup:currentUserCoverage" && item.Field == "missingViews").Value is 2,
+            "Truncated startup views cannot also count as populated; independent missing views remain visible");
 
         var unsupported = new WindowsStartupCollector(() => false, _ => throw new InvalidOperationException(), true);
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&

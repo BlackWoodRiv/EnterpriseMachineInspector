@@ -36,6 +36,7 @@ public sealed class WindowsStartupCollector : ICollector
 
         var observations = new List<Observation>();
         bool limited = false;
+        var coverage = new Dictionary<(bool CurrentUser, string Field), int>();
         foreach (var source in Sources())
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -49,12 +50,14 @@ public sealed class WindowsStartupCollector : ICollector
             catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException)
             {
                 Add(registryLocation, "registrationCount", null, "NotAccessible", "count");
+                CountView(source.IsCurrentUser, "deniedViews");
                 continue;
             }
 
             if (names is null)
             {
                 Add(registryLocation, "registrationCount", null, "Missing", "count");
+                CountView(source.IsCurrentUser, "missingViews");
                 continue;
             }
 
@@ -63,6 +66,7 @@ public sealed class WindowsStartupCollector : ICollector
             int count = Math.Min(namedEntries.Length, MaximumNamesPerKey);
             bool sourceLimited = namedEntries.Length > MaximumNamesPerKey;
             limited |= sourceLimited;
+            CountView(source.IsCurrentUser, sourceLimited ? "truncatedViews" : count == 0 ? "emptyViews" : "populatedViews");
             Add(registryLocation, "registrationCount", count, "Present", "count");
             Add(registryLocation, "entryLimitReached", sourceLimited, "Present");
             foreach (string name in namedEntries.Take(MaximumNamesPerKey))
@@ -75,6 +79,19 @@ public sealed class WindowsStartupCollector : ICollector
                 observations.Add(new Observation(entity, field, value, registryLocation, now, unit, status,
                     EvidenceType: "Configured", Classification: DataClassification.Restricted));
         }
+
+        var summaryTime = DateTimeOffset.UtcNow;
+        foreach (bool user in new[] { false, true })
+        {
+            string entity = user ? "startup:currentUserCoverage" : "startup:machineCoverage";
+            foreach (string field in new[] { "populatedViews", "emptyViews", "missingViews", "deniedViews", "truncatedViews" })
+                observations.Add(new Observation(entity, field, coverage.GetValueOrDefault((user, field)),
+                    "Bounded samples of named Run and RunOnce registry entries", summaryTime, "count",
+                    EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+        }
+
+        void CountView(bool user, string field) =>
+            coverage[(user, field)] = coverage.GetValueOrDefault((user, field)) + 1;
 
         return Task.FromResult(new Collection(RunStatus.Partial,
             "Named Run and RunOnce registrations for the machine and current user only. Startup folders and command values were not queried.",

@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-21B | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/21/WindowsStartupCollector.cs, tests/EMI.Tests/Collectors/21/WindowsStartupTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-21B | In progress | Distinguish empty and inaccessible local startup declaration views using fixtures | Add named-registration view coverage only, preserving existing lookup scope and excluding startup command values. |
+| WIN-21B | Verified (portable) | Distinguish empty and inaccessible local startup declaration views using fixtures | Portable fixtures verified; no further sources or registry value content. |
 | REVIEW-F15 | Verified (source review) | Audit synthetic application-log analysis fixture coverage | Source audit complete; production ingestion and retention claims remain outside this task. |
 | WIN-20B | Verified (portable) | Preserve per-folder availability when another fixed local task folder is absent | Portable fixtures verified; no further folders, task actions or principals read. |
 | REVIEW-F14 | Verified (source review) | Audit synthetic database metadata and provider evidence contracts | Source audit complete; provider hint and connectivity claims remain separate. |
@@ -810,3 +809,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REVIEW-F14 | Audit synthetic database metadata and provider evidence contracts | Mapped synthetic exact-token declarations and no-result semantics; defined acceptance without a database connection. |
 | 2026-12-09 | WIN-20B | Preserve per-folder availability when another fixed local task folder is absent | Release without warnings, 1188 .NET assertions and 88 Python tests passed. Each fixed folder retains complete, partial, truncated, missing, denied or unresolved coverage. |
 | 2026-12-09 | REVIEW-F15 | Audit synthetic application-log analysis fixture coverage | Mapped synthetic timestamp and severity contracts, noting zero versus unknown and limits of historical claims. |
+| 2026-12-09 | WIN-21B | Distinguish empty and inaccessible local startup declaration views using fixtures | Release without warnings, 1190 .NET assertions and 88 Python tests passed. User and machine scope coverage distinguishes populated, empty, missing, denied and truncated samples. |
