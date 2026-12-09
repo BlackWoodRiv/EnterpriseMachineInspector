@@ -425,6 +425,33 @@ try {
             throw "Artifact integrity check failed for $($artifact.path)."
         }
     }
+    $stage = 'Fresh HTML dashboard from the published executable'
+    $dashboardPath = Join-Path $result.output 'index.html'
+    $dashboard = Get-Content -LiteralPath $dashboardPath -Raw -Encoding utf8
+    $expectedDashboardMarkers = @(
+        'Skip to report overview',
+        'Scan overview',
+        'Module coverage',
+        'Jump to a module',
+        'id="module-filters"',
+        'id="module-feedback"',
+        "default-src 'none'",
+        "script-src 'sha256-",
+        'Classification: Restricted'
+    )
+    foreach ($marker in $expectedDashboardMarkers) {
+        if (!$dashboard.Contains($marker, [System.StringComparison]::Ordinal)) {
+            throw 'The packaged executable did not generate the current offline HTML dashboard.'
+        }
+    }
+
+    $binaryDigest = (Get-FileHash -LiteralPath $Executable -Algorithm SHA256).Hash.ToLowerInvariant()
+    $dashboardProof = 'Verified newly generated offline HTML dashboard from the win-x64 executable. Executable SHA-256: ' + $binaryDigest
+    Write-Host $dashboardProof
+    if ($env:GITHUB_STEP_SUMMARY) {
+        Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value $dashboardProof
+    }
+
     $stage = 'Validate intact report'
     $validated = & $Executable validate --report $result.output
     if ($LASTEXITCODE -ne 0 -or !($validated | ConvertFrom-Json).valid) {
