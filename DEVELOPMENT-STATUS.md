@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H11 | Jarvis | 2026-12-09 | tests/EMI.EventQueryProbe/EMI.EventQueryProbe.csproj, tests/EMI.EventQueryProbe/Program.cs, tests/EMI.EventQueryProbe/DisposableEventCursorCases.cs, tests/WindowsEventLogFixtureSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H11 | In progress | Wire the bounded EMI cursor to the owned disposable Windows event channel | Only owner-approved GitHub-hosted CI; unique owned synthetic channel, metadata only, no real channels, message rendering, product registration or APP-16K edits. |
+| MOD-H11 | Verified locally; hosted CI pending | Wire the bounded EMI cursor to the owned disposable Windows event channel | Only owner-approved GitHub-hosted CI; unique owned synthetic channel, metadata only, no real channels, message rendering, product registration or APP-16K edits. |
 | MOD-H03 | Verified (portable partial) | Separate IIS pool configuration and fresh runtime evidence without implying service health | Portable opaque single-pool observations; no worker start, probing, source reads, live provider, or APP-16K edits. |
 | MOD-H09 | Verified (portable partial) | Verify diagnostic payload exclusions through the synthetic report and consent audit boundaries | Synthetic bytes and in-memory consent audit only; no native log source, production audit sink or APP-16K edits. |
 | DOC-01W | Verified (documentation) | Publish the 50 percent rubric checkpoint and first completed Wave H criterion | Generated status from exact live ledger commit; no new native or release claims. |
@@ -1103,3 +1102,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-01W | Publish the 50 percent rubric checkpoint and first completed Wave H criterion | Generator reproduced the status from 114a417 with --check. Wave H is 1 of 60 done, 2 partial; previous queue 111 of 120. Official status is 116 of 232 (50.0%); Event Log is 2 of 5. |
 | 2026-12-09 | MOD-H09 | Verify diagnostic payload exclusions through the synthetic report and consent audit boundaries | Release 0 warnings/errors, 1424 .NET assertions, 88 Python tests and interactive console smoke passed. Eight new checks cover W3C/JSONL and provider-error canaries: no payload in JSON, HTML, workbook XML or serialized consent audit metadata; authorized coverage and denial remain visible. Native app-log integration and protected diagnostic sink remain open; no rubric credit. |
 | 2026-12-09 | MOD-H03 | Separate IIS pool configuration and fresh runtime evidence without implying service health | Release and focused build 0 warnings/errors, 52 focused IIS checks (10 new), 1424 .NET assertions, 88 Python tests and interactive console smoke passed. Configuration, stopped/started pool state, worker presence, observation age, and conflicts preserve separate dimensions. No worker start or live IIS read. Native adapter and complete worker relationships remain open; no rubric credit. |
+| 2026-12-09 | MOD-H11 | Wire the bounded EMI cursor to the owned disposable Windows event channel | Release and focused probe build 0 warnings/errors, portable predicate and synthetic metadata projection passed, native invocation refused on Linux, 1424 .NET assertions, 88 Python tests and interactive console smoke passed. Hosted Windows synthetic cursor and ACL denial verification pending; no product registration or rubric credit yet. |

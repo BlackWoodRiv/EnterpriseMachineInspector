@@ -102,6 +102,10 @@ try {
     Assert-Fixture ($LASTEXITCODE -eq 0 -and $projection.Count -eq 1 -and
         $projection[0] -ceq 'Projection preserved the structured synthetic event.') 'EMI did not preserve the synthetic event metadata.'
 
+    $nativeCursor = @(& dotnet $probe --verify-native $suffix $start $end $observed.RecordId)
+    Assert-Fixture ($LASTEXITCODE -eq 0 -and $nativeCursor.Count -eq 1 -and
+        $nativeCursor[0] -ceq 'EMI_NATIVE_EVENT_CURSOR_PASSED') 'The bounded EMI native cursor did not preserve the synthetic event and cancellation.'
+
     $config = [System.Diagnostics.Eventing.Reader.EventLogConfiguration]::new($channel)
     try { $original = $config.SecurityDescriptor }
     finally { $config.Dispose() }
@@ -133,6 +137,10 @@ try {
         if (-not $denied) { throw }
     }
     Assert-Fixture $denied 'The native reader did not report access denied.'
+    $nativeDenied = @(& dotnet $probe --verify-native-denied $suffix $start $end $observed.RecordId)
+    Assert-Fixture ($LASTEXITCODE -eq 0 -and $nativeDenied.Count -eq 1 -and
+        $nativeDenied[0] -ceq 'EMI_NATIVE_EVENT_CURSOR_DENIED') 'The bounded EMI native cursor did not preserve access denial.'
+
     Set-FixtureChannelAccess $original
     $restorationRequired = $false
 
@@ -154,3 +162,4 @@ Assert-Fixture (-not [System.Diagnostics.EventLog]::Exists($channel)) 'Synthetic
 Write-Output 'EMI_EVENT_PROJECTION_PASSED: native synthetic record metadata survived an injected message formatting error.'
 Write-Output 'EMI_GENERATED_EVENT_QUERY_PASSED: the EMI predicate and native oracle selected the same synthetic record.'
 Write-Output 'EMI_DISPOSABLE_EVENT_LOG_PASSED: exact UTC endpoints, level exclusion, native access denial, unchanged event metadata, and cleanup.'
+Write-Output 'EMI_NATIVE_EVENT_CURSOR_PASSED: exact record identity, bounded cap, cancellation, fallback, denial and unchanged source.'

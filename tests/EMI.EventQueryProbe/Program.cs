@@ -4,6 +4,18 @@ using EMI.Application.Analysis;
 // Fixture transport only: typed synthetic UTC endpoints go in, one fixed-level predicate comes out.
 const string Format = "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'";
 const DateTimeStyles Styles = DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal;
+if (args is ["--verify-native" or "--verify-native-denied", ..])
+{
+    if (!OperatingSystem.IsWindows() || args is not [var verb, var suffix, var nativeLower, var nativeUpper, var expected] ||
+        !Guid.TryParseExact(suffix, "N", out var fixture) ||
+        !DateTimeOffset.TryParseExact(nativeLower, Format, CultureInfo.InvariantCulture, Styles, out var from) ||
+        !DateTimeOffset.TryParseExact(nativeUpper, Format, CultureInfo.InvariantCulture, Styles, out var to) ||
+        !long.TryParse(expected, NumberStyles.None, CultureInfo.InvariantCulture, out var expectedRecord))
+        return 2;
+
+    try { return DisposableEventCursorCases.Verify(verb, fixture, new(from, to), expectedRecord); }
+    catch (ArgumentException) { return 2; }
+}
 if (args is ["--verify-record", ..])
     return VerifyRecord(args);
 
