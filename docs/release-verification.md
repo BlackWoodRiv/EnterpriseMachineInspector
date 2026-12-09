@@ -32,6 +32,23 @@ dotnet publish src/EMI.Console -c Release -r win-x64 --self-contained -p:Publish
 
 Record the SHA, OS build, account privilege, scenario, outcome, and job link or sanitized evidence. Keep unrun cases distinct from failures and never attach machine reports with sensitive data. Use the README's exit-code contract: a scan can return 1 for partial coverage and still produce a report. A passing smoke test is not a substitute for the wider matrix or owner acceptance.
 
+## Bind acceptance to the exact build
+
+Use the [version and binary hash commands](report-visual-acceptance.md#identify-the-executable-build)
+before starting candidate acceptance. A matching friendly version is not
+enough to identify two executables. Use a freshly generated bundle; a saved
+HTML report does not change just because its executable was replaced.
+
+| Evidence | What it establishes | What it cannot establish |
+| --- | --- | --- |
+| Candidate checkout commit plus SHA-256 of the tested executable | Which checkout and file the recorded test was bound to. | Publisher authenticity, valid signature, or equality to a differently hashed executable. |
+| `version --json` with a reported source commit | The executable's build metadata can be checked against the checkout. | A short or missing commit does not by itself establish the source. For an archive build, retain the exact checkout and binary hash independently or mark source identity unconfirmed. |
+| Fresh report and successful integrity review | The current executable wrote the supplied bundle, when observed directly, and artifacts still match the bundle manifest. | No retroactive validation of an older HTML file, and no implication of release acceptance. |
+| [Hosted Windows workbook isolation check](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48244458388) | The tested self-contained package verified its opt-in export without altering source scan ID or report bytes. | Desktop Excel compatibility, wider Windows support, or approval of a public release. |
+
+A changed artifact hash requires separate evidence for that artifact. Keep
+results that are missing, unconfirmed, failed, or blocked distinct from a pass.
+
 ## Report delivery evidence
 
 The following runs cover exact development commits, not a released candidate.
