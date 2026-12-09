@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| WIN-27B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedLocalListenerPolicyReport.cs, tests/EMI.Tests/Collectors/27/WindowsRemoteAccessTests.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-27B | In progress | Correlate approved supplied local listener and firewall declarations without exposure inference | W70-53 / 27.2: exact opaque associations in an approved synthetic snapshot window only. No listener enumeration, remote check, port or endpoint output, configuration change or reachability inference. |
+| WIN-27B | Verified (portable supplied listener-policy fixtures) | Correlate approved supplied local listener and firewall declarations without exposure inference | W70-53 / 27.2: exact opaque associations in an approved synthetic snapshot window only. No listener enumeration, remote check, port or endpoint output, configuration change or reachability inference. |
 | DOC-J56 | Verified (generated from exact published ledger) | Publish distinct software architecture coverage | Use exactly published ledger and distinguish supplied source evidence from broader native software discovery. |
 | WIN-08H | Verified (portable supplied software source fixtures) | Separate supplied package identity, application architecture, and non-registry runtime evidence | W70-22 / 08.5: approved synthetic package references with independent manifest, registry and runtime-layout coverage. No host paths, live collection, installation, or runtime execution. |
 | DOC-J55 | Verified (generated from exact published ledger) | Publish module 07 rubric completion and scoped Windows evidence | Use exactly published ledger and distinguish portable third-party fixtures and generic Windows smoke from native vendor validation. |
@@ -1447,3 +1446,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J55 | Publish module 07 rubric completion and scoped Windows evidence | Exact WIN-07E commit 57042aa0a9004d8ea37dd32e44d01d2c32439f31; 180/232 criteria, 14 rubric-complete, 26 partial, 52 remaining. Prior WIN-07D hosted generic Windows smoke job 148700805627 passed, not native firewall verification. |
 | 2026-12-09 | WIN-08H | Separate supplied package identity, application architecture, and non-registry runtime evidence | W70-22 / 08.5: exact supplied package reference, independently scoped manifest architecture, registry declaration, and non-registry runtime layout. Release clean; 1764 .NET assertions, 88 Python tests and console smoke passed. Native package discovery and broader Windows permissions remain open. |
 | 2026-12-09 | DOC-J56 | Publish distinct software architecture coverage | Exact WIN-08H commit c916b743574799e4bc1b246faa166dec5fe5d530; 181/232 criteria, 14 rubric-complete, 26 partial, 51 remaining. Architecture projection tested with fixtures; native discovery remains separate. |
+| 2026-12-09 | WIN-27B | Correlate approved supplied local listener and firewall declarations without exposure inference | W70-53 / 27.2: exact supplied policy reference and independent local observation within the same snapshot window, gaps and declarations remain independent, no endpoint output or reachability. Release clean; 1769 .NET assertions, 88 Python tests and console smoke passed. Native WinRM remains out of scope. |

@@ -133,7 +133,8 @@ internal static class ModuleProgressLedgerTests
 
         var remoteAccess = definitions.Single(item => item.Id == "27");
         check(remoteAccess.Criteria.Count(item => item.EvidenceTask == "MOD-G27") == 1 &&
-            ModuleDeliveryProgress.Calculate(remoteAccess) is { DeliveredCriteria: 2, TotalCriteria: 4,
+            remoteAccess.Criteria.Count(item => item.EvidenceTask == "WIN-27B") == 1 &&
+            ModuleDeliveryProgress.Calculate(remoteAccess) is { DeliveredCriteria: 3, TotalCriteria: 4,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial } &&
             remoteAccess.Criteria.Any(item => item.EvidenceTask is null &&
                 item.Title.Contains("WinRM", StringComparison.Ordinal)),

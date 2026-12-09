@@ -46,7 +46,7 @@ internal static class ModuleProgressCriteria21To40
 
         new("27", ModulePlatformValidation.WindowsPartial,
             new("Report configured local and Group Policy Remote Desktop settings, configured port and NLA separately", "WIN-27A"),
-            new("Correlate firewall associations with independently observed local listener evidence"),
+            new("Correlate firewall associations with independently observed local listener evidence", "WIN-27B"),
             new("Report WinRM listener and authentication metadata and Remote Management roles"),
             new("Keep configured, listening and reachable states distinct without contacting remote systems", "MOD-G27")),
 

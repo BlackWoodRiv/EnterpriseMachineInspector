@@ -1,4 +1,7 @@
 using EMI.Domain;
+using EMI.Application.Analysis;
+using EMI.Reporting;
+using System.Text.Json;
 using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
 
@@ -6,6 +9,7 @@ internal static class WindowsRemoteAccessTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckSuppliedPolicyCorrelation(check);
         int queriedPort = 0;
         var collector = new WindowsRemoteAccessCollector(() => true, (path, name) => (path, name) switch
         {
@@ -70,5 +74,60 @@ internal static class WindowsRemoteAccessTests
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "27") is WindowsRemoteAccessCollector,
             "Module 27 is registered and guarded on unsupported platforms");
+    }
+
+    private static void CheckSuppliedPolicyCorrelation(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), listener = Guid.NewGuid(), rule = Guid.NewGuid(), other = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        var pair = new ApprovedListenerPolicyPair(listener, rule);
+        var local = new SuppliedLocalListener(scope, snapshot, listener, now, SuppliedLocalListenerState.Observed);
+        var policy = new SuppliedListenerPolicy(scope, snapshot, pair, now.AddMinutes(-2),
+            SuppliedListenerAssociationState.Declared, SuppliedFirewallAction.Allow);
+        Collection Project(SuppliedLocalListener[] observed, params SuppliedListenerPolicy[] declared) =>
+            ApprovedLocalListenerPolicyReport.Project(scope, snapshot, now, [pair], observed, declared);
+        Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var valid = Project([local, local, local with { Scope = other }, local with { Snapshot = other }],
+            policy, policy, policy with { Pair = new(listener, other) }, policy with { Pair = new(other, rule) });
+        check(valid.Status == RunStatus.Success &&
+            Get(valid, "localListenerEvidence") is { Value: "Observed", EvidenceType: "Observed" } &&
+            Get(valid, "declaredFirewallAction") is { Value: "Allow", EvidenceType: "Configured" } &&
+            Get(valid, "correlationStatus").Value is "DeclaredAssociationWithObservedLocalListener",
+            "Correlation requires one exact approved pair in the same scope and snapshot; declarations remain configured evidence.");
+        check(Get(Project([local with { State = SuppliedLocalListenerState.NotSeenInCompleteSnapshot }], policy),
+                "correlationStatus").Value is "DeclaredAssociationWithoutListenerInCompleteSnapshot" &&
+            Get(Project([local with { State = SuppliedLocalListenerState.AccessDenied }], policy),
+                "correlationStatus").Value is "MissingComparableEvidence" &&
+            Get(Project([local], policy with { Snapshot = other }), "declaredAssociationEvidence").Value is "NotCollected",
+            "An absent listener in a complete snapshot differs from denied evidence and foreign policy.");
+        var expired = Project([local], policy with { ObservedAt = now.AddMinutes(-11) });
+        var conflict = Project([local, local with { State = SuppliedLocalListenerState.Unavailable }],
+            policy with { State = SuppliedListenerAssociationState.AccessDenied });
+        check(expired.Status == RunStatus.Partial && Get(expired, "correlationStatus").Value is "OutsideComparisonWindow" &&
+            Get(conflict, "localListenerEvidence").Value is "Ambiguous" &&
+            Get(conflict, "declaredAssociationEvidence").Value is "InvalidEvidence",
+            "Stale and contradictory evidence never becomes a correlated observation.");
+        check(ApprovedLocalListenerPolicyReport.Project(scope, snapshot, now, [pair, pair], [], []).Observations.Count == 0,
+            "Duplicate pair approvals fail closed before projecting local observations.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-listener-policy-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("27", "Remote access"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("DeclaredAssociationWithObservedLocalListener", StringComparison.Ordinal) &&
+                html.Contains("do not prove enforcement, remote reachability, or service identity", StringComparison.Ordinal) &&
+                new[] {scope, snapshot, listener, rule, other}.All(identifier =>
+                    !html.Contains(identifier.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(identifier.ToString("D"), StringComparison.OrdinalIgnoreCase)),
+                "Standard reports preserve separate declarations and observations without exposing approval tokens.");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 }
