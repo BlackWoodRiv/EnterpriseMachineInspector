@@ -460,6 +460,26 @@ public static class EmiWindowsSmokeVolumeProbe
         throw 'Reported firmware boot mode did not match the Windows firmware evidence.'
     }
 
+    $stage = 'Hosted Windows local UTC offset'
+    $clockRows = @($observationsByModule['38'] | Where-Object { $_.entity -ceq 'clock' })
+    $utcRow = @($clockRows | Where-Object { $_.field -ceq 'utcTime' })
+    $offsetMinutes = @($clockRows | Where-Object { $_.field -ceq 'utcOffsetMinutes' })
+    $offsetSeconds = @($clockRows | Where-Object { $_.field -ceq 'utcOffset' })
+    if ($utcRow.Count -ne 1 -or $utcRow[0].valueStatus -cne 'Present' -or
+        $offsetMinutes.Count -ne 1 -or $offsetSeconds.Count -ne 1 -or
+        $offsetMinutes[0].valueStatus -cne 'Present' -or $offsetSeconds[0].valueStatus -cne 'Present' -or
+        $offsetMinutes[0].source -cne 'DateTimeOffset.Offset' -or $offsetSeconds[0].source -cne 'DateTimeOffset.Offset' -or
+        $offsetMinutes[0].unit -cne 'minutes' -or $offsetSeconds[0].unit -cne 'seconds') {
+        throw 'Reported UTC offset was missing required source, status or units.'
+    }
+    $sampleUtc = ([DateTimeOffset]$utcRow[0].value).ToUniversalTime()
+    $hostedOffset = [TimeZoneInfo]::Local.GetUtcOffset($sampleUtc)
+    if ($offsetMinutes[0].value -ne $hostedOffset.TotalMinutes -or
+        $offsetSeconds[0].value -ne $hostedOffset.TotalSeconds) {
+        throw 'Reported signed UTC offsets did not match the hosted Windows timezone at the sampled instant.'
+    }
+    Write-Host "Verified hosted Windows UTC offset in minutes and seconds; signed minutes: $($offsetMinutes[0].value)."
+
     $stage = 'Windows Time registry evidence'
     $time = $report.runs | Where-Object { $_.collector.id -eq '38' }
     $registry = $time.result.observations | Where-Object { $_.entity -eq 'windowsTime.local' }
