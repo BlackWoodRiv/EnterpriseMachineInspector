@@ -2,6 +2,19 @@
 
 This checklist tracks P15 of the [master plan](../EMI-MASTER-PLAN-v1.0.0.md). A green smoke run proves only the scenarios exercised on that runner and commit; it is not a platform support or release claim. See [development status](../DEVELOPMENT-STATUS.md) for active work.
 
+## Current development evidence
+
+Use the [generated rubric](project-status.md) for live implementation counts and the [70-task queue](remaining-criteria-wave-70.md) for the remaining criteria. Verify the queue with `python3 tools/validate_wave70_criteria.py`; a green audit reconciles references, not candidate readiness. The public [Roadmap and Status Wiki page](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/wiki/Roadmap-and-Status) points to the canonical rubric and development ledger.
+
+| Evidence | Verified scope | Still required for a release |
+| --- | --- | --- |
+| [Windows Server 2022 smoke](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48417926468/job/148710990181), source `c9368048` | Hosted win-x64 smoke on the exact development commit. | Candidate-specific execution, standard/elevated/denied access, additional Windows editions and architecture decisions. |
+| [Offline Chromium navigation](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48412617667/job/148692028591), source `e7335ee2` | First keyboard stop in expanded module details; synthetic report, with and without JavaScript. | Candidate-generated visual review and desktop Excel, neither implied by hosted Chromium. |
+| [Supported-schema console integrity](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48418477376), source `7a23b576` | Rejects same-size corruption, unsupported schemas and a report identity that conflicts with its manifest. | Candidate artifact authenticity and signing are separate; no schema migration is approved by this check. |
+| [Combined collector report fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/10f6c851c44b8a3ee4b93d3605363c9f4a30a635) | Standard HTML/JSON preserves independent successes, partial coverage, access denial and unsupported modules using supplied evidence only. | Native production-like acceptance and scope authorization are not provided by a portable fixture. |
+
+Keep REL-01–REL-06 open until their own exact evidence is recorded. Do not use implementation percentage or hosted fixture evidence as an approval to sign, publish, or accept a candidate.
+
 | Gate | Evidence to record | Current evidence |
 | --- | --- | --- |
 | REL-01: Windows compatibility and privileges | Build and edition, architecture, standard/elevated/denied access, package execution, report validation and ACLs. List skipped or conditional checks. | [Windows Server 2022 smoke](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48109124909) passed on `fbfb4af`; it does not close the matrix below. |
