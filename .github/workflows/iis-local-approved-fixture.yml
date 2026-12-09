@@ -1,0 +1,32 @@
+name: One-time approved local IIS configuration fixture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/iis-local-approved-fixture.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  local-settings:
+    if: >-
+      github.repository == 'BlackWoodRiv/EnterpriseMachineInspector' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1' &&
+      startsWith(github.event.head_commit.message, 'APP-11E: Verify isolated IIS effective settings in the approved disposable Windows job')
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Read and remove the isolated synthetic configuration
+        shell: powershell
+        env:
+          EMI_ONE_TIME_IIS_SCOPE: APP-11E-v1
+        run: ./tests/WindowsApprovedIisLocalConfig.ps1
