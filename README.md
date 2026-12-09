@@ -33,6 +33,14 @@ Use the validator on an existing EMI 0.1.0 report directory that you control.
 
 Validation compares the two report artifacts with the sizes and SHA-256 hashes in the manifest and checks the checksum list. It accepts completed or partial reports with intact artifacts. The command returns JSON with a result code. Exit code 0 indicates integrity checks passed, 4 indicates a report could not be validated, and 2 indicates incorrect usage. Integrity checks do not prove who generated a report. Validation is limited to 256 MiB per artifact. CI separately validates a generated synthetic summary against the versioned JSON Schema and checks rejection of malformed reports.
 
+To review an existing report without scanning the machine again, run:
+
+```powershell
+.\emi.exe review --report C:\Reports\EMI-example --format coverage-text
+```
+
+The text export writes only the supplied module IDs and execution statuses to standard output, sorted by ID. It omits observations and identifiers, does not fill in omitted modules, and does not embed the bundle's classification. Retain the source classification when sharing the export. Exit 0 means the projection succeeded; exit 2 means invalid usage. If verification or projection fails, exit 4 writes a JSON error code to standard error and nothing to standard output. See the [report review guide](docs/report-review.md) for the JSON and CSV formats.
+
 Compare two report folders you control after independently confirming that both scans describe the same machine.
 
 ```powershell
