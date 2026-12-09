@@ -47,7 +47,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| MOD-H30 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MemoryModuleTopology.cs, tests/EMI.HardwareTopology.Fixtures/EMI.HardwareTopology.Fixtures.csproj, tests/EMI.HardwareTopology.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 
@@ -63,7 +62,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H30 | In progress | Reconcile bounded memory-module reports without inventing slot contents or speeds | Portable synthetic slot observations only; no native inventory, machine identifiers, or shared test runner edits. |
+| MOD-H30 | Verified (portable partial) | Reconcile bounded memory-module reports without inventing slot contents or speeds | Portable synthetic slot observations only; no native inventory, machine identifiers, or shared test runner edits. |
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
@@ -1145,3 +1144,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H58 | Distinguish explicit policy removal from unavailable evidence | Release build clean, 1482 portable assertions with nine new policy checks, schema and console smoke passed. Stable keys distinguish readable absence from omitted, partial, denied, conflicting or restricted observations. Output carries keys and changes only. Other authorized policy families and criterion credit remain open. |
 | 2026-12-09 | MOD-H21 | Preserve ordered ACL entry evidence | Release clean, 1491 portable assertions with nine new ACL checks, schema and console smoke passed. Entry order, duplicates, explicit/inherited flags, unsupported slots, empty/absent/denied evidence, and bounds verified. Criterion 25.2 only, with portable platform evidence. |
 | 2026-12-09 | DOC-02B | Publish the refreshed Module 25 rubric and Wave H checkpoint | Generated status reproduced from the exact credited ledger at 4133ff9. Module 25 is 1/4 with portable evidence and the project has 119/232 verified criteria. |
+| 2026-12-09 | MOD-H30 | Reconcile bounded memory-module reports without inventing slot contents or speeds | Integrated parallel H21 before verification. Release and focused builds clean, 10 dedicated memory topology checks, 1491 main .NET assertions, 88 Python tests and interactive console smoke passed. Missing/unavailable/empty slots, conflicts, known-capacity subtotal in bytes, and rated vs configured MT/s remain independent. Native provider, CPU clocks and full criterion stay open. |
