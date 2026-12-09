@@ -190,7 +190,8 @@ internal static class ModuleProgressLedgerTests
 
         var startup = definitions.Single(item => item.Id == "21");
         check(startup.Criteria.Count(item => item.EvidenceTask == "MOD-G21") == 1 &&
-            ModuleDeliveryProgress.Calculate(startup) is { DeliveredCriteria: 2, TotalCriteria: 4,
+            startup.Criteria.Count(item => item.EvidenceTask == "MOD-H46") == 1 &&
+            ModuleDeliveryProgress.Calculate(startup) is { DeliveredCriteria: 3, TotalCriteria: 4,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial } &&
             startup.Criteria.Any(item => item.EvidenceTask is null &&
                 item.Title.Contains("signer", StringComparison.Ordinal)),

@@ -1,3 +1,6 @@
+using System.Text.Json;
+using EMI.Application.Analysis;
+using EMI.Reporting;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
@@ -59,5 +62,76 @@ internal static class WindowsStartupTests
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "21") is WindowsStartupCollector,
             "Module 21 is independently registered and platform-guarded");
+
+        await CheckApprovedLinks(check);
+    }
+
+    private static async Task CheckApprovedLinks(Action<bool, string> check)
+    {
+        const string startupName = "EMI_SYNTH_START_ITEM";
+        const string serviceName = "EMI_SYNTH_SVC";
+        const string taskName = @"\EMI_SYNTH_TASK";
+        const string appName = "EMI_SYNTH_APPLICATION";
+        var now = DateTimeOffset.UtcNow;
+        var startupEvidence = await new WindowsStartupCollector(() => true,
+            source => !source.IsCurrentUser && source.Path.EndsWith(@"\Run", StringComparison.Ordinal)
+                ? [startupName] : null, false).CollectAsync(default);
+        var entry = startupEvidence.Observations.Single(row => row.Field == "registrationName");
+        var serviceEvidence = await new WindowsServiceCollector(() => true, _ =>
+            new([new(serviceName, serviceName, 1, 0)], now, false)).CollectAsync(default);
+        var taskEvidence = await new WindowsScheduledTaskCollector(() => true, _ =>
+            [new(@"\", [new(taskName, false, 1)], "Present")]).CollectAsync(default);
+        var applicationEvidence = StaticApplicationMetadataReport.Project(new(appName, "1.0", null, null),
+            ReadOnlyMemory<byte>.Empty, [], now);
+
+        var scope = Guid.NewGuid();
+        var reference = new ApprovedStartupReference(scope, Guid.NewGuid(), Guid.NewGuid(), entry.Entity,
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), startupEvidence);
+        StartupProducerReference[] candidates =
+        [
+            new(scope, StartupTargetFamily.Application, reference.ApplicationKey!.Value, Guid.NewGuid(), Guid.NewGuid(),
+                "application.staticMetadata", applicationEvidence),
+            new(scope, StartupTargetFamily.Service, reference.ServiceKey!.Value, Guid.NewGuid(), Guid.NewGuid(),
+                serviceName, serviceEvidence),
+            new(scope, StartupTargetFamily.ScheduledTask, reference.TaskKey!.Value, Guid.NewGuid(), Guid.NewGuid(),
+                "task:" + taskName, taskEvidence)
+        ];
+        Collection Project(ApprovedStartupReference input, params StartupProducerReference[] source) =>
+            ApprovedStartupProducerLink.Project(scope, input, source, now.AddMinutes(-1), now.AddMinutes(1));
+
+        var linked = Project(reference, candidates);
+        check(linked.Status == RunStatus.Success &&
+            linked.Observations.Count(row => row.Field == "relationshipState" && row.Value is "MatchedDeclaration") == 3 &&
+            linked.Observations.Any(row => row.Field == "targetReference" &&
+                Equals(row.Value, candidates[2].Target.ToString("N"))),
+            "Mocked normalized startup, static app, service and disabled task producers support exact declared joins.");
+        var foreign = candidates[0] with { Scope = Guid.NewGuid() };
+        var conflict = candidates[1] with { Target = Guid.NewGuid(), Evidence = Guid.NewGuid() };
+        var unresolved = Project(reference with { TaskKey = null }, foreign, candidates[1], conflict);
+        check(unresolved.Status == RunStatus.Partial &&
+            unresolved.Observations.Where(row => row.Field == "relationshipState").Select(row => row.Value)
+                .SequenceEqual(new object[] { "Unresolved", "Ambiguous", "MissingReference" }),
+            "Foreign evidence, conflicting identities and absent references remain distinct.");
+        check(Project(reference with { EntryEntity = "unapproved-entry" }, candidates).ErrorCode == "StartupEntryNotObserved" &&
+            Project(reference with { Scope = Guid.NewGuid() }, candidates).ErrorCode == "StartupLinkScopeNotApproved",
+            "A different entry or scope cannot acquire a link.");
+        var directory = Directory.CreateTempSubdirectory("emi-startup-evidence-links-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, linked.Status,
+                [new(Guid.NewGuid(), new("21", "Startup"), now, now, 0, linked)]);
+            ReportWriter.Write(scan, directory);
+            var report = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(report.Report, ReportWriter.Json);
+            check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("MatchedDeclaration", StringComparison.Ordinal) &&
+                html.Contains("are not execution", StringComparison.Ordinal) &&
+                new[] { startupName, serviceName, appName, "EMI_SYNTH_TASK", scope.ToString("N") }.All(marker =>
+                    !html.Contains(marker, StringComparison.Ordinal) && !json.Contains(marker, StringComparison.Ordinal)),
+                "Standard bundles keep opaque identifiers without forwarding startup names, service names, task paths or app labels.");
+        }
+        finally { directory.Delete(recursive: true); }
+
     }
 }
