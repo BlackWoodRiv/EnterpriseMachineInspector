@@ -111,9 +111,10 @@ internal static class ModuleProgressLedgerTests
         check(database.Criteria.Count(item => item.EvidenceTask == "MOD-G52") == 1 &&
             dependency.Criteria.Count(item => item.EvidenceTask == "MOD-G15") == 1 &&
             dependency.Criteria.Count(item => item.EvidenceTask == "MOD-H43") == 1 &&
+            dependency.Criteria.Count(item => item.EvidenceTask == "APP-15H") == 1 &&
             ModuleDeliveryProgress.Calculate(database) is { DeliveredCriteria: 3, TotalCriteria: 7,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures } &&
-            ModuleDeliveryProgress.Calculate(dependency) is { DeliveredCriteria: 4, TotalCriteria: 6,
+            ModuleDeliveryProgress.Calculate(dependency) is { DeliveredCriteria: 5, TotalCriteria: 6,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures },
             "Portable database, PE and NuGet evidence counts without closing the remaining module criteria");
 

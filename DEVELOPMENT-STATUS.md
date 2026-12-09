@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| APP-15H | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ExternalPackageDeclarations.cs, tests/EMI.ExternalPackage.Fixtures/EMI.ExternalPackage.Fixtures.csproj, tests/EMI.ExternalPackage.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| APP-15H | In progress | Extract supported non-NuGet dependency declarations offline | Criterion 15.5 only for bounded npm package.json, Composer manifest, simple Python requirements, and literal Maven POM fixture declarations. No package install, resolution, URLs/credentials, parent/build evaluation or external files. |
+| APP-15H | Verified (criterion complete) | Extract supported non-NuGet dependency declarations offline | Criterion 15.5 only for bounded npm package.json, Composer manifest, simple Python requirements, and literal Maven POM fixture declarations. No package install, resolution, URLs/credentials, parent/build evaluation or external files. |
 | DOC-J23 | Verified | Publish verified diagnostic rotation and archive criterion | Documentation only. Synthetic rubric proof, no live log or full Windows verification. |
 | MOD-H07C | Verified (criterion complete) | Verify ordered diagnostic rotation, explicit encoding and bounded gzip fixtures | Criterion 16.5 / J04. Synthetic W3C JSONL and NCSA bytes only, explicit UTF-8/UTF-16LE BOM and single fixture gzip integrity checks, rotation and budgets. No real files, archives from other sources, extraction paths, host access, or APP-16K edits. |
 | DOC-J22 | Verified | Publish exact UTC diagnostic window correlation rubric | Documentation only. Synthetic rubric proof, no live log or full Windows verification. |
@@ -1287,3 +1286,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J22 | Publish exact UTC diagnostic window correlation rubric | Generated exact ledger snapshot and passed generator check. 141/232 (60.8%); module 16 has 6 of 8 criteria, synthetic scope only. J22 complete. |
 | 2026-12-09 | MOD-H07C | Verify ordered diagnostic rotation, explicit encoding and bounded gzip fixtures | Nine focused rotations/format checks, 1625 .NET assertions, 88 Python checks and console smoke. W3C JSONL and NCSA, strict BOM-declared UTF-16LE and UTF-8, gzip size and CRC integrity, distinct malformed/missing inputs and independent bounded input/expansion/line limits. Restricted JSON/HTML never contain raw log content. No real files or claims of live source discovery. |
 | 2026-12-09 | DOC-J23 | Publish verified diagnostic rotation and archive criterion | Generated exact ledger snapshot and passed generator check. 142/232 (61.2%); module 16 has 7 of 8 criteria, synthetic scope only. J04 complete. |
+| 2026-12-09 | APP-15H | Extract supported non-NuGet dependency declarations offline | Eight targeted synthetic ecosystem checks, 1625 .NET assertions, 88 Python checks and console smoke. npm Composer Python Maven direct metadata preserve dependency role, declared constraints and incomplete sources, with restricted HTML/JSON canaries excluded. No install, external resolution, transitive claim or live target. |
