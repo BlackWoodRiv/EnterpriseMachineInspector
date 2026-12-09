@@ -15,7 +15,12 @@ public sealed partial class WindowsServiceCollector : ICollector
     private const uint AutomaticStart = 2;
     private const uint DelayedAutoStartInfo = 3;
     private const uint EnumerateServiceAccess = 0x0004;
-    private const uint Win32Services = 0x0030;
+    private const uint OwnProcess = 0x0010;
+    private const uint SharedProcess = 0x0020;
+    private const uint UserService = 0x0040;
+    private const uint UserServiceInstance = 0x0080;
+    private const uint InteractiveProcess = 0x0100;
+    private const uint Win32Services = OwnProcess | SharedProcess;
     private const uint DriverServices = 0x000B;
     private const uint AllStates = 0x0003;
     private const int ErrorAccessDenied = 5;
@@ -59,6 +64,9 @@ public sealed partial class WindowsServiceCollector : ICollector
             observations.Add(new Observation(service.Name, "state", state, Source, snapshot.ObservedAtUtc,
                 ValueStatus: state is null ? "Unresolved" : "Present"));
             observations.Add(new Observation(service.Name, "stateCode", service.State, Source, snapshot.ObservedAtUtc));
+            string? hosting = DescribeProcessHosting(service.ServiceType);
+            observations.Add(new Observation(service.Name, "processHosting", hosting, Source, snapshot.ObservedAtUtc,
+                ValueStatus: hosting is null ? "Unresolved" : "Present"));
             observations.Add(new Observation(service.Name, "processId", processId, Source, snapshot.ObservedAtUtc,
                 ValueStatus: processId.HasValue ? "Present" : service.State == 1 ? "NotApplicable" : "Unresolved"));
 
@@ -95,7 +103,7 @@ public sealed partial class WindowsServiceCollector : ICollector
 
         string coverage = snapshot.Truncated
             ? "The local SCM enumeration limit was reached. Start modes are read for a bounded set of visible services."
-            : "Local Win32 service state and bounded start mode coverage. Service dependency inventory is pending.";
+            : "Local Win32 service state, process hosting type, and bounded start mode coverage. Service dependency inventory is pending.";
         return Task.FromResult(new Collection(RunStatus.Partial, coverage, observations,
             snapshot.Truncated ? "ServiceEnumerationLimit" : snapshot.ConfigLimited ? "ServiceConfigurationLimit" : null));
     }
@@ -111,6 +119,21 @@ public sealed partial class WindowsServiceCollector : ICollector
         7 => "Paused",
         _ => null
     };
+
+    private static string? DescribeProcessHosting(uint serviceType)
+    {
+        // SERVICE_STATUS_PROCESS.dwServiceType reports the host type, not a live PID or resource usage.
+        // Match only the Win32, interactive Win32, and per-user template/instance forms explicitly.
+        // Unknown modifiers, drivers and contradictory base types must never collapse to a known type.
+        return serviceType switch
+        {
+            OwnProcess or (OwnProcess | InteractiveProcess) or (OwnProcess | UserService)
+                or (OwnProcess | UserService | UserServiceInstance) => "OwnProcess",
+            SharedProcess or (SharedProcess | InteractiveProcess) or (SharedProcess | UserService)
+                or (SharedProcess | UserService | UserServiceInstance) => "SharedProcess",
+            _ => null
+        };
+    }
 
     private static ServiceSnapshot ReadLocalServices(CancellationToken token) =>
         ReadLocalEntries(token, Win32Services, includeStartConfiguration: true);

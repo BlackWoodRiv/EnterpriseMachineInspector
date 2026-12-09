@@ -52,6 +52,30 @@ internal static class WindowsServiceTests
             Find("stopped", "delayedAutomaticStart").ValueStatus == "NotAccessible",
             "Delayed start distinguishes true, false, inapplicable and unreadable settings");
 
+        (uint ServiceType, string? Expected)[] hostCases =
+        [
+            (0x10, "OwnProcess"), (0x20, "SharedProcess"),
+            (0x110, "OwnProcess"), (0x120, "SharedProcess"),
+            (0x50, "OwnProcess"), (0x60, "SharedProcess"),
+            (0xd0, "OwnProcess"), (0xe0, "SharedProcess"),
+            (0, null), (0x01, null), (0x21, null), (0x30, null), (0x40, null), (0x70, null),
+            (0x80, null), (0x90, null), (0x150, null), (0x220, null), (0x80000010, null),
+        ];
+        for (int i = 0; i < hostCases.Length; i++)
+        {
+            var (serviceType, expected) = hostCases[i];
+            var stoppedService = new WindowsServiceCollector(() => true, _ => new Snapshot(
+                [new Entry("fixture-host", "Fixture Host", 1, 123, ServiceType: serviceType)], time, false));
+            var hostResult = await stoppedService.CollectAsync(default);
+            var hosting = hostResult.Observations.Single(item => item.Field == "processHosting");
+            var pid = hostResult.Observations.Single(item => item.Field == "processId");
+            check(Equals(hosting.Value, expected) && hosting.ValueStatus == (expected is null ? "Unresolved" : "Present") &&
+                hosting.EvidenceType == "Observed" && hosting.ObservedAtUtc == time &&
+                hosting.Source == "Service Control Manager:EnumServicesStatusExW" &&
+                pid is { Value: null, ValueStatus: "NotApplicable" },
+                $"SCM process hosting fixture {i}: observed type preserves unknowns and never implies a live process");
+        }
+
         var unsupported = new WindowsServiceCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "09") is WindowsServiceCollector,
