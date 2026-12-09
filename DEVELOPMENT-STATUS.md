@@ -30,6 +30,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | IIS-11C | Dot | 2026-12-09 | src/EMI.Application/Analysis/IisVirtualDirectoryCoverage.cs and tests/EMI.IisEvidence.Fixtures/; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other module, CLI, catalog and CI work may proceed. |
+| REVIEW-F24 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -40,6 +41,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REVIEW-F24 | In progress | Audit empty module filter and empty scan distinctions | Review offline empty-state paths separately from keyboard-only recovery. |
 | REPORT-31AK | Verified statically; Chromium CI pending | Verify offline module search handles no results and clears filters by keyboard | JavaScript syntax verified. Exact hosted Chromium acceptance pending. |
 | IIS-11C | In progress | P08 / MOD-G49: classify synthetic IIS virtual-directory, site and application-pool relationships | Bounded opaque evidence only; no IIS activation, native reads, registration or Windows acceptance. |
 | REVIEW-F23 | Verified (source review) | Audit the offline HTML keyboard navigation contract | Source audit complete; new focus-visibility and reverse-navigation browser acceptance unrun. |
