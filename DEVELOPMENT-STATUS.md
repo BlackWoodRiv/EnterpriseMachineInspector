@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-J20 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J20 | In progress | Publish scoped configuration format and override criterion | Documentation only. Explicit subset boundaries, no live configuration sources, full grammar, or Windows claims. |
 | APP-13L | Verified (criterion complete) | Verify bounded scalar settings formats and their override chain | Criterion 13.4 for approved documented subsets: JSON/JSONC, XML appSettings, simple INI/TOML/YAML/properties/environment declarations. Synthetic files only, no includes, expansion or values in report. Unsupported grammar must remain explicit. |
 | APP-13K | Verified (portable partial) | Parse bounded JSONC and INI declarations with ordered override coverage | Criterion 13.4 portable slice for approved synthetic JSONC and limited INI declarations. No includes, interpolation, external loads, names/values in exports, or live files. Existing JSON/XML remain supported; unverified formats remain open. |
 | APP-13J | Verified (portable partial) | Summarize supported configuration source ownership in scoped reports | Criterion 13.3 portable slice; typed synthetic recognized source and owner tokens only. No path traversal, file opens, keys, values, runtime source, or change to APP-16K/FS-19G. |
