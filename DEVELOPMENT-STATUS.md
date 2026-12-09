@@ -37,7 +37,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 
 
-| MOD-H35 | Codex | 2026-12-09 | src/EMI.Application/Analysis/MsixManifestSummary.cs and tests/EMI.Tests/Analysis/MsixManifestSummaryTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
 
 ## Wave H module-completion queue
 
@@ -60,7 +59,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
-| MOD-H35 | In progress | Project supplied MSIX/AppX declaration metadata into software report observations | Wave J04; synthetic manifests and read outcomes only. |
+| MOD-H35 | Verified (portable partial) | Project supplied MSIX/AppX declaration metadata into software report observations | Wave J04; synthetic manifests and read outcomes. Native inventory, Windows features and portable application sources remain open. |
 | MOD-H48 | Verified (portable partial) | Project independent installed KB and history observations into report rows | Wave J02; supplied scoped samples only. Native inventory and history acquisition remain open. |
 | MOD-H20 | Verified (hosted scoped Windows) | Read file owner and group presence through approved local scope | Exact [Windows job 148448784171](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48344794229/job/148448784171) passed single-file presence, descriptor integrity and reparse checks. |
 | DOC-02B | Verified (documentation) | Publish the refreshed Module 25 rubric and Wave H checkpoint | Evidence snapshot generated and checked against the portable-verified ledger. |
@@ -1150,3 +1149,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H48 | Project independent installed KB and history observations into report rows | Release clean, 1496 portable assertions with five new report checks, schema and console smoke passed. Each source retains its own coverage when the other is denied, and raw history and scope identifiers are excluded. Native acquisition and criterion credit remain open. |
 | 2026-12-09 | MOD-H20 | Credit scoped NTFS ownership criterion 25.1 | Exact delivery 10b23fe passed [Windows job 148448784171](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48344794229/job/148448784171). The public scoped read matched owner and group presence, preserved the descriptor and file size, and denied reparse and expired or exhausted scopes. |
 | 2026-12-09 | MOD-H38B | Project bounded process-counter deltas into normalized report evidence | Release and focused builds clean; 10 process-report checks passed including real JSON/HTML writer and bundle integrity, 1496 main .NET assertions, 88 Python tests and interactive console smoke passed. CPU and all-device I/O units, missing/reset versus zero and PID reuse remain explicit. No IDs are exported and no native process collection is registered. |
+| 2026-12-09 | MOD-H35 | Project supplied MSIX/AppX declaration metadata into software report observations | Release clean, 1501 portable assertions with five new report checks, schema and console smoke passed. Access state, decode status, architecture and version retain independent coverage. Package names, publishers and paths are excluded. Native inventory and criterion credit remain open. |
