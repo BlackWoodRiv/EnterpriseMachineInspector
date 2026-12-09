@@ -14,6 +14,13 @@ public readonly record struct DatabaseProviderCoverageCounts(
 public readonly record struct DatabaseProviderAmbiguityCounts(
     int ConsistentGroups, int SupportedWithGapsGroups, int ConflictingGroups, int UnresolvedGroups, bool LimitExceeded);
 
+public readonly record struct DatabaseProviderAmbiguityDelta(
+    int ConsistentGroups, int SupportedWithGapsGroups, int ConflictingGroups, int UnresolvedGroups);
+
+public sealed record DatabaseProviderAmbiguityComparison(
+    DatabaseProviderAmbiguityCounts Baseline, DatabaseProviderAmbiguityCounts Current,
+    DatabaseProviderAmbiguityDelta Delta);
+
 public static class DatabaseProviderCoverage
 {
     public const int MaximumEvidenceRows = 4096;
@@ -88,6 +95,29 @@ public static class DatabaseProviderCoverage
         }
 
         return new(consistent, withGaps, conflicting, unresolved, LimitExceeded: false);
+    }
+
+    /// <summary>
+    /// Compares aggregate coverage summaries, not individual applications or databases.
+    /// No identity alignment is inferred; over-budget input on either side produces no output.
+    /// </summary>
+    public static DatabaseProviderAmbiguityComparison? CompareAmbiguity(
+        IReadOnlyList<IReadOnlyList<string?>?> baseline, IReadOnlyList<IReadOnlyList<string?>?> current)
+    {
+        ArgumentNullException.ThrowIfNull(baseline);
+        ArgumentNullException.ThrowIfNull(current);
+        var before = SummarizeAmbiguity(baseline);
+        if (before.LimitExceeded)
+            return null;
+        var after = SummarizeAmbiguity(current);
+        if (after.LimitExceeded)
+            return null;
+
+        return new(before, after, new(
+            after.ConsistentGroups - before.ConsistentGroups,
+            after.SupportedWithGapsGroups - before.SupportedWithGapsGroups,
+            after.ConflictingGroups - before.ConflictingGroups,
+            after.UnresolvedGroups - before.UnresolvedGroups));
     }
 
     private static bool IsIdentifier(string text) =>

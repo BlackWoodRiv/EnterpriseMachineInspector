@@ -61,5 +61,17 @@ internal static class DatabaseProviderCoverageTests
         check(DatabaseProviderCoverage.SummarizeAmbiguity(
             new IReadOnlyList<string?>?[DatabaseProviderCoverage.MaximumEvidenceRows + 1]).LimitExceeded,
             "An oversized set of empty groups is also bounded");
+
+        var comparison = DatabaseProviderCoverage.CompareAmbiguity(
+            [["Npgsql"], ["Npgsql", "System.Data.SqlClient"], [null]],
+            [["Npgsql", "MissingSynthetic.Provider"], ["Npgsql"]]);
+        check(comparison is { Baseline.ConflictingGroups: 1, Current.SupportedWithGapsGroups: 1 } &&
+            comparison.Delta == new DatabaseProviderAmbiguityDelta(0, 1, -1, -1) &&
+            !JsonSerializer.Serialize(comparison).Contains("MissingSynthetic", StringComparison.OrdinalIgnoreCase),
+            "Comparing grouped provider hints produces signed counts without recording identities or names");
+        check(DatabaseProviderCoverage.CompareAmbiguity([], [])?.Delta == default(DatabaseProviderAmbiguityDelta) &&
+            DatabaseProviderCoverage.CompareAmbiguity([maximum, ["Npgsql"]], []) is null &&
+            DatabaseProviderCoverage.CompareAmbiguity([], [maximum, ["Npgsql"]]) is null,
+            "An empty comparison invents no evidence and either input limit rejects the comparison atomically");
     }
 }
