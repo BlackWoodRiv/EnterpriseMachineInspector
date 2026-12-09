@@ -120,6 +120,48 @@ def run_smoke(dotnet, emi, summary_bytes):
         require(all(marker not in capacity_review.stdout for marker in hidden),
                 "Capacity review must not expose values, sources, volume identity or run IDs")
 
+        def require_bundle_error(directory, code):
+            rejected = review("--report", directory)
+            require(rejected.returncode == 4 and not rejected.stderr and
+                    json.loads(rejected.stdout) == {"code": code},
+                    f"JSON must fail closed with {code}")
+            rejected_csv = review("--report", directory, "--format", "coverage-csv")
+            require(rejected_csv.returncode == 4 and not rejected_csv.stdout and
+                    json.loads(rejected_csv.stderr) == {"code": code},
+                    f"CSV must fail closed without header or rows for {code}")
+
+        # Rewrite both the artifact hashes and checksum list: these cases must exercise
+        # review semantics after integrity verification, not the hash mismatch branch.
+        inconsistent = deepcopy(summary)
+        inconsistent["status"] = "Success"
+        inconsistent_path = root / "inconsistent-coverage"
+        write_bundle(inconsistent_path, inconsistent, json.dumps(inconsistent).encode("utf-8"))
+        require_bundle_error(inconsistent_path, "InvalidReviewCoverage")
+
+        different_id = deepcopy(summary)
+        different_id["scanId"] = ("37cbb8c3-7ac4-4601-80c2-68fbfd004d99"
+                                  if summary["scanId"] != "37cbb8c3-7ac4-4601-80c2-68fbfd004d99"
+                                  else "1a54d345-42b0-45b7-9e97-0312b8131f17")
+        identity_path = root / "different-summary-identity"
+        write_bundle(identity_path, summary, json.dumps(different_id).encode("utf-8"))
+        require_bundle_error(identity_path, "SnapshotIdentityMismatch")
+
+        restricted = deepcopy(capacity)
+        restricted_measurement = next(
+            run["result"]["observations"][0]
+            for run in restricted["runs"] if run["collector"]["id"] == "04"
+        )
+        restricted_measurement["classification"] = "Restricted"
+        restricted_path = root / "restricted-observation"
+        write_bundle(restricted_path, restricted, json.dumps(restricted).encode("utf-8"))
+        restricted_json = review("--report", restricted_path)
+        expected_restricted = {**json.loads(capacity_review.stdout), "classification": "Restricted"}
+        require(restricted_json.returncode == 0 and not restricted_json.stderr and
+                json.loads(restricted_json.stdout) == expected_restricted,
+                "Restricted evidence must raise bundle classification without exposing the evidence")
+        require(all(marker not in restricted_json.stdout for marker in hidden),
+                "Restricted evidence must remain absent from aggregate JSON")
+
         tampered = root / "same-size-tampered"
         write_bundle(tampered, summary, summary_bytes)
         target = tampered / "summary.json"
@@ -152,7 +194,7 @@ def main():
         summary = source.read(16 * 1024 * 1024 + 1)
     require(0 < len(summary) <= 16 * 1024 * 1024, "Expected a bounded synthetic summary")
     run_smoke(args.dotnet, args.emi.resolve(strict=True), summary)
-    print("Review fixture smoke passed: aggregate JSON, minimal CSV, capacity assessment, same-size tamper and invalid arguments.")
+    print("Review fixture smoke passed: aggregate JSON, minimal CSV, capacity assessment, classification, validated rejection, tamper and invalid arguments.")
 
 
 if __name__ == "__main__":
