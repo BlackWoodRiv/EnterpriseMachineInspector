@@ -26,7 +26,7 @@ Collection Make(ConfigurationExportApproval? consent, params ConfigurationArtifa
 var allowed = Make(approval, json, xml);
 Observation Field(Collection result, string name) => result.Observations.Single(item => item.Field == name);
 Check(allowed.Status == RunStatus.Success && Field(allowed, "presenceOutcome").Value is "Present" &&
-    Field(allowed, "resolutionPriority").Value is 2 && allowed.Observations.Count == 4,
+    Field(allowed, "resolutionPriority").Value is 2 && allowed.Observations.Count == 6,
     "Approved XML overrides approved JSON as presence evidence, with no effective value.");
 Check(Make(null, json, xml).Observations.Count == 0 &&
     Make(approval with { ExpiresAt = now }, json, xml).ErrorCode == "ConfigurationExportNotApproved",
@@ -48,6 +48,11 @@ Check(Make(approval, json, json, xml).ErrorCode == "InvalidConfigurationExportEv
 
 var bundleReport = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now,
     RunStatus.Success, [new(Guid.NewGuid(), new("13", "Application configuration"), now, now, 0, allowed)]);
+Check(allowed.Observations.Where(row => row.Field.StartsWith("scopePresence.", StringComparison.Ordinal))
+    .Select(row => row.Field).SequenceEqual(["scopePresence.2", "scopePresence.1"]) &&
+    Field(Make(approval, json), "scopePresence.2").Value is "Unobserved" &&
+    Field(Make(approval, json), "scopePresence.1").Value is "ObservedPresent",
+    "The report preserves the ordered chain and independent per-scope coverage.");
 var folder = Directory.CreateTempSubdirectory("emi-configuration-presence-");
 try
 {

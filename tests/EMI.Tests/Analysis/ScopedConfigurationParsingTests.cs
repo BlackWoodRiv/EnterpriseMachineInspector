@@ -65,6 +65,27 @@ internal static class ScopedConfigurationParsingTests
                 result.Settings[0].Precedence.Scopes[1].ObservedPresent,
                 "Unusable higher-priority input remains distinct and does not erase lower source coverage");
 
+        var jsonc = Json(10, """
+            { // ignored test comment
+              "group": { "private-secret": "CANARY-COMMENTED", },
+            }
+            """) with { Format = ConfigurationArtifactFormat.JsoncSettings };
+        ConfigurationArtifact Ini(string text) => new(20, ConfigurationArtifactFormat.IniSettings, Encoding.UTF8.GetBytes(text));
+        var ini = Ini("[Group]\n# ignored\nprivate-secret = CANARY-INI\n");
+        var overlayFormats = Inspect(jsonc, ini);
+        check(overlayFormats.Settings[0].Precedence.Resolution.DecisivePriority == 20 &&
+            overlayFormats.Settings[0].Precedence.Scopes.All(s => s.ObservedPresent),
+            "Approved JSONC comments and INI sections preserve override coverage.");
+        check(Inspect(jsonc with { Format = ConfigurationArtifactFormat.JsonSettings }, ini).Sources[1].Status ==
+            ConfigurationArtifactStatus.Malformed, "Strict JSON is not silently relaxed.");
+        check(Inspect(jsonc, Ini("include=CANARY-EXTERNAL")).Sources[0].Status == ConfigurationArtifactStatus.ExternalReference &&
+            Inspect(jsonc, Ini("@include CANARY-EXTERNAL")).Sources[0].Status == ConfigurationArtifactStatus.ExternalReference,
+            "INI include instructions are never dereferenced.");
+        check(Inspect(jsonc, Ini("[GROUP]\nA=one\na=two")).Sources[0].Status == ConfigurationArtifactStatus.Ambiguous &&
+            Inspect(jsonc, Ini("[GROUP]\na=one\n[group]\nb=two")).Sources[0].Status == ConfigurationArtifactStatus.Ambiguous,
+            "Duplicate INI key paths and sections are not silently resolved.");
+        check(!JsonSerializer.Serialize(overlayFormats).Contains("CANARY", StringComparison.Ordinal),
+            "New formats also omit raw names and values.");
         string excessive = "{" + string.Join(',', Enumerable.Range(0, ScopedConfigurationParsing.MaximumDeclarations + 1)
             .Select(i => $"\"a{i}\":null")) + "}";
         check(Inspect(baseline, Json(20, excessive)).Sources[0].Status == ConfigurationArtifactStatus.LimitExceeded,

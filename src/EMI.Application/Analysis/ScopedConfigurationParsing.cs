@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Unicode;
 using System.Xml;
@@ -5,7 +6,7 @@ using System.Xml.Linq;
 
 namespace EMI.Application.Analysis;
 
-public enum ConfigurationArtifactFormat { JsonSettings, XmlAppSettings }
+public enum ConfigurationArtifactFormat { JsonSettings, XmlAppSettings, JsoncSettings, IniSettings }
 public enum ConfigurationArtifactStatus { Observed, Missing, Unavailable, Malformed, Ambiguous, ExternalReference, LimitExceeded }
 
 public sealed record ConfigurationSettingSelection(Guid Reference, string SettingPath);
@@ -87,18 +88,29 @@ public static class ScopedConfigurationParsing
         var paths = new HashSet<string>(SettingComparer);
         try
         {
-            if (artifact.Format == ConfigurationArtifactFormat.JsonSettings)
+            if (artifact.Format == ConfigurationArtifactFormat.XmlAppSettings)
+                ReadXml(bytes, paths);
+            else
             {
                 if (bytes.Span.StartsWith(new byte[] { 0xef, 0xbb, 0xbf }))
                     bytes = bytes[3..];
                 if (!Utf8.IsValid(bytes.Span))
                     return new(ConfigurationArtifactStatus.Malformed);
-                using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = MaximumDepth });
-                int declarations = 0;
-                ReadJson(document.RootElement, "", paths, ref declarations);
+                if (artifact.Format == ConfigurationArtifactFormat.IniSettings)
+                    ReadIni(bytes, paths);
+                else
+                {
+                    bool allowComments = artifact.Format == ConfigurationArtifactFormat.JsoncSettings;
+                    using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions
+                    {
+                        MaxDepth = MaximumDepth,
+                        CommentHandling = allowComments ? JsonCommentHandling.Skip : JsonCommentHandling.Disallow,
+                        AllowTrailingCommas = allowComments
+                    });
+                    int declarations = 0;
+                    ReadJson(document.RootElement, "", paths, ref declarations);
+                }
             }
-            else
-                ReadXml(bytes, paths);
             return new(ConfigurationArtifactStatus.Observed, paths);
         }
         catch (InvalidArtifact error)
@@ -137,6 +149,50 @@ public static class ScopedConfigurationParsing
                 paths.Add(path);
             else
                 throw new InvalidArtifact(ConfigurationArtifactStatus.Malformed);
+        }
+    }
+
+    // Intentional subset: one level of sections, single-line key=value declarations, no includes or expansion.
+    private static void ReadIni(ReadOnlyMemory<byte> bytes, HashSet<string> paths)
+    {
+        using var reader = new StringReader(Encoding.UTF8.GetString(bytes.Span));
+        var sections = new HashSet<string>(SettingComparer);
+        string section = "";
+        while (reader.ReadLine() is { } raw)
+        {
+            string line = raw.Trim();
+            if (line.Length == 0 || line[0] is ';' or '#')
+                continue;
+            if (line[0] is '!' or '@')
+                throw new InvalidArtifact(ConfigurationArtifactStatus.ExternalReference);
+            if (line.Any(c => char.IsControl(c) && c != '\t') || line.EndsWith('\\'))
+                throw new InvalidArtifact(ConfigurationArtifactStatus.Malformed);
+            if (line[0] == '[')
+            {
+                if (line.Length < 3 || line[^1] != ']' || !ValidSegment(line[1..^1]))
+                    throw new InvalidArtifact(ConfigurationArtifactStatus.Malformed);
+                section = line[1..^1];
+                if (sections.Count == MaximumDeclarations)
+                    throw new InvalidArtifact(ConfigurationArtifactStatus.LimitExceeded);
+                if (!sections.Add(section))
+                    throw new InvalidArtifact(ConfigurationArtifactStatus.Ambiguous);
+                continue;
+            }
+
+            int delimiter = line.IndexOf('=');
+            if (delimiter <= 0)
+                throw new InvalidArtifact(ConfigurationArtifactStatus.Malformed);
+            string key = line[..delimiter].Trim();
+            if (key.Equals("include", StringComparison.OrdinalIgnoreCase) ||
+                key.Equals("includeIf", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidArtifact(ConfigurationArtifactStatus.ExternalReference);
+            if (!ValidSegment(key))
+                throw new InvalidArtifact(ConfigurationArtifactStatus.Malformed);
+            string path = section.Length == 0 ? key : section + ":" + key;
+            if (path.Length > 128 || paths.Count == MaximumDeclarations)
+                throw new InvalidArtifact(ConfigurationArtifactStatus.LimitExceeded);
+            if (!paths.Add(path))
+                throw new InvalidArtifact(ConfigurationArtifactStatus.Ambiguous);
         }
     }
 

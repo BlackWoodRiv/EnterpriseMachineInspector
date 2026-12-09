@@ -1,3 +1,4 @@
+using System.Globalization;
 using EMI.Domain;
 
 namespace EMI.Application.Analysis;
@@ -62,6 +63,12 @@ public static class ScopedConfigurationReport
             string entity = $"configuration.setting.{item.Reference:N}";
             rows.Add(Field(entity, "presenceOutcome", item.Precedence.Resolution.Outcome.ToString()));
             rows.Add(Field(entity, "resolutionPriority", item.Precedence.Resolution.DecisivePriority));
+            foreach (var scope in item.Precedence.Scopes.OrderByDescending(scope => scope.Priority))
+            {
+                string state = scope.HasContradiction ? "Conflicting" : scope.HasUnknown ? "Unobserved" :
+                    scope.ObservedPresent ? "ObservedPresent" : "ObservedAbsent";
+                rows.Add(Field(entity, "scopePresence." + scope.Priority.ToString(CultureInfo.InvariantCulture), state));
+            }
         }
 
         bool complete = result.Sources.All(item => item.Status is ConfigurationArtifactStatus.Observed or
