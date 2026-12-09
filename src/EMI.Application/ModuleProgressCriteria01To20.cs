@@ -100,7 +100,7 @@ public static class ModuleProgressCriteria01To20
                 new("Summarize synthetic opaque IIS site and app-pool relationship evidence, including missing and duplicate claims.", "IIS-11A"),
                 new("Evaluate expected pool assignments without turning missing or ambiguous evidence into readiness.", "IIS-11B"),
                 new("Inventory installed IIS server and effective configuration using authorized read-only access."),
-                new("Inventory sites, applications, virtual directories, and their paths and binding provenance within permission scope."),
+                new("Inventory sites, applications, virtual directories, and their paths and binding provenance within permission scope.", "MOD-H02B"),
                 new("Report configured pools, worker relationships, recycling and runtime state separately."),
                 new("Verify shared configuration, independent virtual directories and SNI bindings on disposable IIS fixtures."),
                 new("Correlate authorized logging and runtime evidence without activating IIS or contacting endpoints.")),

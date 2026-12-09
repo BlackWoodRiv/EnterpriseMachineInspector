@@ -188,6 +188,12 @@ internal static class ModuleProgressLedgerTests
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
             "Windows fixture and portable trend analysis credit only their exact criteria, not a live reader");
 
+        var iis = definitions.Single(item => item.Id == "11");
+        check(iis.Criteria.Count(item => item.EvidenceTask == "MOD-H02B") == 1 &&
+            ModuleDeliveryProgress.Calculate(iis) is { DeliveredCriteria: 3, TotalCriteria: 7,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures },
+            "Scoped IIS topology declaration inventory does not imply installed IIS, shared configuration or runtime validation");
+
         var startup = definitions.Single(item => item.Id == "21");
         check(startup.Criteria.Count(item => item.EvidenceTask == "MOD-G21") == 1 &&
             startup.Criteria.Count(item => item.EvidenceTask == "MOD-H46") == 1 &&

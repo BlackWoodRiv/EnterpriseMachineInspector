@@ -1,10 +1,13 @@
 using System.Text.Json;
 using EMI.Application.Analysis;
+using EMI.Domain;
+using EMI.Reporting;
 
 internal static class IisTopologyCoverageTests
 {
     internal static void Run(Action<bool, string> check)
     {
+        CheckApprovedFixture(check);
         var a = Guid.Parse("cd703100-6fc1-4677-9023-ec8d18560001");
         var b = Guid.Parse("cd703100-6fc1-4677-9023-ec8d18560002");
         var c = Guid.Parse("cd703100-6fc1-4677-9023-ec8d18560003");
@@ -43,5 +46,74 @@ internal static class IisTopologyCoverageTests
                 Enumerable.Repeat(pool, IisTopologyCoverage.MaximumPools + 1).ToArray(), [])
                 is { LimitExceeded: true, Sites: 0, Pools: 0 },
             "IIS topology: excessive inputs never yield partial totals");
+    }
+
+    private static void CheckApprovedFixture(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.FromHours(3.5));
+        const string fixture = """
+            <configuration>
+              <system.applicationHost>
+                <applicationPools><add name="EMI_FIXTURE_POOL" /></applicationPools>
+                <sites>
+                  <site name="EMI_FIXTURE_SITE">
+                    <application path="/" applicationPool="EMI_FIXTURE_POOL">
+                      <virtualDirectory path="/" physicalPath="C:\EMI_PATH_CANARY" />
+                      <virtualDirectory path="/assets" />
+                    </application>
+                    <bindings><binding protocol="https" sslFlags="1" bindingInformation="127.0.0.1:49153:emi-fixture.invalid" /></bindings>
+                    <logFile logFormat="W3C" />
+                  </site>
+                </sites>
+              </system.applicationHost>
+            </configuration>
+            """;
+        Collection Project(string input) => ApprovedIisTopologyFixture.Project(scope, scope, input, now);
+        Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+        var report = Project(fixture);
+        check(report.Status == RunStatus.Success && Get(report, "declaredSiteCount").Value is 1 &&
+            Get(report, "declaredApplicationCount").Value is 1 &&
+            Get(report, "linkedVirtualDirectoryCount").Value is 2 &&
+            Get(report, "directoryPathPresentCount").Value is 1 && Get(report, "directoryPathAbsentCount").Value is 1 &&
+            Get(report, "declaredLocalBindingCount").Value is 1 && Get(report, "declaredSniCount").Value is 1 &&
+            report.Observations.All(row => row is { EvidenceType: "Configured" } && row.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "Approved local IIS fixture XML maps site, application, virtual directory, path presence and SNI declaration with UTC provenance.");
+        var dangling = Project(fixture.Replace("applicationPool=\"EMI_FIXTURE_POOL\"", "applicationPool=\"OtherPool\"", StringComparison.Ordinal));
+        var emptyHost = Project(fixture.Replace("emi-fixture.invalid", "", StringComparison.Ordinal));
+        const string conflictingBinding = """<binding protocol="https" sslFlags="0" bindingInformation="127.0.0.1:49153:emi-fixture.invalid" />""";
+        var conflict = Project(fixture.Replace("</bindings>", conflictingBinding + "</bindings>", StringComparison.Ordinal));
+        check(dangling.Status == RunStatus.Partial && Get(dangling, "incompleteVirtualDirectoryCount").Value is 2 &&
+            emptyHost.Status == RunStatus.Partial && Get(emptyHost, "sniMissingHostCount").Value is 1 &&
+            conflict.Status == RunStatus.Partial && Get(conflict, "conflictingBindingCount").Value is 1,
+            "Missing pool links, SNI host and conflicting binding claims remain distinct.");
+        check(ApprovedIisTopologyFixture.Project(scope, Guid.NewGuid(), fixture, now)
+                is { ErrorCode: "IisFixtureScopeNotApproved", Observations.Count: 0 } &&
+            Project(fixture.Replace("<sites>", """<sites configSource="other.config">""", StringComparison.Ordinal))
+                is { ErrorCode: "IisFixtureUnsupportedTopology", Observations.Count: 0 } &&
+            Project("<!DOCTYPE configuration [<!ENTITY x SYSTEM 'file:///never-read'>]>" + fixture)
+                is { ErrorCode: "IisFixtureMalformed", Observations.Count: 0 } &&
+            Project(new string(' ', ApprovedIisTopologyFixture.MaximumCharacters + 1))
+                is { ErrorCode: "IisFixtureLimit", Observations.Count: 0 },
+            "Mismatched scopes, redirects, embedded XML entities and excess input never acquire local topology coverage.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-iis-topology-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, report.Status,
+                [new(Guid.NewGuid(), new("11", "IIS"), now, now, 0, report)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("directoryPathPresentCount", StringComparison.Ordinal) &&
+                html.Contains("not effective configuration", StringComparison.Ordinal) &&
+                new[] { "EMI_PATH_CANARY", "EMI_FIXTURE_SITE", "EMI_FIXTURE_POOL", "emi-fixture.invalid",
+                    "127.0.0.1:49153", "/assets", scope.ToString("N") }.All(marker =>
+                        !html.Contains(marker, StringComparison.Ordinal) && !json.Contains(marker, StringComparison.Ordinal)),
+                "Standard bundles contain supplied IIS topology counts but no source paths, site or pool names, addresses, or raw XML.");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 }
