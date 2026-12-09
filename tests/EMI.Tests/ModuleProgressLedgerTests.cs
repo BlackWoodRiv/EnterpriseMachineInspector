@@ -189,6 +189,11 @@ internal static class ModuleProgressLedgerTests
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
             "Windows fixture and portable trend analysis credit only their exact criteria, not a live reader");
 
+        check(services.Criteria.Count(item => item.EvidenceTask == "MOD-H36B") == 1 &&
+            ModuleDeliveryProgress.Calculate(services) is { DeliveredCriteria: 8, TotalCriteria: 9,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
+            "Portable scoped service declarations leave origin and native access coverage open");
+
         var processes = definitions.Single(item => item.Id == "10");
         check(processes.Criteria.Count(item => item.EvidenceTask == "MOD-H38C") == 1 &&
             ModuleDeliveryProgress.Calculate(processes) is { DeliveredCriteria: 6, TotalCriteria: 8,

@@ -1,3 +1,6 @@
+using EMI.Reporting;
+using EMI.Application.Analysis;
+using System.Text.Json;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
@@ -13,6 +16,7 @@ internal static class WindowsServiceTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckScopedServiceDeclarations(check);
         var time = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
         var collector = new WindowsServiceCollector(() => true, _ => new Snapshot(
         [
@@ -204,5 +208,63 @@ internal static class WindowsServiceTests
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "09") is WindowsServiceCollector,
             "The Windows service collector is independently registered and platform-guarded");
+    }
+    private static void CheckScopedServiceDeclarations(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), service = Guid.NewGuid(), dependency = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        var input = new SuppliedServiceConfiguration(scope, service, now,
+            new(ServiceConfigCoverage.Complete, [new(dependency, ServiceDependencyKind.Service),
+                new(dependency, ServiceDependencyKind.Service), new(dependency, ServiceDependencyKind.LoadOrderGroup)]),
+            new(ServiceConfigCoverage.Complete, [new(ServiceTriggerDirection.Start, ServiceTriggerKind.Network),
+                new(ServiceTriggerDirection.Stop, ServiceTriggerKind.Domain)]),
+            new(ServiceConfigCoverage.Complete, [new(ServiceRecoveryAction.RestartService, 1000),
+                new(ServiceRecoveryAction.RunCommand, 5000)]),
+            DeclaredServiceStart.DelayedAutomatic, DeclaredServiceArchitecture.X64, "10.0.4.2", 30, true);
+        Collection Project(SuppliedServiceConfiguration? supplied) => ApprovedServiceConfigurationReport.Project(scope, service, now, supplied);
+        Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var valid = Project(input);
+        check(valid.Status == RunStatus.Success &&
+            Get(valid, "dependsOnServiceCount").Value is 1 && Get(valid, "dependsOnLoadOrderGroupCount").Value is 1 &&
+            valid.Observations.Where(row => row.Field == "triggerDirection").Select(row => row.Value).SequenceEqual(new object[] {"Start", "Stop"}) &&
+            valid.Observations.Where(row => row.Field == "recoveryActionCategory").Select(row => row.Value).SequenceEqual(new object[] {"RestartService", "RunCommand"}) &&
+            Get(valid, "declaredImageVersion").Value is "10.0.4.2" &&
+            Get(valid, "declaredStartMode").Value is "DelayedAutomatic" &&
+            valid.Observations.All(row => row.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "Approved service declarations keep relationships, trigger direction, ordered recovery, and binary metadata independent.");
+        var limited = Project(input with { Dependencies = new(ServiceConfigCoverage.AccessDenied, []),
+            Triggers = new(ServiceConfigCoverage.Partial, []), DeclaredImageVersion = "PRIVATE_PAYLOAD",
+            Start = (DeclaredServiceStart)100 });
+        check(limited.Status == RunStatus.Partial &&
+            Get(limited, "relationshipCoverage").Value is "AccessDenied" && Get(limited, "dependsOnServiceCount").Value is null &&
+            Get(limited, "triggerCount").Value is null && Get(limited, "recoveryStepCount").Value is 2 &&
+            Get(limited, "declaredImageVersion").ValueStatus == "InvalidEvidence" &&
+            Get(limited, "declaredStartMode").ValueStatus == "InvalidEvidence",
+            "Denied, partial and malformed declarations cannot imply zero or suppress independent recovery data.");
+        var invalid = Project(input with { Recovery = new(ServiceConfigCoverage.AccessDenied, []) });
+        var empty = Project(input with { Triggers = new(ServiceConfigCoverage.Complete, []) });
+        check(Get(invalid, "recoveryCoverage").Value is "Invalid" && Get(empty, "triggerCount").Value is 0 &&
+            Project(null) is { ErrorCode: "ServiceConfigurationNotCollected" } &&
+            Project(input with { Service = Guid.NewGuid() }) is { ErrorCode: "ServiceConfigurationScopeNotApproved", Observations.Count: 0 },
+            "Empty, denied-with-payload, missing, and foreign evidence remain distinct.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-service-config-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("09", "Windows services"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("recoveryActionCategory", StringComparison.Ordinal) &&
+                html.Contains("No live SCM", StringComparison.Ordinal) &&
+                new[] {scope, service, dependency}.All(identifier => !html.Contains(identifier.ToString("N"), StringComparison.Ordinal) &&
+                    !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
+                "Standard reports omit service and relationship identities, and declare no actions or live access.");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 }

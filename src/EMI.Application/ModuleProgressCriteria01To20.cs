@@ -84,7 +84,7 @@ public static class ModuleProgressCriteria01To20
                 new("Distinguish observed dedicated and shared SCM service hosting; preserve unknown flags.", "WIN-09E2"),
                 new("Summarize configured start-mode coverage separately for running, stopped and other observed states.", "WIN-09H"),
                 new("Summarize service PID availability without treating stopped, transitional or unknown states as reliable PIDs.", "WIN-09I"),
-                new("Report service relationships, triggers, recovery settings, and permitted configuration and binary metadata."),
+                new("Report service relationships, triggers, recovery settings, and permitted configuration and binary metadata.", "MOD-H36B"),
                 new("Preserve shared process ownership without inventing per-service CPU or RAM attribution.", "MOD-G09"),
                 new("Classify service origins with provenance and verify read-only enumeration across access scopes.")),
             new("10", ModulePlatformValidation.WindowsPartial,
