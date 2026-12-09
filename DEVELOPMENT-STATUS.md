@@ -25,6 +25,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-13D | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationPresencePrecedence.cs, tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| WIN-10F | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/10/WindowsProcessCollector.cs, tests/EMI.Tests/Collectors/10/WindowsProcessTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -35,6 +36,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-10F | In progress | Summarize process thread-count coverage | Portable fixtures first; hosted Windows runtime separate. |
 | WIN-04H | Verified statically; Windows CI pending | Fix hosted fixed-drive selection assertions to validate the three declared discovery fields independently | Hosted Windows CI pending; original provenance, types and exact count checks kept for all three discovery observations. |
 | WAVE-30E | Verified (planning) | Track thirty fresh module and validation deliverables | Planning only; individually reserve and deliver wave rows. |
 | APP-13D | In progress | Aggregate normalized configuration precedence outcomes across bounded independent settings | Synthetic evidence only; no setting names, values or file reads |
