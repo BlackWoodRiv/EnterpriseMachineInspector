@@ -10,6 +10,7 @@ internal static class WindowsTimeTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedRecordedOffset(check);
+        CheckApprovedSynchronization(check);
         const string peers = "clock.example.invalid,0x9 secondary.example.invalid,0x8";
         var collector = new WindowsTimeCollector(new FixtureClock(), (path, name) => (path, name) switch
         {
@@ -270,6 +271,57 @@ internal static class WindowsTimeTests
                 new[] { scope, reference }.All(identifier => !html.Contains(identifier.ToString("N"), StringComparison.Ordinal) &&
                     !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
                 "Standard reports export previous offset measurements without reference identities or changes.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+    private static void CheckApprovedSynchronization(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), foreign = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.FromHours(3.5));
+        var config = new SuppliedTimeConfiguration(scope, now.AddMinutes(-3), TimeConfigurationMode.Ntp);
+        var sample = new TimeSyncRuntimeSample(TimeRuntimeCoverage.Observed, now.AddMinutes(-1),
+            ObservedClockSynchronization.Unsynchronized, ObservedTimeSourceKind.LocalClock,
+            SuccessfulSyncEvidence.Timestamp, now.AddMinutes(-4));
+        var input = new SuppliedTimeRuntime(scope, sample);
+        Collection Project(SuppliedTimeConfiguration? c, SuppliedTimeRuntime? r) =>
+            ApprovedTimeSynchronizationReport.Project(scope, now, TimeSpan.FromMinutes(5), c, r);
+        Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var valid = Project(config, input);
+        check(valid.Status == RunStatus.Success &&
+            Get(valid, "configuredMode") is { Value: "Ntp", EvidenceType: "Configured" } &&
+            Get(valid, "observedSynchronization") is { Value: "Unsynchronized", EvidenceType: "Observed" } &&
+            Get(valid, "observedSourceCategory").Value is "LocalClock" &&
+            Get(valid, "lastSuccessfulSyncUtc").Value is string timestamp && timestamp.EndsWith("+00:00", StringComparison.Ordinal),
+            "An approved supplied runtime sample stays independent of configured NTP and preserves prior successful sync.");
+        var stale = Project(config, input with { Sample = sample with { CapturedAt = now.AddMinutes(-8) } });
+        var denied = Project(config, input with { Sample = new(TimeRuntimeCoverage.AccessDenied) });
+        var wrongScope = Project(config, input with { Scope = foreign });
+        check(Get(stale, "runtimeCoverage").Value is "Stale" && Get(stale, "observedSynchronization").Value is null &&
+            Get(stale, "runtimeCaptureUtc").Value is string &&
+            Get(denied, "runtimeCoverage").Value is "AccessDenied" && Get(denied, "configuredMode").Value is "Ntp" &&
+            Get(wrongScope, "runtimeCoverage").Value is "ScopeMismatch" && Get(wrongScope, "lastSuccessfulSyncUtc").Value is null,
+            "Stale, denied and foreign runtime evidence never inherits the configured mode or a last success.");
+        var badHistory = Project(config, input with { Sample = sample with { LastSuccessfulAt = now } });
+        var badConfig = Project(config with { Scope = foreign }, input);
+        check(Get(badHistory, "lastSuccessfulSyncEvidence").Value is "Invalid" &&
+            Get(badHistory, "observedSynchronization").Value is "Unsynchronized" &&
+            Get(badConfig, "configuredMode").Value is null && Get(badConfig, "observedSourceCategory").Value is "LocalClock",
+            "Invalid history or foreign configuration cannot erase separately observed runtime facts.");
+        var directory = Directory.CreateTempSubdirectory("emi-approved-synchronization-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("38", "Windows Time"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("lastSuccessfulSyncUtc", StringComparison.Ordinal) &&
+                html.Contains("Configuration does not prove synchronization", StringComparison.Ordinal) &&
+                !html.Contains(scope.ToString("N"), StringComparison.Ordinal) && !json.Contains(scope.ToString("N"), StringComparison.Ordinal),
+                "Validated reports show separate sampled synchronization evidence and omit scope identities.");
         }
         finally { directory.Delete(recursive: true); }
     }

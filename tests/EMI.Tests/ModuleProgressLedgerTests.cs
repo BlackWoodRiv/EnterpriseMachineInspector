@@ -49,15 +49,15 @@ internal static class ModuleProgressLedgerTests
         check(hardware.Criteria.Count(criterion => criterion.EvidenceTask == "WIN-03G") == 1 &&
             windowsTime.Validation == ModulePlatformValidation.WindowsPartial &&
             windowsTime.Criteria.Count(criterion => criterion.EvidenceTask == "WIN-38C") == 1 &&
-            windowsTime.Criteria.Any(criterion => criterion.EvidenceTask is null &&
-                criterion.Title.Contains("actual synchronization", StringComparison.Ordinal)) &&
+            windowsTime.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-H60B" &&
+                criterion.Title.Contains("actual synchronization", StringComparison.Ordinal)) == 1 &&
             !sdk.Criteria.Any(criterion => criterion.EvidenceTask is "WIN-31C" or "WIN-31D"),
             "Shipped hardware and time slices count without closing synchronization or a fixture-only SDK adapter");
 
         var moduleSlices = new (string Module, string Evidence)[]
         {
             ("03", "WIN-03I"), ("03", "WIN-03K"), ("04", "WIN-04F"), ("06", "WIN-06F"), ("08", "WIN-08C"),
-            ("09", "WIN-09H"), ("10", "WIN-10D"), ("17", "WIN-17I"), ("38", "WIN-38D")
+            ("09", "WIN-09H"), ("10", "WIN-10D"), ("17", "WIN-17I")
         };
         check(moduleSlices.All(slice => definitions.Single(module => module.Id == slice.Module) is { } definition &&
             definition.Criteria.Count(criterion => criterion.EvidenceTask == slice.Evidence) == 1 &&
@@ -150,8 +150,8 @@ internal static class ModuleProgressLedgerTests
             ModuleDeliveryProgress.Calculate(tasks) is { DeliveredCriteria: 2, TotalCriteria: 5,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial } &&
             time.Criteria.Count(item => item.EvidenceTask == "MOD-G38") == 1 &&
-            ModuleDeliveryProgress.Calculate(time) is { DeliveredCriteria: 5, TotalCriteria: 6,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
+            ModuleDeliveryProgress.Calculate(time) is { DeliveredCriteria: 6, TotalCriteria: 6,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial },
             "Exact Windows fixture evidence remains scoped after portable reference-offset delivery");
 
         var firewall = definitions.Single(item => item.Id == "07");
@@ -224,8 +224,9 @@ internal static class ModuleProgressLedgerTests
             "Scoped supplied runtime evidence completes the rubric but does not establish full native host acceptance");
 
         check(windowsTime.Criteria.Count(item => item.EvidenceTask == "WIN-38I") == 1 &&
-            ModuleDeliveryProgress.Calculate(windowsTime) is { DeliveredCriteria: 5, TotalCriteria: 6,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
+            windowsTime.Criteria.Count(item => item.EvidenceTask == "WIN-38D") == 1 &&
+            ModuleDeliveryProgress.Calculate(windowsTime) is { DeliveredCriteria: 6, TotalCriteria: 6,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial },
             "Existing scoped reference offsets do not prove current source or synchronization");
 
         var update = definitions.Single(item => item.Id == "23");
