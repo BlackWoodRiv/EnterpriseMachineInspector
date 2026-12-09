@@ -43,6 +43,17 @@ public sealed class WindowsScheduledTaskCollector : ICollector
             limited |= folder.Limited;
             Add(source, "observedTaskCount", folder.Status == "Present" ? folder.Entries.Count : null,
                 folder.Status, "count");
+            string coverage = folder.Status switch
+            {
+                "Present" when folder.Limited => "Truncated",
+                "Present" when folder.Failures > 0 => "Partial",
+                "Present" => "Complete",
+                "Missing" => "Missing",
+                "NotAccessible" => "NotAccessible",
+                _ => "Unresolved"
+            };
+            observations.Add(new Observation(source, "folderEvidenceCoverage", coverage, source, observedAt,
+                EvidenceType: "Inferred", Classification: DataClassification.Restricted));
             if (folder.Failures > 0)
                 Add(source, "unreadableTaskCount", folder.Failures, "Present", "count");
 

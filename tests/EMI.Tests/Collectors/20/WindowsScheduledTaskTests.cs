@@ -32,6 +32,29 @@ internal static class WindowsScheduledTaskTests
             result.Observations.All(item => item.Classification == DataClassification.Restricted),
             "Missing and denied folders are distinct and task evidence is Restricted");
 
+        var folderEvidence = await new WindowsScheduledTaskCollector(() => true, _ =>
+        [
+            new Folder("complete", [], "Present"),
+            new Folder("partial", [new Entry("fixture-only", true, 3)], "Present", Failures: 1),
+            new Folder("absent", [], "Missing"),
+            new Folder("denied", [], "NotAccessible"),
+            new Folder("unknown", [], "Unresolved")
+        ]).CollectAsync(default);
+        Observation FolderEvidence(string folder, string field) => folderEvidence.Observations.Single(item =>
+            item.Entity == "TaskScheduler:LocalMachine/" + folder && item.Field == field);
+        check(FolderEvidence("complete", "folderEvidenceCoverage").Value is "Complete" &&
+            FolderEvidence("complete", "observedTaskCount").Value is 0 &&
+            FolderEvidence("partial", "folderEvidenceCoverage").Value is "Partial" &&
+            FolderEvidence("partial", "observedTaskCount").Value is 1 &&
+            FolderEvidence("absent", "folderEvidenceCoverage").Value is "Missing" &&
+            FolderEvidence("absent", "observedTaskCount").Value is null &&
+            FolderEvidence("denied", "folderEvidenceCoverage").Value is "NotAccessible" &&
+            FolderEvidence("unknown", "folderEvidenceCoverage").Value is "Unresolved",
+            "A missing folder does not turn other independently sampled folders into unavailable or observed empty results");
+        check(Find(@"TaskScheduler:LocalMachine/\", "folderEvidenceCoverage") is
+            { Value: "Truncated", EvidenceType: "Inferred", Classification: DataClassification.Restricted },
+            "A bounded folder retains explicit coverage and restricted classification");
+
         var unsupported = new WindowsScheduledTaskCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "20") is WindowsScheduledTaskCollector,
