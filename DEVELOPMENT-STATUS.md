@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| APP-15B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PackageEvidenceConsistency.cs, tests/EMI.Tests/Analysis/PackageEvidenceConsistencyTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-05G | Jarvis | 2026-12-09 | tools/summarize_candidate_manifest.py, tests/test_summarize_candidate_manifest.py; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
@@ -237,7 +236,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31O | Verified statically; CI pending | Run synthetic dashboard checks in hosted Chromium across desktop and phone | Uses 31H and 31K; no production data |
 | REPORT-31P | Verified (documentation) | Document safe spreadsheet precision and classification guidance for operators | Exact integers and static allowlist; no privileged data transfer |
 | ANALYSIS-35I | Verified (portable) | Summarize memory assessment uncertainty and severity thresholds | Synthetic normalized module evidence |
-| APP-15B | In progress | Detect inconsistent normalized dependency relationship evidence with no package identifiers retained | Synthetic opaque keys, no feed or advisories |
+| APP-15B | Verified (portable) | Detect inconsistent normalized dependency relationship evidence with no package identifiers retained | Synthetic opaque keys, no feed or advisories |
 | REL-05G | In progress | Create safe candidate artifact summary from verified checksum metadata without file reads | Explicit manifest bytes; no provenance or live package inspection |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
@@ -426,3 +425,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-31O | Run synthetic dashboard checks in hosted Chromium | Verified workflow structure, shell syntax and exact static fixture policy locally; actual hosted Chromium remains pending. |
 | 2026-12-09 | REPORT-31P | Document safe spreadsheet precision and classification guidance | Verified syntax, links and precision references; native Excel acceptance is still unrun. |
 | 2026-12-09 | ANALYSIS-35I | Summarize memory-threshold severity and uncertainty bounds | Eight synthetic checks passed. Unknowns contribute only to possible breaches, never confirmed breaches. |
+| 2026-12-09 | APP-15B | Detect inconsistent normalized dependency relationship evidence | Ten synthetic checks passed. Conflicts are separated from valid mixed sources and no opaque keys are emitted. |
