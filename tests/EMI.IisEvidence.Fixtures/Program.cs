@@ -32,3 +32,4 @@ Check(IisVirtualDirectoryCoverage.Summarize(Enumerable.Repeat(directories[0],
 Check(JsonSerializer.Serialize(complete).IndexOf(site.ToString(), StringComparison.Ordinal) < 0,
     "Aggregate output does not contain evidence identifiers.");
 Console.WriteLine("IIS virtual-directory fixture: 9 checks passed.");
+Console.WriteLine($"IIS configuration and SNI fixture: {ConfigurationCases.Run(Check)} checks passed.");

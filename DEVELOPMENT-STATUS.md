@@ -32,7 +32,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| IIS-11D | Dot | 2026-12-09 | src/EMI.Application/Analysis/IisConfigurationEvidence.cs, tests/EMI.IisEvidence.Fixtures/ConfigurationCases.cs, tests/EMI.IisEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | WIN-10H | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/10/WindowsProcessCollector.cs, tests/EMI.Tests/Collectors/10/WindowsProcessTests.cs, docs/module-development-wave-f.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
@@ -47,7 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-10H | In progress | Distinguish observed zero accumulated CPU time from unmeasured samples | Replace already-covered negative-fixture slice with observed-zero evidence; no new native calls or utilization inference. |
 | REVIEW-F25 | Verified (source review) | Audit offline report integrity and behavior checklist | Source audit complete; composite offline operator acceptance not yet run. |
 | REPORT-31AL | Verified statically; Chromium CI pending | Verify visible focus and module details remain closed during offline initial render | JavaScript syntax verified. Exact hosted Chromium acceptance pending. |
-| IIS-11D | In progress | P08 / MOD-G11 and MOD-G49: distinguish synthetic installation, effective shared configuration and HTTPS SNI claim evidence | No real IIS, binding target, certificate or Windows acceptance. |
+| IIS-11D | Verified (portable fixture) | P08 / MOD-G11 and MOD-G49: distinguish synthetic installation, effective shared configuration and HTTPS SNI claim evidence | No real IIS, binding target, certificate or Windows acceptance. |
 | APP-16J | Verified (portable fixture) | P11 / MOD-G54: distinguish synthetic readable, denied, locked, unsupported and empty log evidence | No real log reads, format parser or Windows lock verification. |
 | REVIEW-F24 | Verified (source review) | Audit empty module filter and empty scan distinctions | Source audit complete; no-run synthetic rendering remains a separate acceptance case. |
 | REPORT-31AK | Verified statically; Chromium CI pending | Verify offline module search handles no results and clears filters by keyboard | JavaScript syntax verified. Exact hosted Chromium acceptance pending. |
@@ -859,3 +858,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-16J | Classify log access, supported format and explicit window coverage without opening sources | Release build clean; 1199 portable assertions and 16 dedicated fixture checks passed. CLI module 16 plan and scan dry-run confirmed NotSupported; no parser, real-file denial or Windows lock was exercised. |
 | 2026-12-09 | REPORT-31AL | Verify visible focus and module details remain closed during offline initial render | Checked script syntax and added distinct first-render closed-section and on-screen styled focus conditions using the existing fixture. |
 | 2026-12-09 | REVIEW-F25 | Audit offline report integrity and behavior checklist | Mapped independent offline rendering, no-JS fallback and file-integrity guarantees without accessing a user report. |
+| 2026-12-09 | IIS-11D | Distinguish installation, declared/effective source and HTTPS SNI flag evidence | Release build clean; 1199 portable assertions and 27 dedicated IIS fixture checks passed. CLI module 11 plan and scan dry-run confirmed NotSupported; no IIS installation, binding operation, service traffic, certificate or Windows acceptance. |
