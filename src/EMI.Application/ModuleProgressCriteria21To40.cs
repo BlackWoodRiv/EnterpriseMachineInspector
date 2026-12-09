@@ -62,10 +62,10 @@ internal static class ModuleProgressCriteria21To40
             new("Report approved ports, mounts, resource limits or usage, and logging-driver metadata"),
             new("Verify unsupported or denied engine access is explicit and no secret environment values or actions are used", "MOD-G58")),
 
-        new("30", ModulePlatformValidation.NotVerified,
+        new("30", ModulePlatformValidation.WindowsPartial,
             new("Inventory approved backup software and service evidence", "MOD-H24"),
             new("Report configured backup schedules and recent observed history", "MOD-H25C"),
-            new("Summarize scoped backup-file metadata, age and coverage"),
+            new("Summarize scoped backup-file metadata, age and coverage", "MOD-H26B"),
             new("Preserve existing restore-test evidence separately from file presence without initiating backup or restore", "MOD-H27B")),
 
         new("31", ModulePlatformValidation.WindowsPartial,

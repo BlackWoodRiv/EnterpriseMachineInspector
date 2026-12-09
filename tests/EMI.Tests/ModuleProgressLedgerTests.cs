@@ -155,15 +155,22 @@ internal static class ModuleProgressLedgerTests
         var logs = definitions.Single(item => item.Id == "16");
         var containers = definitions.Single(item => item.Id == "29");
         check(firewall.Criteria.Count(item => item.EvidenceTask == "MOD-G46") == 1 &&
-            ModuleDeliveryProgress.Calculate(firewall) is { DeliveredCriteria: 1, TotalCriteria: 5,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.NotVerified } &&
+            firewall.Criteria.Count(item => item.EvidenceTask == "MOD-H34") == 1 &&
+            ModuleDeliveryProgress.Calculate(firewall) is { DeliveredCriteria: 2, TotalCriteria: 5,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial } &&
             logs.Criteria.Count(item => item.EvidenceTask == "MOD-G54") == 1 &&
             ModuleDeliveryProgress.Calculate(logs) is { DeliveredCriteria: 4, TotalCriteria: 8,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures } &&
             containers.Criteria.Count(item => item.EvidenceTask == "MOD-G58") == 1 &&
             ModuleDeliveryProgress.Calculate(containers) is { DeliveredCriteria: 1, TotalCriteria: 4,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.NotVerified },
-            "Exact boundary fixtures credit only the verified defensive criteria without promoting native module readiness");
+            "Exact boundary fixtures credit only verified defensive criteria, with scoped rather than full firewall Windows coverage");
+
+        var backup = definitions.Single(item => item.Id == "30");
+        check(backup.Criteria.Count(item => item.EvidenceTask == "MOD-H26B") == 1 &&
+            ModuleDeliveryProgress.Calculate(backup) is { DeliveredCriteria: 4, TotalCriteria: 4,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial },
+            "Scoped hosted backup metadata completes the rubric but does not confer full Windows verification");
 
         var eventLog = definitions.Single(item => item.Id == "18");
         check(eventLog.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G56") == 1 &&
