@@ -25,6 +25,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-36E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDriftPriority.cs, tests/EMI.Tests/Reporting/SnapshotDriftPriorityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| APP-16G | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticTimeWindow.cs, tests/EMI.Tests/DiagnosticTimeWindowTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -35,6 +36,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-16G | In progress | Assess diagnostic severity coverage in a caller-defined interval | Synthetic normalized counters only; no logs, messages or inferred historical coverage |
 | APP-14C | Verified (portable) | Summarize ambiguity in normalized database provider evidence | Grouped fixture counts only; no live discovery or database connections |
 | REL-04L | Verified (documentation) | Record verified dashboard and Windows packaging evidence | Desktop Excel and candidate acceptance remain open |
 | WIN-31C | Verified (portable fixture contract) | Validate the declared SDK version registry contract with fixtures | SDK installer declaration verified by fixtures; no integrated registry discovery or disk validation |
