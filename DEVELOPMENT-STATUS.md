@@ -25,7 +25,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-39I | Jarvis | 2026-12-09 | Own `tests/WindowsComparisonSmoke.ps1`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | REPORT-05A | Jarvis | 2026-12-09 | Own `src/EMI.Reporting/SnapshotTimeline.cs`, `tests/EMI.Tests/SnapshotTimelineTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | APP-16B | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/DiagnosticTimeWindow.cs`, `tests/EMI.Tests/DiagnosticTimeWindowTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
-| REP-03C | Jarvis | 2026-12-09 | Own `src/EMI.Reporting/ModuleCoverageCsv.cs`, `tests/EMI.Tests/ModuleCoverageCsvTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 
 ## Parallel implementation queue
 
@@ -157,7 +156,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-39H | Verified (portable CLI) | Expose a summary-only snapshot comparison option after normal bundle verification without returning field or entity identifiers. | Portable fixture CLI and full solution; no new scan or schema change |
 | ANALYSIS-35C | Verified (portable) | Summarize capacity assessments from supplied module 04 observations without emitting volume identities. | Portable fixtures; no new native collection |
 | ANALYSIS-35D | Verified (portable) | Assess available memory using matching normalized OS-usable and available observations, keeping uncertainty explicit. | Portable fixtures; no new native collection |
-| REP-03C | In progress | Render deterministic native module-status CSV without values or identifiers beyond catalog IDs. | Portable fixtures; no observation export |
+| REP-03C | Verified (portable) | Render deterministic native module-status CSV without values or identifiers beyond catalog IDs. | Portable fixtures; no observation export |
 | APP-16B | In progress | Summarize normalized severity counters in a caller-supplied UTC time window. | Synthetic timestamps and counts only; no logs or file collection |
 | REPORT-05A | In progress | Order explicitly supplied snapshot metadata into a bounded timeline without comparing contents. | Synthetic metadata; no filesystem or matching-machine assertion |
 | REPORT-39I | In progress | Protect summary-only output and integrity behavior in the disposable Windows comparison smoke fixture. | PowerShell and hosted Windows smoke; no actual user machine |
@@ -277,3 +276,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-39H | Add aggregate-only verified snapshot comparison option | Release build and 445 portable assertions passed; CLI fixtures covered restricted aggregate, unchanged legacy output, missing confirmation, duplicate flag and tamper rejection. |
 | 2026-12-09 | ANALYSIS-35C | Summarize bounded disk health without volume identifiers | Nine synthetic assertions passed under .NET 10; reports aggregate counts only, no native reads. |
 | 2026-12-09 | ANALYSIS-35D | Assess normalized memory capacity evidence | Ten portable assertions passed; uses OS-usable and available bytes from matching observations, not installed memory. |
+| 2026-12-09 | REP-03C | Render native minimal module coverage CSV | Five portable assertions passed; only known module IDs and run status are emitted. |
