@@ -45,13 +45,17 @@ static void VerifyListing(string approved, string nested, string outside)
     Require(all.Entries.Any(entry => entry.Name == "junction" && entry.Attributes.HasFlag(FileAttributes.ReparsePoint)),
         "The junction was not returned as reparse metadata.");
 
+    using var child = WindowsDirectoryBoundary.OpenApprovedRoot(nested);
+    Require(child.ReadEntries(10) is { Entries.Count: 0, EntryLimitReached: false },
+        "An empty directory should produce a complete empty listing.");
+
     string[] names = Enumerable.Range(0, 160).Select(i => $"{i:D3}-{new string('x', 100)}.txt").ToArray();
     foreach (string name in names)
         File.WriteAllBytes(Path.Combine(nested, name), []);
 
-    using var child = WindowsDirectoryBoundary.OpenApprovedRoot(nested);
     WindowsDirectoryListing files = child.ReadEntries(200);
-    Require(!files.EntryLimitReached && files.Entries.Select(entry => entry.Name).ToHashSet().SetEquals(names),
+    Require(!files.EntryLimitReached && files.Entries.Count == names.Length &&
+        files.Entries.Select(entry => entry.Name).ToHashSet().SetEquals(names),
         "The bounded native batches did not return every file name.");
 
     File.WriteAllBytes(Path.Combine(outside, "outside-sentinel"), []);

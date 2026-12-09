@@ -12,6 +12,7 @@ public sealed partial class WindowsDirectoryBoundary
     private const int DirectoryInformation = 1;
     private const int DirectoryBufferSize = 16 * 1024;
     private const int NoMoreFiles = unchecked((int)0x80000006);
+    private const int NoSuchFile = unchecked((int)0xC000000F);
 
     /// <summary>
     /// Reads immediate child metadata through the approved directory handle without
@@ -81,7 +82,7 @@ public sealed partial class WindowsDirectoryBoundary
         {
             int status = NtQueryDirectoryFile(directory, 0, 0, 0, out var result, data,
                 (uint)buffer.Length, DirectoryInformation, 0, 0, restartScan ? (byte)1 : (byte)0);
-            if (status == NoMoreFiles)
+            if (status == NoMoreFiles || (restartScan && status == NoSuchFile))
                 return 0;
             if (status != 0)
                 throw new IOException($"Directory metadata query failed (NTSTATUS 0x{status:X8}).");
