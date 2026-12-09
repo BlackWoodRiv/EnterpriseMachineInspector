@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G06 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PassiveRouteCoverage.cs, tests/EMI.Tests/Collectors/06/WindowsNetworkTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G06 | In progress | Summarize bounded supplied passive route coverage without destinations | Only typed opaque route identities and family/prefix metadata; no addresses, neighbor discovery, active probes or network calls. |
 | MOD-G03 | Implemented (portable partial) | Summarize bounded supplied DIMM capacity transfer rates and processor clocks | Only supplied normalized samples; no actual topology, devices, clocks or DIMM enumeration verified. |
 | DOC-01M | Verified (generated status) | Publish updated Task Scheduler and Windows timezone rubric evidence | Generated from exact committed ledger; no broader privileges, scheduling or time synchronization claim. |
 | MODULE-01R | Verified (rubric reconciliation) | Credit exact hosted Task Scheduler and Windows timezone evidence | Only exact MOD-G57 and MOD-G38 criteria; no task actions, time sync, new privilege or broader module acceptance. |
