@@ -157,6 +157,103 @@ try {
     }
     Write-Host 'Verified package, enabled-core and logical topology counts on hosted Windows.'
 
+    $stage = 'Processor cache cross-check'
+    # CIM cache rows describe a firmware view. Their population and topology need not match RelationCache.
+    # https://learn.microsoft.com/windows/win32/cimwin32prov/win32-cachememory
+    try {
+        $cimCache = @(Get-CimInstance -ClassName Win32_CacheMemory -Property Level, InstalledSize, LineSize -ErrorAction Stop)
+        $cimUsable = @($cimCache | Where-Object { $_.Level -gt 0 -and $_.InstalledSize -gt 0 }).Count
+        Write-Host "CIM cache rows with a level and size: $cimUsable. Firmware rows alone do not verify runtime cache totals or line sizes."
+    }
+    catch {
+        Write-Host 'CIM cache information unavailable; independent CIM evidence is unverified.'
+    }
+
+    # The legacy API is group-local. Compare it with the package report only on an x64 single-group runner.
+    # https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-system_logical_processor_information
+    if ([IntPtr]::Size -eq 8 -and $activeGroups.value -eq 1) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+public static class EmiWindowsSmokeLegacyCache
+{
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetLogicalProcessorInformation(IntPtr buffer, ref uint length);
+    public sealed class CacheRow
+    {
+        public int Level { get; set; }
+        public uint Size { get; set; }
+        public ushort Line { get; set; }
+    }
+    public static CacheRow[] Read()
+    {
+        if (IntPtr.Size != 8) return Array.Empty<CacheRow>();
+        const int rowSize = 32;
+        uint length = 0;
+        if (GetLogicalProcessorInformation(IntPtr.Zero, ref length) ||
+            Marshal.GetLastWin32Error() != 122 || length == 0 || length > 1024 * 1024 ||
+            length % rowSize != 0) return Array.Empty<CacheRow>();
+        uint allocated = length;
+        IntPtr buffer = Marshal.AllocHGlobal((int)allocated);
+        try
+        {
+            if (!GetLogicalProcessorInformation(buffer, ref length) || length > allocated ||
+                length % rowSize != 0) return Array.Empty<CacheRow>();
+            var rows = new List<CacheRow>();
+            for (int offset = 0; offset < length; offset += rowSize)
+            {
+                if (Marshal.ReadInt32(buffer, offset + 8) != 2) continue;
+                rows.Add(new CacheRow
+                {
+                    Level = Marshal.ReadByte(buffer, offset + 16),
+                    Line = unchecked((ushort)Marshal.ReadInt16(buffer, offset + 18)),
+                    Size = unchecked((uint)Marshal.ReadInt32(buffer, offset + 20))
+                });
+            }
+            return rows.ToArray();
+        }
+        finally { Marshal.FreeHGlobal(buffer); }
+    }
+}
+'@
+        $legacy = @([EmiWindowsSmokeLegacyCache]::Read())
+        $comparableCacheLevels = 0
+        foreach ($group in @($legacy | Where-Object { $_.Level -ge 1 -and $_.Level -le 4 } | Group-Object Level)) {
+            $cacheEntity = 'cpu:cache:L' + $group.Name
+            $rows = @($observationsByModule['03'] | Where-Object { $_.entity -ceq $cacheEntity })
+            $count = @($rows | Where-Object { $_.field -ceq 'cacheRecordCount' })
+            $bytes = @($rows | Where-Object { $_.field -ceq 'cacheObservedBytes' })
+            $minLine = @($rows | Where-Object { $_.field -ceq 'cacheMinLineBytes' })
+            $maxLine = @($rows | Where-Object { $_.field -ceq 'cacheMaxLineBytes' })
+            if ($count.Count -ne 1 -or $count[0].value -ne $group.Count -or
+                @($group.Group | Where-Object { $_.Size -eq 0 -or $_.Line -eq 0 }).Count -ne 0) {
+                continue
+            }
+            $expectedBytes = ($group.Group | Measure-Object -Property Size -Sum).Sum
+            $lineRange = $group.Group | Measure-Object -Property Line -Minimum -Maximum
+            if ($bytes.Count -ne 1 -or $minLine.Count -ne 1 -or $maxLine.Count -ne 1 -or
+                @(@($bytes + $minLine + $maxLine) | Where-Object {
+                    $_.unit -cne 'bytes' -or $_.valueStatus -cne 'Present' -or
+                    $_.source -cne 'GetLogicalProcessorInformationEx.RelationCache'
+                }).Count -ne 0 -or $bytes[0].value -ne $expectedBytes -or
+                $minLine[0].value -ne $lineRange.Minimum -or $maxLine[0].value -ne $lineRange.Maximum) {
+                throw 'Conforming single-group cache observations disagree with the legacy runtime topology API.'
+            }
+            $comparableCacheLevels++
+        }
+        if ($comparableCacheLevels -gt 0) {
+            Write-Host "Verified cache size totals and line-size ranges against the legacy topology API for $comparableCacheLevels comparable levels."
+        }
+        else {
+            Write-Host 'Cache comparison not run: legacy and package coverage did not provide compatible populated levels.'
+        }
+    }
+    else {
+        Write-Host 'Cache comparison not run: the legacy comparator requires a single processor group and x64.'
+    }
+
     $stage = 'System volume identity'
     $storage = $report.runs | Where-Object { $_.collector.id -eq '04' }
     $systemVolume = $storage.result.observations | Where-Object { $_.entity -eq "$env:SystemDrive\" }
