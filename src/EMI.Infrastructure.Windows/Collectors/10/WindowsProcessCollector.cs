@@ -34,6 +34,7 @@ public sealed class WindowsProcessCollector : ICollector
         var snapshot = takeSnapshot(cancellationToken);
         var observations = new List<Observation>();
         int workingReported = 0, workingDenied = 0, workingUnresolved = 0, workingZero = 0;
+        int cpuReported = 0, cpuDenied = 0, cpuUnresolved = 0;
         foreach (var process in snapshot.Entries)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -61,9 +62,18 @@ public sealed class WindowsProcessCollector : ICollector
                 "Process.WorkingSet64", process.ObservedAtUtc, "bytes", workingStatus));
             observations.Add(new Observation(entity, "privateMemory", process.PrivateMemory.Value, "Process.PrivateMemorySize64",
                 process.ObservedAtUtc, "bytes", process.PrivateMemory.Status));
-            observations.Add(new Observation(entity, "totalProcessorTime", process.TotalProcessorMilliseconds.Value,
-                "Process.TotalProcessorTime", process.ObservedAtUtc, "milliseconds",
-                process.TotalProcessorMilliseconds.Status));
+            var processorTime = process.TotalProcessorMilliseconds;
+            string cpuStatus = processorTime.Status == "Present" && processorTime.Value is double time &&
+                double.IsFinite(time) && time >= 0 ? "Present"
+                : processorTime.Status == "NotAccessible" ? "NotAccessible" : "Unresolved";
+            switch (cpuStatus)
+            {
+                case "Present": cpuReported++; break;
+                case "NotAccessible": cpuDenied++; break;
+                default: cpuUnresolved++; break;
+            }
+            observations.Add(new Observation(entity, "totalProcessorTime", cpuStatus == "Present" ? processorTime.Value : null,
+                "Process.TotalProcessorTime", process.ObservedAtUtc, "milliseconds", cpuStatus));
         }
 
         var coverageAt = DateTimeOffset.UtcNow;
@@ -74,6 +84,9 @@ public sealed class WindowsProcessCollector : ICollector
         AddCoverageCount("workingSetDenied", workingDenied, "Process.WorkingSet64");
         AddCoverageCount("workingSetUnresolved", workingUnresolved, "Process.WorkingSet64");
         AddCoverageCount("workingSetReportedZero", workingZero, "Process.WorkingSet64");
+        AddCoverageCount("totalProcessorTimeReported", cpuReported, "Process.TotalProcessorTime");
+        AddCoverageCount("totalProcessorTimeDenied", cpuDenied, "Process.TotalProcessorTime");
+        AddCoverageCount("totalProcessorTimeUnresolved", cpuUnresolved, "Process.TotalProcessorTime");
 
         void AddCoverageCount(string field, int count, string source) =>
             observations.Add(new Observation("process:coverage", field, count, source, coverageAt, "count",

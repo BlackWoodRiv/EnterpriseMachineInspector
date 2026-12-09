@@ -55,6 +55,24 @@ internal static class WindowsProcessTests
             { Value: null, Unit: "bytes", ValueStatus: "Unresolved" },
             "An invalid negative byte count is never emitted as an observed working set");
 
+        var cpuCoverage = await new WindowsProcessCollector(() => true, _ => new Snapshot([
+            entries[0] with { TotalProcessorMilliseconds = new(0, "Present") },
+            entries[1] with { TotalProcessorMilliseconds = new(4, "NotAccessible") },
+            entries[0] with { Id = 44, TotalProcessorMilliseconds = new(double.NaN, "Present") },
+            entries[0] with { Id = 45, TotalProcessorMilliseconds = new(double.PositiveInfinity, "Present") },
+            entries[0] with { Id = 46, TotalProcessorMilliseconds = new(-1, "Present") }
+        ], false)).CollectAsync(default);
+        int CpuCount(string field) => (int)cpuCoverage.Observations.Single(item =>
+            item.Entity == "process:coverage" && item.Field == field).Value!;
+        var durations = cpuCoverage.Observations.Where(item => item.Field == "totalProcessorTime").ToArray();
+        check(CpuCount("totalProcessorTimeReported") == 1 && CpuCount("totalProcessorTimeDenied") == 1 &&
+            CpuCount("totalProcessorTimeUnresolved") == 3 &&
+            durations.Count(item => item.Value is 0d && item.ValueStatus == "Present") == 1,
+            "CPU-time coverage distinguishes observed zero, access denial, and invalid cumulative values");
+        check(durations.Where(item => item.ValueStatus != "Present").All(item => item.Value is null) &&
+            durations.All(item => item.Unit == "milliseconds" && item.Source == "Process.TotalProcessorTime"),
+            "Nonfinite or denied time never enters the report or becomes a utilization estimate");
+
         var unsupported = new WindowsProcessCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "10") is WindowsProcessCollector,
