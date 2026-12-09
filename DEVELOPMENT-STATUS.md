@@ -26,7 +26,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
-| WIN-09E2 | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -263,7 +262,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-09E | Verified statically; Windows CI pending | Verify service process model on hosted Windows | Use existing hosted smoke and independent EventLog service type from Get-Service; no user's computer |
 | REPORT-31AA | Verified (portable); browser CI pending | Add incremental evidence rows and local search inside large module tables | Synthetic large tables only; preserve all rows, closed defaults, no offline CSP relaxation and no uploaded data |
 | WIN-09E1 | Verified statically; Windows CI pending | Correct the Windows fixture comparison of numeric SCM process type | Use numeric comparison of the read-only local EventLog Type registry value in the hosted test; no user machine |
-| WIN-09E2 | In progress | Compare observed service hosting against observed SCM status, not registry configuration | Use fixed EventLog local read-only sc.exe query in disposable CI; preserve unresolved semantics |
+| WIN-09E2 | Verified statically; Windows CI pending | Compare observed service hosting against observed SCM status, not registry configuration | Use fixed EventLog local read-only sc.exe query in disposable CI; preserve unresolved semantics |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
@@ -479,3 +478,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-09E | Compare EventLog hosting evidence against the Windows runner | Fixture statically cross-checked against the collector's exact SCM provenance and typed values. Hosted Windows runtime result pending. |
 | 2026-12-09 | WIN-09E1 | Use numeric EventLog hosting comparison in Windows fixture | Windows run 48232879124 failed at the original fixture comparison before evaluating collector output. Numeric equality and independent fixed registry Type now used; hosted rerun pending. |
 | 2026-12-09 | REPORT-31AA | Add local evidence search and incremental rows to large opened modules | Release build and 958 fixture assertions passed; generated large synthetic HTML passed strict CSP and escaped-markup checks and summary review remained compatible. Hosted Chromium covers screen pagination, full local search, print and no-JavaScript; result pending. |
+| 2026-12-09 | WIN-09E2 | Compare service hosting with observed SCM status, not configuration | Windows 48233255694 mismatched the registry comparison; fixture now compares the actual observed SCM status for the fixed local EventLog service, preserving unresolved evidence. Hosted Windows rerun pending. |

@@ -227,28 +227,28 @@ try {
     }
 
     $stage = 'Service process hosting'
-    # Independently compare the runner's fixed EventLog service configuration.
-    # Use numeric equality rather than PowerShell switch's string case matching.
-    $fixtureServiceKey = Get-Item -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\EventLog'
-    $fixtureHostingBits = ([int]$fixtureServiceKey.GetValue('Type', 0)) -band 0x30
-    if ($fixtureHostingBits -eq 0x10) {
-        $expectedHosting = 'OwnProcess'
-    }
-    elseif ($fixtureHostingBits -eq 0x20) {
-        $expectedHosting = 'SharedProcess'
-    }
-    else {
-        throw 'The Windows smoke fixture does not have a known EventLog hosting type.'
-    }
+    # sc.exe query reads the SCM's observed status, not the configured registry Type.
+    # Do not log the command output or interpret the observed status as current PID sharing.
+    $scStatus = & sc.exe query EventLog
+    if ($LASTEXITCODE -ne 0) { throw 'The Windows fixture service status could not be queried.' }
+    $reportedType = [regex]::Match(($scStatus -join [Environment]::NewLine), '(?im)^\s*TYPE\s*:\s*([0-9A-F]+)\b')
+    if (!$reportedType.Success) { throw 'The Windows fixture did not report a service type.' }
+    $observedType = [Convert]::ToUInt32($reportedType.Groups[1].Value, 16)
+    $expectedHosting = $null
+    if ($observedType -in @(0x10, 0x110, 0x50, 0xd0)) { $expectedHosting = 'OwnProcess' }
+    elseif ($observedType -in @(0x20, 0x120, 0x60, 0xe0)) { $expectedHosting = 'SharedProcess' }
+    $expectedHostingStatus = if ($null -eq $expectedHosting) { 'Unresolved' } else { 'Present' }
     $hosting = @($observationsByModule['09'] | Where-Object {
         $_.entity -eq $eventLog.Name -and $_.field -eq 'processHosting'
     })
-    if ($hosting.Count -ne 1 -or $hosting[0].valueStatus -cne 'Present' -or
+    if ($hosting.Count -ne 1 -or $hosting[0].valueStatus -cne $expectedHostingStatus -or
         $hosting[0].source -cne 'Service Control Manager:EnumServicesStatusExW' -or
         $hosting[0].value -cne $expectedHosting) {
-        throw 'Reported service hosting did not match the Windows Event Log service type.'
+        throw ('Reported service hosting did not match observed SCM status (type 0x{0:X}; expected {1}).' -f
+            $observedType, $expectedHostingStatus)
     }
-    Write-Host 'Verified single service hosting observation against the Windows runner.'
+    Write-Host ('Verified SCM process hosting status against Windows (type 0x{0:X}; {1}).' -f
+        $observedType, $expectedHostingStatus)
     $stage = 'Service startup configuration'
 
     $startMode = $observationsByModule['09'] | Where-Object {
