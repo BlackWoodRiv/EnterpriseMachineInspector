@@ -24,6 +24,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | ANALYSIS-35E | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MemoryHealthSummary.cs, tests/EMI.Tests/Analysis/MemoryHealthSummaryTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-05B | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotCadence.cs, tests/EMI.Tests/Reporting/SnapshotCadenceTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04E | Jarvis | 2026-12-09 | docs/candidate-evidence-index.md; no other owned implementation paths | Independent work outside those paths can proceed |
+| REL-05E1 | Jarvis | 2026-12-09 | tests/test_compare_candidate_components.py; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -177,6 +178,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-35F | Verified (portable) | Compare installed and OS-usable RAM evidence without claiming consumption | Synthetic normalized module 03 observations; no new native collection |
 | REPORT-05C | Verified (portable) | Assess whether supplied snapshot cadence meets a declared minimum coverage and interval policy | Synthetic snapshots; absence stays distinct from a policy pass |
 | REL-05C1 | Verified locally; CI pending | Normalize candidate exporter diagnostic lines in Windows and Linux fixture assertions | Hosted Windows Python CI showed CRLF mismatch; CLI output unchanged |
+| REL-05E1 | In progress | Normalize candidate component drift diagnostic assertions across Windows and Linux | Hosted Windows Python CI showed CRLF mismatch; CLI output unchanged |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
