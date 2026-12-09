@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G15 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PeAssemblyMetadata.cs, tests/EMI.Tests/Analysis/PackageEvidenceConsistencyTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G15 | In progress | Inspect approved portable executable and managed assembly metadata without loading code | Bounded caller-supplied bytes and package version only; no file discovery, executing binaries, remote access or vulnerability analysis. |
 | DOC-01H | Verified (generated status) | Publish scoped policy module completion in the rubric | Generated from exact committed ledger; portable grade and live acceptance unchanged. |
 | MODULE-01M | Verified (rubric reconciliation) | Credit the verified scoped policy report criterion | Only exact portable MOD-G60 JSON report evidence; no Windows acceptance or default dashboard integration inferred. |
 | MOD-G60 | Verified (portable fixtures) | Render scoped organization policy evidence and time-bound exceptions | Opt-in JSON result contract only; no default dashboard integration, live evidence, certification or remediation. |
