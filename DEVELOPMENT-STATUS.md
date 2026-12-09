@@ -43,7 +43,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| MOD-H59 | Codex | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/37/WindowsLicenseCollector.cs and tests/EMI.Tests/Collectors/37/WindowsLicenseTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
 
 ## Wave H module-completion queue
 
@@ -60,7 +59,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
-| MOD-H59 | In progress | Separate supplied licensing metadata from Windows edition and activation | Typed synthetic metadata only. |
+| MOD-H59 | Verified (portable partial) | Separate supplied licensing metadata from Windows edition and activation | Typed synthetic licensing channel coverage. Native source and entitlement evidence remain open. |
 | MOD-H28 | Verified locally; hosted CI pending | Cross-check OS architecture and installation record evidence | Portable fixtures passed. Native architecture and installation record checks await hosted Windows smoke. |
 | MOD-H38 | Verified (portable partial) | Calculate timed CPU and process I/O counter deltas | Supplied process samples only. Native Windows process counter acquisition and report integration remain open. |
 | MOD-H37 | Verified (portable sampling) | Verify bounded monotonic process sampling and preserve PID reuse and short-lived process evidence | Injected snapshot source and clock. Live Windows sampling and utilization remain open. |
@@ -1128,3 +1127,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-01Y | Synchronize Wave H and regenerate the public rubric after Codex delivery | Regenerated against the exact H37 ledger commit, confirmed its Linux and Windows jobs, verified the synthetic H12 job 148431037609, and checked all 60 Wave H IDs and current counts. The rubric is 117/232; no platform-evidence promotion. |
 | 2026-12-09 | MOD-H25 | Separate configured backup recurrence from observed run history | Release 0 warnings/errors, 1459 .NET assertions (9 new), 88 Python tests and interactive console smoke passed. UTC recurrence, a half-open observation window, declaration/provider/import provenance and distinct failed/cancelled outcomes verified. No scheduling or live history provider; report integration remains open. |
 | 2026-12-09 | MOD-H28 | Cross-check OS architecture and installation record evidence | Eight new portable checks cover independent registry and architecture sources, agreement, conflicts, and missing or malformed evidence. Release, schema and console smoke passed. Hosted Windows assertions compare native results to CIM and registry observations. Criterion credit pending hosted verification. |
+| 2026-12-09 | MOD-H59 | Separate supplied licensing metadata from Windows edition and activation | Release build clean, 1473 portable assertions with six new licensing checks, schema and console smoke passed. Typed channel metadata preserves denied, missing, uncollected and contradictory coverage independently of edition and activation. No native or criterion credit. |

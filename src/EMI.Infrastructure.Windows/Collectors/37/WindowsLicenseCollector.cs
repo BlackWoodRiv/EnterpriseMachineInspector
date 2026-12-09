@@ -4,12 +4,18 @@ using EMI.Domain;
 
 namespace EMI.Infrastructure.Windows.Collectors;
 
-internal enum WindowsActivationCoverage { NotCollected, AccessDenied, Unavailable, Observed }
+internal enum WindowsLicensingCoverage { NotCollected, AccessDenied, Unavailable, Observed }
 
 internal enum WindowsActivationState { Activated, NotActivated, GracePeriod, Notification }
 
+internal enum WindowsLicenseChannel { Retail, Oem, Volume }
+
+internal sealed record WindowsLicenseChannelEvidence(
+    WindowsLicensingCoverage Coverage, WindowsLicenseChannel? Channel = null);
+
 internal sealed record WindowsActivationEvidence(
-    WindowsActivationCoverage Coverage, WindowsActivationState? State = null);
+    WindowsLicensingCoverage Coverage, WindowsActivationState? State = null,
+    WindowsLicenseChannelEvidence? Licensing = null);
 
 public sealed partial class WindowsLicenseCollector : ICollector
 {
@@ -53,29 +59,33 @@ public sealed partial class WindowsLicenseCollector : ICollector
         {
             cancellationToken.ThrowIfCancellationRequested();
             WindowsActivationEvidence? activation = readApprovedActivation();
-            string? observedState = null;
-            string activationStatus = activation switch
-            {
-                { Coverage: WindowsActivationCoverage.AccessDenied, State: null } => "NotAccessible",
-                { Coverage: WindowsActivationCoverage.NotCollected, State: null } => "NotCollected",
-                null or { Coverage: WindowsActivationCoverage.Unavailable, State: null } => "Unresolved",
-                _ => "Unresolved"
-            };
-            if (activation is { Coverage: WindowsActivationCoverage.Observed, State: { } state } &&
-                Enum.IsDefined(state))
-            {
-                observedState = state.ToString();
-                activationStatus = "Present";
-            }
+            var (observedState, activationStatus) = Normalize(activation?.Coverage, activation?.State);
             observations.Add(new("windowsLicense.activation", "activationState", observedState,
                 "Supplied normalized activation evidence", DateTimeOffset.UtcNow, ValueStatus: activationStatus));
+            if (activation?.Licensing is { } licensing)
+            {
+                var (channel, channelStatus) = Normalize(licensing.Coverage, licensing.Channel);
+                observations.Add(new("windowsLicense.licensing", "licenseChannel", channel,
+                    "Supplied normalized licensing metadata", DateTimeOffset.UtcNow, ValueStatus: channelStatus));
+            }
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial, readApprovedActivation is null
             ? "Windows edition SKU only. Activation status and license entitlement were not queried."
-            : "Windows edition SKU and scoped supplied activation evidence. License entitlement was not assessed.",
+            : "Windows edition SKU and scoped supplied activation and licensing metadata.",
             observations));
     }
+
+    private static (string? Value, string Status) Normalize<T>(WindowsLicensingCoverage? coverage, T? value)
+        where T : struct, Enum =>
+        (coverage, value) switch
+        {
+            (WindowsLicensingCoverage.AccessDenied, null) => (null, "NotAccessible"),
+            (WindowsLicensingCoverage.NotCollected, null) => (null, "NotCollected"),
+            (WindowsLicensingCoverage.Observed, T observed) when Enum.IsDefined(observed) =>
+                (observed.ToString(), "Present"),
+            _ => (null, "Unresolved")
+        };
 
     private static uint? ReadSku()
     {

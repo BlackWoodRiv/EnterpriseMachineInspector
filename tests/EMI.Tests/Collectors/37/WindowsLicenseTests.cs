@@ -29,25 +29,51 @@ internal static class WindowsLicenseTests
         static Observation Activation(Collection collection) => collection.Observations.Single(item =>
             item.Entity == "windowsLicense.activation" && item.Field == "activationState");
         var activatedWithoutEdition = await ReadActivation(null,
-            new(WindowsActivationCoverage.Observed, WindowsActivationState.Activated));
+            new(WindowsLicensingCoverage.Observed, WindowsActivationState.Activated));
         var notActivatedWithEdition = await ReadActivation(7,
-            new(WindowsActivationCoverage.Observed, WindowsActivationState.NotActivated));
+            new(WindowsLicensingCoverage.Observed, WindowsActivationState.NotActivated));
         check(Activation(activatedWithoutEdition) is { Value: "Activated", ValueStatus: "Present" } &&
             activatedWithoutEdition.Observations.Single(item => item.Field == "editionSku").Value is null &&
             Activation(notActivatedWithEdition) is { Value: "NotActivated", ValueStatus: "Present" } &&
             notActivatedWithEdition.Observations.Single(item => item.Field == "editionSku").Value is 7u,
             "Scoped activation and observed Windows edition are independent inputs");
-        check(Activation(await ReadActivation(7, new(WindowsActivationCoverage.AccessDenied))) is
+        check(Activation(await ReadActivation(7, new(WindowsLicensingCoverage.AccessDenied))) is
                 { Value: null, ValueStatus: "NotAccessible" } &&
-            Activation(await ReadActivation(7, new(WindowsActivationCoverage.NotCollected))) is
+            Activation(await ReadActivation(7, new(WindowsLicensingCoverage.NotCollected))) is
                 { Value: null, ValueStatus: "NotCollected" } &&
             Activation(await ReadActivation(7, null)) is { Value: null, ValueStatus: "Unresolved" },
             "Denied, uncollected and unresolved activation do not imply unactivated");
-        check(Activation(await ReadActivation(7, new(WindowsActivationCoverage.AccessDenied,
+        check(Activation(await ReadActivation(7, new(WindowsLicensingCoverage.AccessDenied,
                 WindowsActivationState.Activated))) is { Value: null, ValueStatus: "Unresolved" } &&
-            Activation(await ReadActivation(7, new(WindowsActivationCoverage.Observed,
+            Activation(await ReadActivation(7, new(WindowsLicensingCoverage.Observed,
                 (WindowsActivationState)99))) is { Value: null, ValueStatus: "Unresolved" },
             "Contradictory or invalid activation evidence fails closed");
+
+        static Observation Channel(Collection collection) => collection.Observations.Single(item =>
+            item.Entity == "windowsLicense.licensing" && item.Field == "licenseChannel");
+        var channelWithoutActivation = await ReadActivation(null, new(WindowsLicensingCoverage.Unavailable,
+            Licensing: new(WindowsLicensingCoverage.Observed, WindowsLicenseChannel.Volume)));
+        check(Channel(channelWithoutActivation) is { Value: "Volume", ValueStatus: "Present",
+                Source: "Supplied normalized licensing metadata" } &&
+            Activation(channelWithoutActivation) is { Value: null, ValueStatus: "Unresolved" } &&
+            channelWithoutActivation.Observations.Single(item => item.Field == "editionSku").Value is null,
+            "An observed license channel neither requires nor implies an edition or activation state");
+
+        foreach (var (licensing, status) in new (WindowsLicenseChannelEvidence, string)[]
+        {
+            (new(WindowsLicensingCoverage.AccessDenied), "NotAccessible"),
+            (new(WindowsLicensingCoverage.NotCollected), "NotCollected"),
+            (new(WindowsLicensingCoverage.Unavailable), "Unresolved"),
+            (new(WindowsLicensingCoverage.AccessDenied, WindowsLicenseChannel.Retail), "Unresolved"),
+            (new(WindowsLicensingCoverage.Observed, (WindowsLicenseChannel)99), "Unresolved")
+        })
+        {
+            var result = await ReadActivation(7, new(WindowsLicensingCoverage.Observed,
+                WindowsActivationState.Activated, licensing));
+            check(Channel(result) is { Value: null } channel && channel.ValueStatus == status &&
+                Activation(result) is { Value: "Activated", ValueStatus: "Present" },
+                "License channel denial and uncertainty preserve independent activation evidence");
+        }
 
         var unsupported = new WindowsLicenseCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
