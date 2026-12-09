@@ -35,12 +35,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-J14 | Jarvis | 2026-12-09 | docs/module-development-wave-j.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 133/232 (57.3%). Wave H has fifteen finished tasks, eighteen newly credited criteria, and twenty partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records eight completed criteria and eleven portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 133/232 (57.3%). Wave H has fifteen finished tasks, eighteen newly credited criteria, and twenty-one partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records eight completed criteria and twelve portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-J14 | In progress | Record verified dependency report slice in the direct queue | Documentation only; no criterion increase or live producer claim. |
+| DOC-J14 | Verified | Record verified dependency report slice in the direct queue | Documentation only; no criterion increase or live producer claim. |
 | MOD-H55B | Verified (portable partial) | Integrate normalized application host process and configuration relationships into reports | Wave J29; normalized synthetic report integration only. Actual H35/H39/H40 producer integration remains open. No live reads, raw settings, or inferred live activity. |
 | MOD-G59B | Verified (portable partial) | Project recorded clock offset into offline report observations | Criterion 38.6 portable integration slice. Existing typed samples only; no native queries, network, sync changes or identifiers. |
 | DOC-J13 | Verified | Publish entitlement criterion and refreshed project coverage | Documentation only. Preserve Wave J08 activation gap and scoped Windows designation. |
@@ -1241,3 +1240,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J13 | Publish entitlement criterion and refreshed project coverage | Generated exact ledger snapshot and passed generator check. 133/232 (57.3%); module 37 has 2 of 3 criteria, the activation gap remains. |
 | 2026-12-09 | MOD-G59B | Project recorded clock offset into offline report observations | Release 0 warnings/errors, 1590 .NET assertions (nine new), 88 Python checks and console smoke. Validated JSON/HTML distinguish observed zero, stale sample, denial, unavailable and cancellation. The native producer is still open; module 38.6 not credited. |
 | 2026-12-09 | MOD-H55B | Integrate normalized application host process and configuration relationships into reports | Release 0 warnings/errors, 1598 .NET assertions (eight new), 88 Python checks and console smoke. Validated restricted JSON/HTML preserve ambiguous, missing and scoped inferred links without emitting ambiguous candidate identifiers. No rubric increase: actual normalized producer integration remains open. |
+| 2026-12-09 | DOC-J14 | Record verified dependency report slice in the direct queue | Reconciled direct and Wave H checkpoints after H55B. No criterion change: 133/232, 57.3%. |
