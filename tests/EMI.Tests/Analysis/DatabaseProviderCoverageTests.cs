@@ -42,5 +42,24 @@ internal static class DatabaseProviderCoverageTests
         check(DatabaseProviderCoverage.Summarize([.. maximum, "Npgsql"]) ==
             new DatabaseProviderCoverageCounts(0, 0, 0, 0, 0, 0, true),
             "Provider coverage: rejects excessive inputs without partial totals");
+
+        var ambiguity = DatabaseProviderCoverage.SummarizeAmbiguity([
+            ["Npgsql", "Npgsql.EntityFrameworkCore.PostgreSQL"],
+            ["System.Data.SqlClient"],
+            ["Npgsql", "UnknownSentinel.Provider"],
+            ["Npgsql", "Microsoft.Data.SqlClient", null],
+            ["UnrecognizedSentinel", null], [], null
+        ]);
+        check(ambiguity == new DatabaseProviderAmbiguityCounts(2, 1, 1, 3, false),
+            "Contradiction means competing known families within one group, not separate applications or incomplete hints");
+        check(!JsonSerializer.Serialize(ambiguity).Contains("Sentinel", StringComparison.OrdinalIgnoreCase),
+            "Ambiguity exposes aggregate counts only");
+        check(DatabaseProviderCoverage.SummarizeAmbiguity([maximum, null]).ConsistentGroups == 1 &&
+            DatabaseProviderCoverage.SummarizeAmbiguity([maximum, ["Npgsql"]]) ==
+                new DatabaseProviderAmbiguityCounts(0, 0, 0, 0, true),
+            "The evidence budget is global across all groups and never returns partial totals");
+        check(DatabaseProviderCoverage.SummarizeAmbiguity(
+            new IReadOnlyList<string?>?[DatabaseProviderCoverage.MaximumEvidenceRows + 1]).LimitExceeded,
+            "An oversized set of empty groups is also bounded");
     }
 }
