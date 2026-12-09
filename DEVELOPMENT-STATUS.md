@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-03O | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-03O | In progress | Count processors represented by legacy runtime cache cross-check coverage | Aggregate union count within existing single-group hosted fixture only; no per-processor or mask output. |
 | REVIEW-F03 | Verified (source review) | Audit hosted processor topology provenance and evidence limits | Source review done; restricted-affinity and multi-group acceptance remain separate. |
 | WIN-04N | Verified (portable) | Add a synthetic regression for inconsistent available and total volume capacity | Existing collector covered via portable fixtures; no changed Windows API calls. |
 | REVIEW-F02 | Verified (source review) | Audit user-facing Windows installation timestamp wording | Source review done; synthetic Chromium acceptance remains proposed. |
