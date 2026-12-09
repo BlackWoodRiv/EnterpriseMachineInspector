@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| ANALYSIS-35H | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/HostSaturationReportEvidence.cs, tests/EMI.HostSaturation.Fixtures/EMI.HostSaturation.Fixtures.csproj, tests/EMI.HostSaturation.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| ANALYSIS-35H | In progress | Report scoped CPU, RAM and disk saturation with explicit units and time windows | Supplementary module 35.5; supplied synthetic normalized host measurements, no live CPU/disk access, diagnostics or production load. |
 | MOD-H25C | Verified (criterion complete) | Report configured backup schedules and recent evidence per approved product | Wave J05 continuation; explicitly scoped supplied schedule and history only. No live scheduler, filesystem, backup or restore. |
 | MOD-H24 | Verified (criterion complete) | Inventory approved backup software and service evidence in standard reports | Wave J17; supplied explicitly approved product scope and synthetic registration/service evidence only. No machine, service start, real backup or restore. |
 | DOC-J08 | Verified | Publish verified completion of offline advisory module criteria | Documentation only; no live feed, Windows platform or release promotion. |
