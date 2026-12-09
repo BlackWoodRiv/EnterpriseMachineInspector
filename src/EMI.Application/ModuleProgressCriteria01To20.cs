@@ -115,7 +115,7 @@ public static class ModuleProgressCriteria01To20
                 new("Aggregate bounded normalized configuration outcomes without using setting names, values, or files.", "APP-13D"),
                 new("Identify supported configuration sources within authorized roots and preserve source ownership."),
                 new("Parse approved formats with bounded safe handling and preserve provenance and override chains."),
-                new("Distinguish configured, inferred, verified and unavailable values with limited resolution of substitutions."),
+                new("Distinguish configured, inferred, verified and unavailable values with limited resolution of substitutions.", "APP-13I"),
                 new("Verify sensitive-value exclusion and authorized export behavior across fixtures.", "APP-13H")),
             new("14", ModulePlatformValidation.PortableFixtures,
                 new("Classify explicit normalized provider identifiers without claiming a deployed or reachable engine.", "APP-14A"),

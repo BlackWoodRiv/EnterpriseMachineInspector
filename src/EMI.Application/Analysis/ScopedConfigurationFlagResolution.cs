@@ -1,3 +1,5 @@
+using EMI.Domain;
+
 namespace EMI.Application.Analysis;
 
 public enum ScopedFlagProvenance { Unavailable, Configured, Inferred, Verified, Conflicting }
@@ -56,4 +58,26 @@ public static class ScopedConfigurationFlagResolution
             verification.Value == result.Value ? new(ScopedFlagProvenance.Verified, result.Value) :
                 new(ScopedFlagProvenance.Conflicting, null);
     }
+
+    /// <summary>Exports resolution quality only; even a successfully resolved value is not serialized.</summary>
+    public static Collection Project(ScopedFlagDeclaration declaration, IEnumerable<ScopedFlagBinding> approvedBindings,
+        ScopedFlagVerification? verification, DateTimeOffset evidenceAt)
+    {
+        if (evidenceAt == default)
+            throw new ArgumentOutOfRangeException(nameof(evidenceAt));
+        var result = Resolve(declaration, approvedBindings, verification);
+        const string entity = "configuration.flag";
+        const string source = "Scoped typed flag resolution";
+        const string coverage = "Configured, inferred and verified describe evidence, not exposure of the resolved value.";
+        var at = evidenceAt.ToUniversalTime();
+        bool resolved = result.Value.HasValue;
+        return new(resolved ? RunStatus.Success : RunStatus.Partial, coverage,
+            [
+                new(entity, "resolutionProvenance", result.Provenance.ToString(), source, at,
+                    EvidenceType: "Inferred", Classification: DataClassification.Restricted),
+                new(entity, "hasResolvedValue", resolved, source, at,
+                    EvidenceType: "Inferred", Classification: DataClassification.Restricted)
+            ]);
+    }
+
 }

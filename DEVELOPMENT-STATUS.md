@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| APP-13I | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ScopedConfigurationFlagResolution.cs, tests/EMI.ScopedConfigurationReport.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| APP-13I | In progress | Report verified and inferred scoped substitution outcomes separately | Criterion 13.5 for bounded typed Boolean references only. No raw value, token or setting name in output; no lookups or arbitrary expression evaluation. |
+| APP-13I | Verified (criterion complete) | Report verified and inferred scoped substitution outcomes separately | Criterion 13.5 for bounded typed Boolean references only. No raw value, token or setting name in output; no lookups or arbitrary expression evaluation. |
 | DOC-J18 | Verified | Publish verified scoped configuration export criterion | Documentation only. No live configuration files, broader formats or release claims. |
 | APP-13H | Verified (criterion complete) | Verify explicitly approved sanitized configuration reports across JSON and XML fixtures | Criterion 13.6 for currently supported JSON and inert XML appSettings, synthetic bytes only. Denied export does not parse input. Export only approved opaque references, source priority and presence status; no name, value, external source, file access or production fixture. |
 | DOC-J17 | Verified | Publish the verified static application fixture matrix criterion | Documentation only. No live discovery, Windows execution, general obfuscation detection or direct queue slot increase. |
@@ -1263,3 +1262,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J17 | Publish the verified static application fixture matrix criterion | Generated exact ledger snapshot and passed generator check. 136/232 (58.6%); module 12 has 4 of 5 criteria, no Windows runtime or real discovery claims. |
 | 2026-12-09 | APP-13H | Verify explicitly approved sanitized configuration reports across JSON and XML fixtures | Seven focused scoped JSON/XML export checks, 1610 .NET, 88 Python and console smoke; valid restricted HTML and JSON include only opaque references and resolution coverage, never keys or values. Missing/expired/mismatched export approval yields no data. Remaining format and real-provider criteria are not promoted. |
 | 2026-12-09 | DOC-J18 | Publish verified scoped configuration export criterion | Generated exact ledger snapshot and passed generator check. 137/232 (59.1%); module 13 has 3 of 6 criteria, no live configuration claims. |
+| 2026-12-09 | APP-13I | Report verified and inferred scoped substitution outcomes separately | Five new targeted checks (12 focused total), 1610 .NET, 88 Python and console smoke. Configured, inferred, verified, conflicting and unavailable paths verified for bounded typed substitutions. Opposite underlying values yield identical restricted provenance-only exports. No live substitutions, arbitrary evaluation or native source. |
