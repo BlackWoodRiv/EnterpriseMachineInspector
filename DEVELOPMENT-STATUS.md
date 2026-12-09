@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | FS-19D | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/FileSignatureEvidence.cs, tests/EMI.Tests/Analysis/FileSignatureEvidenceTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | CORE-03C | Jarvis | 2026-12-09 | src/EMI.Application/ScanBudgetPolicy.cs, tests/EMI.Tests/ScanBudgetPolicyTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REP-03F | Jarvis | 2026-12-09 | tests/ReviewFixtureSmoke.py; no other owned implementation paths | Independent work outside those paths can proceed |
+| REL-04G | Jarvis | 2026-12-09 | docs/acceptance-evidence.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -197,6 +198,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | FS-19D | In progress | Classify explicit bounded byte-prefix evidence for file type independently of extension | Synthetic prefixes for benign formats only; no filesystem or binaries |
 | CORE-03C | In progress | Evaluate cooperative budget preset limits for profile planning with no I/O | Explicit caller policies; not scheduler or hard timeout |
 | REP-03F | In progress | Exercise review text export fail-closed behavior in the hosted synthetic CLI test | Synthetic reports; depends on REP-03E published CLI |
+| REL-04G | In progress | Document reproducible synthetic and operator acceptance evidence workflow | Documentation; does not record owner acceptance |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
