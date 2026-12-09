@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [3ca20bac](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/3ca20bacd68baf8d1f54074599ccbc7130cb54f4).
+Evidence snapshot: **2026-12-09 UTC** at [f687d1af](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/f687d1af5a1f432179ca44a470e752c76cbaa260).
 
-**Implementation coverage: 167/232 criteria (72.0%).**
+**Implementation coverage: 168/232 criteria (72.4%).**
 Modules: 11 complete, 29 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -54,7 +54,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 28 | [Virtualization](#module-28) | 2/4 (50%) | Partial | Scoped Windows |
 | 29 | [Containers](#module-29) | 1/4 (25%) | Partial | Not verified |
 | 30 | [Backup](#module-30) | 4/4 (100%) | Complete | Scoped Windows |
-| 31 | [Environment](#module-31) | 4/7 (57%) | Partial | Scoped Windows |
+| 31 | [Environment](#module-31) | 5/7 (71%) | Partial | Scoped Windows |
 | 32 | [Application health](#module-32) | 5/5 (100%) | Complete | Portable fixtures |
 | 33 | [Dependency graph](#module-33) | 4/4 (100%) | Complete | Portable fixtures |
 | 34 | [Vulnerabilities](#module-34) | 4/4 (100%) | Complete | Portable fixtures |
@@ -409,7 +409,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-31H): Distinguish readable shared-runtime registry scopes with and without valid version labels from unavailable scopes
 - Open: Inventory approved machine and current-user environment metadata and allowed PATH entries with source scopes
 - Open: Identify supported SDKs, tools and unregistered runtime installations
-- Open: Report approved application-specific overrides without secret values or other-process memory
+- Delivered (APP-31J): Report approved application-specific overrides without secret values or other-process memory
 
 ### Module 32
 
