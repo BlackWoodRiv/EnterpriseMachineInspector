@@ -38,6 +38,22 @@ internal static class WindowsVolumeTests
         check((await inconsistent.CollectAsync(default)).Observations.All(item => item.Field != "used"),
             "Inconsistent samples do not generate negative used bytes");
 
+        var crossSource = await new WindowsVolumeCollector(() => true, () =>
+        [
+            fixedVolume with { Path = "caller-exceeds-total", AvailableToCaller = () => 1200L },
+            fixedVolume with { Path = "total-free-exceeds-total", Free = () => 1100L, AvailableToCaller = () => 50L }
+        ]).CollectAsync(default);
+        Observation CrossField(string volume, string field) =>
+            crossSource.Observations.Single(item => item.Entity == volume && item.Field == field);
+        check(CrossField("caller-exceeds-total", "availableToCaller") is { Value: 1200L, Unit: "bytes" } &&
+            CrossField("caller-exceeds-total", "capacityEvidence").Value is "Comparable" &&
+            CrossField("caller-exceeds-total", "used").Value is 600L,
+            "The caller quota sample stays independent of used bytes derived from capacity and total free");
+        check(CrossField("total-free-exceeds-total", "availableToCaller").Value is 50L &&
+            CrossField("total-free-exceeds-total", "capacityEvidence").Value is "Inconsistent" &&
+            crossSource.Observations.All(item => item.Entity != "total-free-exceeds-total" || item.Field != "used"),
+            "A caller quota sample does not repair conflicting capacity and total free evidence");
+
         check(Find("storage:fixedDriveLetters", "driveCandidateCoverage").Value is "Complete" &&
             Find("storage:fixedDriveLetters", "driveCandidatesSampled").Value is 4 &&
             Find("storage:fixedDriveLetters", "fixedDriveLettersSampled").Value is 3,
