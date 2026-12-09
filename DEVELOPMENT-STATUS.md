@@ -40,6 +40,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | MOD-H38 | Codex | 2026-12-09 | src/EMI.Application/Analysis/ProcessCounterDelta.cs and tests/EMI.Tests/Analysis/ProcessSamplingWindowTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, tests and modules may proceed. |
+| DOC-01Y | Jarvis | 2026-12-09 | docs/module-completion-wave-h.md, docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
+
 
 ## Wave H module-completion queue
 
@@ -53,6 +55,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-01Y | In progress | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified locally; hosted CI pending | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
 | MOD-H38 | In progress | Calculate timed CPU and process I/O counter deltas | Supplied synthetic samples with stable process identity and bounded monotonic timestamps. |
 | MOD-H37 | Verified (portable sampling) | Verify bounded monotonic process sampling and preserve PID reuse and short-lived process evidence | Injected snapshot source and clock. Live Windows sampling and utilization remain open. |
