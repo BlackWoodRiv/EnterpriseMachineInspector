@@ -119,6 +119,7 @@ RequiredModuleCoverageRuleTests.Run(Check);
 SnapshotDriftOverviewTests.Run(Check);
 StorageObservationAssessmentTests.Run(Check);
 CollectorBudgetTests.Run(Check);
+EvidenceGraphTests.Run(Check);
 var resultWriter = emitFixture ? Console.Error : Console.Out;
 resultWriter.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
 if (emitFixture)
