@@ -133,6 +133,28 @@ def run_smoke(dotnet, emi, summary_bytes):
                 json.loads(empty_review.stderr) == {"code": "InvalidReviewCoverage"},
                 "Empty verified coverage is rejected on stderr and emits zero stdout bytes")
 
+        sparse = deepcopy(summary)
+        selected = {run["collector"]["id"]: run for run in sparse["runs"]}
+        sparse["runs"] = [selected["04"], selected["01"]]
+        sparse["runs"][0]["result"]["status"] = "AccessDenied"
+        sparse["runs"][1]["result"]["status"] = "Success"
+        sparse_path = root / "sparse-coverage-parity"
+        write_bundle(sparse_path, sparse, json.dumps(sparse).encode("utf-8"))
+        exports = {fmt: review("--report", sparse_path, "--format", fmt, raw=True)
+                   for fmt in ("json", "coverage-csv", "coverage-text", "coverage-ndjson")}
+        require(all(item.returncode == 0 and not item.stderr for item in exports.values()),
+                "All projections should read the same independently verified sparse bundle")
+        expected_sparse = dict.fromkeys(("success", "partial", "skipped", "notSupported",
+                                         "accessDenied", "failed", "cancelled"), 0)
+        expected_sparse.update(status="Partial", total=2, success=1, accessDenied=1)
+        require(json.loads(exports["json"].stdout)["coverage"] == expected_sparse,
+                "Sparse coverage JSON retains explicit zeros and does not invent omitted modules")
+        require(list(csv.reader(io.StringIO(exports["coverage-csv"].stdout.decode("ascii")))) ==
+                [["module_id", "status"], ["01", "Success"], ["04", "AccessDenied"]] and
+                exports["coverage-text"].stdout.decode("ascii").replace("\r\n", "\n") == expected_text(sparse) and
+                exports["coverage-ndjson"].stdout == expected_ndjson(sparse),
+                "All text projections report exactly the two observed statuses in canonical order")
+
         capacity = deepcopy(summary)
         capacity_directory = root / "synthetic-capacity-private-directory"
         volume_id = "synthetic-private-volume-sentinel"
@@ -181,6 +203,8 @@ def run_smoke(dotnet, emi, summary_bytes):
                 require(rejected_export.returncode == 4 and not rejected_export.stdout and
                         json.loads(rejected_export.stderr) == {"code": code},
                         f"{format_name} must fail closed without header or rows for {code}")
+
+        require_bundle_error(empty_path, "InvalidReviewCoverage")
 
         # Rewrite both the artifact hashes and checksum list: these cases must exercise
         # review semantics after integrity verification, not the hash mismatch branch.

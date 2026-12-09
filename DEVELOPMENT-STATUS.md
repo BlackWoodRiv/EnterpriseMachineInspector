@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| REP-03J | Jarvis | 2026-12-09 | tests/ReviewFixtureSmoke.py; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REP-03J | In progress | Check coverage parity across report exports at sparse and empty boundaries | Independent synthetic CLI fixtures only; preserve rejection and no extra evidence exposure |
+| REP-03J | Verified (synthetic CLI) | Check coverage parity across report exports at sparse and empty boundaries | Python review CLI smoke passed; all four output modes agree on the sparse coverage and reject an empty bundle without inventing coverage. |
 | REPORT-31AH | Verified statically; Windows CI pending | Verify opt-in workbook export leaves source report identity unchanged on Windows | Hosted runtime pending; Desktop Excel is not part of this test. |
 | REL-06F | Verified (synthetic CLI) | Reject independently valid UAT records when a candidate binding is crossed | All 86 Python tests passed. Verified that accepted outcomes never override differing source or artifact identities, even when the other digest is shared. |
 | REL-05I | Verified (synthetic CLI) | Verify count-only component comparison ignores input order and relationship-only edits | All 85 Python tests passed; counts-only CLI output remained byte-identical across reorderings, relationship-only edits and a changed candidate label with the same version sets. |
@@ -570,3 +569,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REL-05I | Verify count-only component comparison ignores input order and relationship-only edits |  |
 | 2026-12-09 | REL-06F | Reject independently valid UAT records when a candidate binding is crossed |  |
 | 2026-12-09 | REPORT-31AH | Verify opt-in workbook export leaves source report identity unchanged on Windows | Checked executable arguments and source/export contracts. The staged Windows check validates both bundles separately, compares original scan IDs and exact source bytes, and never prints observations. |
+| 2026-12-09 | REP-03J | Check coverage parity across report exports at sparse and empty boundaries |  |
