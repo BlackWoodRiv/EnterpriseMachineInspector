@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-J28 | Jarvis | 2026-12-09 | docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J28 | In progress | Record verified normalized CPU evidence in the direct queue | Documentation only. No criterion increase or Windows evidence claim. |
 | MOD-H30B | Verified (portable partial) | Normalize scoped CPU socket, core, cache and clock evidence | J20 / criterion 03.10 portable slice using only supplied synthetic aggregate samples. Distinguish socket/core counts, cache levels, configured and observed clock types, source mismatch and missing coverage. No native calls or host identifiers. |
 | DOC-J27 | Verified | Publish verified passive database relationship acceptance | Documentation only. Synthetic rubric proof, no native database, user records, or Windows promotion. |
 | APP-14G | Verified (criterion complete) | Verify provider-consistent database relationships and restricted metadata export | Criterion 14.7 synthetic verification only. Exact normalized provider, scope and UTC window linkage; unavailable or conflicting evidence stays explicit. No connection, credentials, endpoint values, or production/Windows provider validation. |
