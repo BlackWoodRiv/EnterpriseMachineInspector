@@ -26,7 +26,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
-| CORE-02H | Jarvis | 2026-12-09 | src/EMI.Application/OperationAuditSummary.cs, tests/EMI.Tests/OperationAuditSummaryTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-36F | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotCoverageTransitions.cs, tests/EMI.Tests/Reporting/SnapshotCoverageTransitionsTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-31Z | Jarvis | 2026-12-09 | docs/report-visual-acceptance.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
@@ -258,7 +257,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-03E | Verified (portable) | Observe the Windows process page size in hardware inventory | Read-only runtime metadata; Windows smoke remains separate |
 | WIN-09D | Verified (portable) | Report whether SCM service observations run in a shared or dedicated process | Existing SCM observation and synthetic flags; no accounts or command line |
 | WIN-17E | Verified (portable) | Report declared Basic Constraints in machine-store certificates | Public certificate extension metadata only |
-| CORE-02H | In progress | Summarize in-memory consent audit decisions without approval or scope identifiers | Only normalized sanitized audit outcomes |
+| CORE-02H | Verified (portable) | Summarize in-memory consent audit decisions without approval or scope identifiers | Only normalized sanitized audit outcomes |
 | REPORT-36F | In progress | Assess coverage state changes between two verified summary snapshots | Synthetic aggregate statuses; no field values or machine IDs |
 | REPORT-31Z | In progress | Document the redesigned navigator and closed module details in operator help | Use exact output contract and browser evidence |
 
@@ -469,3 +468,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-03E | Observe the Windows process page size in hardware inventory | Two new synthetic checks passed, including unavailable page-size evidence. No allocation granularity inferred; Windows comparison pending. |
 | 2026-12-09 | WIN-09D | Report dedicated or shared Win32 service process hosting | Nineteen synthetic cases passed for known and unresolved SCM type combinations. No additional read or configuration data; hosted Windows comparison separate. |
 | 2026-12-09 | WIN-17E | Report declared Basic Constraints in machine-store certificates | Five synthetic assertion groups passed. Reports CA and path length only, with missing or malformed explicit; no trust inference or keys. |
+| 2026-12-09 | CORE-02H | Summarize bounded in-memory consent audit decisions | Eight synthetic checks passed for fixed outcome counts and fail-closed invalid inputs. No scope or approval metadata returned. |
