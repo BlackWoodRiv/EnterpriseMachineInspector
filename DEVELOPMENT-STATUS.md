@@ -19,6 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | WIN-10B | Codex process CPU task | 2026-12-09 | Module 10 collector and its fixtures. README and Windows smoke are owned by WIN-02B and are outside this reservation. | Reporting, policy and other collectors can proceed. |
+| WIN-17C | Codex | 2026-12-09 | Own module 17 key usage metadata and fixtures. Shared overlap: README.md and DEVELOPMENT-STATUS.md. | Other collectors and Windows smoke can proceed. |
 
 ## Parallel implementation queue
 
@@ -71,6 +72,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-10 | Partial | Add timed CPU sampling, process I/O and endpoint correlation. | WIN-10A and authorization for active diagnostics |
 | WIN-17A | Verified (portable) | Read selected LocalMachine certificate stores and report public fingerprints and validity metadata. | Local read APIs |
 | WIN-17B | Verified (Windows CI) | Report public-key and signature algorithm OIDs without key export or trust evaluation. | Local certificate stores |
+| WIN-17C | In progress | Report the declared X.509 Key Usage extension flags from existing certificate stores. | Local certificate stores and synthetic extensions |
 | WIN-17 | Partial | Add store coverage, key usage and offline-safe trust or binding analysis in later scopes. | WIN-17A and policy |
 | WIN-11, WIN-18 | Ready | IIS topology and authorized event data. | Explicit scope gate for extra event channels or ETW, IIS fixture for live verification |
 | WIN-23A | Verified (Windows CI) | Add read-only Windows restart-marker inventory with source-specific results. | Local registry reads |
