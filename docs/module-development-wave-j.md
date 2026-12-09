@@ -4,20 +4,20 @@ This queue turns 40 remaining Wave H targets into concrete next deliverables. J0
 
 The owner may work in parallel with another contributor. Re-fetch main and recheck paths before each reservation. Reserve one implementation task at a time in DEVELOPMENT-STATUS.md, verify it, publish its result, and release the owned paths before the next. If already claimed, leave the shared queue entry visible and choose the next ready independent item. Planning does not grant fixture, host, or data access.
 
-**Direct owner:** Jarvis. J02 and J18 now point to independent work because Codex independently claimed the former H48 and H20 targets. Codex work is not counted as direct delivery. J01 and J03 each delivered an initial portable slice; neither whole target is marked complete.
+**Direct owner:** Jarvis. J02 and J18 now point to independent work because Codex independently claimed H48 and H20. J04–J08 now point to separate direct continuations because Codex independently reserved or delivered H35, H43, H53, H32 and H41. Codex work is not counted as direct delivery. J01, J02 and J03 each delivered an initial portable slice; none of those whole rubric targets is complete.
 
 **Selection baseline:** 20 ready to begin an authorized slice, 10 dependent, 10 explicitly gated. A ready portable slice is not evidence that native coverage or the full criterion is complete.
 
 | Queue | Canonical target | Start | Next deliverable | Acceptance and scope |
 | --- | --- | --- | --- | --- |
 | J01 | `MOD-H60` | Portable partial | Separate observed clock status and last successful sync from configuration. | [Verified synthetic slice](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/ea1499572bcfe0ff470140de934ca526817d5321); native status provider remains open. |
-| J02 | `MOD-H38` | Ready | Project existing bounded process counter deltas into normalized report evidence. | CPU units and partial I/O coverage remain explicit; synthetic samples only and no new process access. |
+| J02 | `MOD-H38` | Portable partial | Project existing bounded process counter deltas into normalized report evidence. | [Verified synthetic JSON and HTML slice](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/5db346bed03c4cbd30928f816fc690dff9ceff4c); live provider remains open. |
 | J03 | `MOD-H36` | Portable partial | Separate service dependencies, triggers and ordered recovery declarations. | [Verified synthetic slice](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/dc6003c74fd5dcc4187f51b79062688f7e308258); native SCM coverage remains open. |
-| J04 | `MOD-H35` | Ready | Project approved synthetic MSIX/AppX or capability observations into source-specific software metadata. | Keep architecture and permission coverage distinct; no other user profiles or installation. |
-| J05 | `MOD-H43` | Ready | Parse bounded supplied NuGet lock/assets records into versioned target-specific package edges. | Deny malformed/over-limit inputs; do not restore dependencies or execute parsed content. |
-| J06 | `MOD-H53` | Ready | Resolve scoped application environment-key precedence without receiving values. | Do not include raw key names or values in shared report; keep authorization and precedence explicit. |
-| J07 | `MOD-H32` | Ready | Normalize disabled, locked and unknown local user flags. | Synthetic accounts first; no usernames, protected stores or live host inspection. |
-| J08 | `MOD-H41` | Ready | Normalize explicitly supported passive, redacted database-provider metadata. | No connection attempts or credential values; distinguish malformed, unsupported and absent. |
+| J04 | `MOD-H07` | Ready | Count records in an explicitly supplied NCSA Common Log Format segment. | Strict UTF-8, rotation and row/byte bounds; do not retain request text, hosts, user identities, or timestamps. |
+| J05 | `MOD-H25` | Ready | Project existing backup schedule and history observations into normalized report blocks. | Synthetic supplied declarations only; no scheduler or backup execution. |
+| J06 | `MOD-H12` | Ready | Carry denied, capped and completed event-window evidence into standard report observations. | Use supplied scoped records and typed boundaries only; no new channel or native permission. |
+| J07 | `MOD-H58` | Ready | Add a separately authorized synthetic policy category to snapshot drift evidence. | Do not conflate unreadable values with removal or emit sensitive raw policy fields. |
+| J08 | `MOD-H59` | Ready | Project supplied licensing and activation metadata through a restricted normalized report contract. | No product keys, user identifiers, entitlement judgment, real registry access, or network activity. |
 | J09 | `MOD-H40` | Ready | Parse a bounded synthetic configuration slice and preserve override provenance. | Reject external references; omit the values of any secrets and refuse malformed/deep input. |
 | J10 | `MOD-H50` | Ready | Normalize signed-driver provider, version and date observations. | Missing signer and date remain unknown; no device/driver changes. |
 | J11 | `MOD-H47` | Ready | Separate normalized security-provider version, signature date and age. | Explicit unsupported and stale states; no remediation, live scan or policy change. |
