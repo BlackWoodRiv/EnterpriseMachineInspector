@@ -2,6 +2,7 @@ using EMI.Application.Analysis;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
+using System.Text.Json;
 
 internal static class WindowsUpdateTests
 {
@@ -81,6 +82,40 @@ internal static class WindowsUpdateTests
             [oldInstall, oldInstall with { Outcome = UpdateHistoryOutcome.Failed }])); }
         catch (ArgumentException) { conflicting = true; }
         check(conflicting, "Contradictory claims on one event identifier do not silently become extra history");
+
+        var at = new DateTimeOffset(2026, 12, 9, 0, 0, 0, TimeSpan.Zero);
+        var history = new UpdateHistorySample(scope, complete, [oldInstall, laterRemoval]);
+        var historyDenied = InstalledUpdateHistoryEvidence.CreateReport(installed,
+            new(scope, UpdateEvidenceCoverage.AccessDenied, []), at);
+        var inventoryDenied = InstalledUpdateHistoryEvidence.CreateReport(
+            new(scope, UpdateEvidenceCoverage.AccessDenied, []), history, at);
+        static Observation Find(Collection report, string entity, string field) =>
+            report.Observations.Single(row => row.Entity == entity && row.Field == field);
+        check(historyDenied.Status == RunStatus.Partial &&
+            Find(historyDenied, "windowsUpdate.kb:1", "presentInInstalledInventory") is { Value: true } &&
+            Find(historyDenied, "windowsUpdate.kb:1", "observedHistoryEvents") is
+                { Value: null, ValueStatus: "NotAccessible" },
+            "The installed inventory survives denied history without a zero history count");
+        check(inventoryDenied.Status == RunStatus.Partial &&
+            Find(inventoryDenied, "windowsUpdate.kb:2", "presentInInstalledInventory") is
+                { Value: null, ValueStatus: "NotAccessible" } &&
+            Find(inventoryDenied, "windowsUpdate.kb:2", "observedSuccessfulInstalls") is { Value: 1, Unit: "count" },
+            "Successful history survives denied inventory without asserting current installation");
+        var full = InstalledUpdateHistoryEvidence.CreateReport(installed, history, at);
+        check(full.Status == RunStatus.Success &&
+            Find(full, "windowsUpdate.kb:2", "presentInInstalledInventory") is
+                { Value: false, Classification: DataClassification.Restricted } &&
+            Find(full, "windowsUpdate.kb:1", "observedHistoryEvents") is { Value: 0, ValueStatus: "Present" },
+            "Complete evidence allows an explicit inventory negative and an observed zero for history");
+        var partial = InstalledUpdateHistoryEvidence.CreateReport(installed with
+            { Coverage = UpdateEvidenceCoverage.ObservedPartial }, history, at);
+        check(Find(partial, "windowsUpdate.kb:2", "presentInInstalledInventory") is
+            { Value: null, ValueStatus: "Unresolved" }, "Partial inventory cannot establish absence");
+        string payload = JsonSerializer.Serialize(full);
+        check(!payload.Contains(scope.ToString(), StringComparison.Ordinal) &&
+            !payload.Contains(event1.ToString(), StringComparison.Ordinal) &&
+            !payload.Contains(event2.ToString(), StringComparison.Ordinal),
+            "Report observations omit authorization scope and raw history event identities");
     }
 
 }

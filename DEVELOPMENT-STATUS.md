@@ -39,7 +39,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| MOD-H48 | Codex | 2026-12-09 | src/EMI.Application/Analysis/InstalledUpdateHistoryEvidence.cs and tests/EMI.Tests/Collectors/23/WindowsUpdateTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
 
 
 ## Wave H module-completion queue
@@ -62,7 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
-| MOD-H48 | In progress | Project independent installed KB and history observations into report rows | Wave J02; supplied scoped samples only. |
+| MOD-H48 | Verified (portable partial) | Project independent installed KB and history observations into report rows | Wave J02; supplied scoped samples only. Native inventory and history acquisition remain open. |
 | MOD-H20 | Verified locally; hosted CI pending | Read file owner and group presence through approved local scope | Approved single-file metadata and portable consent checks. Native descriptor integrity and reparse rejection await the hosted fixture. |
 | DOC-02B | Verified (documentation) | Publish the refreshed Module 25 rubric and Wave H checkpoint | Evidence snapshot generated and checked against the portable-verified ledger. |
 | MOD-H21 | Verified (portable modeling) | Preserve ordered allow and deny entries with explicit and inherited flags | Synthetic DACL evidence covers criterion 25.2. Native collection, SID resolution, and effective access remain open. |
@@ -1148,3 +1147,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H60 | Separate observed time synchronization, peer category and last-success age | Release and focused builds clean; 9 dedicated Windows Time checks, 1491 main .NET assertions, 88 Python tests and interactive console smoke passed. Configured mode, sampled current state and source category, stale evidence, and historical last success are independent. Native provider and reporting integration remain open. |
 | 2026-12-09 | MOD-H36 | Summarize declared service dependencies, triggers and recovery independently from runtime | Release and focused builds clean; 9 dedicated service checks, 1491 main .NET assertions, 88 Python tests and interactive console smoke passed. Validated subgroup/service counts, ordered trigger and recovery declarations, independent denial and malformed scope, and millisecond delays versus second reset. Native SCM integration remains open; no service start or command/identity reads. |
 | 2026-12-09 | DOC-J01 | Keep the forty-task direct queue disjoint and record its first verified slices | Checked 40 unique canonical references, switched two independently claimed slots to distinct ready direct continuations, linked the exact J01 and J03 results, and corrected the Wave H snapshot without changing the rubric. |
+| 2026-12-09 | MOD-H48 | Project independent installed KB and history observations into report rows | Release clean, 1496 portable assertions with five new report checks, schema and console smoke passed. Each source retains its own coverage when the other is denied, and raw history and scope identifiers are excluded. Native acquisition and criterion credit remain open. |

@@ -1,3 +1,6 @@
+using System.Globalization;
+using EMI.Domain;
+
 namespace EMI.Application.Analysis;
 
 public enum UpdateEvidenceCoverage { NotCollected, AccessDenied, ObservedPartial, ObservedComplete }
@@ -17,6 +20,53 @@ public sealed record UpdateEvidenceSummary(UpdateEvidenceCoverage InstalledCover
 public static class InstalledUpdateHistoryEvidence
 {
     public const int MaxRowsPerSource = 1024;
+
+    /// <summary>Projects already authorized samples into report observations with separate source coverage.</summary>
+    public static Collection CreateReport(InstalledUpdateSample installed, UpdateHistorySample history,
+        DateTimeOffset observedAt)
+    {
+        var summary = Summarize(installed, history);
+        const string installedSource = "Supplied installed KB inventory";
+        const string historySource = "Supplied Windows Update history";
+        const string coverageEntity = "windowsUpdate.coverage";
+        var rows = new List<Observation>
+        {
+            new(coverageEntity, "installedCoverage", summary.InstalledCoverage.ToString(), installedSource, observedAt),
+            new(coverageEntity, "historyCoverage", summary.HistoryCoverage.ToString(), historySource, observedAt)
+        };
+        string historyStatus = ValueStatus(summary.HistoryCoverage);
+        foreach (var item in summary.Items)
+        {
+            string entity = "windowsUpdate.kb:" + item.KbIdentifier.ToString(CultureInfo.InvariantCulture);
+            bool? present = item.Installed switch
+            {
+                InstalledUpdateObservation.ObservedInstalled => true,
+                InstalledUpdateObservation.NotInCompleteSample => false,
+                _ => null
+            };
+            string installedStatus = present.HasValue ? "Present" : ValueStatus(summary.InstalledCoverage, "Unresolved");
+            rows.Add(new(entity, "presentInInstalledInventory", present, installedSource, observedAt,
+                ValueStatus: installedStatus, Classification: DataClassification.Restricted));
+            AddHistoryCount("observedHistoryEvents", item.HistoryRows);
+            AddHistoryCount("observedSuccessfulInstalls", item.SuccessfulInstallRows);
+            AddHistoryCount("observedSuccessfulRemovals", item.SuccessfulRemovalRows);
+
+            void AddHistoryCount(string field, int count) =>
+                rows.Add(new(entity, field, historyStatus == "Present" ? count : null, historySource, observedAt,
+                    "count", historyStatus, EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+        }
+
+        var status = summary is { InstalledCoverage: UpdateEvidenceCoverage.ObservedComplete,
+            HistoryCoverage: UpdateEvidenceCoverage.ObservedComplete } ? RunStatus.Success : RunStatus.Partial;
+        return new(status, "Scoped installed KB inventory and update history evidence.", rows.AsReadOnly());
+    }
+
+    private static string ValueStatus(UpdateEvidenceCoverage coverage, string observed = "Present") => coverage switch
+    {
+        UpdateEvidenceCoverage.AccessDenied => "NotAccessible",
+        UpdateEvidenceCoverage.NotCollected => "NotCollected",
+        _ => observed
+    };
 
     public static UpdateEvidenceSummary Summarize(InstalledUpdateSample installed, UpdateHistorySample history)
     {
