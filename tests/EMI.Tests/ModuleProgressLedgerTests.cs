@@ -191,7 +191,8 @@ internal static class ModuleProgressLedgerTests
         var localGroups = definitions.Single(item => item.Id == "05");
         check(localGroups.Criteria.Count(item => item.EvidenceTask == "WIN-05B") == 1 &&
             localGroups.Criteria.Count(item => item.EvidenceTask == "WIN-05C") == 1 &&
-            ModuleDeliveryProgress.Calculate(localGroups) is { DeliveredCriteria: 3, TotalCriteria: 5,
+            localGroups.Criteria.Count(item => item.EvidenceTask == "MOD-H32B") == 1 &&
+            ModuleDeliveryProgress.Calculate(localGroups) is { DeliveredCriteria: 4, TotalCriteria: 5,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
             "Supplied offline membership and policy metadata preserve scope without extending Windows evidence");
 

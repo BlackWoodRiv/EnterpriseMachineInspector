@@ -17,6 +17,7 @@ internal static class WindowsLocalGroupTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedSidMembership(check);
+        CheckApprovedAccountStates(check);
         await CheckUserFlagsAsync(check);
         var collector = new WindowsLocalGroupCollector(() => true,
             _ => new WindowsLocalGroupCollector.GroupSnapshot(["Zeta", "Administrateurs"], "Present", Truncated: true));
@@ -170,6 +171,64 @@ internal static class WindowsLocalGroupTests
             Find(excessive, "sampledUserRows") is { Value: null, ValueStatus: "Unresolved" },
             "Excessive account flag samples expose the limit without partial counts");
     }
+    private static void CheckApprovedAccountStates(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), one = Guid.NewGuid(), two = Guid.NewGuid(), three = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.FromHours(3.5));
+        var disabled = new LocalAccountClaim(one, LocalAccountFlagEvidence.Set, LocalAccountFlagEvidence.Cleared,
+            LocalAccountLogonEvidence.Observed, now.AddMinutes(-1));
+        var locked = new LocalAccountClaim(two, LocalAccountFlagEvidence.Cleared, LocalAccountFlagEvidence.Set,
+            LocalAccountLogonEvidence.NoValueReported);
+        var unknown = new LocalAccountClaim(three, LocalAccountFlagEvidence.AccessDenied, LocalAccountFlagEvidence.Unknown,
+            LocalAccountLogonEvidence.Unknown);
+        var sample = new LocalAccountSnapshot(scope, now, LocalAccountSampleCoverage.Complete, [disabled, locked, unknown]);
+        Collection Project(LocalAccountSnapshot snapshot) => ApprovedLocalAccountSummary.Project(scope, snapshot);
+        Observation Get(Collection report, Guid id, string field) => report.Observations.Single(row =>
+            row.Entity == "local.account:" + id.ToString("N") && row.Field == field);
+
+        var rows = Project(sample);
+        check(rows.Status == RunStatus.Partial &&
+            Get(rows, one, "disabled").Value is true && Get(rows, one, "locked").Value is false &&
+            Get(rows, two, "disabled").Value is false && Get(rows, two, "locked").Value is true &&
+            Get(rows, one, "lastLogonUtc").Value is string timestamp && timestamp.EndsWith("+00:00", StringComparison.Ordinal) &&
+            Get(rows, two, "lastLogonEvidence").Value is "NoValueReported" &&
+            Get(rows, three, "lastLogonEvidence").Value is "Unknown",
+            "Opaque account observations preserve disabled, locked and unknown logon evidence separately.");
+        var conflicted = Project(sample with { Accounts = [disabled,
+            disabled with { Disabled = LocalAccountFlagEvidence.Cleared }, locked with
+                { Logon = LocalAccountLogonEvidence.Observed, LastLogonAt = now.AddTicks(1) }] });
+        check(Get(conflicted, one, "disabledEvidence").Value is "ConflictingEvidence" &&
+            Get(conflicted, one, "locked").Value is false && Get(conflicted, one, "lastLogonEvidence").Value is "Observed" &&
+            Get(conflicted, two, "lastLogonEvidence").Value is "InvalidEvidence" &&
+            Get(conflicted, two, "lastLogonUtc").Value is null,
+            "Contradictory flags and impossible timestamps invalidate only their own field.");
+        var denied = Project(sample with { Coverage = LocalAccountSampleCoverage.AccessDenied, Accounts = [] });
+        var empty = Project(sample with { Accounts = [] });
+        var capped = Project(sample with { Accounts = new LocalAccountClaim[ApprovedLocalAccountSummary.MaximumAccounts + 1] });
+        check(denied.Observations.Single(row => row.Field == "observedAccountCount").Value is null &&
+            empty.Observations.Single(row => row.Field == "observedAccountCount").Value is 0 &&
+            capped.Observations.Any(row => row.Value is "LimitExceeded") &&
+            Project(sample with { Scope = Guid.NewGuid() }) is { ErrorCode: "LocalAccountScopeNotApproved", Observations.Count: 0 },
+            "Denied, empty, budget-limited and unauthorized local-account observations stay distinct.");
+        var directory = Directory.CreateTempSubdirectory("emi-approved-local-accounts-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, rows.Status,
+                [new(Guid.NewGuid(), new("05", "Users and groups"), now, now, 0, rows)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("NoValueReported", StringComparison.Ordinal) &&
+                html.Contains("does not establish that an account never signed in", StringComparison.Ordinal) &&
+                !html.Contains(scope.ToString("N"), StringComparison.Ordinal) &&
+                !json.Contains(scope.ToString("N"), StringComparison.Ordinal),
+                "Validated reports use only opaque account references without inferring never signed in.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
     private static void CheckApprovedSidMembership(Action<bool, string> check)
     {
         Guid scope = Guid.NewGuid(), foreign = Guid.NewGuid(), root = Guid.NewGuid(), nested = Guid.NewGuid(),

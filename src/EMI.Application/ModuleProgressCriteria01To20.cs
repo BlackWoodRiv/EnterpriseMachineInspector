@@ -50,7 +50,7 @@ public static class ModuleProgressCriteria01To20
                 new("Report bounded optional storage performance and existing snapshot metadata without creating snapshots.")),
             new("05", ModulePlatformValidation.WindowsPartial,
                 new("Return bounded visible local group names with classification and explicit coverage.", "WIN-05A"),
-                new("Report local users and distinguish disabled, locked and unknown logon evidence."),
+                new("Report local users and distinguish disabled, locked and unknown logon evidence.", "MOD-H32B"),
                 new("Resolve supported group membership by SID and preserve unresolved SIDs and nested-coverage limits.", "WIN-05B"),
                 new("Report authorized local and RDP session evidence."),
                 new("Report read-only account-policy metadata, without collecting credentials.", "WIN-05C")),
