@@ -7,7 +7,7 @@ $stage = 'Create smoke output directory'
 try {
     $root = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) "EMI-$([guid]::NewGuid())")
     $stage = 'Portable scan and coverage'
-    $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '21', '22', '23', '24', '27', '28', '31', '38'
+    $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '21', '22', '23', '24', '27', '28', '31', '37', '38'
     $scanArgs = foreach ($id in $moduleIds) { '--module'; $id }
     $stdout = & $Executable scan @scanArgs --output $root.FullName
     if ($LASTEXITCODE -ne 1) { throw "Expected partial scan exit 1, got $LASTEXITCODE." }
@@ -347,6 +347,13 @@ try {
     }
     finally {
         $registry.Dispose()
+    }
+
+    $stage = 'Windows edition SKU'
+    $expectedSku = (Get-CimInstance -ClassName Win32_OperatingSystem -Property OperatingSystemSKU).OperatingSystemSKU
+    $sku = $observationsByModule['37'] | Where-Object { $_.field -eq 'editionSku' }
+    if ($sku.valueStatus -ne 'Present' -or $sku.value -ne $expectedSku -or $sku.source -ne 'GetProductInfo') {
+        throw 'Reported Windows edition SKU did not match the local operating system SKU.'
     }
 
     $stage = 'Report directory ACL'

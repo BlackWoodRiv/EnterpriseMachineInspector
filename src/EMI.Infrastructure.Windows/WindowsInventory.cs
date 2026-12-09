@@ -23,6 +23,7 @@ public static class WindowsInventory
         new WindowsRemoteAccessCollector(),
         new WindowsVirtualizationCollector(),
         new WindowsRuntimeCollector(),
+        new WindowsLicenseCollector(),
         new WindowsTimeCollector()
     ];
 }
