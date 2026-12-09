@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| REPORT-39S | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotFields.cs, src/EMI.Reporting/SnapshotCertificateMembershipDeltas.cs, tests/EMI.SdkSnapshot.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-39S | In progress | Compare public certificate membership without treating denied stores as removal | Criterion 39.6 additional entity coverage through validated portable bundles: canonical runtime scopes plus public-certificate store membership. No raw fingerprint, local store read, trust result, or on-disk installation claim. |
 | DOC-J32 | Verified | Publish verified offline local certificate binding criterion | Documentation only. Synthetic rubric proof, no live certificate, private key or Windows promotion. |
 | APP-17C | Verified (criterion complete) | Verify scoped local certificate binding evidence without private-key access | Criterion 17.10 portable offline verification only. Explicit synthetic local IIS/HTTP.sys TLS declarations and approved public-certificate store snapshots. No activation, live binding, host names, private keys, connectivity or trust assertion. |
 | DOC-J31 | Verified | Publish the complete dependency graph module rubric | Documentation only. Module 33 rubric complete on portable fixtures, no live or full Windows claim. |
