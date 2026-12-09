@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EMI.Domain;
 using EMI.Reporting;
 
@@ -44,5 +45,77 @@ internal static class SnapshotModuleCoverageTests
         var unconfirmed = SnapshotModuleCoverage.Compare(baseline, current, sameMachineConfirmed: false);
         check(unconfirmed.Compatibility == SnapshotCompatibilityResult.MachineIdentityUnconfirmed &&
             unconfirmed.Modules.Count == 0, "Ineligible snapshots produce no module comparison");
+        CheckFieldChanges(check, baseline, current, os, services, now);
+    }
+
+    private static void CheckFieldChanges(Action<bool, string> check, ScanReport baseline, ScanReport current,
+        CollectorRun os, CollectorRun services, DateTimeOffset now)
+    {
+        static SnapshotFieldKey Key(string field) => new("09", "fixture-service", field);
+        Observation Field(string id, object? value, string source = "FixtureSCM", string status = "Present") =>
+            new("fixture-service", id, value, source, now, ValueStatus: status);
+
+        var prior = services with
+        {
+            Result = services.Result with
+            {
+                Observations = [Field("same", 42), Field("changed", "Manual"), Field("removed", true),
+                    Field("missing", 1), Field("duplicate", 2), Field("source", 1),
+                    Field("nonScalar", new[] { 1 }), Field("nonFinite", double.NaN)]
+            }
+        };
+        using var number = JsonDocument.Parse("42.0");
+        var latest = services with
+        {
+            Result = services.Result with
+            {
+                Observations = [Field("same", number.RootElement), Field("changed", "Automatic"), Field("added", 3),
+                    Field("missing", null, status: "NotAccessible"), Field("duplicate", 2), Field("duplicate", 3),
+                    Field("source", 1, source: "DifferentFixture"), Field("nonScalar", new[] { 1 }),
+                    Field("nonFinite", double.PositiveInfinity)]
+            }
+        };
+        var before = baseline with { Runs = [os, prior] };
+        var after = current with { Runs = [latest, os] };
+        SnapshotFieldChange Compare(string field, ScanReport candidate) => SnapshotFields.Compare(
+            before, candidate, sameMachineConfirmed: true, [Key(field)]).Fields.Single().Change;
+
+        check(Compare("same", after) == SnapshotFieldChange.Unchanged,
+            "Equivalent numeric values match across typed and deserialized snapshots");
+        check(Compare("changed", after) == SnapshotFieldChange.Modified, "Comparable scalar changes are detected");
+        check(Compare("added", after) == SnapshotFieldChange.Added &&
+            Compare("removed", after) == SnapshotFieldChange.Removed, "Complete coverage supports field additions and removals");
+        check(Compare("missing", after) == SnapshotFieldChange.Unknown &&
+            Compare("source", after) == SnapshotFieldChange.Unknown, "Unreadable or differently sourced values remain unknown");
+        check(Compare("duplicate", after) == SnapshotFieldChange.Ambiguous, "Duplicate observations stay ambiguous");
+        check(Compare("nonScalar", after) == SnapshotFieldChange.Unknown &&
+            Compare("nonFinite", after) == SnapshotFieldChange.Unknown, "Unsupported values stay unknown");
+        var incomplete = latest with { Result = latest.Result with { Status = RunStatus.Partial } };
+        check(Compare("removed", after with { Runs = [incomplete, os] }) == SnapshotFieldChange.Unknown,
+            "Partial coverage prevents inferring a removal from an absent field");
+        var changedVersion = latest with { Collector = latest.Collector with { Version = "0.2.0" } };
+        check(Compare("changed", after with { Runs = [changedVersion, os] }) == SnapshotFieldChange.Unknown,
+            "Different collector versions prevent comparison");
+
+        var inferred = latest with
+        {
+            Result = latest.Result with
+            {
+                Observations = [Field("changed", "Automatic") with { EvidenceType = "Inferred" }]
+            }
+        };
+        check(Compare("changed", after with { Runs = [inferred, os] }) == SnapshotFieldChange.Unknown,
+            "A different evidence type prevents comparison");
+        var unattributed = latest with { Result = latest.Result with { Observations = [Field("added", 3, source: "")] } };
+        check(Compare("added", after with { Runs = [unattributed, os] }) == SnapshotFieldChange.Unknown,
+            "A new value without source evidence stays unknown");
+
+        var changes = SnapshotFields.Compare(before, after, sameMachineConfirmed: true, [Key("changed"), Key("changed")]);
+        check(changes.Fields.Count == 1 && !JsonSerializer.Serialize(changes).Contains("Automatic", StringComparison.Ordinal),
+            "Only selected keys and outcomes are returned without copying inspected values");
+        var incompatible = SnapshotFields.Compare(before, after with { Profile = "different" },
+            sameMachineConfirmed: true, [Key("changed")]);
+        check(incompatible.Compatibility == SnapshotCompatibilityResult.PlannedScopeMismatch &&
+            incompatible.Fields.Count == 0, "Ineligible snapshots produce no field changes");
     }
 }

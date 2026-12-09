@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-39B | Codex | 2026-12-09 | Own selected snapshot field comparison and reporting fixtures. Shared overlap: DEVELOPMENT-STATUS.md. Extend the existing invoked reporting fixture without editing the shared fixture runner. | Collector development, Windows smoke and existing report integrity tooling can proceed. |
 | WIN-31B | Codex shared runtime inventory | 2026-12-09 | Module 31 collector and fixtures, Windows smoke and README. Coordinate changes to runtime evidence and shared smoke files. | Other independent collectors and reporting can proceed. |
 
 ## Parallel implementation queue
@@ -96,7 +95,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-32, ANALYSIS-33, ANALYSIS-34, ANALYSIS-35, ANALYSIS-40 | Ready for fixtures | App health, evidence graph, offline advisory matching, system health and versioned compliance rules. | Use synthetic normalized observations first; live correlation depends only on relevant producers |
 | REPORT-39A | Verified (portable) | Check schema compatibility, machine identity evidence and equivalent planned module scope before comparing synthetic snapshots. | In-memory fixtures |
 | REPORT-36A | Verified (portable) | Identify module pairs whose reported coverage can support comparisons and preserve partial or unavailable coverage explicitly. | REPORT-39A and synthetic snapshots |
-| REPORT-39B | In progress | Compare explicitly selected stable fields while preserving unavailable, incomplete and ambiguous evidence. | REPORT-36A and synthetic snapshots |
+| REPORT-39B | Verified (portable) | Compare explicitly selected stable fields while preserving unavailable, incomplete and ambiguous evidence. | REPORT-36A and synthetic snapshots |
 | REPORT-36, REPORT-39 | Ready for fixtures | Drift and comparison with partial coverage, integrity and version compatibility. | CORE-04 for live artifact validation |
 | RELEASE-01A | Verified (Windows CI) | Expand the existing portable Windows smoke test across the new collectors and the report integrity CLI. | Windows runner for execution |
 | RELEASE-01B | Verified (Windows CI) | Diagnose the Windows smoke failure and make its test failures visible in CI annotations. | GitHub-hosted Windows runner |
@@ -163,3 +162,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-17D | Added declared Extended Key Usage purpose OIDs with explicit missing, unresolved and truncated results. | Release build passed with zero warnings, 210 portable assertions passed, and schema and module planning passed. Live Windows verification of these fields remains pending. |
 | 2026-12-09 | CORE-02C | Added structured consent decisions with UTC time, bounded request metadata and matching approval correlation. Audit records omit raw resource identifiers and approval payloads. | Release build passed with zero warnings, 221 assertions passed, and summary schema validation passed. Protected audit storage and live enforcement remain in CORE-02. |
 | 2026-12-09 | WIN-24A | Added bounded, Restricted local share name and type inventory through NetShareEnum. Missing service and truncated results remain explicit. | Release build and 215 portable assertions passed. The Windows Server 2022 smoke check passed in [GitHub Actions run 48216683124](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48216683124). Share paths and ACLs remain pending. |
+| 2026-12-09 | REPORT-39B | Compare explicitly selected stable fields with scalar normalization and source, unit, evidence type and collector version checks. Missing fields are added or removed only with complete matching module coverage. | Release build passed with zero warnings, 233 portable assertions passed, and summary schema validation passed. Stable key selection, trusted snapshot loading and CLI/export integration remain pending. |
