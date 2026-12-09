@@ -36,6 +36,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | MODULE-01T | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| DOC-01P | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,6 +47,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-01P | In progress | Publish the exact Startup scope evidence in project status | Regenerate from exact published MODULE-01T ledger; no hand edits or broader platform promotion. |
 | MODULE-01T | In progress | Credit exact approved Startup fixture provenance and scope | Only exact MOD-G21 hosted scope fixture; signer, metadata correlations and broader Windows platform grade unchanged. |
 | MOD-G24 | Implemented (portable partial) | Preserve per-share synthetic path and description approval boundaries | Only supplied field-presence and separate approvals. Actual share provider and path/description reporting on approved native fixture remain open. |
 | MOD-G21 | Implemented (hosted verification pending) | Scope read-only Startup metadata to separately approved fixture roots | Hosted Windows exact test pending; authorized aggregate immediate metadata only, no reading names/content outside scoped root, no execution or default integration. |
