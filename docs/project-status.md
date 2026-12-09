@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [dfdd9b1d](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/dfdd9b1dd02bf14b78efefb9ddd4ccbfe7fc4238).
+Evidence snapshot: **2026-12-09 UTC** at [fd9c1c95](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/fd9c1c953ca7bb49991aa7360b8f75ef4faff97e).
 
-**Implementation coverage: 131/232 criteria (56.5%).**
-Modules: 4 complete, 36 partial, 0 not started, out of 40.
+**Implementation coverage: 132/232 criteria (56.9%).**
+Modules: 5 complete, 35 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -59,7 +59,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 33 | [Dependency graph](#module-33) | 2/4 (50%) | Partial | Portable fixtures |
 | 34 | [Vulnerabilities](#module-34) | 4/4 (100%) | Complete | Portable fixtures |
 | 35 | [System health](#module-35) | 6/6 (100%) | Complete | Portable fixtures |
-| 36 | [Configuration drift](#module-36) | 4/5 (80%) | Partial | Portable fixtures |
+| 36 | [Configuration drift](#module-36) | 5/5 (100%) | Complete | Portable fixtures |
 | 37 | [Licenses](#module-37) | 1/3 (33%) | Partial | Scoped Windows |
 | 38 | [Time synchronization](#module-38) | 4/6 (66%) | Partial | Scoped Windows |
 | 39 | [Report comparison](#module-39) | 4/6 (66%) | Partial | Scoped Windows |
@@ -458,7 +458,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (REPORT-39B): Compare explicitly selected stable fields with missing and ambiguous evidence kept separate
 - Delivered (REPORT-36C): Summarize confirmed and uncertain stable-field changes without copying original field values
 - Delivered (MOD-G36): Provide approved canonical drift for additional entity and configuration types
-- Open: Compare authorized policy and allowed configuration changes without retaining protected values
+- Delivered (MOD-H58C): Compare authorized policy and allowed configuration changes without retaining protected values
 
 ### Module 37
 
