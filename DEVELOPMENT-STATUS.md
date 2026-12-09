@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G44 | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/04/WindowsVolumeCollector.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G44 | In progress | Distinguish fixed-volume readiness from unverified online and encryption state | Read-only fixed-root readiness plus independently scoped normalized metadata; do not infer BitLocker, physical online state, mount layout or device availability. |
 | MOD-G37 | Implemented (portable partial) | Represent supplied Windows activation separately from edition and entitlement | Default SKU collector unchanged; scoped synthetic activation only, no keys, provider calls, product identifiers or entitlement conclusions. |
 | DOC-01L | Verified (generated status) | Publish updated permission module rubric evidence | Generated from exact committed ledger; no broader privilege or execution-account claim. |
 | MODULE-01Q | Verified (rubric reconciliation) | Credit verified permission platform and consent distinction | Only exact MOD-G41 criterion with hosted MOD-G41A proof; no broader consent workflow, access, or privilege validation credited. |
