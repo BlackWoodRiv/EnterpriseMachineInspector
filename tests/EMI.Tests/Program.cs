@@ -156,6 +156,7 @@ EvidenceRelationshipTests.Run(Check);
 DiagnosticBucketCoverageTests.Run(Check);
 ApplicationHealthReadinessTests.Run(Check);
 ModuleCoverageJsonLinesTests.Run(Check);
+SnapshotDriftPriorityTests.Run(Check);
 var resultWriter = emitFixture ? Console.Error : Console.Out;
 resultWriter.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
 if (emitFixture)
