@@ -1,6 +1,6 @@
 # Wave G remaining acceptance gates
 
-Checkpoint: 2026-12-09 UTC. The queue is **110 of 120 delivered** (50 of 60 in Wave G), with **10 Wave G packages open**. The official rubric is separate: **114 of 232** at [the published project status](project-status.md). This page does not authorize new reads, elevate privileges, open production paths, or credit criteria.
+Checkpoint: 2026-12-09 UTC. The queue is **111 of 120 delivered** (51 of 60 in Wave G), with **9 Wave G packages open**. The official rubric is separate: **115 of 232** at [the published project status](project-status.md). This page does not authorize new reads, elevate privileges, open production paths, or credit criteria.
 
 ## Shared fixtures that would unblock multiple packages
 
@@ -12,7 +12,6 @@ Checkpoint: 2026-12-09 UTC. The queue is **110 of 120 delivered** (50 of 60 in W
 | MOD-G19 | Verified disposition of active FS-19G ownership and a coordinated end-to-end approval/budget fixture. | Repeating directory boundary checks or taking over an active reservation. |
 | MOD-G28 | An already provisioned disposable Windows host with an explicitly approved WSL installation and a test that verifies read-only metadata without starting a distribution. | Installing/enabling WSL or starting a distribution as a side effect. |
 | MOD-G43 | Representative Windows fixtures for GPU, display, battery, sensors and TPM; record absent or unsupported device cases separately. | A single virtual CI machine with no representative devices. |
-| MOD-G56 | An authorized disposable Windows fixture for event-channel UTC boundaries, level exclusion and denied access; verify the source is unchanged. | Using real event messages or treating the portable time-window model as native acceptance. |
 
 ## Format decisions
 
@@ -22,6 +21,8 @@ Checkpoint: 2026-12-09 UTC. The queue is **110 of 120 delivered** (50 of 60 in W
 | MOD-G53 | Confirm the exact CycloneDX schema revision and approve the bounded package, license and relationship payload contract before native export and validation. | The master plan specifies CycloneDX JSON; [a bounded 1.6 proposal](sbom-approval-proposal.md) is available, not an approved exporter or SBOM. |
 
 ## Evidence already delivered, not a reason to double-count
+
+- [Hosted Event Log job 148362141945](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48320712808/job/148362141945) verified the half-open UTC window, level exclusion, native access denial, unchanged records, restored permissions and removal of the synthetic channel. This closes MOD-G56 and criterion 18.5 only; no real Application channel reader is verified.
 
 - [Hosted EMI analysis run 48318888833](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48318888833/job/148355670992) fed bounded counts and binary flags from the same disposable fixture into EMI's local configuration, declared SNI, virtual-directory and expected-log-window analyzers. Both the analyzer and the unchanged-file checks passed. This is a fixture entry point, not native product discovery or effective shared configuration.
 

@@ -1,10 +1,10 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [34ebdcc6](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/34ebdcc68847a0437dd3d129124d25da915bc86b).
+Evidence snapshot: **2026-12-09 UTC** at [ffd2dbbf](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/ffd2dbbf47f4593b2f6fad4f105876a7056b793c).
 
-**Implementation coverage: 114/232 criteria (49.1%).**
-Modules: 1 complete, 36 partial, 3 not started, out of 40.
-Platform evidence: 0 full Windows, 22 scoped Windows, 13 portable fixtures, 5 not verified.
+**Implementation coverage: 115/232 criteria (49.6%).**
+Modules: 1 complete, 37 partial, 2 not started, out of 40.
+Platform evidence: 0 full Windows, 23 scoped Windows, 13 portable fixtures, 4 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
 
@@ -41,7 +41,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 15 | [Dependencies and packages](#module-15) | 3/6 (50%) | Partial | Portable fixtures |
 | 16 | [Application logs](#module-16) | 4/8 (50%) | Partial | Portable fixtures |
 | 17 | [Certificates and PKI](#module-17) | 8/10 (80%) | Partial | Scoped Windows |
-| 18 | [Windows event logs](#module-18) | 0/5 (0%) | Not started | Not verified |
+| 18 | [Windows event logs](#module-18) | 1/5 (20%) | Partial | Scoped Windows |
 | 19 | [File system](#module-19) | 4/7 (57%) | Partial | Scoped Windows |
 | 20 | [Scheduled tasks](#module-20) | 2/5 (40%) | Partial | Scoped Windows |
 | 21 | [Startup](#module-21) | 2/4 (50%) | Partial | Scoped Windows |
@@ -279,13 +279,13 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 ### Module 18
 
-**Windows event logs** · Not verified
+**Windows event logs** · Scoped Windows
 
 - Open: Query the authorized Application channel over a 30-day UTC window, with explicit event-level selection.
 - Open: Use bounded server-side filtering and preserve structured fields when message rendering fails.
 - Open: Record requested and actual time range, retention coverage and denied channels distinctly.
 - Open: Derive bounded source and event trends and correlations without implying causes.
-- Open: Verify level exclusion, UTC boundary, channel permissions and no source modification.
+- Delivered (MOD-G56): Verify level exclusion, UTC boundary, channel permissions and no source modification.
 
 ### Module 19
 
