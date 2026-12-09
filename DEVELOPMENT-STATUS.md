@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-11A | Jarvis | 2026-12-09 | docs/iis-log-handoff.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-11A | In progress | Record direct IIS and application-log development handoff | Planning handoff only. Preserve existing Dot-owned paths until release or explicit reconciliation. |
 | REPORT-37I | Verified (portable Office round-trip) | Verify workbook round-trip for numeric levels and unit labels with synthetic data | LibreOffice headless and independent reader verified on synthetic CLI export. Microsoft Excel not tested. |
 | REVIEW-F26 | Verified (source review) | Audit workbook typing and spreadsheet interoperability limits | Source audit complete; desktop application open/reopen remains unrun. |
 | APP-16K | In progress | P11 / MOD-G16: classify configured, framework and rolled log sources with explicit per-source consent | Synthetic opaque manifest only; no source discovery or data reads. |
