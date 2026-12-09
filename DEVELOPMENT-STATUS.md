@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REPORT-31J | Jarvis | 2026-12-09 | src/EMI.Reporting/ModuleCoverageWorkbook.cs, tests/EMI.Tests/Reporting/WorkbookHardwareSheetTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-31L | Jarvis | 2026-12-09 | tests/test_report_html_policy.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REPORT-31M | Jarvis | 2026-12-09 | docs/report-visual-acceptance.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | CORE-04D | Jarvis | 2026-12-09 | tests/EMI.Tests/Reporting/ModuleCoverageFormatParityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
@@ -230,7 +229,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31I | Verified (documentation) | Document format and privacy distinctions for packaged exports | Use actual commands and explicit pending visual acceptance |
 | REP-03H | Verified (portable CLI) | Expose compact aggregate NDJSON through the validated review CLI | Use existing minimal projection; no artifact or schema changes |
 | REL-04I | Verified (documentation) | Check the candidate reference across synthetic acceptance and workbook smoke results | Release evidence only, not approval |
-| REPORT-31J | In progress | Add an eligible hardware sheet to the workbook only when explicitly selected | Only REPORT-31F allowlist; exact integers above Excel precision are stored as text |
+| REPORT-31J | Verified (portable workbook) | Add an eligible hardware sheet to the workbook only when explicitly selected | Only REPORT-31F allowlist; exact integers above Excel precision are stored as text |
 | REPORT-31K | Verified (portable fixture) | Emit a synthetic report HTML artifact for reproducible browser fixtures | Explicit fixture-only --emit-html option; no machine collection |
 | REPORT-31L | In progress | Exercise static HTML CSS and script integrity with synthetic fixture data | Offline structural checks; actual browser assertions separate |
 | REPORT-31M | In progress | Document keyboard, print and workbook acceptance scenarios | Scenario definitions only |
@@ -414,3 +413,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-31G | Validate independent workbook export integrity metadata | Eleven synthetic assertion groups passed. The validator reads only supplied bounded bytes and does not authenticate provenance. |
 | 2026-12-09 | REP-03H | Expose compact aggregate NDJSON through the validated review CLI | Synthetic command tests cover deterministic records, observation privacy and fail-closed routing; no existing workbook changes. |
 | 2026-12-09 | REPORT-31K | Emit actual synthetic HTML from the portable fixture runner | Release runner directly verified --emit-html raw UTF-8, unchanged summary output, no live collection, and incompatible mode rejection. |
+| 2026-12-09 | REPORT-31J | Add an opt-in eligible hardware worksheet with lossless byte counts | Eight workbook checks passed, including large integer string cells and unchanged default aggregate workbook. |

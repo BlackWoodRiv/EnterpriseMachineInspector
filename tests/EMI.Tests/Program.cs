@@ -169,6 +169,7 @@ ModuleCoverageWorkbookTests.Run(Check);
 ReportDashboardFilterTests.Run(Check);
 EligibleWorkbookEvidenceTests.Run(Check);
 CoverageWorkbookIntegrityTests.Run(Check);
+WorkbookHardwareSheetTests.Run(Check);
 var resultWriter = emitFixture ? Console.Error : Console.Out;
 resultWriter.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
 if (emitSummary)
