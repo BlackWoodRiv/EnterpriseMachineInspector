@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [33ffb5fb](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/33ffb5fb49c9a53d5d35951ecd8b681300f1de8f).
+Evidence snapshot: **2026-12-09 UTC** at [b1df7f9d](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/b1df7f9d931102fd549899a19bfaaaa3cd572bc1).
 
-**Implementation coverage: 134/232 criteria (57.8%).**
+**Implementation coverage: 135/232 criteria (58.2%).**
 Modules: 5 complete, 35 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -35,7 +35,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 09 | [Windows services](#module-09) | 7/9 (77%) | Partial | Scoped Windows |
 | 10 | [Processes and performance](#module-10) | 5/8 (62%) | Partial | Scoped Windows |
 | 11 | [IIS infrastructure](#module-11) | 2/7 (28%) | Partial | Portable fixtures |
-| 12 | [Application discovery](#module-12) | 2/5 (40%) | Partial | Portable fixtures |
+| 12 | [Application discovery](#module-12) | 3/5 (60%) | Partial | Portable fixtures |
 | 13 | [Application configuration](#module-13) | 2/6 (33%) | Partial | Portable fixtures |
 | 14 | [Databases](#module-14) | 3/7 (42%) | Partial | Portable fixtures |
 | 15 | [Dependencies and packages](#module-15) | 4/6 (66%) | Partial | Portable fixtures |
@@ -212,7 +212,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (APP-12A): Infer bounded application hosting hints from normalized signals without claiming discovery.
 - Open: Discover and deduplicate only approved application roots and preserve multiple applications in one root.
 - Delivered (APP-12G): Classify supported published or source-present technologies using static deployment evidence.
-- Open: Report supported application identity, architecture, hosting and runtime metadata without loading executable code.
+- Delivered (APP-12H): Report supported application identity, architecture, hosting and runtime metadata without loading executable code.
 - Open: Verify publish-only, single-file, obfuscated and unavailable evidence cases in target fixtures.
 
 ### Module 13
