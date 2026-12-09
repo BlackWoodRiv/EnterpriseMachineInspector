@@ -1,6 +1,6 @@
 # Wave G remaining acceptance gates
 
-Checkpoint: 2026-12-09 UTC. The queue is **108 of 120 delivered** (48 of 60 in Wave G), with **12 Wave G packages open**. The official rubric is separate: **113 of 232** at [the published project status](project-status.md). This page does not authorize new reads, elevate privileges, open production paths, or credit criteria.
+Checkpoint: 2026-12-09 UTC. The queue is **110 of 120 delivered** (50 of 60 in Wave G), with **10 Wave G packages open**. The official rubric is separate: **114 of 232** at [the published project status](project-status.md). This page does not authorize new reads, elevate privileges, open production paths, or credit criteria.
 
 ## Shared fixtures that would unblock multiple packages
 
@@ -10,8 +10,6 @@ Checkpoint: 2026-12-09 UTC. The queue is **108 of 120 delivered** (48 of 60 in W
 | MOD-G11 and MOD-G49 | An already prepared disposable IIS environment with approved synthetic sites, pools, virtual directories, local/shared configuration and SNI bindings. Use read-only verification and compare declared versus observed behavior. | More normalized fixture tests, enabling IIS on someone's PC, or reading real site configurations. |
 | MOD-G16 | An explicitly approved fixture containing synthetic configured, framework and rolled sources, with source scope and existing APP-16K ownership reconciled. | Opening real application logs or claiming discovery from the already verified lock/deny test. |
 | MOD-G19 | Verified disposition of active FS-19G ownership and a coordinated end-to-end approval/budget fixture. | Repeating directory boundary checks or taking over an active reservation. |
-| MOD-G21 | Exact approved disposable machine and current-user Startup roots containing inert fixtures. Read only the permitted metadata; never run any fixture or disclose command contents. | Reading an arbitrary Startup directory or inferring consent. |
-| MOD-G24 | An approved list of disposable local share names and exactly which path/description fields may be inspected. | Expanding the current share enumeration to all paths or using remote shares. |
 | MOD-G28 | An already provisioned disposable Windows host with an explicitly approved WSL installation and a test that verifies read-only metadata without starting a distribution. | Installing/enabling WSL or starting a distribution as a side effect. |
 | MOD-G43 | Representative Windows fixtures for GPU, display, battery, sensors and TPM; record absent or unsupported device cases separately. | A single virtual CI machine with no representative devices. |
 | MOD-G56 | An authorized disposable Windows fixture for event-channel UTC boundaries, level exclusion and denied access; verify the source is unchanged. | Using real event messages or treating the portable time-window model as native acceptance. |
@@ -21,9 +19,12 @@ Checkpoint: 2026-12-09 UTC. The queue is **108 of 120 delivered** (48 of 60 in W
 | Package | Required decision | Current safe behavior |
 | --- | --- | --- |
 | MOD-G39 | Name a supported prior schema, provide representative artifacts, and approve a migration to a pinned target schema with an explicit compatibility contract. | Only `summary-0.1.0.schema.json` is tracked; there is no verified earlier input contract. Continue rejecting unknown schemas. |
-| MOD-G53 | Confirm the exact CycloneDX schema revision and approve the bounded package, license and relationship payload contract before native export and validation. | The master plan specifies CycloneDX JSON; no release SBOM is implied by a synthetic component model. |
+| MOD-G53 | Confirm the exact CycloneDX schema revision and approve the bounded package, license and relationship payload contract before native export and validation. | The master plan specifies CycloneDX JSON; [a bounded 1.6 proposal](sbom-approval-proposal.md) is available, not an approved exporter or SBOM. |
 
 ## Evidence already delivered, not a reason to double-count
+
+- [Hosted Startup boundary run 48312410688](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48312410688) verified independently approved synthetic CurrentUser and Machine scopes with no execution or contents read. The related criterion is credited.
+- [Share metadata scope](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c9cfd64f57043331c0fef2379e636f71073cb831) supports explicit per-field scope in portable fixtures. Real Windows share path and description reads remain unverified; this task increment does not close the native criterion.
 
 - [Hosted Windows boundary run 48310274053](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48310274053) verified the empty-file lock/deny boundary, passive firewall policy before/after, and safe owner/group observation in a disposable fixture. Unsupported format and retention coverage were normalized fixture inputs. The ownership fixture does not establish a production approved-path adapter or SID resolution.
 - Remaining implementation, native verification, signing, Desktop Excel and operator acceptance are distinct. See the [Wave G audit](module-completion-wave-g-audit.md), [development queue](../DEVELOPMENT-STATUS.md), and [release gates](release-verification.md).

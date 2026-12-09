@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-01R | Jarvis | 2026-12-09 | docs/module-completion-wave-g-open-gates.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-01R | In progress | Reconcile the remaining wave-G prerequisites after Startup and share evidence | Supplemental only; reflect exact evidence and keep fixture/SBOM decisions pending. No new task count, criterion or approval inferred. |
+| DOC-01R | Verified (documentation) | Reconcile the remaining wave-G prerequisites after Startup and share evidence | Supplemental only; reflect exact evidence and keep fixture/SBOM decisions pending. No new task count, criterion or approval inferred. |
 | DOC-01Q | Verified (proposal only) | Specify a reviewable bounded CycloneDX schema proposal | Proposal only. No package scans, native exporter, release SBOM, external submissions or rubric credit before owner approval. |
 | DOC-01P | Verified (generated status) | Publish the exact Startup scope evidence in project status | Generated from exact committed ledger; no additional Startup criterion or Windows grade change. |
 | MODULE-01T | Verified (rubric reconciliation) | Credit exact approved Startup fixture provenance and scope | Only exact MOD-G21 hosted scope fixture; signer, metadata correlations and broader Windows platform grade unchanged. |
@@ -1055,3 +1054,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MODULE-01T | Credit exact approved Startup fixture provenance and scope | MOD-G21 48312410688 exact hosted proof; 1382 .NET, 88 Python and PTY smoke passed. |
 | 2026-12-09 | DOC-01P | Publish the exact Startup scope evidence in project status | Generator exact --check against ledger 34ebdcc68847a0437dd3d129124d25da915bc86b passed; 114/232 (49.1%) overall; Startup 2/4, scoped Windows. |
 | 2026-12-09 | DOC-01Q | Specify a reviewable bounded CycloneDX schema proposal | Primary CycloneDX 1.6 schema reference and bounded synthetic input/validation proposal; explicitly no export or report promotion. |
+| 2026-12-09 | DOC-01R | Reconcile the remaining wave-G prerequisites after Startup and share evidence | Reconciled ten open gates with verified hosted Startup and portable share annotations, and linked the proposed SBOM schema. |
