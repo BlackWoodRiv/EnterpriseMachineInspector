@@ -109,6 +109,17 @@ internal static class WindowsServiceTests
             hostingSummary["hostingUnresolved"].Value is int missed && missed == syntheticServices.Length - 8,
             "Hosting resolution counts are independent from state and from repeated process IDs");
 
+        check(Find("scm:configurationCoverage:running", "sampledServices").Value is 1 &&
+            Find("scm:configurationCoverage:running", "startModeReported").Value is 1 &&
+            Find("scm:configurationCoverage:stopped", "sampledServices").Value is 3 &&
+            Find("scm:configurationCoverage:stopped", "startModeReported").Value is 2 &&
+            Find("scm:configurationCoverage:stopped", "startModeUnavailable").Value is 1,
+            "Reported start mode and missing configuration are summarized independently for running and stopped services");
+        check(Find("scm:configurationCoverage:otherState", "sampledServices") is
+                { Value: 2, Unit: "count", EvidenceType: "Inferred" } &&
+            Find("scm:configurationCoverage:otherState", "startModeUnavailable").Value is 2,
+            "Transitional state and an unrecognized configured mode do not imply observed running state");
+
         var unsupported = new WindowsServiceCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "09") is WindowsServiceCollector,
