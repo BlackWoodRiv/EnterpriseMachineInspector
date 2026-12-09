@@ -153,6 +153,7 @@ DatabaseProviderCoverageTests.Run(Check);
 IisAppPoolReadinessTests.Run(Check);
 ScanBudgetAllocationTests.Run(Check);
 EvidenceRelationshipTests.Run(Check);
+HardTimeoutTests.Run(Check);
 DiagnosticBucketCoverageTests.Run(Check);
 ApplicationHealthReadinessTests.Run(Check);
 ModuleCoverageJsonLinesTests.Run(Check);
