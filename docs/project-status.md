@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [273ab81c](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/273ab81c8fe41e753b407b55cf2147bf035f5d3d).
+Evidence snapshot: **2026-12-09 UTC** at [415da0d9](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/415da0d9eb9275948618ac3c530c20e223fa37d7).
 
-**Implementation coverage: 108/232 criteria (46.6%).**
+**Implementation coverage: 110/232 criteria (47.4%).**
 Modules: 1 complete, 34 partial, 5 not started, out of 40.
 Platform evidence: 0 full Windows, 22 scoped Windows, 13 portable fixtures, 5 not verified.
 
@@ -43,7 +43,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 17 | [Certificates and PKI](#module-17) | 8/10 (80%) | Partial | Scoped Windows |
 | 18 | [Windows event logs](#module-18) | 0/5 (0%) | Not started | Not verified |
 | 19 | [File system](#module-19) | 4/7 (57%) | Partial | Scoped Windows |
-| 20 | [Scheduled tasks](#module-20) | 1/5 (20%) | Partial | Scoped Windows |
+| 20 | [Scheduled tasks](#module-20) | 2/5 (40%) | Partial | Scoped Windows |
 | 21 | [Startup](#module-21) | 1/4 (25%) | Partial | Scoped Windows |
 | 22 | [Security posture](#module-22) | 1/4 (25%) | Partial | Scoped Windows |
 | 23 | [Windows Update](#module-23) | 1/4 (25%) | Partial | Scoped Windows |
@@ -61,7 +61,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 35 | [System health](#module-35) | 4/6 (66%) | Partial | Portable fixtures |
 | 36 | [Configuration drift](#module-36) | 4/5 (80%) | Partial | Portable fixtures |
 | 37 | [Licenses](#module-37) | 1/3 (33%) | Partial | Scoped Windows |
-| 38 | [Time synchronization](#module-38) | 3/6 (50%) | Partial | Scoped Windows |
+| 38 | [Time synchronization](#module-38) | 4/6 (66%) | Partial | Scoped Windows |
 | 39 | [Report comparison](#module-39) | 4/6 (66%) | Partial | Scoped Windows |
 | 40 | [Compliance](#module-40) | 4/4 (100%) | Complete | Portable fixtures |
 
@@ -307,7 +307,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Open: Traverse additional authorized task folders within limits and preserve hidden or denied coverage.
 - Open: Report enabled state, supported triggers and next/last run and result evidence.
 - Open: Report allowed principal, action, settings and ownership metadata without executing tasks.
-- Open: Verify disabled and hidden tasks, and status interpretation independent of localization.
+- Delivered (MOD-G57): Verify disabled and hidden tasks, and status interpretation independent of localization.
 
 ### Module 21
 
@@ -475,7 +475,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-38A): Report locally configured Windows Time mode, peers and client settings with explicit coverage
 - Delivered (WIN-38C): Derive local time and offset from one UTC instant, with skipped and repeated wall-hour coverage in fixtures
 - Delivered (WIN-38D): Derive daylight-saving state from the captured UTC instant and local zone rules without inferring synchronization
-- Open: Verify local time, UTC time and timezone correspondence across supported Windows configurations
+- Delivered (MOD-G38): Verify local time, UTC time and timezone correspondence across supported Windows configurations
 - Open: Report actual synchronization status, source and last successful sync separately from configuration
 - Open: Report existing offset evidence without initiating synchronization or unapproved network requests
 
