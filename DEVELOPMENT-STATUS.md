@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H09C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticExclusionReportEvidence.cs, tests/EMI.Tests/Reporting/DiagnosticPayloadBoundaryTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H09C | In progress | Verify restricted diagnostic exports across reports, workbook and audit transcript | Criterion 16.8, Wave J10. Synthetic diagnostics and caller-owned in-memory transcript only, using aggregate counts. No production sink, real log access, APP-16K edits, or new consent scope. |
 | DOC-J20 | Verified | Publish scoped configuration format and override criterion | Documentation only. Explicit subset boundaries, no live configuration sources, full grammar, or Windows claims. |
 | APP-13L | Verified (criterion complete) | Verify bounded scalar settings formats and their override chain | Criterion 13.4 for approved documented subsets: JSON/JSONC, XML appSettings, simple INI/TOML/YAML/properties/environment declarations. Synthetic files only, no includes, expansion or values in report. Unsupported grammar must remain explicit. |
 | APP-13K | Verified (portable partial) | Parse bounded JSONC and INI declarations with ordered override coverage | Criterion 13.4 portable slice for approved synthetic JSONC and limited INI declarations. No includes, interpolation, external loads, names/values in exports, or live files. Existing JSON/XML remain supported; unverified formats remain open. |
