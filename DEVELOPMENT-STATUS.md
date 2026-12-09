@@ -40,7 +40,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | MOD-H48 | Codex | 2026-12-09 | src/EMI.Application/Analysis/InstalledUpdateHistoryEvidence.cs and tests/EMI.Tests/Collectors/23/WindowsUpdateTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
-| MOD-H36 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ServiceConfigurationEvidence.cs, tests/EMI.ServiceEvidence.Fixtures/EMI.ServiceEvidence.Fixtures.csproj, tests/EMI.ServiceEvidence.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -55,7 +54,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H36 | In progress | Summarize declared service dependencies, triggers and recovery independently from runtime | Wave J03; synthetic typed service evidence only. No command lines, identities, native SCM reads or writes. |
+| MOD-H36 | Verified (portable partial) | Summarize declared service dependencies, triggers and recovery independently from runtime | Wave J03; synthetic typed service evidence only. No command lines, identities, native SCM reads or writes. |
 | MOD-H60 | Verified (portable partial) | Separate observed time synchronization, peer category and last-success age | Wave J01; supplied synthetic timestamps and normalized source states only. No w32tm, resynchronization, network requests or real machine reads. |
 | WAVE-40J-PLAN | Verified | Define a prioritized forty-task owner queue without duplicate claims | Planning only; individual main reservations remain serialized and prior approvals/dependencies are unchanged. |
 | MOD-H30 | Verified (portable partial) | Reconcile bounded memory-module reports without inventing slot contents or speeds | Portable synthetic slot observations only; no native inventory, machine identifiers, or shared test runner edits. |
@@ -1146,3 +1145,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WAVE-40J-PLAN | Define a prioritized forty-task owner queue without duplicate claims | Validated 40 distinct existing Wave H targets, scope and acceptance per row, 20 ready/10 dependent/10 gated. Links to direct execution queue; no bulk file reservation, new authorization or rubric credit. |
 | 2026-12-09 | MOD-H20 | Read file owner and group presence through approved local scope | Release clean, 1491 portable assertions, schema, console smoke and portable ownership authorization passed. Native fixture compares presence and confirms descriptor integrity, reparse rejection and exhausted budget. Criterion credit pending hosted execution. |
 | 2026-12-09 | MOD-H60 | Separate observed time synchronization, peer category and last-success age | Release and focused builds clean; 9 dedicated Windows Time checks, 1491 main .NET assertions, 88 Python tests and interactive console smoke passed. Configured mode, sampled current state and source category, stale evidence, and historical last success are independent. Native provider and reporting integration remain open. |
+| 2026-12-09 | MOD-H36 | Summarize declared service dependencies, triggers and recovery independently from runtime | Release and focused builds clean; 9 dedicated service checks, 1491 main .NET assertions, 88 Python tests and interactive console smoke passed. Validated subgroup/service counts, ordered trigger and recovery declarations, independent denial and malformed scope, and millisecond delays versus second reset. Native SCM integration remains open; no service start or command/identity reads. |
