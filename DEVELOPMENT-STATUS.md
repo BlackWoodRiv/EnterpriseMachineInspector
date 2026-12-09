@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| QA-W70-62C | Jarvis | 2026-12-09 | tools/validate_wave70_criteria.py, tests/test_validate_wave70_criteria.py, docs/remaining-criteria-wave-70.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| QA-W70-62C | In progress | Expose the exact tasks and prerequisites for the remaining module criteria | Use repository text and verified rubric only. Distinguish documented prerequisites from authorization or release readiness; no criterion credit. |
 | APP-11D | Implemented (portable partial; APP-16K dependency remains) | Prepare exact synthetic IIS topology runtime and log-window correlation | W70-31 / 11.7 preparation only; requires APP-16K before native integration credit. Approved normalized topology, worker observation and aggregate log evidence only; no payloads, native reads, endpoints, or foreign files. |
 | APP-11C | Implemented (portable partial; native gate open) | Report independent supplied IIS role and local effective-configuration coverage | W70-29 / 11.3 preparation only: normalized synthetic role, declaration, and local effective-read evidence in standard reports; no shared configuration, filesystem, native IIS access or implementation credit. |
 | QA-W70-69B | Partial (repository docs verified; Wiki write blocked) | Reconcile release evidence links and keep unverified gates open | W70-69: reconcile current status and exact hosted evidence in repository and Wiki; no candidate signing, publication, platform upgrade or operator approval. |
