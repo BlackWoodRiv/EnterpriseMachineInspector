@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| APP-33C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/TypedDependencyRelationshipReport.cs, tests/EMI.TypedRelationship.Fixtures/EMI.TypedRelationship.Fixtures.csproj, tests/EMI.TypedRelationship.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| APP-33C | In progress | Correlate scoped database package certificate and diagnostic evidence | Criterion 33.4 for one explicitly approved normalized synthetic scope. Opaque keys and UTC provenance only; no provider access, network, real database/certificate/log records, or causal claims. |
+| APP-33C | Verified (criterion complete) | Correlate scoped database package certificate and diagnostic evidence | Criterion 33.4 for one explicitly approved normalized synthetic scope. Opaque keys and UTC provenance only; no provider access, network, real database/certificate/log records, or causal claims. |
 | DOC-J24 | Verified | Publish verified non-NuGet package declaration criterion | Documentation only. Explicit static declarations, no installed inventory, live source or SBOM approval claim. |
 | APP-15H | Verified (criterion complete) | Extract supported non-NuGet dependency declarations offline | Criterion 15.5 only for bounded npm package.json, Composer manifest, simple Python requirements, and literal Maven POM fixture declarations. No package install, resolution, URLs/credentials, parent/build evaluation or external files. |
 | DOC-J23 | Verified | Publish verified diagnostic rotation and archive criterion | Documentation only. Synthetic rubric proof, no live log or full Windows verification. |
@@ -1291,3 +1290,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J23 | Publish verified diagnostic rotation and archive criterion | Generated exact ledger snapshot and passed generator check. 142/232 (61.2%); module 16 has 7 of 8 criteria, synthetic scope only. J04 complete. |
 | 2026-12-09 | APP-15H | Extract supported non-NuGet dependency declarations offline | Eight targeted synthetic ecosystem checks, 1625 .NET assertions, 88 Python checks and console smoke. npm Composer Python Maven direct metadata preserve dependency role, declared constraints and incomplete sources, with restricted HTML/JSON canaries excluded. No install, external resolution, transitive claim or live target. |
 | 2026-12-09 | DOC-J24 | Publish verified non-NuGet package declaration criterion | Generated exact ledger snapshot and passed generator check. 143/232 (61.6%); module 15 has 5 of 6 criteria, SBOM schema decision remains open. |
+| 2026-12-09 | APP-33C | Correlate scoped database package certificate and diagnostic evidence | Eight targeted synthetic relationship checks, 1625 .NET assertions, 88 Python checks and console smoke. Database, package, certificate and diagnostic joins preserve scope, UTC timestamps, provenance and uncertainty in validated restricted JSON/HTML through scalar evidence references. No live connectivity, trust validation or causality claim. |
