@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| WAVE-40J-PLAN | Jarvis | 2026-12-09 | docs/module-development-wave-j.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 | MOD-H20 | Codex | 2026-12-09 | src/EMI.Infrastructure.Windows/Security/WindowsDirectoryBoundary.cs, src/EMI.Infrastructure.Windows/Collectors/25/WindowsFileOwnershipReader.cs, and tests/EMI.WindowsAclOwnershipSmoke/; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed outside the reserved files. |
@@ -52,7 +51,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WAVE-40J-PLAN | In progress | Define a prioritized forty-task owner queue without duplicate claims | Planning only; individual main reservations remain serialized and prior approvals/dependencies are unchanged. |
+| WAVE-40J-PLAN | Verified | Define a prioritized forty-task owner queue without duplicate claims | Planning only; individual main reservations remain serialized and prior approvals/dependencies are unchanged. |
 | MOD-H30 | Verified (portable partial) | Reconcile bounded memory-module reports without inventing slot contents or speeds | Portable synthetic slot observations only; no native inventory, machine identifiers, or shared test runner edits. |
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
@@ -1137,3 +1136,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H21 | Preserve ordered ACL entry evidence | Release clean, 1491 portable assertions with nine new ACL checks, schema and console smoke passed. Entry order, duplicates, explicit/inherited flags, unsupported slots, empty/absent/denied evidence, and bounds verified. Criterion 25.2 only, with portable platform evidence. |
 | 2026-12-09 | DOC-02B | Publish the refreshed Module 25 rubric and Wave H checkpoint | Generated status reproduced from the exact credited ledger at 4133ff9. Module 25 is 1/4 with portable evidence and the project has 119/232 verified criteria. |
 | 2026-12-09 | MOD-H30 | Reconcile bounded memory-module reports without inventing slot contents or speeds | Integrated parallel H21 before verification. Release and focused builds clean, 10 dedicated memory topology checks, 1491 main .NET assertions, 88 Python tests and interactive console smoke passed. Missing/unavailable/empty slots, conflicts, known-capacity subtotal in bytes, and rated vs configured MT/s remain independent. Native provider, CPU clocks and full criterion stay open. |
+| 2026-12-09 | WAVE-40J-PLAN | Define a prioritized forty-task owner queue without duplicate claims | Validated 40 distinct existing Wave H targets, scope and acceptance per row, 20 ready/10 dependent/10 gated. Links to direct execution queue; no bulk file reservation, new authorization or rubric credit. |
