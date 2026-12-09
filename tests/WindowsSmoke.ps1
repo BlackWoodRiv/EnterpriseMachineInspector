@@ -472,6 +472,193 @@ try {
         $registry.Dispose()
     }
 
+    $stage = 'Registered SDK installer evidence'
+    $sdkRegistry = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine,
+        [Microsoft.Win32.RegistryView]::Registry32)
+    try {
+        $observedSdkScopes = 0
+        foreach ($architecture in @('x86', 'x64', 'arm64')) {
+            $sdkPath = "SOFTWARE\dotnet\Setup\InstalledVersions\$architecture\sdk"
+            $sdkEntity = "registeredSdk:$architecture"
+            $coverage = @($runtimeObservations | Where-Object {
+                $_.entity -eq $sdkEntity -and $_.field -eq 'sdkRegistrationCoverage'
+            })
+            $count = @($runtimeObservations | Where-Object {
+                $_.entity -eq $sdkEntity -and $_.field -eq 'sdkRegistrationCount'
+            })
+            $rows = @($runtimeObservations | Where-Object {
+                $_.entity -like "$sdkEntity/*" -and $_.field -eq 'registeredSdkVersion'
+            })
+            $source = "Registry:HKLM\$sdkPath (32-bit view)"
+            if ($coverage.Count -ne 1 -or $count.Count -ne 1 -or $count[0].unit -cne 'count' -or
+                @(($coverage + $count + $rows) | Where-Object {
+                    $_.source -cne $source -or $_.evidenceType -cne 'Configured'
+                }).Count -ne 0) {
+                throw 'SDK evidence lost scope, units or installer provenance.'
+            }
+            $sdkKey = $sdkRegistry.OpenSubKey($sdkPath)
+            if (!$sdkKey) {
+                if ($coverage[0].value -cne 'Missing' -or $count[0].valueStatus -cne 'Missing' -or
+                    $null -ne $count[0].value -or $rows.Count -ne 0) {
+                    throw 'A missing SDK key was not reported as missing.'
+                }
+                continue
+            }
+            try {
+                $observedSdkScopes++
+                $allNames = $sdkKey.GetValueNames()
+                if ($allNames.Length -gt 256) {
+                    if ($coverage[0].value -cne 'Truncated' -or $count[0].valueStatus -cne 'Truncated' -or $rows.Count -ne 0) {
+                        throw 'An oversized SDK key did not yield bounded coverage.'
+                    }
+                    continue
+                }
+                $expectedVersions = @($allNames | Where-Object {
+                    $_.Length -le 128 -and $_ -cmatch '^[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?
+    $expectedSku = (Get-CimInstance -ClassName Win32_OperatingSystem -Property OperatingSystemSKU).OperatingSystemSKU
+    $sku = $observationsByModule['37'] | Where-Object { $_.field -eq 'editionSku' }
+    if ($sku.valueStatus -ne 'Present' -or $sku.value -ne $expectedSku -or $sku.source -ne 'GetProductInfo') {
+        throw 'Reported Windows edition SKU did not match the local operating system SKU.'
+    }
+
+    $hypervisor = $observationsByModule['28'] | Where-Object { $_.field -eq 'hypervisorPresentReported' }
+    if ($hypervisor.value -isnot [bool] -or $hypervisor.valueStatus -ne 'Present' -or
+        $hypervisor.source -ne 'CPUID.01H:ECX[31]') {
+        throw 'The Windows x64 process did not report CPUID hypervisor presence evidence.'
+    }
+
+    $stage = 'Report directory ACL'
+    $acl = Get-Acl -LiteralPath $result.output
+    $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+    $rules = $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])
+    if (!$acl.AreAccessRulesProtected -or $rules.Count -ne 1 -or $rules[0].IdentityReference -ne $sid) {
+        throw 'The scan directory ACL was not private.'
+    }
+
+    $stage = 'Artifact hashes'
+    $manifest = Get-Content -Raw (Join-Path $result.output 'manifest.json') | ConvertFrom-Json
+    if ($manifest.classification -ne 'Restricted' -or
+        ($manifest.artifacts | Where-Object { $_.classification -ne 'Restricted' })) {
+        throw 'Network topology did not classify the report bundle as Restricted.'
+    }
+    foreach ($artifact in $manifest.artifacts) {
+        $path = Join-Path $result.output $artifact.path
+        if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $artifact.sha256 -or
+            (Get-Item -LiteralPath $path).Length -ne $artifact.sizeBytes) {
+            throw "Artifact integrity check failed for $($artifact.path)."
+        }
+    }
+    $stage = 'Fresh HTML dashboard from the published executable'
+    $dashboardPath = Join-Path $result.output 'index.html'
+    $dashboard = Get-Content -LiteralPath $dashboardPath -Raw -Encoding utf8
+    $expectedDashboardMarkers = @(
+        'Skip to report overview',
+        'Scan overview',
+        'Module coverage',
+        'Jump to a module',
+        'id="module-filters"',
+        'id="module-feedback"',
+        "default-src 'none'",
+        "script-src 'sha256-",
+        'Classification: Restricted'
+    )
+    foreach ($marker in $expectedDashboardMarkers) {
+        if (!$dashboard.Contains($marker, [System.StringComparison]::Ordinal)) {
+            throw 'The packaged executable did not generate the current offline HTML dashboard.'
+        }
+    }
+
+    $binaryDigest = (Get-FileHash -LiteralPath $Executable -Algorithm SHA256).Hash.ToLowerInvariant()
+    $dashboardProof = 'Verified newly generated offline HTML dashboard from the win-x64 executable. Executable SHA-256: ' + $binaryDigest
+    Write-Host $dashboardProof
+    if ($env:GITHUB_STEP_SUMMARY) {
+        Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value $dashboardProof
+    }
+
+    $stage = 'Validate intact report'
+    $validated = & $Executable validate --report $result.output
+    if ($LASTEXITCODE -ne 0 -or !($validated | ConvertFrom-Json).valid) {
+        throw 'Integrity CLI rejected the intact report.'
+    }
+
+    $stage = 'Verify source identity after opt-in workbook export'
+    $sourceArtifacts = @('manifest.json', 'checksums.sha256') + @($manifest.artifacts | ForEach-Object { $_.path })
+    $sourceHashes = @{}
+    foreach ($artifactName in $sourceArtifacts) {
+        $sourceHashes[$artifactName] = (Get-FileHash -LiteralPath (Join-Path $result.output $artifactName) -Algorithm SHA256).Hash
+    }
+    $exportParent = New-Item -ItemType Directory -Path (Join-Path $root.FullName 'smoke-workbook-exports')
+    $export = & $Executable review --report $result.output --format coverage-hardware-xlsx --output $exportParent.FullName
+    if ($LASTEXITCODE -ne 0) { throw 'Opt-in hardware workbook export failed.' }
+    $exportData = $export | ConvertFrom-Json
+    if ($exportData.code -cne 'Exported' -or $exportData.classification -cne 'Restricted' -or
+        [System.IO.Directory]::GetParent($exportData.output).FullName -ne $exportParent.FullName) {
+        throw 'Workbook export scope or classification was not preserved.'
+    }
+    $checkedExport = & $Executable validate-workbook --export $exportData.output
+    if ($LASTEXITCODE -ne 0) { throw 'Workbook export failed integrity validation.' }
+    $checkedExportData = $checkedExport | ConvertFrom-Json
+    if (!$checkedExportData.valid -or $checkedExportData.classification -cne 'Restricted') {
+        throw 'Workbook validation lost source classification.'
+    }
+    $reopenedManifest = Get-Content -LiteralPath (Join-Path $result.output 'manifest.json') -Raw | ConvertFrom-Json
+    $reopenedReport = Get-Content -LiteralPath (Join-Path $result.output 'summary.json') -Raw | ConvertFrom-Json
+    if (!$manifest.scanId -or $manifest.scanId -cne $report.scanId -or
+        $reopenedManifest.scanId -cne $manifest.scanId -or $reopenedReport.scanId -cne $report.scanId) {
+        throw 'Opt-in workbook export must not alter source report identity.'
+    }
+    foreach ($artifactName in $sourceArtifacts) {
+        $afterHash = (Get-FileHash -LiteralPath (Join-Path $result.output $artifactName) -Algorithm SHA256).Hash
+        if ($sourceHashes[$artifactName] -cne $afterHash) {
+            throw 'Opt-in workbook export must not rewrite source report artifacts or sidecars.'
+        }
+    }
+    Write-Host 'Verified source report identity and artifact bytes after opt-in workbook export.'
+
+    $stage = 'Reject changed report'
+    Add-Content -LiteralPath (Join-Path $result.output 'index.html') -Value 'Windows smoke integrity fixture'
+    $rejected = & $Executable validate --report $result.output
+    if ($LASTEXITCODE -ne 4 -or ($rejected | ConvertFrom-Json).code -ne 'ArtifactSizeMismatch') {
+        throw 'Integrity CLI did not reject the changed report.'
+    }
+}
+catch {
+    $location = $_.InvocationInfo.ScriptLineNumber
+    $errorType = $_.Exception.GetType().Name
+    $diagnostic = '{0} failed at script line {1} ({2}). Last native exit code {3}.' -f
+        $stage, $location, $errorType, $LASTEXITCODE
+    Write-Host "::error title=EMI Windows smoke::$diagnostic"
+    if ($env:GITHUB_STEP_SUMMARY) {
+        Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "EMI Windows smoke: $diagnostic"
+    }
+    throw
+}
+finally {
+    if ($root) { Remove-Item -LiteralPath $root.FullName -Recurse -Force }
+}
+
+# The expected negative integrity test leaves a nonzero native code in PowerShell.
+exit 0
+ -and
+                    $sdkKey.GetValueKind($_) -eq [Microsoft.Win32.RegistryValueKind]::DWord -and $sdkKey.GetValue($_) -eq 1
+                })
+                $expectedCoverage = if ($expectedVersions.Count -eq $allNames.Length) { 'Complete' } else { 'Partial' }
+                if ($coverage[0].value -cne $expectedCoverage -or $count[0].valueStatus -cne 'Present' -or
+                    $count[0].value -ne $expectedVersions.Count -or
+                    ((@($rows | ForEach-Object value) | Sort-Object) -join ',') -cne (($expectedVersions | Sort-Object) -join ',')) {
+                    throw 'SDK version declarations did not match the hosted installer key.'
+                }
+            }
+            finally {
+                $sdkKey.Dispose()
+            }
+        }
+        Write-Host "Verified SDK registry coverage on hosted Windows; installed-key scope count: $observedSdkScopes."
+    }
+    finally {
+        $sdkRegistry.Dispose()
+    }
+
     $stage = 'Windows edition SKU'
     $expectedSku = (Get-CimInstance -ClassName Win32_OperatingSystem -Property OperatingSystemSKU).OperatingSystemSKU
     $sku = $observationsByModule['37'] | Where-Object { $_.field -eq 'editionSku' }

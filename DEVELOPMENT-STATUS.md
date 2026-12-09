@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| WIN-31F | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-31F | In progress | Verify SDK registration scope against disposable Windows installer keys | Existing win-x64 CI only; read-only registry and no actual user machine, installation writes or native paths in output |
+| WIN-31F | Verified statically; Windows CI pending | Verify SDK registration scope against disposable Windows installer keys | Hosted runtime pending; a missing runner registry scope is verified as missing, not as SDK absence. |
 | WIN-31E | Verified (portable) | Collect installer-declared .NET SDK versions by architecture | Release build without warnings and 1031 assertions passed. Reads only documented installer DWORD version flags by architecture in the bounded 32-bit view, reports missing/denied/partial scopes separately and never asserts installation on disk. |
 | WAVE-30D | Verified (planning) | Track the new 30 module development tasks | Tracking-only; verify each wave row independently |
 | REPORT-31AI | Verified (documentation) | Record exact browser and workbook acceptance for the report-quality wave | Documentation only; Desktop Excel and release gates remain unrun. |
@@ -590,3 +589,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-31AI | Record exact browser and workbook acceptance for the report-quality wave | Verified successful Chromium, Windows package and cross-platform export job results; documented exact gaps without claiming Desktop Excel or release acceptance. |
 | 2026-12-09 | WAVE-30D | Track the new 30 module development tasks | Checked 30 unique task IDs against the current development queue. Planning itself does not count; module implementations and hosted verification are kept separate. |
 | 2026-12-09 | WIN-31E | Collect installer-declared .NET SDK versions by architecture |  |
+| 2026-12-09 | WIN-31F | Verify SDK registration scope against disposable Windows installer keys | Checked the exact architecture scope, units, typed DWORD flags and version equality in the existing win-x64 smoke. No native keys are written or version labels printed. |
