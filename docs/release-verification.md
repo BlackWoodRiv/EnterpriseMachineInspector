@@ -81,6 +81,21 @@ The [hosted Windows smoke run on commit `283c742`](https://github.com/BlackWoodR
 
 The [mixed-disclosure print check](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48239535311) and [40-module keyboard check](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48239702728) also passed in hosted Chromium. They are browser evidence, not release acceptance or Desktop Excel evidence.
 
+## Module development wave verification
+
+| Area | Confirmed evidence | Unverified scope |
+| --- | --- | --- |
+| SDK installer registrations | [Hosted win-x64 smoke](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48246687815) compared typed registration evidence and reported one present installer-key scope while preserving absent scopes. | On-disk and unregistered SDKs; every architecture/install method. |
+| CPU topology and caches | [Hosted Windows package and portable tests](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48248881949) passed after the topology and cache changes. The portable tests exercise both pointer layouts and invalid evidence. | Independent comparison of all newly reported topology/cache values with Windows on representative hardware. |
+| Fixed-volume metadata | [Hosted package smoke and portable tests](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48249427242) passed after the volume capability changes. | Exact independent verification of the new file-system flags for every supported volume and access scope. |
+| Installed software dates | [Hosted package smoke and portable tests](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48249843336) passed after bounded registry date collection. | Independent native date comparisons across installer types; a declaration is not the first install timestamp. |
+| Certificate and process coverage | [Certificate CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48249595895) and [process CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48250469996) passed package and portable checks. | Broader runtime coverage, trust/revocation assessment, and process CPU utilization. |
+
+The module ledger change passed 1080 portable assertions and the Linux
+interactive-console smoke. Neither that evidence nor hosted package success
+establishes the wider Windows edition/privilege matrix, workbook handling in
+Desktop Excel, signed artifacts, or release acceptance.
+
 ## CLI startup timing
 
 Use [the startup timing harness](../tests/MeasureReleaseStartup.py) with Python 3.9 or later and the trusted candidate binary:
