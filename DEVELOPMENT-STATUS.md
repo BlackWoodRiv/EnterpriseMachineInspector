@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| CI-01A | Jarvis | 2026-12-09 | docs/ci-workflow-audit.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| CI-01A | In progress | Audit hosted workflow failures and verify current outcomes | Report historical failures separately from current main; preserve old run history and do not weaken tests. |
 | REL-04O | Verified (documentation) | Reconcile hosted and portable wave evidence and document pending prerequisites | Exact hosted/synthetic evidence recorded; release and deployment not approved. |
 | MODULE-01H | Verified (portable) | Update exact module rubric and platform evidence from completed wave rows | Ten exact implemented criteria only; no promotion of Windows or release status. |
 | WIN-03M | Verified (hosted Windows runtime) | Verify cache size totals and line-size ranges against independent CIM evidence where available | [Hosted Windows run 48266603577](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48266603577) confirmed three cache levels against independent legacy runtime API; no comparable CIM rows. |
