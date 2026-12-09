@@ -17,9 +17,9 @@ internal static class WindowsNetworkTests
                 new Address("unicast", IPAddress.Parse("fe80::1%12"), 64),
                 new Address("gateway", IPAddress.Parse("192.0.2.1")),
                 new Address("dns", IPAddress.Parse("192.0.2.53"))
-            ]);
+            ], () => new WindowsNetworkCollector.Ipv4Settings(12, 1500, false));
         var inaccessible = adapter with { Id = "denied", Speed = -1,
-            ReadAddresses = () => throw new NetworkInformationException() };
+            ReadAddresses = () => throw new NetworkInformationException(), ReadIpv4 = () => null };
         var collector = new WindowsNetworkCollector(() => true, () => [inaccessible, adapter]);
         var result = await collector.CollectAsync(default);
         Observation Find(string entity, string field) =>
@@ -41,6 +41,12 @@ internal static class WindowsNetworkTests
 
         check(result.Observations.All(item => item.Classification == DataClassification.Restricted),
             "Network topology and adapter observations are marked Restricted");
+
+        check(Find("adapter:fixture", "ipv4InterfaceIndex").Value is 12 &&
+            Find("adapter:fixture", "ipv4Mtu") is { Value: 1500, Unit: "bytes" } &&
+            Find("adapter:fixture", "ipv4DhcpEnabled") is { Value: false, ValueStatus: "Present" } &&
+            Find("adapter:denied", "ipv4DhcpEnabled") is { Value: null, ValueStatus: "NotApplicable" },
+            "IPv4 index, MTU and DHCP use explicit values or an inapplicable status");
 
         var many = new WindowsNetworkCollector(() => true, () =>
         [

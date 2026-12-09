@@ -135,6 +135,17 @@ try {
         throw 'Network inventory did not contain a local adapter identity.'
     }
 
+    $ipv4 = $interfaces | Where-Object { $_.Supports([System.Net.NetworkInformation.NetworkInterfaceComponent]::IPv4) } | Select-Object -First 1
+    if ($ipv4) {
+        $ipv4Properties = $ipv4.GetIPProperties().GetIPv4Properties()
+        $ipv4Mtu = $observationsByModule['06'] | Where-Object {
+            $_.entity -eq "adapter:$($ipv4.Id)" -and $_.field -eq 'ipv4Mtu'
+        }
+        if ($ipv4Mtu.valueStatus -ne 'Present' -or $ipv4Mtu.value -ne $ipv4Properties.Mtu) {
+            throw 'Observed IPv4 MTU did not match the local interface property.'
+        }
+    }
+
     $stage = 'Software inventory'
     $software = $observationsByModule['08']
     $machineSources = $software | Where-Object {
