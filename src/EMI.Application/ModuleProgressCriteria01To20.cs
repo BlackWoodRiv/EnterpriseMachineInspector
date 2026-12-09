@@ -107,7 +107,7 @@ public static class ModuleProgressCriteria01To20
             new("12", ModulePlatformValidation.PortableFixtures,
                 new("Infer bounded application hosting hints from normalized signals without claiming discovery.", "APP-12A"),
                 new("Discover and deduplicate only approved application roots and preserve multiple applications in one root."),
-                new("Classify supported published or source-present technologies using static deployment evidence."),
+                new("Classify supported published or source-present technologies using static deployment evidence.", "APP-12G"),
                 new("Report supported application identity, architecture, hosting and runtime metadata without loading executable code."),
                 new("Verify publish-only, single-file, obfuscated and unavailable evidence cases in target fixtures.")),
             new("13", ModulePlatformValidation.PortableFixtures,

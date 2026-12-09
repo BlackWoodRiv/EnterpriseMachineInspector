@@ -1,13 +1,18 @@
+using EMI.Domain;
+
 namespace EMI.Application.Analysis;
 
-public enum DeploymentTechnology { DotNet, Node, Java, Python, Php }
+public enum DeploymentTechnology { DotNet, Node, Java, Python, Php, JavaScriptFrontend, StaticWebsite, Native }
 public enum StaticDeploymentMarker
 {
     DotNetProject, DotNetRuntimeConfiguration,
     NodeProject, NodePublishedManifest,
     JavaBuildDescriptor, JavaPublishedArchiveMetadata,
     PythonProject, PythonInstalledDistributionMetadata,
-    PhpProject, PhpPublishedManifest
+    PhpProject, PhpPublishedManifest,
+    JavaScriptFrontendProject, JavaScriptFrontendBundle,
+    StaticWebsiteProject, StaticWebsitePublishedArtifact,
+    NativeProject, NativeExecutableMetadata
 }
 
 public enum DeploymentMarkerState { Unknown, ObservedPresent, ObservedAbsent, Conflicting }
@@ -57,6 +62,12 @@ public static class ApplicationDeploymentEvidence
             Assess(DeploymentTechnology.Java, StaticDeploymentMarker.JavaBuildDescriptor, StaticDeploymentMarker.JavaPublishedArchiveMetadata),
             Assess(DeploymentTechnology.Python, StaticDeploymentMarker.PythonProject, StaticDeploymentMarker.PythonInstalledDistributionMetadata),
             Assess(DeploymentTechnology.Php, StaticDeploymentMarker.PhpProject, StaticDeploymentMarker.PhpPublishedManifest),
+            Assess(DeploymentTechnology.JavaScriptFrontend, StaticDeploymentMarker.JavaScriptFrontendProject,
+                StaticDeploymentMarker.JavaScriptFrontendBundle),
+            Assess(DeploymentTechnology.StaticWebsite, StaticDeploymentMarker.StaticWebsiteProject,
+                StaticDeploymentMarker.StaticWebsitePublishedArtifact),
+            Assess(DeploymentTechnology.Native, StaticDeploymentMarker.NativeProject,
+                StaticDeploymentMarker.NativeExecutableMetadata),
         };
         return new(true, Array.AsReadOnly(rows));
 
@@ -89,5 +100,41 @@ public static class ApplicationDeploymentEvidence
             (false, true) => DeploymentMarkerState.ObservedAbsent,
             _ => DeploymentMarkerState.Unknown
         };
+    }
+
+    /// <summary>Projects scoped static markers without loading a target or inferring that it is running.</summary>
+    public static Collection Project(IReadOnlyList<StaticDeploymentClaim> claims, DateTimeOffset evidenceAt)
+    {
+        if (evidenceAt == default)
+            throw new ArgumentOutOfRangeException(nameof(evidenceAt));
+        var result = Evaluate(claims);
+        const string guidance = "Static deployment evidence only; not a claim that the application is running.";
+        const string source = "Scoped static application deployment markers";
+        var at = evidenceAt.ToUniversalTime();
+        if (!result.ValidEvidence)
+            return new(RunStatus.Partial, guidance,
+                [new("application.deployment", "staticEvidenceCoverage", "Invalid", source, at,
+                    EvidenceType: "Inferred", Classification: DataClassification.Restricted)],
+                "InvalidDeploymentEvidence");
+        if (claims.Count == 0)
+            return new(RunStatus.Skipped, guidance, []);
+
+        var rows = new List<Observation>(result.Technologies.Count * 3);
+        bool incomplete = false;
+        foreach (var item in result.Technologies)
+        {
+            string entity = $"application.deployment.{item.Technology}";
+            incomplete |= item.Source is DeploymentMarkerState.Unknown or DeploymentMarkerState.Conflicting ||
+                item.Publication is DeploymentMarkerState.Unknown or DeploymentMarkerState.Conflicting;
+            Add("sourceMarker", item.Source.ToString());
+            Add("publicationMarker", item.Publication.ToString());
+            Add("deploymentLayout", item.Layout.ToString());
+
+            void Add(string field, string value) =>
+                rows.Add(new(entity, field, value, source, at, EvidenceType: "Inferred",
+                    Classification: DataClassification.Restricted));
+        }
+
+        return new(incomplete ? RunStatus.Partial : RunStatus.Success, guidance, rows.AsReadOnly());
     }
 }
