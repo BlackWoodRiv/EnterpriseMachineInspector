@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| CI-01A | Jarvis | 2026-12-09 | docs/ci-workflow-audit.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| CI-01A | In progress | Audit hosted workflow failures and verify current outcomes | Report historical failures separately from current main; preserve old run history and do not weaken tests. |
+| CI-01A | Verified (documentation) | Audit hosted workflow failures and verify current outcomes | Four workflow outcomes verified; no active regression found. Historical failures retain original status. |
 | REL-04O | Verified (documentation) | Reconcile hosted and portable wave evidence and document pending prerequisites | Exact hosted/synthetic evidence recorded; release and deployment not approved. |
 | MODULE-01H | Verified (portable) | Update exact module rubric and platform evidence from completed wave rows | Ten exact implemented criteria only; no promotion of Windows or release status. |
 | WIN-03M | Verified (hosted Windows runtime) | Verify cache size totals and line-size ranges against independent CIM evidence where available | [Hosted Windows run 48266603577](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48266603577) confirmed three cache levels against independent legacy runtime API; no comparable CIM rows. |
@@ -732,3 +731,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-03M | Verify cache size totals and line-size ranges against independent CIM evidence where available | Added bounded independent legacy runtime comparison for compatible single-group cache levels. CIM inventory reports whether usable firmware rows exist without treating a different topology source as proof. Unsupported, missing or unmatched probes are explicitly unverified; no affinity masks or machine identifiers are logged. |
 | 2026-12-09 | MODULE-01H | Update exact module rubric and platform evidence from completed wave rows | Release build without warnings; 1164 .NET assertions and 86 Python tests passed on the reserved baseline. The curated ledger now shows 96 of 232 verified implementation criteria (41.4%), and all broader unfulfilled criteria and platform labels are retained. |
 | 2026-12-09 | REL-04O | Reconcile hosted and portable wave evidence and document pending prerequisites | Reconciled exact hosted Windows, Chromium, and portable evidence with implementation coverage and remaining real release prerequisites. No coverage inferred for incompatible CIM fields or desktop Excel. |
+| 2026-12-09 | CI-01A | Audit hosted workflow failures and verify current outcomes | Audited all 75 currently exposed workflow failures, classified by actual job logs, and confirmed the latest completed applicable runs passed for all four active workflows. No CI test or permission was weakened. |
