@@ -77,6 +77,7 @@ public sealed partial class WindowsServiceCollector : ICollector
             observations.Add(new Observation(service.Name, "state", state, Source, snapshot.ObservedAtUtc,
                 ValueStatus: state is null ? "Unresolved" : "Present"));
             observations.Add(new Observation(service.Name, "stateCode", service.State, Source, snapshot.ObservedAtUtc));
+            observations.Add(ReadDeclaredOrigin(service, snapshot.ObservedAtUtc));
             string? hosting = DescribeProcessHosting(service.ServiceType);
             string hostingKey = hosting ?? "Unresolved";
             hostingCounts[hostingKey] = hostingCounts.GetValueOrDefault(hostingKey) + 1;
@@ -195,6 +196,28 @@ public sealed partial class WindowsServiceCollector : ICollector
         7 => "Paused",
         _ => null
     };
+
+    private static Observation ReadDeclaredOrigin(ServiceEntry service, DateTimeOffset timestamp)
+    {
+        const string noSource = "No scoped origin declaration was collected";
+        // SCM's service name, PID, host type and startup configuration never establish origin.
+        var (value, source, status) = service.Origin switch
+        {
+            { ReadState: OriginReadState.Declared, Origin: ServiceOrigin.WindowsComponent,
+                Provenance: OriginProvenance.ScopedWindowsCatalog } =>
+                ("WindowsComponent", "Supplied scoped Windows component catalog", "Present"),
+            { ReadState: OriginReadState.Declared, Origin: ServiceOrigin.OtherPublisher,
+                Provenance: OriginProvenance.ScopedPublisherRecord } =>
+                ("OtherPublisher", "Supplied scoped publisher record", "Present"),
+            { ReadState: OriginReadState.AccessDenied, Origin: null, Provenance: null } =>
+                ((string?)null, noSource, "NotAccessible"),
+            null or { ReadState: OriginReadState.NotCollected, Origin: null, Provenance: null } =>
+                ((string?)null, noSource, "NotCollected"),
+            _ => ((string?)null, noSource, "Unresolved")
+        };
+        return new(service.Name, "declaredServiceOrigin", value, source, timestamp, ValueStatus: status,
+            EvidenceType: value is null ? "NotChecked" : "Configured");
+    }
 
     private static string? DescribeProcessHosting(uint serviceType)
     {
@@ -386,8 +409,13 @@ public sealed partial class WindowsServiceCollector : ICollector
 
     internal sealed record StartConfiguration(uint? Code, string Status, DateTimeOffset ObservedAtUtc,
         bool? DelayedAutomaticStart = null, string DelayStatus = "NotCollected");
+    internal enum ServiceOrigin { WindowsComponent, OtherPublisher }
+    internal enum OriginReadState { NotCollected, AccessDenied, Declared }
+    internal enum OriginProvenance { ScopedWindowsCatalog, ScopedPublisherRecord }
+    internal sealed record OriginEvidence(OriginReadState ReadState, ServiceOrigin? Origin = null,
+        OriginProvenance? Provenance = null);
     internal sealed record ServiceEntry(string Name, string DisplayName, uint State, uint ProcessId,
-        StartConfiguration? StartConfig = null, uint ServiceType = 0);
+        StartConfiguration? StartConfig = null, uint ServiceType = 0, OriginEvidence? Origin = null);
     internal sealed record ServiceSnapshot(IReadOnlyList<ServiceEntry> Services, DateTimeOffset ObservedAtUtc, bool Truncated,
         bool ConfigLimited = false);
 }

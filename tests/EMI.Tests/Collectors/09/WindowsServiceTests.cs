@@ -4,6 +4,10 @@ using EMI.Infrastructure.Windows.Collectors;
 using Configuration = EMI.Infrastructure.Windows.Collectors.WindowsServiceCollector.StartConfiguration;
 using Entry = EMI.Infrastructure.Windows.Collectors.WindowsServiceCollector.ServiceEntry;
 using Snapshot = EMI.Infrastructure.Windows.Collectors.WindowsServiceCollector.ServiceSnapshot;
+using OriginEvidence = EMI.Infrastructure.Windows.Collectors.WindowsServiceCollector.OriginEvidence;
+using OriginReadState = EMI.Infrastructure.Windows.Collectors.WindowsServiceCollector.OriginReadState;
+using OriginProvenance = EMI.Infrastructure.Windows.Collectors.WindowsServiceCollector.OriginProvenance;
+using ServiceOrigin = EMI.Infrastructure.Windows.Collectors.WindowsServiceCollector.ServiceOrigin;
 
 internal static class WindowsServiceTests
 {
@@ -22,6 +26,28 @@ internal static class WindowsServiceTests
         var result = await collector.CollectAsync(default);
         Observation Find(string name, string field) =>
             result.Observations.Single(item => item.Entity == name && item.Field == field);
+
+        var originResults = await new WindowsServiceCollector(() => true, _ => new Snapshot([
+            new Entry("windows-like", "Looks like Windows", 4, 321, ServiceType: 0x20),
+            new Entry("catalogued", "Catalogued fixture", 4, 321, Origin: new OriginEvidence(
+                OriginReadState.Declared, ServiceOrigin.WindowsComponent, OriginProvenance.ScopedWindowsCatalog)),
+            new Entry("declared-other", "Other fixture", 1, 0, Origin: new OriginEvidence(
+                OriginReadState.Declared, ServiceOrigin.OtherPublisher, OriginProvenance.ScopedPublisherRecord)),
+            new Entry("denied-origin", "Denied fixture", 1, 0, Origin: new OriginEvidence(OriginReadState.AccessDenied)),
+            new Entry("impossible-origin", "Contradictory fixture", 4, 321, Origin: new OriginEvidence(
+                OriginReadState.Declared, ServiceOrigin.WindowsComponent, OriginProvenance.ScopedPublisherRecord))
+        ], time, false)).CollectAsync(default);
+        Observation Origin(string entity) => originResults.Observations.Single(item =>
+            item.Entity == entity && item.Field == "declaredServiceOrigin");
+
+        check(Origin("catalogued") is { Value: "WindowsComponent", EvidenceType: "Configured",
+                Source: "Supplied scoped Windows component catalog" } &&
+            Origin("declared-other") is { Value: "OtherPublisher", ValueStatus: "Present" },
+            "Explicit provider provenance yields a declared origin, not verified trust");
+        check(Origin("windows-like") is { Value: null, ValueStatus: "NotCollected" } &&
+            Origin("denied-origin") is { Value: null, ValueStatus: "NotAccessible" } &&
+            Origin("impossible-origin") is { Value: null, ValueStatus: "Unresolved" },
+            "Name, shared PID and incompatible provenance do not invent a built-in or third-party origin");
 
         check(result.Status == RunStatus.Partial && result.ErrorCode == "ServiceEnumerationLimit" &&
             result.Observations.All(item => item.ObservedAtUtc == time),
