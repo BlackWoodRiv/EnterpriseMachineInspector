@@ -28,6 +28,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| REPORT-36I1 | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,6 +39,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-36I1 | In progress | Preserve the public summary-only comparison field contract | Repair exact hosted Windows regression 48262322023 without loosening the allowlist. No report payloads exposed. |
 | REPORT-31AJ | In progress | Expose coverage scope and findings availability to keyboard users | Offline synthetic dashboard with hosted Chromium regression |
 | WIN-04J | Verified (portable) | Project capacity-known and filesystem-known volume intersections | Portable fixtures verified; counts only, no extra volume reads. |
 | REPORT-37H | Verified (portable) | Verify worksheet typing for zero, missing, and not-collected values | Synthetic workbook with independent OOXML reader; desktop Excel remains separate |
