@@ -23,6 +23,29 @@ public sealed record SnapshotFieldComparison(
 public static class SnapshotFields
 {
     /// <summary>
+    /// Compares the stable OS identity and service configuration fields supported by
+    /// this reporting version. Identifiers remain subject to the destination's data policy.
+    /// </summary>
+    public static SnapshotFieldComparison CompareStableConfiguration(
+        ScanReport baseline, ScanReport current, bool sameMachineConfirmed) =>
+        Compare(baseline, current, sameMachineConfirmed, SelectStableKeys(baseline).Concat(SelectStableKeys(current)));
+
+    private static IEnumerable<SnapshotFieldKey> SelectStableKeys(ScanReport report) =>
+        from run in report.Runs
+        from field in run.Result.Observations
+        where IsStableConfiguration(run.Collector.Id, field)
+        select new SnapshotFieldKey(run.Collector.Id, field.Entity, field.Field);
+
+    private static bool IsStableConfiguration(string moduleId, Observation field) => moduleId switch
+    {
+        "02" => field.Entity == "os" && field.Field is "version" or "architecture" or "firmwareBootMode" or
+            "EditionID" or "DisplayVersion" or "CurrentBuild" or "UBR" or "InstallationType" or "ProductName",
+        "09" => !string.IsNullOrWhiteSpace(field.Entity) &&
+            field.Field is "displayName" or "startMode" or "delayedAutomaticStart",
+        _ => false
+    };
+
+    /// <summary>
     /// Compares caller-selected stable fields from compatible snapshots. The result
     /// contains only keys and change states. Callers must classify selected identifiers
     /// for the destination and exclude transient or sensitive fields before comparing.

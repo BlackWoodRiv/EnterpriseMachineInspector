@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-39C | Codex | 2026-12-09 | Own stable comparison field selection for OS and service configuration and existing reporting fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, report integrity and CLI can proceed. |
 | WIN-21A | Codex registry startup task | 2026-12-09 | New module 21 collector, registration, its fixtures, fixture runner, Windows smoke and README. Coordinate shared test edits. | Other independent collectors and reporting can proceed. |
 
 ## Parallel implementation queue
@@ -100,7 +99,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-39A | Verified (portable) | Check schema compatibility, machine identity evidence and equivalent planned module scope before comparing synthetic snapshots. | In-memory fixtures |
 | REPORT-36A | Verified (portable) | Identify module pairs whose reported coverage can support comparisons and preserve partial or unavailable coverage explicitly. | REPORT-39A and synthetic snapshots |
 | REPORT-39B | Verified (portable) | Compare explicitly selected stable fields while preserving unavailable, incomplete and ambiguous evidence. | REPORT-36A and synthetic snapshots |
-| REPORT-39C | In progress | Select stable OS and service configuration fields for comparison while omitting volatile observations. | REPORT-39B and synthetic snapshots |
+| REPORT-39C | Verified (portable) | Select stable OS and service configuration fields for comparison while omitting volatile observations. | REPORT-39B and synthetic snapshots |
 | REPORT-36, REPORT-39 | Ready for fixtures | Drift and comparison with partial coverage, integrity and version compatibility. | CORE-04 for live artifact validation |
 | RELEASE-01A | Verified (Windows CI) | Expand the existing portable Windows smoke test across the new collectors and the report integrity CLI. | Windows runner for execution |
 | RELEASE-01B | Verified (Windows CI) | Diagnose the Windows smoke failure and make its test failures visible in CI annotations. | GitHub-hosted Windows runner |
@@ -170,3 +169,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-39B | Compare explicitly selected stable fields with scalar normalization and source, unit, evidence type and collector version checks. Missing fields are added or removed only with complete matching module coverage. | Release build passed with zero warnings, 233 portable assertions passed, and summary schema validation passed. Stable key selection, trusted snapshot loading and CLI/export integration remain pending. |
 | 2026-12-09 | CORE-02D | Added atomic cumulative charging per approval, with expiry checks, rejection audit outcomes and conservative accounting across retries. | Release build passed with zero warnings and 241 portable assertions passed, including concurrent callers. An owning scan and the live I/O adapters still need to share and enforce the budget instance. |
 | 2026-12-09 | WIN-31B | Added installer-registered shared .NET runtime versions by family, architecture and registry view, with bounded output and explicit missing and denied states. | Release build and 235 portable assertions passed. The conditional installer-registry smoke check passed in [GitHub Actions run 48217168960](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48217168960). SDKs and unregistered runtimes remain pending. |
+| 2026-12-09 | REPORT-39C | Added stable OS and service configuration comparison that excludes uptime, service runtime state and process IDs. | Release build passed with zero warnings and 243 portable assertions passed. Trusted snapshot loading and CLI/export integration remain pending. |

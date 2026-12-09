@@ -46,6 +46,34 @@ internal static class SnapshotModuleCoverageTests
         check(unconfirmed.Compatibility == SnapshotCompatibilityResult.MachineIdentityUnconfirmed &&
             unconfirmed.Modules.Count == 0, "Ineligible snapshots produce no module comparison");
         CheckFieldChanges(check, baseline, current, os, services, now);
+        CheckStableConfiguration(check, baseline, current, os, services, now);
+    }
+
+    private static void CheckStableConfiguration(Action<bool, string> check, ScanReport baseline, ScanReport current,
+        CollectorRun os, CollectorRun services, DateTimeOffset now)
+    {
+        Observation Field(string entity, string field, object value) => new(entity, field, value, "Fixture", now);
+
+        var oldOs = os with { Result = os.Result with { Observations =
+            [Field("os", "version", "10.0.1"), Field("os", "uptime", 100), Field("other", "version", "ignored")] } };
+        var newOs = os with { Result = os.Result with { Observations =
+            [Field("os", "version", "10.0.2"), Field("os", "uptime", 10), Field("os", "firmwareBootMode", "UEFI")] } };
+        var oldService = services with { Result = services.Result with { Observations =
+            [Field("service", "startMode", "Manual"), Field("service", "state", "Stopped"),
+                Field("service", "processId", 1)] } };
+        var newService = services with { Result = services.Result with { Observations =
+            [Field("service", "startMode", "Automatic"), Field("service", "state", "Running"),
+                Field("service", "processId", 2), Field("service", "delayedAutomaticStart", true)] } };
+
+        var comparison = SnapshotFields.CompareStableConfiguration(
+            baseline with { Runs = [oldOs, oldService] }, current with { Runs = [newOs, newService] },
+            sameMachineConfirmed: true);
+        check(comparison.Fields.Select(delta => delta.Key.Field).SequenceEqual(
+                ["version", "startMode", "firmwareBootMode", "delayedAutomaticStart"]),
+            "Stable comparison includes fields from either scan and excludes transient observations");
+        check(comparison.Fields.Select(delta => delta.Change).SequenceEqual(
+                [SnapshotFieldChange.Modified, SnapshotFieldChange.Modified, SnapshotFieldChange.Added, SnapshotFieldChange.Added]),
+            "Selected fields retain the existing coverage and scalar comparison semantics");
     }
 
     private static void CheckFieldChanges(Action<bool, string> check, ScanReport baseline, ScanReport current,
