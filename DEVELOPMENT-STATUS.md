@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REPORT-31R | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs, docs/report-review.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | MODULE-01A | Jarvis | 2026-12-09 | src/EMI.Application/ModuleDeliveryProgress.cs, tests/EMI.Tests/ModuleDeliveryProgressTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | MODULE-01B | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs; no other owned implementation paths | Independent work outside those paths can proceed |
 | MODULE-01C | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria21To40.cs; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -243,7 +242,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | APP-15B | Verified (portable) | Detect inconsistent normalized dependency relationship evidence with no package identifiers retained | Synthetic opaque keys, no feed or advisories |
 | REL-05G | Verified (synthetic CLI) | Create safe candidate artifact summary from verified checksum metadata without file reads | Explicit manifest bytes; no provenance or live package inspection |
 | REPORT-31Q | Verified (portable) | Test old-bundle and export integrity compatibility fixtures independently | Synthetic old and current fixture contracts |
-| REPORT-31R | In progress | Verify workbook export metadata through a dedicated local CLI command | Use bounded workbook integrity, exact file allowlist and validated local paths |
+| REPORT-31R | Verified (portable CLI) | Verify workbook export metadata through a dedicated local CLI command | Use bounded workbook integrity, exact file allowlist and validated local paths |
 | MODULE-01A | In progress | Define evidence-based implementation percentages independently of Windows validation | Bounded criterion model, no manual percent bump |
 | MODULE-01B | In progress | Baseline explicit acceptance criteria and delivered evidence for modules 01 through 20 | Use Master Plan and verified-development evidence, never infer completion |
 | MODULE-01C | In progress | Baseline explicit acceptance criteria and delivered evidence for modules 21 through 40 | Use Master Plan and verified-development evidence; keep Windows separate |
@@ -438,3 +437,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-15B | Detect inconsistent normalized dependency relationship evidence | Ten synthetic checks passed. Conflicts are separated from valid mixed sources and no opaque keys are emitted. |
 | 2026-12-09 | REL-05G | Summarize bounded candidate-checksum manifest metadata | Five new synthetic CLI tests and all 69 Python tests passed on Linux. No files are read or verified. |
 | 2026-12-09 | REPORT-31Q | Test legacy report and exported workbook compatibility independently | Five fixture assertions passed, plus actual CLI export from a synthetic legacy report (source unchanged) accepted by workbook verifier. |
+| 2026-12-09 | REPORT-31R | Verify workbook export metadata through a dedicated local CLI command | Release CLI passed on intact synthetic workbook, same-size tampering exit 4, invalid arguments exit 2. Scope is hash integrity, not trust. |

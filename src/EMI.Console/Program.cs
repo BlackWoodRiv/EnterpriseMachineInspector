@@ -33,6 +33,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi plan [--profile NAME | --module ID ...]
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
       emi validate --report DIRECTORY
+      emi validate-workbook --export DIRECTORY
       emi review --report DIRECTORY [--format json|coverage-csv|coverage-text|coverage-ndjson]
       emi review --report DIRECTORY --format coverage-xlsx|coverage-hardware-xlsx --output EXISTING_LOCAL_DIRECTORY
       emi compare --baseline DIRECTORY --current DIRECTORY --confirm-same-machine [--summary-only]
@@ -76,6 +77,15 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         Console.WriteLine(interactive ? $"Report integrity: {validation.Code}" :
             JsonSerializer.Serialize(validation, ReportWriter.Json));
         return validation.Valid ? 0 : 4;
+    }
+
+    if (args[0] == "validate-workbook")
+    {
+        if (args is not ["validate-workbook", "--export", var exportPath] ||
+            string.IsNullOrWhiteSpace(exportPath) || exportPath.StartsWith("--", StringComparison.Ordinal))
+            return InvalidArguments();
+
+        return ValidateWorkbook(exportPath);
     }
 
     if (args[0] == "review")
@@ -209,6 +219,49 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     {
         Console.CancelKeyPress -= handler;
     }
+}
+
+static int ValidateWorkbook(string path)
+{
+    CoverageWorkbookIntegrityResult result;
+    try
+    {
+        var directory = ReportDirectory(path);
+        for (DirectoryInfo? ancestor = directory; ancestor is not null; ancestor = ancestor.Parent)
+            if (!ancestor.Exists || ancestor.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                throw new IOException("Invalid workbook export directory.");
+
+        result = CoverageWorkbookIntegrity.Validate(
+            ReadWorkbookExportEntry(directory, "manifest.json", CoverageWorkbookIntegrity.MaximumManifestBytes),
+            ReadWorkbookExportEntry(directory, "checksums.sha256", CoverageWorkbookIntegrity.MaximumChecksumsBytes),
+            ReadWorkbookExportEntry(directory, CoverageWorkbookIntegrity.WorkbookFileName, CoverageWorkbookIntegrity.MaximumWorkbookBytes));
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+        System.Security.SecurityException or NotSupportedException)
+    {
+        result = new(false, "WorkbookExportReadFailed");
+    }
+
+    Console.WriteLine(JsonSerializer.Serialize(result, ReportWriter.Json));
+    return result.Valid ? 0 : 4;
+}
+
+static byte[] ReadWorkbookExportEntry(DirectoryInfo directory, string filename, int maximum)
+{
+    // Do not open files outside the fixed allowlist, follow obvious links, or read unbounded bytes.
+    var file = new FileInfo(Path.Combine(directory.FullName, filename));
+    if (!file.Exists || (file.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint | FileAttributes.Device)) != 0 ||
+        file.Length is < 1 || file.Length > maximum)
+        throw new IOException("Invalid workbook export file.");
+
+    using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.Read);
+    if (stream.Length is < 1 || stream.Length > maximum)
+        throw new IOException("Invalid workbook export file size.");
+    var buffer = new byte[(int)stream.Length];
+    stream.ReadExactly(buffer);
+    if (stream.ReadByte() != -1)
+        throw new IOException("Workbook export file grew during validation.");
+    return buffer;
 }
 
 static int ReviewReport(string[] args)

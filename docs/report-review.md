@@ -52,3 +52,18 @@ not export other observations, identifiers, native paths, or credentials.
 If no eligible memory evidence was supplied, the command returns 4 with
 `NoEligibleHardwareEvidence` and creates no files. The ordinary workbook
 remains aggregate-only.
+
+
+### Validate the exported workbook
+
+```powershell
+emi validate-workbook --export C:\EMI\exports\EMI-example
+```
+
+Pass the new export folder named in the JSON receipt, not the original
+source report folder. The command reads the three fixed export files and
+checks the bound workbook size, SHA-256, checksum record and classification
+metadata. It does not open Excel, attest worksheet contents or authenticate
+the publisher. It returns 0 for a matching export, 2 for invalid arguments
+and 4 for unreadable or inconsistent evidence. `emi validate --report`
+still validates the original HTML/JSON report bundle separately.
