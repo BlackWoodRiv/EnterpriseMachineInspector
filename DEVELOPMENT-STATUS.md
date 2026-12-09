@@ -21,6 +21,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | CORE-03E | Freebuff agent on `freebuff/5e3f6e42ecf1c8dfe1445ed5` | 2026-12-09 | Owns `src/EMI.Application/HardTimeout.cs` and `tests/EMI.Tests/HardTimeoutTests.cs`, plus one line in `tests/EMI.Tests/Program.cs`. Does not edit `Scanner.cs`, the CLI or collector code. | Collectors, reporting, CLI and other analysis files are unaffected. |
 | REPORT-31A | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-31B | Jarvis | 2026-12-09 | src/EMI.Reporting/ModuleCoverageWorkbook.cs, tests/EMI.Tests/Reporting/ModuleCoverageWorkbookTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REPORT-31C | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs, tests/ReviewFixtureSmoke.py, docs/report-review.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -209,6 +210,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-06C | Verified locally; CI pending | Integrate the candidate template and validator with release CI using synthetic evidence | Hosted disposable fixture; no real release or approval |
 | REPORT-31A | In progress | Build responsive offline HTML overview and module navigation | Synthetic responsive and print rendering, HTML escaping, private legacy bundle unchanged after wave delivered |
 | REPORT-31B | In progress | Create a portable real Excel workbook for aggregate report coverage | Synthetic workbook validation; no raw observations or filesystem export; executable integration separate |
+| REPORT-31C | In progress | Expose Excel coverage export from verified reports into a new private local folder | Independent checksum metadata and not added to legacy source bundle; synthetic disposable command tests |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
