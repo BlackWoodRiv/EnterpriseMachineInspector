@@ -20,6 +20,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 |---|---|---|---|---|
 | REL-02A | Jarvis | 2026-12-09 | Own `tests/MeasureReleaseStartup.py`, `tests/test_release_startup.py`, `docs/release-verification.md` and this status entry; no CI, runtime or shared test runner change. | Collector, reporting and CI changes can proceed. |
 | WIN-26A | Codex driver SCM inventory | 2026-12-09 | Modules 26 and 09 (shared read-only SCM enumeration), module 26 fixtures, registration, test runner, Windows smoke and README. Coordinate other SCM changes. | Other independent collectors and reporting can proceed. |
+| REPORT-39F | Codex | 2026-12-09 | Own compare CLI grammar, JSON output, portable CLI smoke and README usage. Shared overlap: EMI.Console/Program.cs, tests/ConsoleMenuSmoke.py and DEVELOPMENT-STATUS.md. Wait for WIN-26A to release README.md before updating usage. | Other collectors, fixture runner and Windows smoke can proceed. |
 
 ## Parallel implementation queue
 
@@ -108,6 +109,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-39C | Verified (portable) | Select stable OS and service configuration fields for comparison while omitting volatile observations. | REPORT-39B and synthetic snapshots |
 | REPORT-39D | Verified (portable) | Load bounded snapshot data from the same summary bytes verified against the report bundle. | CORE-04A and synthetic bundles |
 | REPORT-39E | Verified (portable) | Compare two verified report bundles and preserve input classification and failure attribution. | REPORT-39C and REPORT-39D |
+| REPORT-39F | In progress | Expose verified OS and service snapshot comparison as a read-only JSON CLI command. | REPORT-39E and portable CLI fixtures |
 | REPORT-36, REPORT-39 | Ready for fixtures | Drift and comparison with partial coverage, integrity and version compatibility. | CORE-04 for live artifact validation |
 | RELEASE-01A | Verified (Windows CI) | Expand the existing portable Windows smoke test across the new collectors and the report integrity CLI. | Windows runner for execution |
 | RELEASE-01B | Verified (Windows CI) | Diagnose the Windows smoke failure and make its test failures visible in CI annotations. | GitHub-hosted Windows runner |
