@@ -2,6 +2,27 @@ using EMI.Application.Analysis;
 using EMI.Domain;
 using EMI.Reporting;
 
+if (args is ["--verify-root-ancestry"])
+{
+    var sandbox = Directory.CreateTempSubdirectory("emi-storage-ancestry-check-");
+    try
+    {
+        var leaf = sandbox.CreateSubdirectory(Path.Combine("synthetic", "runner-temp"));
+        DirectoryInfo? ancestor = new DirectoryInfo(leaf.FullName);
+        for (int level = 0; level < 3; level++)
+        {
+            if (ancestor is null || !ancestor.Exists || ancestor.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                throw new InvalidOperationException("Typed temporary directory ancestry was not observable.");
+            if (level == 2 && ancestor.FullName != sandbox.FullName)
+                throw new InvalidOperationException("The synthetic ancestry did not end at its approved root.");
+            ancestor = ancestor.Parent;
+        }
+    }
+    finally { sandbox.Delete(recursive: true); }
+    Console.WriteLine("EMI_STORAGE_FIXTURE_ANCESTRY_PASSED");
+    return 0;
+}
+
 if (args is not ["--normalize-mounted-volume", "0", "1", "3"])
 {
     Console.Error.WriteLine("Expected a complete normalized directory-only fixed-volume observation.");

@@ -17,8 +17,8 @@ function Assert-Fixture([bool] $Condition, [string] $Failure) {
 
 $parent = [System.IO.Path]::GetFullPath($env:RUNNER_TEMP)
 Assert-Fixture ($parent -match '^[A-Za-z]:\\[A-Za-z0-9_.\\ -]+$') 'Runner temp was not a safe local fixture root.'
-for ($ancestor = Get-Item -LiteralPath $parent; $null -ne $ancestor; $ancestor = $ancestor.Parent) {
-    Assert-Fixture ($ancestor.PSIsContainer -and -not ($ancestor.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) 'Runner temp contains a non-directory or reparse component.'
+for ($ancestor = [System.IO.DirectoryInfo]::new($parent); $null -ne $ancestor; $ancestor = $ancestor.Parent) {
+    Assert-Fixture ($ancestor.Exists -and -not ($ancestor.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) 'Runner temp contains a non-directory or reparse component.'
 }
 $root = Join-Path $parent ('emi-approved-vhd-' + [Guid]::NewGuid().ToString('N'))
 Assert-Fixture (-not (Test-Path -LiteralPath $root)) 'Fixture root unexpectedly exists.'
