@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-01F | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-01F | In progress | Publish updated software and services rubric evidence | Regenerate public rubric from the latest exact checked ledger. No release or greater platform-validation claim. |
 | MODULE-01K | Verified (rubric reconciliation) | Credit verified software duplicate-evidence and shared-service-host criteria | Exactly two fully scoped criteria; platform grades, broader inventory and live acceptance unchanged. |
 | MOD-G10 | Verified (portable implementation) | Classify bounded monotonic process windows without merging reused PIDs | Portable normalized timing verified. Live repeated sampling and utilization remain separate. |
 | MOD-G09 | Verified (portable implementation) | Preserve observed shared service hosts without attributing CPU or RAM | Portable fixtures pass. Same-snapshot shared-host counts only; no resource attribution or more process reads. |
