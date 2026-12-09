@@ -28,7 +28,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | MENU-01A | Jarvis | 2026-12-09 | src/EMI.Console/ConsoleMenu.cs, src/EMI.Console/ModuleProgressMenu.cs; no other owned implementation paths | Independent work outside those paths can proceed |
-| MODULE-01D | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressLedger.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | MENU-01B | Jarvis | 2026-12-09 | tests/ConsoleMenuSmoke.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04K | Jarvis | 2026-12-09 | docs/report-validation-evidence.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
@@ -249,7 +248,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-06D | Verified (synthetic CLI) | Compare sanitized UAT coverage between two validated records | No candidate equivalence/signing judgments, synthetic only |
 | REPORT-31T | Verified (portable CLI) | Add a synthetic end-to-end negative workbook validation case to hosted review smoke | Requires REPORT-31R; no real records |
 | MENU-01A | In progress | Redesign interactive console navigation and expose per-module implementation progress | Plain accessible presentation, preserve unattended CLI |
-| MODULE-01D | In progress | Verify the 40-module progress ledger is complete and consistent | Coverage across registered and unimplemented modules |
+| MODULE-01D | Verified (portable) | Verify the 40-module progress ledger is complete and consistent | Coverage across registered and unimplemented modules |
 | PLAN-32A | Verified (documentation) | Require evidence-backed module progress updates in contributor and master plan guidance | Never increase percentage without newly delivered criterion evidence |
 | MENU-01B | In progress | Exercise interactive navigation and progress display from a pseudo-terminal | Keep unattended and browse behavior regression-tested |
 | REL-04K | In progress | Document verified browser, Windows and Excel validation distinctions | Cite exact runs when verified, otherwise explicitly pending |
@@ -450,3 +449,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MODULE-01C | Baseline evidence-backed criteria for modules 21 through 40 | Verified twenty ordered definitions using the real calculation API. Windows validation does not determine implementation percentage. |
 | 2026-12-09 | REPORT-31T | Exercise workbook integrity failures in end-to-end report smoke | Local CLI fixture passed intact, same-size byte tampering and source directory rejection. No raw content returned. |
 | 2026-12-09 | PLAN-32A | Require evidence-backed module progress updates in repository and master plan guidance | Verified formulas, scope-independent platform gates, and contributor responsibilities against the staged criterion model. |
+| 2026-12-09 | MODULE-01D | Expose and verify one complete 40-module progress ledger | Seven portable assertions cover completeness, exact ordered IDs, floor percentages, isolation from validation, and ledger immutability. |

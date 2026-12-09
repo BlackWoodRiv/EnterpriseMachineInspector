@@ -175,6 +175,7 @@ MemoryThresholdCoverageTests.Run(Check);
 PackageEvidenceConsistencyTests.Run(Check);
 WorkbookCompatibilityTests.Run(Check);
 ModuleDeliveryProgressTests.Run(Check);
+ModuleProgressLedgerTests.Run(Check);
 var resultWriter = emitFixture ? Console.Error : Console.Out;
 resultWriter.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
 if (emitSummary)
