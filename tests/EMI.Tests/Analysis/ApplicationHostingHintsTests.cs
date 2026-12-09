@@ -92,5 +92,27 @@ internal static class ApplicationHostingHintsTests
             ApplicationHostingHints.SummarizeDeclarations(
                 new IReadOnlyList<DeclaredHostingHint>?[ApplicationHostingHints.MaxCandidates + 1]) is null,
             "Null or oversized candidates cannot produce partial declarations counts");
+
+        const HostingDeclarationChannel deployChannel = HostingDeclarationChannel.DeploymentMetadata;
+        var declaredComparison = ApplicationHostingHints.CompareDeploymentRuntime([
+            new(declaredManaged, deployChannel, true), new(declaredManaged, runtime, false),
+            new(ApplicationHostingHintKind.NativeExecutable, package, true),
+            new(ApplicationHostingHintKind.NativeExecutable, runtime, true),
+            new(ApplicationHostingHintKind.ServiceRegistration, deployChannel, false),
+            new(ApplicationHostingHintKind.ServiceRegistration, runtime, false)
+        ])!;
+        check(declaredComparison.Single(item => item.Kind == declaredManaged) is
+                { Deployment: ApplicationHostingHintState.ReportedPresent, Runtime: ApplicationHostingHintState.ReportedAbsent,
+                    Relation: DeploymentRuntimeEvidence.Contradicts } &&
+            declaredComparison.Single(item => item.Kind == ApplicationHostingHintKind.NativeExecutable).Relation ==
+                DeploymentRuntimeEvidence.NotComparable &&
+            declaredComparison.Single(item => item.Kind == ApplicationHostingHintKind.ServiceRegistration).Relation ==
+                DeploymentRuntimeEvidence.Agrees,
+            "Contradictory declarations, matching absences and missing deployment context remain distinct");
+        check(ApplicationHostingHints.CompareDeploymentRuntime([new(declaredManaged, deployChannel, true),
+                new(declaredManaged, runtime, true), new(declaredManaged, runtime, false)])!
+                .Single(item => item.Kind == declaredManaged).Relation == DeploymentRuntimeEvidence.Ambiguous &&
+            ApplicationHostingHints.CompareDeploymentRuntime([new(declaredManaged, (HostingDeclarationChannel)99, false)]) is null,
+            "Conflicting runtime evidence is ambiguous and malformed channels do not produce partial results");
     }
 }
