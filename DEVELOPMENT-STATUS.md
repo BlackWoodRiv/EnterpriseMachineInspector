@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G47 | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/08/WindowsSoftwareCollector.cs, tests/EMI.Tests/Collectors/08/WindowsSoftwareTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G47 | In progress | Report unresolved cross-view software registration candidates without merging installations | Aggregate existing bounded named registrations by independently sampled views; preserve raw rows and declarative dates. No additional reads or runtime/install identity inference. |
 | MOD-G50 | Verified (portable implementation) | Classify static application deployment and source evidence by technology | Portable normalized analysis verified. Discovery producers, CLI integration and live acceptance remain separate. |
 | DOC-02A | Verified (planning) | Audit remaining wave G tasks against complete module acceptance | 57 remaining rows audited. Ready capability work prioritized; gate-only rows cannot increase implementation coverage. |
 | DOC-01D | Verified (generated documentation) | Regenerate public progress from the verified storage rubric | Regenerated from exact registered rubric revision; no full Windows, IIS or release claim. |
