@@ -227,12 +227,18 @@ try {
     }
 
     $stage = 'Service process hosting'
-    # Get-Service provides an independent read of the fixture service type. Check only
-    # the standard Win32 hosting bits for this known EventLog service, not its live PID.
-    $expectedHosting = switch (([int]$eventLog.ServiceType) -band 0x30) {
-        0x10 { 'OwnProcess' }
-        0x20 { 'SharedProcess' }
-        default { throw 'The Windows smoke fixture does not have a known EventLog hosting type.' }
+    # Independently compare the runner's fixed EventLog service configuration.
+    # Use numeric equality rather than PowerShell switch's string case matching.
+    $fixtureServiceKey = Get-Item -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\EventLog'
+    $fixtureHostingBits = ([int]$fixtureServiceKey.GetValue('Type', 0)) -band 0x30
+    if ($fixtureHostingBits -eq 0x10) {
+        $expectedHosting = 'OwnProcess'
+    }
+    elseif ($fixtureHostingBits -eq 0x20) {
+        $expectedHosting = 'SharedProcess'
+    }
+    else {
+        throw 'The Windows smoke fixture does not have a known EventLog hosting type.'
     }
     $hosting = @($observationsByModule['09'] | Where-Object {
         $_.entity -eq $eventLog.Name -and $_.field -eq 'processHosting'

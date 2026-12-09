@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REPORT-31AA | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/ReportDashboardBrowserSmoke.cjs, tests/EMI.Tests/Program.cs; shared fixture runner serialized no other owned implementation paths | Independent work outside those paths can proceed |
-| WIN-09E1 | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -263,7 +262,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-03F | Verified statically; Windows CI pending | Verify page-size evidence on hosted Windows | Use existing hosted win-x64 smoke scoped to disposable runner and SystemPageSize evidence; no user's computer |
 | WIN-09E | Verified statically; Windows CI pending | Verify service process model on hosted Windows | Use existing hosted smoke and independent EventLog service type from Get-Service; no user's computer |
 | REPORT-31AA | In progress | Add incremental evidence rows and local search inside large module tables | Synthetic large tables only; preserve all rows, closed defaults, no offline CSP relaxation and no uploaded data |
-| WIN-09E1 | In progress | Correct the Windows fixture comparison of numeric SCM process type | Use numeric comparison of the read-only local EventLog Type registry value in the hosted test; no user machine |
+| WIN-09E1 | Verified statically; Windows CI pending | Correct the Windows fixture comparison of numeric SCM process type | Use numeric comparison of the read-only local EventLog Type registry value in the hosted test; no user machine |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
@@ -477,3 +476,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-31Z | Document the redesigned navigator and closed module details in operator help | Verified current hosted Chromium desktop, mobile, filters and no-JavaScript behavior. Print disclosure limitations are explicit. |
 | 2026-12-09 | WIN-03F | Compare hardware page-size evidence against the Windows runner | Fixture statically cross-checked against the collector's exact entity, field, units and source; actual hosted Windows runtime result pending. |
 | 2026-12-09 | WIN-09E | Compare EventLog hosting evidence against the Windows runner | Fixture statically cross-checked against the collector's exact SCM provenance and typed values. Hosted Windows runtime result pending. |
+| 2026-12-09 | WIN-09E1 | Use numeric EventLog hosting comparison in Windows fixture | Windows run 48232879124 failed at the original fixture comparison before evaluating collector output. Numeric equality and independent fixed registry Type now used; hosted rerun pending. |
