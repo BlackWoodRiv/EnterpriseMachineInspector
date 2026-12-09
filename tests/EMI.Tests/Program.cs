@@ -175,6 +175,7 @@ DatabaseProviderCatalogTests.Run(Check);
 IisTopologyCoverageTests.Run(Check);
 ScanBudgetPolicyTests.Run(Check);
 ConfigurationPresencePrecedenceTests.Run(Check);
+ConfigurationSourceOwnershipTests.Run(Check);
 DatabaseProviderCoverageTests.Run(Check);
 IisAppPoolReadinessTests.Run(Check);
 ScanBudgetAllocationTests.Run(Check);
