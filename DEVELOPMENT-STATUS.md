@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| WIN-03C | Codex RAM inventory task | 2026-12-09 | Module 03 collector and fixtures, Windows smoke and README. Coordinate changes to hardware memory fields. | Other independent collectors and reporting can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -46,7 +44,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-02 | Partial | Boot mode, lifecycle, activation, features and security posture remain pending. | Local APIs |
 | WIN-03A | Verified (portable) | Separate hardware inventory and add selected system, board and BIOS metadata with source and coverage. | Local APIs |
 | WIN-03B | Verified (Windows CI) | Read processor 0 model and vendor labels from the Windows hardware registry. | Local read APIs |
-| WIN-03C | In progress | Report installed physical RAM separately from OS-usable RAM. | Local Windows API |
+| WIN-03C | Verified (Windows CI) | Report installed physical RAM separately from OS-usable RAM. | Local Windows API |
 | WIN-03 | Partial | CPU topology, DIMM, GPU, sensor and physical disk inventory remain pending. | Local APIs |
 | WIN-04A | Verified (portable) | Separate the fixed-volume collector and add volume GUID, label, free/used capacity and provenance. | Local Windows read APIs |
 | WIN-04 | Partial | Physical disks, partitions, mount-only volumes and BitLocker coverage remain pending. | Local APIs |
@@ -134,3 +132,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | WIN-28A | Added processor virtualization capability observations from the Windows API. | Release build and 152 portable assertions passed, menu regression passed, and both feature reads were verified on Windows Server 2022 in [GitHub Actions run 48162785633](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48162785633). Hypervisor and VM inventory remain pending. |
 | 2026-12-08 | WIN-03B | Added exact processor model and vendor labels for logical processor 0 with registry provenance. | Release build and 153 portable assertions passed, menu regression passed, and Windows Server 2022 smoke matched the reported model to the registry in [GitHub Actions run 48176839655](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48176839655). Full CPU topology remains pending. |
 | 2026-12-09 | WIN-17B | Added signature and public-key algorithm OIDs without key export or trust evaluation. | Release build and 154 portable assertions passed, and Windows Server 2022 smoke matched both OIDs to the root-store certificate in [GitHub Actions run 48214413731](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48214413731). Key usage and trust evaluation remain pending. |
+| 2026-12-09 | WIN-03C | Added separately sourced installed physical RAM in bytes. An unavailable firmware result remains explicit. | Release build and 155 portable assertions passed. Windows Server 2022 smoke verified the new observation's source, unit and conditional consistency with usable RAM in [GitHub Actions run 48214712036](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48214712036). Per-DIMM metadata remains pending. |
