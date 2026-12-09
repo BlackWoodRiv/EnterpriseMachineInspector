@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| APP-13I | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ScopedConfigurationFlagResolution.cs, tests/EMI.ScopedConfigurationReport.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-13I | In progress | Report verified and inferred scoped substitution outcomes separately | Criterion 13.5 for bounded typed Boolean references only. No raw value, token or setting name in output; no lookups or arbitrary expression evaluation. |
 | DOC-J18 | Verified | Publish verified scoped configuration export criterion | Documentation only. No live configuration files, broader formats or release claims. |
 | APP-13H | Verified (criterion complete) | Verify explicitly approved sanitized configuration reports across JSON and XML fixtures | Criterion 13.6 for currently supported JSON and inert XML appSettings, synthetic bytes only. Denied export does not parse input. Export only approved opaque references, source priority and presence status; no name, value, external source, file access or production fixture. |
 | DOC-J17 | Verified | Publish the verified static application fixture matrix criterion | Documentation only. No live discovery, Windows execution, general obfuscation detection or direct queue slot increase. |
