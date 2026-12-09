@@ -98,6 +98,22 @@ public sealed partial class WindowsOsCollector : ICollector
             }
             else if (field == "UBR")
                 registryRevisionPresent = status == "Present";
+            else if (field == "InstallationType")
+            {
+                // Existing configured installation labels do not establish an edition, product generation, or support lifecycle.
+                // https://learn.microsoft.com/en-us/previous-versions/windows/desktop/legacy/ee391629(v=vs.85)
+                string? family = value switch
+                {
+                    "Client" => "Client",
+                    "Server" => "Server",
+                    "Server Core" => "ServerCore",
+                    _ => null
+                };
+                observations.Add(new Observation("os", "registryDeclaredInstallationFamily", family,
+                    $@"Registry:HKLM\{VersionKey}\{field}", runtime.ObservedAtUtc,
+                    ValueStatus: family is not null ? "Present" : status == "Present" ? "Unresolved" : status,
+                    EvidenceType: "Inferred"));
+            }
 
             // Windows can update InstallDate during an upgrade. It describes the registry record.
             observations.Add(new Observation("os", field == "InstallDate" ? "registryReportedInstallTimeUtc" : field,

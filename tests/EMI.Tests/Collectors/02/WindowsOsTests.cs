@@ -81,6 +81,21 @@ internal static class WindowsOsTests
                 "Registry build and revision have independent evidence; known zero revision and runtime version are preserved");
         }
 
+        foreach (var (label, family, status) in new (object?, string?, string)[]
+        {
+            ("Client", "Client", "Present"), ("Server", "Server", "Present"),
+            ("Server Core", "ServerCore", "Present"), ("Future installation", null, "Unresolved"),
+            ("Server Core ", null, "Unresolved"), (36, null, "Unresolved"), (null, null, "Missing")
+        })
+        {
+            var familyEvidence = await new WindowsOsCollector(() => runtime, field => field switch
+                { "InstallationType" => label, "ProductName" => "Synthetic product label", _ => null }).CollectAsync(default);
+            var familyField = familyEvidence.Observations.Single(item => item.Field == "registryDeclaredInstallationFamily");
+            check(Equals(familyField.Value, family) && familyField.ValueStatus == status && familyField.EvidenceType == "Inferred" &&
+                familyEvidence.Observations.Single(item => item.Field == "version").Value is "10.0.26100",
+                "The configured allowlist is separate from product names, observed builds, and Windows release eligibility");
+        }
+
         var unsupported = new WindowsOsCollector(() => null, _ =>
             throw new InvalidOperationException("Unsupported platforms must not read the registry."));
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
