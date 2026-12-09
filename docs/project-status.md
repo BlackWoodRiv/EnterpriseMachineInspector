@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [6039df9a](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/6039df9a3b44b9a009ecbb5a2b9237cc1a0c4946).
+Evidence snapshot: **2026-12-09 UTC** at [f3db8d58](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/f3db8d586a4ab5b1b016eed4e05429d343c906dc).
 
-**Implementation coverage: 105/232 criteria (45.3%).**
+**Implementation coverage: 106/232 criteria (45.7%).**
 Modules: 1 complete, 34 partial, 5 not started, out of 40.
 Platform evidence: 0 full Windows, 22 scoped Windows, 13 portable fixtures, 5 not verified.
 
@@ -59,7 +59,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 33 | [Dependency graph](#module-33) | 2/4 (50%) | Partial | Portable fixtures |
 | 34 | [Vulnerabilities](#module-34) | 1/4 (25%) | Partial | Portable fixtures |
 | 35 | [System health](#module-35) | 4/6 (66%) | Partial | Portable fixtures |
-| 36 | [Configuration drift](#module-36) | 3/5 (60%) | Partial | Portable fixtures |
+| 36 | [Configuration drift](#module-36) | 4/5 (80%) | Partial | Portable fixtures |
 | 37 | [Licenses](#module-37) | 1/3 (33%) | Partial | Scoped Windows |
 | 38 | [Time synchronization](#module-38) | 3/6 (50%) | Partial | Scoped Windows |
 | 39 | [Report comparison](#module-39) | 4/6 (66%) | Partial | Scoped Windows |
@@ -457,7 +457,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (REPORT-36A): Distinguish module coverage limitations before interpreting observations as comparable changes
 - Delivered (REPORT-39B): Compare explicitly selected stable fields with missing and ambiguous evidence kept separate
 - Delivered (REPORT-36C): Summarize confirmed and uncertain stable-field changes without copying original field values
-- Open: Provide approved canonical drift for additional entity and configuration types
+- Delivered (MOD-G36): Provide approved canonical drift for additional entity and configuration types
 - Open: Compare authorized policy and allowed configuration changes without retaining protected values
 
 ### Module 37
