@@ -21,7 +21,26 @@ class Wave70CriteriaTests(unittest.TestCase):
         self.status = "| FIXTURE-TASK | Verified (portable fixture) | Example | Read only |"
 
     def test_reconciles_baseline_and_delivered_wave_criteria(self):
-        self.assertEqual(audit.validate(self.plan, self.modules, self.status), (172, 232, 60, 1))
+        result = audit.validate(self.plan, self.modules, self.status)
+        self.assertEqual((result.delivered, result.total, len(result.open_tasks), result.credited_wave_criteria),
+                         (172, 232, 60, 1))
+
+    def test_lists_open_tasks_by_documented_prerequisite_without_suggesting_approval(self):
+        plan = self.plan.replace("criterion 1 | fixture |", "criterion 1 | Scoped Windows |", 1)
+        plan = plan.replace("criterion 61 | fixture |", "criterion 61 | Already delivered |", 1)
+        result = audit.validate(plan, self.modules, self.status)
+        rendered = "\n".join(audit.format_remaining(result))
+        self.assertIn("not authorization or release readiness", rendered)
+        self.assertIn("Scoped Windows: 1", rendered)
+        self.assertIn("fixture: 59", rendered)
+        self.assertIn("W70-01 | 01.1 | Scoped Windows", rendered)
+        self.assertNotIn("W70-61", rendered)
+        self.assertNotIn("Already delivered", rendered)
+
+    def test_rejects_empty_prerequisite(self):
+        plan = self.plan.replace("criterion 1 | fixture |", "criterion 1 |   |", 1)
+        with self.assertRaisesRegex(ValueError, "Documented prerequisite missing"):
+            audit.validate(plan, self.modules, self.status)
 
     def test_rejects_duplicate_and_missing_task_ids(self):
         with self.assertRaisesRegex(ValueError, "Duplicate Wave 70 task"):

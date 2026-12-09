@@ -1,4 +1,7 @@
 """Reconcile the Wave 70 table with the current ledger without changing either."""
+import argparse
+from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 import re
 import sys
@@ -10,8 +13,23 @@ BASELINE_TOTAL = 232
 BASELINE_OPEN = 61
 QUALITY_GATES = 9
 TASK_ROW = re.compile(r"^\|\s*W70-([^|]+?)\s*\|\s*(.*?)\s*$", re.MULTILINE)
-CRITERION_CELL = re.compile(r"^\[(\d{2}\.\d+)\]\(project-status\.md#module-(\d{2})\): ([^|]+?)\s*\|")
+CRITERION_CELL = re.compile(r"^\[(\d{2}\.\d+)\]\(project-status\.md#module-(\d{2})\): ([^|]+?)\s*\|\s*([^|]*?)\s*\|")
 VERIFIED_TASK = re.compile(r"^\| ([A-Z0-9-]+) \| Verified(?: \([^|()]*\))? \|", re.MULTILINE)
+
+@dataclass(frozen=True)
+class OpenTask:
+    number: int
+    criterion: str
+    prerequisite: str
+
+
+@dataclass(frozen=True)
+class Reconciliation:
+    delivered: int
+    total: int
+    credited_wave_criteria: int
+    open_tasks: tuple[OpenTask, ...]
+
 
 
 def validate(plan, modules, status):
@@ -40,7 +58,9 @@ def validate(plan, modules, status):
             continue
         if not match:
             raise ValueError(f"Criterion reference missing or malformed for W70-{number:02}")
-        criterion, module_link, title = match.groups()
+        criterion, module_link, title, prerequisite = match.groups()
+        if not prerequisite:
+            raise ValueError(f"Documented prerequisite missing for W70-{number:02}")
         if criterion.split(".")[0] != module_link:
             raise ValueError(f"Wrong module link for criterion {criterion}")
         if criterion not in criteria:
@@ -49,7 +69,7 @@ def validate(plan, modules, status):
             raise ValueError(f"Duplicate criterion mapping: {criterion}")
         if title != criteria[criterion][0]:
             raise ValueError(f"Criterion text differs from ledger: {criterion}")
-        mapping[number] = criterion
+        mapping[number] = OpenTask(number, criterion, prerequisite)
         seen_criteria.add(criterion)
 
     expected_tasks = set(range(1, BASELINE_OPEN + QUALITY_GATES + 1))
@@ -62,17 +82,31 @@ def validate(plan, modules, status):
         raise ValueError("Unmapped open criteria: " + ", ".join(sorted(unmapped)))
 
     verified = set(VERIFIED_TASK.findall(status))
-    credits = [(number, criteria[criterion][1]) for number, criterion in sorted(mapping.items())
-               if criteria[criterion][1] is not None]
+    tasks_in_order = tuple(mapping[number] for number in sorted(mapping))
+    credits = [(task.number, criteria[task.criterion][1]) for task in tasks_in_order
+               if task.criterion not in open_criteria]
     unverified = [(number, evidence) for number, evidence in credits if evidence not in verified]
     if unverified:
         missing = ", ".join(f"W70-{number:02} ({evidence})" for number, evidence in unverified)
         raise ValueError("Mapped criteria lack a verified development status row: " + missing)
 
-    return len(criteria) - len(open_criteria), len(criteria), len(open_criteria), len(credits)
+    return Reconciliation(len(criteria) - len(open_criteria), len(criteria), len(credits),
+                          tuple(task for task in tasks_in_order if task.criterion in open_criteria))
 
 
-def main():
+def format_remaining(result):
+    counts = Counter(task.prerequisite for task in result.open_tasks)
+    return (
+        "Documented prerequisites only (not authorization or release readiness):",
+        *(f"  {condition}: {count}" for condition, count in sorted(counts.items())),
+        *(f"  W70-{task.number:02} | {task.criterion} | {task.prerequisite}" for task in result.open_tasks),
+    )
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--remaining", action="store_true", help="List open criteria and documented prerequisites.")
+    args = parser.parse_args(argv)
     root = Path(__file__).resolve().parents[1]
     app = root / "src" / "EMI.Application"
 
@@ -81,13 +115,15 @@ def main():
 
     try:
         modules = parse_ledger([read(app / filename) for filename in LEDGERS], module_names(read(app / "Catalog.cs")))
-        done, total, remaining, closed_mapped = validate(
+        result = validate(
             read(root / "docs" / "remaining-criteria-wave-70.md"), modules, read(root / "DEVELOPMENT-STATUS.md"))
     except (OSError, ValueError) as error:
         print(f"Wave 70 audit failed: {error}", file=sys.stderr)
         return 1
-    print(f"{done}/{total} implementation criteria; {remaining} open criteria mapped once; "
-          f"{closed_mapped}/{BASELINE_OPEN} Wave 70 criteria tracked as verified; {QUALITY_GATES} non-credit gates.")
+    print(f"{result.delivered}/{result.total} implementation criteria; {len(result.open_tasks)} open criteria mapped once; "
+          f"{result.credited_wave_criteria}/{BASELINE_OPEN} Wave 70 criteria tracked as verified; {QUALITY_GATES} non-credit gates.")
+    if args.remaining:
+        print("\n".join(format_remaining(result)))
     return 0
 
 
