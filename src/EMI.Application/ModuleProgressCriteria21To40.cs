@@ -92,7 +92,7 @@ internal static class ModuleProgressCriteria21To40
 
         new("34", ModulePlatformValidation.PortableFixtures,
             new("Match supplied exact package versions against a supplied dated offline advisory set with explicit uncertainty", "ANALYSIS-34A"),
-            new("Evaluate supported affected-version ranges and confidence from the advisory dataset"),
+            new("Evaluate supported affected-version ranges and confidence from the advisory dataset", "MOD-H56"),
             new("Present advisory identifier, severity, source and appropriate remediation guidance"),
             new("Verify the approved advisory refresh workflow preserves authorization, provenance and default offline behavior")),
 
