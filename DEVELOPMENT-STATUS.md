@@ -25,6 +25,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-36E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDriftPriority.cs, tests/EMI.Tests/Reporting/SnapshotDriftPriorityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| WIN-38B | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/38/WindowsTimeCollector.cs, tests/EMI.Tests/Collectors/38/WindowsTimeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -35,6 +36,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-38B | In progress | Validate local offset against one captured UTC instant | Deterministic TimeProvider fixtures only; preserve independent UTC and configured registry evidence |
 | WIN-04B | Verified (portable) | Bound fixed-drive coverage and preserve partial inventory | Portable fixtures passed; hosted Windows remains separate |
 | WIN-17F | Verified statically; Windows CI pending | Verify declared certificate Basic Constraints in hosted Windows smoke | Disposable hosted Windows public metadata only; hosted runtime pending |
 | CORE-01 | Verified (portable) | Centralize trusted registration and derive availability from registered collectors. Validate duplicate/unknown IDs, maintain deterministic scan order and add one integration point for each provider. | Existing contract |
