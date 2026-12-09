@@ -33,6 +33,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | IIS-11D | Dot | 2026-12-09 | src/EMI.Application/Analysis/IisConfigurationEvidence.cs, tests/EMI.IisEvidence.Fixtures/ConfigurationCases.cs, tests/EMI.IisEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| WIN-10H | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/10/WindowsProcessCollector.cs, tests/EMI.Tests/Collectors/10/WindowsProcessTests.cs, docs/module-development-wave-f.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -43,6 +44,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-10H | In progress | Distinguish observed zero accumulated CPU time from unmeasured samples | Replace already-covered negative-fixture slice with observed-zero evidence; no new native calls or utilization inference. |
 | REVIEW-F25 | Verified (source review) | Audit offline report integrity and behavior checklist | Source audit complete; composite offline operator acceptance not yet run. |
 | REPORT-31AL | Verified statically; Chromium CI pending | Verify visible focus and module details remain closed during offline initial render | JavaScript syntax verified. Exact hosted Chromium acceptance pending. |
 | IIS-11D | In progress | P08 / MOD-G11 and MOD-G49: distinguish synthetic installation, effective shared configuration and HTTPS SNI claim evidence | No real IIS, binding target, certificate or Windows acceptance. |
