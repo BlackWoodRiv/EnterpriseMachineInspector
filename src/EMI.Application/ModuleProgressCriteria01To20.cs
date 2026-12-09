@@ -66,7 +66,7 @@ public static class ModuleProgressCriteria01To20
             new("07", ModulePlatformValidation.WindowsPartial,
                 new("Report effective Domain, Private, and Public firewall profiles and their policy provenance.", "MOD-H34"),
                 new("Join rules with applicable address, port, application, service, and protocol filters.", "WIN-07C"),
-                new("Distinguish local and effective stores and preserve group-policy and filter coverage gaps."),
+                new("Distinguish local and effective stores and preserve group-policy and filter coverage gaps.", "WIN-07D"),
                 new("Keep supported third-party policy evidence separate and never equate allow rules with actual exposure."),
                 new("Apply the no-modification requirement in an authorized Windows fixture.", "MOD-G46")),
             new("08", ModulePlatformValidation.PortableFixtures,

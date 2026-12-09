@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| WIN-07D | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedFirewallStoreComparison.cs, tests/EMI.Tests/Analysis/FirewallProfilePolicyEvidenceTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-07D | In progress | Compare approved supplied local, group-policy and effective firewall stores | W70-19 / 07.3: approved supplied normalized synthetic references only. Independent coverage per store and filter collection; no native store read, configuration change or endpoint inference. |
+| WIN-07D | Verified (portable supplied-store fixture) | Compare approved supplied local, group-policy and effective firewall stores | W70-19 / 07.3: approved supplied normalized synthetic references only. Independent coverage per store and filter collection; no native store read, configuration change or endpoint inference. |
 | DOC-J53 | Verified (generated from exact published ledger) | Publish scoped firewall filter progress | Use exactly published ledger and distinguish supplied filter metadata from actual enforcement or exposure. |
 | WIN-07C | Verified (portable criterion) | Join scoped supplied firewall rule and normalized filter evidence | W70-18/07.2. Approved synthetic supplied rule and filter categories only, exact scoped references and independent missing/denied/ambiguous states. No active filtering, enumeration, network, endpoints, credentials, raw addresses or reachability conclusions. |
 | DOC-J52 | Verified | Publish scoped scheduled-task declaration progress | Use exactly published ledger and keep supplied declaration evidence distinct from native scheduler scope. |
@@ -1435,3 +1434,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J52 | Publish scoped scheduled-task declaration progress | Regenerated exact published ledger and passed generator check. 177/232 (76.3%); 13 complete/27 partial; 55 criteria remain. W70-45/20.4 verified portable; module20 4/5. Parallel W70-66 restricted aggregate diagnostic exclusion fixture passed nine checks on exact 8558cc5f baseline, not the full gate. No new direct queue slot. |
 | 2026-12-09 | WIN-07C | Join scoped supplied firewall rule and normalized filter evidence | Four integration assertions, 1748 .NET, 88 Python and console smoke. Approved same-scope rule joins five normalized firewall filter families with independent source timestamps and missing, denied, ambiguous and foreign states. Exports contain no raw locations or identifiers. No host filtering, access, enforcement or reachability inference. |
 | 2026-12-09 | DOC-J53 | Publish scoped firewall filter progress | Exact WIN-07C commit 5586ffbe736c9541c6e052cc42f83923ea596753; 178/232 criteria, 13 rubric-complete, 27 partial, 54 remaining. Supplied rule and filter metadata only. |
+| 2026-12-09 | WIN-07D | Compare approved supplied local, group-policy and effective firewall stores | W70-19 / 07.3: exact approved snapshot/reference, separate local, Group Policy and supplied effective provider, independent gaps and no inference of enforcement. Release clean; 1753 .NET assertions, 88 Python tests and console smoke passed. No live Windows store validation. |

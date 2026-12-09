@@ -8,6 +8,7 @@ internal static class FirewallProfilePolicyEvidenceTests
     internal static void Run(Action<bool, string> check)
     {
         CheckApprovedFilterAssociations(check);
+        CheckApprovedStoreComparison(check);
         const FirewallProfileScope domain = FirewallProfileScope.Domain;
         const FirewallProfileScope privateProfile = FirewallProfileScope.Private;
         const FirewallProfileScope publicProfile = FirewallProfileScope.Public;
@@ -102,6 +103,76 @@ internal static class FirewallProfilePolicyEvidenceTests
                 new[] {scope, rule, foreign, other}.All(identifier => !html.Contains(identifier.ToString("N"), StringComparison.Ordinal) &&
                     !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
                 "Standard reports preserve categories only, with no rule identity or endpoint assessment.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+    private static void CheckApprovedStoreComparison(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), rule = Guid.NewGuid(), foreign = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        const FirewallPolicySource local = FirewallPolicySource.LocalDeclaration;
+        const FirewallPolicySource policy = FirewallPolicySource.GroupPolicyDeclaration;
+        const FirewallPolicySource effective = FirewallPolicySource.EffectiveProvider;
+        const SuppliedFirewallStoreCoverage complete = SuppliedFirewallStoreCoverage.Complete;
+        var localStore = new SuppliedFirewallStore(scope, snapshot, local, now, complete);
+        var policyStore = localStore with { Source = policy };
+        var effectiveStore = localStore with { Source = effective };
+        var item = new SuppliedFirewallStoreRule(scope, snapshot, local, rule, SuppliedFirewallStoreFilters.Complete);
+        Collection Project(SuppliedFirewallStore[] stores, params SuppliedFirewallStoreRule[] rules) =>
+            ApprovedFirewallStoreComparison.Project(scope, snapshot, now, [rule], stores, rules);
+        Observation Get(Collection report, FirewallPolicySource source, string field, bool isRule = true) =>
+            report.Observations.Single(row => row.Entity == "firewall.approvedStore." + source +
+                (isRule ? ".rule:1" : "") && row.Field == field);
+
+        var exact = Project([localStore, policyStore, effectiveStore],
+            item, item, item with { Source = effective, Snapshot = foreign },
+            item with { Source = policy, Scope = foreign }, item with { Source = policy, RuleReference = foreign });
+        check(exact.Status == RunStatus.Success &&
+            Get(exact, local, "ruleCoverage").Value is "PresentInSuppliedStore" &&
+            Get(exact, effective, "ruleCoverage").Value is "AbsentFromCompleteComparableStore" &&
+            Get(exact, policy, "ruleCoverage").Value is "AbsentFromCompleteComparableStore" &&
+            Get(exact, effective, "filterCoverage").Value is "NotApplicable" &&
+            Get(exact, effective, "storeCoverage", false).EvidenceType == "Observed" &&
+            Get(exact, policy, "storeCoverage", false).EvidenceType == "Configured",
+            "A complete store supports only exact supplied scoped reference comparisons, with source provenance.");
+        var gaps = Project([localStore, policyStore with { Coverage = SuppliedFirewallStoreCoverage.Partial },
+            effectiveStore with { Coverage = SuppliedFirewallStoreCoverage.AccessDenied }],
+            item with { Filters = SuppliedFirewallStoreFilters.Partial });
+        check(gaps.Status == RunStatus.Partial &&
+            Get(gaps, local, "ruleCoverage").Value is "PresentInSuppliedStore" &&
+            Get(gaps, local, "filterCoverage").Value is "Partial" &&
+            Get(gaps, policy, "ruleCoverage").Value is "UnknownInPartialStore" &&
+            Get(gaps, effective, "ruleCoverage").Value is "AccessDenied",
+            "Filter gaps and denied or partial source coverage stay independent of observed rule presence.");
+        var bad = Project([localStore, policyStore with { Coverage = SuppliedFirewallStoreCoverage.AccessDenied },
+            effectiveStore with { ObservedAt = now.AddSeconds(1) }],
+            item, item with { Filters = SuppliedFirewallStoreFilters.Unavailable }, item with { Source = policy });
+        check(bad.Status == RunStatus.Partial &&
+            Get(bad, local, "ruleCoverage").Value is "Ambiguous" &&
+            Get(bad, policy, "storeCoverage", false).Value is "InvalidEvidence" &&
+            Get(bad, effective, "storeCoverage", false).Value is "InvalidEvidence" &&
+            Get(Project([localStore]), effective, "ruleCoverage").Value is "NotCollected",
+            "Conflicting rules, inconsistent sources and future evidence never produce authoritative store comparisons.");
+        var invalid = ApprovedFirewallStoreComparison.Project(scope, snapshot, now, [rule, rule], [], []);
+        check(invalid.Status == RunStatus.Partial && invalid.Observations.Count == 0,
+            "Duplicate approvals fail closed before projecting any rule.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-firewall-stores-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, gaps.Status,
+                [new(Guid.NewGuid(), new("07", "Windows Firewall"), now, now, 0, gaps)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("UnknownInPartialStore", StringComparison.Ordinal) &&
+                html.Contains("No enforcement, precedence, removal, or reachability inference", StringComparison.Ordinal) &&
+                new[] {scope, snapshot, rule, foreign}.All(identifier =>
+                    !html.Contains(identifier.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(identifier.ToString("D"), StringComparison.OrdinalIgnoreCase)),
+                "Standard report preserves coverage gaps and excludes opaque reference tokens.");
         }
         finally { directory.Delete(recursive: true); }
     }
