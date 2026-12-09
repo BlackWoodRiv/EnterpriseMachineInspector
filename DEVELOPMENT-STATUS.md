@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REL-06A | Jarvis | 2026-12-09 | Own `docs/release-acceptance.md` plus this task's status row. Coordinate only the shared development status; no other shared paths. | Existing Codex reservations and other independent paths may proceed. |
 | WIN-20A | Codex scheduled-task inventory | 2026-12-09 | New module 20 collector and fixtures, collector registration, fixture runner, dedicated Windows task smoke script and CI step. Existing WindowsSmoke.ps1 and README belong to WIN-28B. | Other independent collectors and reporting can proceed. |
 | FS-19A | Codex | 2026-12-09 | Own fixture-backed traversal policy for module 19 with depth, entry and reparse boundaries. Shared overlap: DEVELOPMENT-STATUS.md. Reuse an existing fixture entry point or coordinate runner changes. | Live collector registration, CI and Windows smoke can proceed. |
 
@@ -122,7 +121,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REP-03A | Verified (synthetic CLI) | Add a CSV export of module IDs and execution status from normalized report metadata without exporting observations. | Synthetic reports; no collector, schema or runtime changes |
 | REL-02B | Verified (synthetic CLI) | Compare two bounded startup timing artifacts using explicit tolerance and compatible inputs. | Synthetic measurements; no representative Windows performance claim |
 | REL-05A | Verified (synthetic CLI) | Create and verify SHA-256 metadata for explicitly selected release artifacts. | Synthetic artifact bytes; SBOM and signing separate |
-| REL-06A | In progress | Provide candidate handoff and operator acceptance scenarios with explicit sign-off fields. | Documentation only; operator execution and acceptance remain open |
+| REL-06A | Verified (documentation) | Provide candidate handoff and operator acceptance scenarios with explicit sign-off fields. | Documentation only; operator execution and acceptance remain open |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
@@ -204,3 +203,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REP-03A | Export module coverage as a minimal CSV | Six synthetic CLI tests passed. Exports only module ID and status; no real reports, Windows execution, or full bundle validation tested. |
 | 2026-12-09 | REL-02B | Compare same-host CLI startup timings | Six synthetic tests passed. Caller confirms same measurement conditions; no real Windows timings or benchmark gate closure. |
 | 2026-12-09 | REL-05A | Add bounded candidate artifact checksums | Six end-to-end synthetic tests passed including tamper and symlink rejection. Windows opening, real artifacts, signing and SBOM remain unverified. |
+| 2026-12-09 | REL-06A | Document operator acceptance scenarios and sign-off | Verified three repo links and five scenario/result rows. No Windows UAT was run and owner acceptance remains open. |
