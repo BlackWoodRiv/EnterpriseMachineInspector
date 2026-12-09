@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| REVIEW-F05 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REVIEW-F05 | In progress | Audit fixed-volume metric source contracts and hosted scope | Review local fixed-root evidence; no new native calls or assumptions about other volumes. |
 | WIN-06J | Verified (portable) | Test unknown prefix coverage independently of absent IPv6 addresses | Portable fixture verified; no runtime or network change. |
 | WIN-06I | Verified (portable) | Expose bounded count of known interface prefix lengths by family | Portable fixtures verified; no network I/O or expanded sampling. |
 | REVIEW-F04 | Verified (source review) | Audit missing hardware evidence wording and report behavior | Source audit complete; renderer change and Chromium acceptance remain separate. |
