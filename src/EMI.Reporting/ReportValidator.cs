@@ -22,7 +22,7 @@ public static class ReportValidator
     // The operator supplies a local report directory under their control.
     // Validation checks integrity against the manifest. It does not authenticate the manifest.
     public static ReportValidation Validate(DirectoryInfo directory) =>
-        ValidateBundle(directory, loadSnapshot: false, out _);
+        ValidateBundle(directory, loadSnapshot: false, out _, out _);
 
     /// <summary>
     /// Loads a summary of up to 16 MiB from a local report bundle under operator control.
@@ -30,14 +30,15 @@ public static class ReportValidator
     /// </summary>
     public static SnapshotLoadResult LoadSnapshot(DirectoryInfo directory)
     {
-        var validation = ValidateBundle(directory, loadSnapshot: true, out var report);
-        return new(validation, report);
+        var validation = ValidateBundle(directory, loadSnapshot: true, out var report, out var classification);
+        return new(validation, report) { Classification = classification };
     }
 
     private static ReportValidation ValidateBundle(
-        DirectoryInfo directory, bool loadSnapshot, out ScanReport? report)
+        DirectoryInfo directory, bool loadSnapshot, out ScanReport? report, out string? classification)
     {
         report = null;
+        classification = null;
         try
         {
             for (DirectoryInfo? ancestor = directory; ancestor is not null; ancestor = ancestor.Parent)
@@ -101,6 +102,11 @@ public static class ReportValidator
                     parsed.MachineId != manifest.MachineId || parsed.Profile != manifest.Profile)
                     return new(false, "SnapshotIdentityMismatch");
                 report = parsed;
+                classification = manifest.Classification == DataClassification.Internal &&
+                    parsed.Runs.All(run => run.Result.Observations.All(
+                        observation => observation.Classification == DataClassification.Internal))
+                    ? DataClassification.Internal
+                    : DataClassification.Restricted;
             }
 
             return new(true, "Valid");
@@ -163,10 +169,13 @@ public static class ReportValidator
     }
 
     private sealed record Manifest(
-        string? SchemaVersion, Guid ScanId, Artifact?[]? Artifacts, string? MachineId, string? Profile);
+        string? SchemaVersion, Guid ScanId, Artifact?[]? Artifacts, string? MachineId, string? Profile, string? Classification);
     private sealed record Artifact(string? Path, long? SizeBytes, string? Sha256);
 }
 
 public sealed record ReportValidation(bool Valid, string Code);
 
-public sealed record SnapshotLoadResult(ReportValidation Validation, ScanReport? Report);
+public sealed record SnapshotLoadResult(ReportValidation Validation, ScanReport? Report)
+{
+    public string? Classification { get; init; }
+}

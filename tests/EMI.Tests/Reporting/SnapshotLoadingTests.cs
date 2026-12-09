@@ -20,6 +20,7 @@ internal static class SnapshotLoadingTests
                 }
             }, .. original.Runs.Skip(1)]
         };
+        CheckBundleComparison(check, original);
         var folder = Directory.CreateTempSubdirectory("emi-snapshot-");
         try
         {
@@ -68,6 +69,62 @@ internal static class SnapshotLoadingTests
         finally
         {
             folder.Delete(recursive: true);
+        }
+    }
+
+    private static void CheckBundleComparison(Action<bool, string> check, ScanReport original)
+    {
+        var baseline = Directory.CreateTempSubdirectory("emi-compare-baseline-");
+        var current = Directory.CreateTempSubdirectory("emi-compare-current-");
+        try
+        {
+            check(SnapshotBundles.Compare(baseline, current, sameMachineConfirmed: false)
+                is { Code: "MachineIdentityUnconfirmed", FailedInput: null, Changes: null },
+                "Bundle comparison requires confirmation before reading either snapshot");
+            check(SnapshotBundles.Compare(baseline, current, sameMachineConfirmed: true)
+                is { FailedInput: SnapshotInput.Baseline, Changes: null },
+                "An invalid baseline is reported without a comparison");
+
+            ReportWriter.Write(original, baseline);
+            check(SnapshotBundles.Compare(baseline, current, sameMachineConfirmed: true)
+                is { FailedInput: SnapshotInput.Current, Changes: null },
+                "An invalid current bundle is identified separately");
+
+            var first = original.Runs[0];
+            var previous = first.Result.Observations[0];
+            var revised = original with
+            {
+                ScanId = Guid.NewGuid(),
+                Runs = [first with
+                {
+                    Result = first.Result with
+                    {
+                        Observations =
+                        [previous with { Value = "10.0.2", Classification = DataClassification.Restricted },
+                            .. first.Result.Observations.Skip(1)]
+                    }
+                }, .. original.Runs.Skip(1)]
+            };
+            ReportWriter.Write(revised, current);
+
+            var comparison = SnapshotBundles.Compare(baseline, current, sameMachineConfirmed: true);
+            check(comparison is { Code: "Eligible", Changes.Classification: DataClassification.Restricted } &&
+                comparison.Changes.BaselineScanId == original.ScanId &&
+                comparison.Changes.CurrentScanId == revised.ScanId &&
+                comparison.Changes.Fields.Any(field => field.Key.Field == "version" &&
+                    field.Change == SnapshotFieldChange.Modified),
+                "Verified bundle comparison preserves source identities, stable changes, and restricted classification");
+            check(!JsonSerializer.Serialize(comparison).Contains("10.0.2", StringComparison.Ordinal),
+                "Bundle comparisons report change states without copying observation values");
+
+            check(SnapshotBundles.Compare(baseline, baseline, sameMachineConfirmed: true)
+                is { Changes.Classification: DataClassification.Internal },
+                "Two internal bundles produce an internal comparison");
+        }
+        finally
+        {
+            baseline.Delete(recursive: true);
+            current.Delete(recursive: true);
         }
     }
 

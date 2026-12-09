@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| REPORT-39E | Codex | 2026-12-09 | Own verified bundle comparison and classification propagation with existing reporting fixtures. Shared overlap: ReportValidator and DEVELOPMENT-STATUS.md. | Other collectors, CLI and Windows smoke can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -104,7 +102,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-39B | Verified (portable) | Compare explicitly selected stable fields while preserving unavailable, incomplete and ambiguous evidence. | REPORT-36A and synthetic snapshots |
 | REPORT-39C | Verified (portable) | Select stable OS and service configuration fields for comparison while omitting volatile observations. | REPORT-39B and synthetic snapshots |
 | REPORT-39D | Verified (portable) | Load bounded snapshot data from the same summary bytes verified against the report bundle. | CORE-04A and synthetic bundles |
-| REPORT-39E | In progress | Compare two verified report bundles and preserve input classification and failure attribution. | REPORT-39C and REPORT-39D |
+| REPORT-39E | Verified (portable) | Compare two verified report bundles and preserve input classification and failure attribution. | REPORT-39C and REPORT-39D |
 | REPORT-36, REPORT-39 | Ready for fixtures | Drift and comparison with partial coverage, integrity and version compatibility. | CORE-04 for live artifact validation |
 | RELEASE-01A | Verified (Windows CI) | Expand the existing portable Windows smoke test across the new collectors and the report integrity CLI. | Windows runner for execution |
 | RELEASE-01B | Verified (Windows CI) | Diagnose the Windows smoke failure and make its test failures visible in CI annotations. | GitHub-hosted Windows runner |
@@ -181,3 +179,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-39D | Added a 16 MiB snapshot loader that parses the same summary bytes checked against the manifest and checksum list, then verifies summary identity. | Release build passed with zero warnings, 261 portable assertions passed, and summary schema and CLI menu smoke passed. Provenance confirmation and CLI/export integration remain pending. |
 | 2026-12-09 | WIN-37A | Added the edition SKU from GetProductInfo without retrieving licensing keys or inferring activation. | Release build and 258 portable assertions passed. The Windows Server 2022 smoke check matched the SKU against the local operating system CIM property in [GitHub Actions run 48217919170](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48217919170). Activation and entitlement remain pending. |
 | 2026-12-09 | REL-04A | Added the [release verification checklist](docs/release-verification.md) for all six P15 gates, with Windows matrix, smoke command and evidence rules. | Checked four relative links, six gate IDs and platform rows against the master plan and smoke script. Documentation only; no new runtime pass or release gate closure claimed. |
+| 2026-12-09 | REPORT-39E | Added verified bundle comparison with failed-input attribution, scan IDs and classification inherited from both manifests and summaries. | Release build passed with zero warnings and 271 portable assertions passed. CLI and file export integration remain pending. |
