@@ -19,7 +19,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | ANALYSIS-34A | Freebuff agent on `freebuff/5e3f6e42ecf1c8dfe1445ed5` | 2026-12-09 | Owns `src/EMI.Application/Analysis/VulnerabilityAdvisoryMatcher.cs` and `tests/EMI.Tests/VulnerabilityAdvisoryMatcherTests.cs`. Shared edits: one line in `tests/EMI.Tests/Program.cs` and this file. No other agent should edit those two lines at merge time. | Collectors, CLI, profiles, schemas, Windows smoke and other analysis tasks can proceed. |
-| APP-16D | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticSeverityBudget.cs, tests/EMI.Tests/Analysis/DiagnosticSeverityBudgetTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-05E | Jarvis | 2026-12-09 | tools/compare_candidate_components.py, tests/test_compare_candidate_components.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | ANALYSIS-35F | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MemoryInstalledGap.cs, tests/EMI.Tests/Analysis/MemoryInstalledGapTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-05C | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotCadencePolicy.cs, tests/EMI.Tests/Reporting/SnapshotCadencePolicyTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
@@ -170,7 +169,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-05B | Verified (portable) | Summarize bounded normalized timeline cadence without exposing snapshot identifiers | In-memory timestamps; no filesystem or host identity claim |
 | REL-04E | Verified (documentation) | Document a candidate evidence cross-reference and reproducible artifact retention procedure | Documentation; not operator acceptance or signing |
 | REPORT-04F | Verified (portable CLI) | Exercise review rejection and classification stability on validly hashed synthetic edge cases | Synthetic validly hashed bundles; no live collection |
-| APP-16D | In progress | Classify diagnostic severity budget from bounded normalized counters | Synthetic severity counts; no source or payload capture |
+| APP-16D | Verified (portable) | Classify diagnostic severity budget from bounded normalized counters | Synthetic severity counts; no source or payload capture |
 | REL-05E | In progress | Add bounded candidate component drift check for explicitly supplied evidence files | Synthetic manifests only; no advisory matching or feed |
 | ANALYSIS-35F | In progress | Compare installed and OS-usable RAM evidence without claiming consumption | Synthetic normalized module 03 observations; no new native collection |
 | REPORT-05C | In progress | Assess whether supplied snapshot cadence meets a declared minimum coverage and interval policy | Synthetic snapshots; absence stays distinct from a policy pass |
@@ -299,3 +298,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-05B | Summarize snapshot cadence without identifiers | Nine new synthetic assertions passed in the portable Release fixture suite. No filesystem reads or same-machine claim. |
 | 2026-12-09 | REL-05D | Verify candidate hashes and component evidence together | Six synthetic CLI tests passed; verification binds the component evidence to the exact supplied artifact set. Windows and release signing remain separate. |
 | 2026-12-09 | REPORT-04F | Test review coverage, identity and Restricted classification at the CLI | Synthetic Python CLI smoke passed on .NET 10. Correctly rehashed inconsistent coverage and identity were rejected in JSON and CSV; Restricted classification was preserved without exposing observations. Hosted CI pending. |
+| 2026-12-09 | APP-16D | Evaluate declared diagnostic severity ceilings | Ten new portable synthetic checks passed. Missing/unmapped counters do not imply a pass, and no diagnostic payloads are read. |
