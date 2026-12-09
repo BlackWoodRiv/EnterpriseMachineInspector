@@ -40,7 +40,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | MOD-H50 | Codex | 2026-12-09 | module 26 collector files under src/EMI.Infrastructure.Windows/Collectors/26/ and tests/EMI.Tests/Collectors/26/WindowsDriverTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
-| DOC-J03 | Jarvis | 2026-12-09 | docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -55,7 +54,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-J03 | In progress | Publish six verified direct-queue slices and preserve disjoint work | Documentation only; preserve Codex work, do not claim portable slices as whole criteria. |
+| DOC-J03 | Verified | Publish six verified direct-queue slices and preserve disjoint work | Documentation only; preserve Codex work, do not claim portable slices as whole criteria. |
 | MOD-H12B | Verified (portable partial) | Project event-query coverage and retention into standard report observations | Wave J06; supplied synthetic bounded read results only. No channel names, raw records, real channels, or native reconfiguration. |
 | MOD-H25B | Verified (portable partial) | Project configured backup recurrence and observed history into normalized reports | Wave J05; existing typed backup evidence only. No live scheduler, filesystem, backup or restore. |
 | MOD-H07B | Verified (portable partial) | Count bounded NCSA common log records without retaining payloads | Wave J04; explicitly supplied synthetic Common Log inputs only. No file, real log, archive, host, user data or APP-16K reads. |
@@ -1177,3 +1176,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H25B | Project configured backup recurrence and observed history into normalized reports | Release and focused builds clean; 10 backup-report checks passed through standard JSON and HTML, 1540 main .NET assertions, 88 Python tests and interactive console smoke passed. UTC recurrence, window bounds, independent schedule/history coverage, source counts, conflicts, and unknown-versus-zero are explicit. No scheduler, backup, restore or live source was run; native product integration remains open. |
 | 2026-12-09 | MOD-H40 | Parse bounded synthetic JSON and XML setting presence with ordered provenance | Release clean, 1555 portable assertions including 15 new parsing checks, schema and console smoke passed. Missing, rejected, conflicting and over-limit sources retain distinct coverage and cannot erase known lower-priority declarations. Raw settings and values are excluded from results. Broader formats and criterion credit remain open. |
 | 2026-12-09 | MOD-H12B | Project event-query coverage and retention into standard report observations | Release and focused builds clean; 10 event-window checks through standard JSON and HTML, 1555 main .NET assertions, 88 Python tests and interactive console smoke passed. Preserved requested/evaluated/retained windows, accepted lower-bound count, empty-vs-denied/invalid/cancelled, and did not output opaque scope or record identities. No new native source or product collector. |
+| 2026-12-09 | DOC-J03 | Publish six verified direct-queue slices and preserve disjoint work | Verified forty unique canonical targets and six direct portable deliveries, linked NCSA, backup and event report fixtures, and moved two parallel claims to independent ready continuations. No criterion promotion. |
