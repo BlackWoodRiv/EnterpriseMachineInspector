@@ -1,0 +1,137 @@
+namespace EMI.Application;
+
+/// <summary>
+/// Operator acceptance slices from Master Plan §2, modules 21–40. An evidence key refers to
+/// a verified DEVELOPMENT-STATUS work item covering the stated slice, not the entire module.
+/// </summary>
+internal static class ModuleProgressCriteria21To40
+{
+    internal static IReadOnlyList<ModuleDeliveryDefinition> All { get; } = Array.AsReadOnly<ModuleDeliveryDefinition>(
+    [
+        new("21", ModulePlatformValidation.WindowsPartial,
+            new("Inventory names under machine and current-user Run and RunOnce registry keys with scope and access coverage", "WIN-21A"),
+            new("Inventory explicitly approved Startup folders and distinguish per-user from machine entries"),
+            new("Associate startup entries with relevant approved applications, services and scheduled tasks"),
+            new("Provide approved signer and version metadata with source provenance without executing entries")),
+
+        new("22", ModulePlatformValidation.WindowsPartial,
+            new("Report selected UAC settings and the registry Secure Boot indicator with explicit unknown and source coverage", "WIN-22A"),
+            new("Collect Defender or supported security-provider status, version and signature age without remediation"),
+            new("Report supported TPM, BitLocker and VBS posture"),
+            new("Distinguish local security policy evidence and unsupported providers across applicable environments")),
+
+        new("23", ModulePlatformValidation.WindowsPartial,
+            new("Report selected Windows restart-marker presence by source without starting an update operation", "WIN-23A"),
+            new("Inventory installed updates and KB identifiers separately from update history"),
+            new("Report update-source policy and last observed success or failure"),
+            new("Report operating-system servicing support status from supported evidence")),
+
+        new("24", ModulePlatformValidation.WindowsPartial,
+            new("Enumerate visible local share names and types with bounded results and coverage", "WIN-24A"),
+            new("Report approved share paths and descriptions"),
+            new("Report share ACLs separately from related NTFS ACL references"),
+            new("Summarize sessions or open files only in an explicitly authorized local scope without remote crawling")),
+
+        new("25", ModulePlatformValidation.NotVerified,
+            new("Read owner and group for approved paths without changing ACLs"),
+            new("Preserve access allow and deny entries together with explicit and inherited distinctions"),
+            new("Resolve supported SIDs and preserve unresolved identifiers explicitly"),
+            new("Calculate requested effective-access estimates with documented limitations")),
+
+        new("26", ModulePlatformValidation.WindowsPartial,
+            new("Report local driver service names, types and states using read-only service-control metadata", "WIN-26A"),
+            new("Inventory associated PnP device identifiers and device classes"),
+            new("Report installed driver provider, version and date with fixture agreement"),
+            new("Report available signer and package details without installing or updating drivers")),
+
+        new("27", ModulePlatformValidation.WindowsPartial,
+            new("Report configured local and Group Policy Remote Desktop settings, configured port and NLA separately", "WIN-27A"),
+            new("Correlate firewall associations with independently observed local listener evidence"),
+            new("Report WinRM listener and authentication metadata and Remote Management roles"),
+            new("Keep configured, listening and reachable states distinct without contacting remote systems")),
+
+        new("28", ModulePlatformValidation.WindowsPartial,
+            new("Report Windows-visible processor virtualization capability flags", "WIN-28A"),
+            new("Record observed x86 or x64 CPUID hypervisor-presence evidence", "WIN-28B"),
+            new("Inventory approved Hyper-V VM state, CPU and RAM plus virtual disk and network associations"),
+            new("Report WSL distribution metadata within the approved scope without starting guests")),
+
+        new("29", ModulePlatformValidation.NotVerified,
+            new("Report the explicitly authorized local container engine version and daemon access limitations"),
+            new("Inventory approved container and image identity metadata and state"),
+            new("Report approved ports, mounts, resource limits or usage, and logging-driver metadata"),
+            new("Verify unsupported or denied engine access is explicit and no secret environment values or actions are used")),
+
+        new("30", ModulePlatformValidation.NotVerified,
+            new("Inventory approved backup software and service evidence"),
+            new("Report configured backup schedules and recent observed history"),
+            new("Summarize scoped backup-file metadata, age and coverage"),
+            new("Preserve existing restore-test evidence separately from file presence without initiating backup or restore")),
+
+        new("31", ModulePlatformValidation.WindowsPartial,
+            new("Report the local .NET Framework 4 Full release registry value with conservative version mapping", "WIN-31A"),
+            new("Report allowlisted Windows-installer registrations for shared runtimes with registry-view coverage", "WIN-31B"),
+            new("Inventory approved machine and current-user environment metadata and allowed PATH entries with source scopes"),
+            new("Identify supported SDKs, tools and unregistered runtime installations"),
+            new("Report approved application-specific overrides without secret values or other-process memory")),
+
+        new("32", ModulePlatformValidation.PortableFixtures,
+            new("Evaluate expected-running status from supplied service evidence and distinguish uncertain or conflicting observations", "ANALYSIS-32A"),
+            new("Aggregate supplied expected service states without confusing uncertain evidence with application availability", "ANALYSIS-32B"),
+            new("Summarize supplied typed application component outcomes with unknown readiness kept explicit", "ANALYSIS-32C"),
+            new("Derive site, pool, service and process health from normalized application evidence"),
+            new("Correlate error trends and support specifically authorized health checks with timeout and no automatic credentials")),
+
+        new("33", ModulePlatformValidation.PortableFixtures,
+            new("Build a bounded deterministic immutable graph from caller-supplied opaque evidence identities", "ANALYSIS-33A"),
+            new("Represent supplied relationship confidence, scope, validation time and ambiguous or unresolved outcomes", "ANALYSIS-33B"),
+            new("Correlate application, host, process and configuration evidence from normalized producers"),
+            new("Correlate database, package, certificate and diagnostic relationships while preserving their provenance")),
+
+        new("34", ModulePlatformValidation.PortableFixtures,
+            new("Match supplied exact package versions against a supplied dated offline advisory set with explicit uncertainty", "ANALYSIS-34A"),
+            new("Evaluate supported affected-version ranges and confidence from the advisory dataset"),
+            new("Present advisory identifier, severity, source and appropriate remediation guidance"),
+            new("Verify the approved advisory refresh workflow preserves authorization, provenance and default offline behavior")),
+
+        new("35", ModulePlatformValidation.PortableFixtures,
+            new("Classify bounded normalized disk capacity against explicit thresholds and preserve missing or invalid evidence", "ANALYSIS-35A"),
+            new("Summarize scoped fixed-volume capacity assessments without emitting volume identity", "ANALYSIS-35C"),
+            new("Assess available memory using matching normalized OS-usable and available measurements", "ANALYSIS-35D"),
+            new("Evaluate fixed-volume and memory observation freshness against an explicit time policy", "ANALYSIS-35G"),
+            new("Report CPU, RAM and disk performance or saturation within supported units and time windows"),
+            new("Combine service and event trends with health coverage without assuming unavailable evidence is healthy")),
+
+        new("36", ModulePlatformValidation.PortableFixtures,
+            new("Distinguish module coverage limitations before interpreting observations as comparable changes", "REPORT-36A"),
+            new("Compare explicitly selected stable fields with missing and ambiguous evidence kept separate", "REPORT-39B"),
+            new("Summarize confirmed and uncertain stable-field changes without copying original field values", "REPORT-36C"),
+            new("Provide approved canonical drift for additional entity and configuration types"),
+            new("Compare authorized policy and allowed configuration changes without retaining protected values")),
+
+        new("37", ModulePlatformValidation.WindowsPartial,
+            new("Report the observed Windows edition SKU without collecting product keys", "WIN-37A"),
+            new("Report approved product activation and licensing metadata separately from edition"),
+            new("Present supplied entitlement evidence and visible expiry metadata without claiming legal compliance")),
+
+        new("38", ModulePlatformValidation.PortableFixtures,
+            new("Report locally configured Windows Time mode, peers and client settings with explicit coverage", "WIN-38A"),
+            new("Verify local time, UTC time and timezone correspondence across supported Windows configurations"),
+            new("Report actual synchronization status, source and last successful sync separately from configuration"),
+            new("Report existing offset evidence without initiating synchronization or unapproved network requests")),
+
+        new("39", ModulePlatformValidation.WindowsPartial,
+            new("Check declared machine identity confirmation, supported schema compatibility and planned scope", "REPORT-39A"),
+            new("Load bounded snapshot bytes whose integrity was checked against the supplied report bundle", "REPORT-39D"),
+            new("Compare verified stable OS and service configuration evidence with classification and failure attribution", "REPORT-39E"),
+            new("Expose verified comparison JSON through a read-only command", "REPORT-39F"),
+            new("Support approved schema migration with explicit compatibility boundaries"),
+            new("Match additional supported entities and export deltas while distinguishing unknown from removed evidence")),
+
+        new("40", ModulePlatformValidation.PortableFixtures,
+            new("Evaluate an explicit required-module coverage rule without interpreting unavailable evidence as compliant", "ANALYSIS-40A"),
+            new("Evaluate a supplied versioned rule set with applicability and waived exceptions over module coverage", "ANALYSIS-40C"),
+            new("Evaluate organization-defined evidence rules beyond required-module coverage with applicability and uncertainty"),
+            new("Report scoped policy evidence and exceptions without remediation or certification"))
+    ]);
+}
