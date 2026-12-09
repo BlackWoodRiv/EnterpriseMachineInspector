@@ -139,6 +139,24 @@ internal static class WindowsTimeTests
             unavailableZone.Observations.Count(item => item.EvidenceType == "Configured") == 7,
             "Time zone access failure preserves UTC and independent registry observations");
 
+        foreach (var (value, normalized, status) in new (string?, string?, string)[]
+        {
+            ("nosync", "NoSync", "Present"), ("Ntp", "NTP", "Present"), ("nt5ds", "NT5DS", "Present"),
+            ("AllSync", "AllSync", "Present"), ("unexpected", null, "Unresolved"), (" NTP", null, "Unresolved"),
+            (null, null, "Missing")
+        })
+        {
+            var modes = await new WindowsTimeCollector(new FixtureClock(), (path, name) =>
+                name != "Type" ? null : path == WindowsTimeCollector.PolicyPath ? value :
+                    throw new UnauthorizedAccessException(), () => true).CollectAsync(default);
+            Observation ReadMode(string entity) => modes.Observations.Single(item =>
+                item.Entity == entity && item.Field == "configuredSyncModeClassification");
+            check(ReadMode("windowsTime.local") is { Value: null, ValueStatus: "NotAccessible" } &&
+                Equals(ReadMode("windowsTime.policy").Value, normalized) &&
+                ReadMode("windowsTime.policy").ValueStatus == status && ReadMode("windowsTime.policy").EvidenceType == "Inferred",
+                "The local and policy declarations stay independent; unknown, denied and missing modes are not no-sync");
+        }
+
         var unsupported = new WindowsTimeCollector(new FixtureClock(), (_, _) =>
             throw new InvalidOperationException("Unsupported collectors must not read settings."), () => false);
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported,

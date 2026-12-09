@@ -111,6 +111,14 @@ public sealed class WindowsTimeCollector : ICollector
             observations.Add(new Observation(setting.Entity, setting.Field, value,
                 $@"Registry:HKLM\{setting.Path}\{setting.Name}", clock.GetUtcNow(),
                 setting.Unit, valueStatus, EvidenceType: "Configured"));
+            if (setting.Field == "syncMode")
+            {
+                string? normalized = value is string mode ? NormalizeTimeMode(mode) : null;
+                observations.Add(new Observation(setting.Entity, "configuredSyncModeClassification", normalized,
+                    $@"Registry:HKLM\{setting.Path}\{setting.Name}", utc,
+                    ValueStatus: normalized is not null ? "Present" :
+                        valueStatus == "Present" ? "Unresolved" : valueStatus, EvidenceType: "Inferred"));
+            }
         }
 
         foreach (var scope in new[] { "windowsTime.local", "windowsTime.policy" })
@@ -129,6 +137,17 @@ public sealed class WindowsTimeCollector : ICollector
             "Local clock, current daylight-saving state derived from the time zone, and configured Windows Time settings only. Effective peer and last synchronization are unverified.",
             observations));
     }
+
+    // Only the documented W32Time Type declarations are interpreted, not effective behavior.
+    // https://learn.microsoft.com/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings
+    private static string? NormalizeTimeMode(string value) => value.Length > 7 ? null : value.ToUpperInvariant() switch
+    {
+        "NOSYNC" => "NoSync",
+        "NTP" => "NTP",
+        "NT5DS" => "NT5DS",
+        "ALLSYNC" => "AllSync",
+        _ => null
+    };
 
     private static object? ReadRegistrySetting(string path, string name)
     {
