@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| WIN-17B | Codex certificate metadata task | 2026-12-09 | Module 17 collector and fixtures, Windows smoke and README. Coordinate changes to the certificate reader and its report fields. | Other independent collectors and reporting can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -64,7 +62,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-10A | Verified (portable) | Add bounded, read-only local process identity and memory snapshots. | Local process APIs |
 | WIN-10 | Partial | Add timed CPU sampling, process I/O and endpoint correlation. | WIN-10A and authorization for active diagnostics |
 | WIN-17A | Verified (portable) | Read selected LocalMachine certificate stores and report public fingerprints and validity metadata. | Local read APIs |
-| WIN-17B | In progress | Report public-key and signature algorithm OIDs without key export or trust evaluation. | Local certificate stores |
+| WIN-17B | Verified (Windows CI) | Report public-key and signature algorithm OIDs without key export or trust evaluation. | Local certificate stores |
 | WIN-17 | Partial | Add store coverage, key usage and offline-safe trust or binding analysis in later scopes. | WIN-17A and policy |
 | WIN-11, WIN-18 | Ready | IIS topology and authorized event data. | Explicit scope gate for extra event channels or ETW, IIS fixture for live verification |
 | WIN-23A | Verified (Windows CI) | Add read-only Windows restart-marker inventory with source-specific results. | Local registry reads |
@@ -132,3 +130,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-08 | WIN-09B | Added bounded, read-only SCM startup mode queries with independent status and configuration evidence. No service command lines or account data are emitted. | Release build and 149 portable assertions passed, menu regression passed, and the Windows Event Log service start mode matched the native result on Windows Server 2022 in [GitHub Actions run 48162118877](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48162118877). Delayed start and dependency details remain pending. |
 | 2026-12-08 | WIN-28A | Added processor virtualization capability observations from the Windows API. | Release build and 152 portable assertions passed, menu regression passed, and both feature reads were verified on Windows Server 2022 in [GitHub Actions run 48162785633](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48162785633). Hypervisor and VM inventory remain pending. |
 | 2026-12-08 | WIN-03B | Added exact processor model and vendor labels for logical processor 0 with registry provenance. | Release build and 153 portable assertions passed, menu regression passed, and Windows Server 2022 smoke matched the reported model to the registry in [GitHub Actions run 48176839655](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48176839655). Full CPU topology remains pending. |
+| 2026-12-09 | WIN-17B | Added signature and public-key algorithm OIDs without key export or trust evaluation. | Release build and 154 portable assertions passed, and Windows Server 2022 smoke matched both OIDs to the root-store certificate in [GitHub Actions run 48214413731](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48214413731). Key usage and trust evaluation remain pending. |
