@@ -182,6 +182,7 @@ DatabaseProviderCoverageTests.Run(Check);
 EventRetentionWindowTests.Run(Check);
 ClockOffsetEvidenceTests.Run(Check);
 PerformanceCounterWindowTests.Run(Check);
+LocalProxyModeEvidenceTests.Run(Check);
 IisAppPoolReadinessTests.Run(Check);
 ScanBudgetAllocationTests.Run(Check);
 EvidenceRelationshipTests.Run(Check);

@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G45 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/LocalProxyModeEvidence.cs, tests/EMI.Tests/Analysis/LocalProxyModeEvidenceTests.cs, tests/EMI.Tests/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G45 | In progress | Classify explicit local proxy mode without inspecting destinations | Caller-supplied fixed flags only; no URLs, credentials, web requests, registry reads, VPN discovery, remote access or traffic tests. |
+| MOD-G45 | Implemented (portable partial) | Classify explicit local proxy mode without inspecting destinations | Normalized caller-supplied flags only; no effective route, registry or VPN/remote-access evidence. |
 | MOD-G44 | Implemented (portable partial) | Distinguish fixed-volume readiness from unverified online and encryption state | Read-only fixed-root readiness; BitLocker, volume online state, physical devices, mount layout and Windows-specific acceptance remain unknown. |
 | MOD-G37 | Implemented (portable partial) | Represent supplied Windows activation separately from edition and entitlement | Default SKU collector unchanged; scoped synthetic activation only, no keys, provider calls, product identifiers or entitlement conclusions. |
 | DOC-01L | Verified (generated status) | Publish updated permission module rubric evidence | Generated from exact committed ledger; no broader privilege or execution-account claim. |
@@ -975,3 +974,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-01L | Publish updated permission module rubric evidence | Generator exact --check passed against ledger 273ab81c8fe41e753b407b55cf2147bf035f5d3d; 108/232 (46.6%) overall; execution context 3/6, scoped Windows. |
 | 2026-12-09 | MOD-G37 | Represent supplied Windows activation separately from edition and entitlement | Release 0 warnings/errors; 1311 .NET assertions, 88 Python tests; independent edition/activation, denied, not collected, unresolved and invalid fixture states. |
 | 2026-12-09 | MOD-G44 | Distinguish fixed-volume readiness from unverified online and encryption state | Release 0 warnings/errors; 1313 .NET assertions, 88 Python tests; ready, not-ready, inaccessible and not collected proven, no network roots or inferred BitLocker. |
+| 2026-12-09 | MOD-G45 | Classify explicit local proxy mode without inspecting destinations | Release 0 warnings/errors; 1317 .NET assertions, 88 Python tests; direct, scoped, mixed, partial and denied flag semantics, no raw network data. |
