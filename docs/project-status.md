@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [359716bf](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/359716bf7dc1792cb84dea3b12b57a65623d5e7e).
+Evidence snapshot: **2026-12-09 UTC** at [273ab81c](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/273ab81c8fe41e753b407b55cf2147bf035f5d3d).
 
-**Implementation coverage: 107/232 criteria (46.1%).**
+**Implementation coverage: 108/232 criteria (46.6%).**
 Modules: 1 complete, 34 partial, 5 not started, out of 40.
 Platform evidence: 0 full Windows, 22 scoped Windows, 13 portable fixtures, 5 not verified.
 
@@ -24,7 +24,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 | ID | Module | Criteria | Implementation | Platform evidence |
 | --- | --- | ---: | --- | --- |
-| 01 | [Execution context](#module-01) | 2/6 (33%) | Partial | Scoped Windows |
+| 01 | [Execution context](#module-01) | 3/6 (50%) | Partial | Scoped Windows |
 | 02 | [Operating system](#module-02) | 3/7 (42%) | Partial | Scoped Windows |
 | 03 | [Hardware](#module-03) | 9/12 (75%) | Partial | Scoped Windows |
 | 04 | [Storage](#module-04) | 5/9 (55%) | Partial | Scoped Windows |
@@ -76,7 +76,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Open: Document and verify normal versus elevated and service-account execution with no automatic elevation.
 - Open: Report allowed machine and account context, session, architecture, locale, and timezone.
 - Open: Show available and enabled privileges and output ACL context.
-- Open: Distinguish permission denial, unavailable platform capability, and required consent for supported collectors.
+- Delivered (MOD-G41): Distinguish permission denial, unavailable platform capability, and required consent for supported collectors.
 
 ### Module 02
 
