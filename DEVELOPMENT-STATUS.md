@@ -28,7 +28,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| REPORT-36I1 | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -39,7 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-36I1 | In progress | Preserve the public summary-only comparison field contract | Repair exact hosted Windows regression 48262322023 without loosening the allowlist. No report payloads exposed. |
+| REPORT-36I1 | Verified (portable CLI); Windows CI pending | Preserve the public summary-only comparison field contract | Original hosted Windows allowlist remains unchanged; exact push CI pending. |
 | REPORT-31AJ | In progress | Expose coverage scope and findings availability to keyboard users | Offline synthetic dashboard with hosted Chromium regression |
 | WIN-04J | Verified (portable) | Project capacity-known and filesystem-known volume intersections | Portable fixtures verified; counts only, no extra volume reads. |
 | REPORT-37H | Verified (portable) | Verify worksheet typing for zero, missing, and not-collected values | Synthetic workbook with independent OOXML reader; desktop Excel remains separate |
@@ -712,3 +711,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-36J | Report omitted modules by input side in normalized drift coverage | Release build passed with zero warnings and 1142 portable assertions passed. The aggregate transition output counts one-sided omissions for baseline and current, excluding entries absent on both sides. Synthetic evidence only. |
 | 2026-12-09 | REPORT-37H | Verify worksheet typing for zero, missing, and not-collected values | Release build passed with zero warnings, 1142 portable assertions passed, and the synthetic review CLI smoke passed. Independent OOXML parsing verified numeric zeros, omitted missing and NotCollected values, and literal Skipped status across both workbook modes where applicable. Desktop Excel unrun. |
 | 2026-12-09 | WIN-04J | Project capacity-known and filesystem-known volume intersections | Release build without warnings; 1143 .NET assertions and 86 Python tests passed on the reserved baseline. Four distinct buckets partition sampled fixed volumes; network candidates are excluded and existing evidence is not reread. |
+| 2026-12-09 | REPORT-36I1 | Preserve the public summary-only comparison field contract | Release build without warnings; 1143 .NET assertions, 86 Python tests and actual CLI comparison of two synthetic integrity-checked bundles passed. The exact existing public field set and changed-input rejection passed. Internal metrics remain available to reports without shape changes. Hosted Windows is separate. |

@@ -500,7 +500,20 @@ static int CompareReports(string[] args)
             result.Code,
             result.FailedInput,
             Classification = result.Changes?.Classification,
-            Summary = summary
+            // The public CLI allowlist must not grow when reporting models gain internal metrics.
+            Summary = summary is null ? null : new
+            {
+                summary.Compatibility,
+                summary.Added,
+                summary.Removed,
+                summary.Modified,
+                summary.Unchanged,
+                summary.Unknown,
+                summary.Ambiguous,
+                summary.HasConfirmedChanges,
+                summary.HasComparableFields,
+                summary.HasUncertainFields
+            }
         }, ReportWriter.Json));
     }
     else
