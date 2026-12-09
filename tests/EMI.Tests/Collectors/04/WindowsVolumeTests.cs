@@ -13,6 +13,7 @@ internal static class WindowsVolumeTests
         CheckApprovedVolumeMounts(check);
         await CheckScopedStorageScan(check);
         CheckApprovedVolumeProtection(check);
+        CheckApprovedStorageActivity(check);
         const string guid = @"\\?\Volume{d58debd1-06c4-48da-8a38-089d7bcf8eca}\";
         var fixedVolume = new WindowsVolumeCollector.VolumeProbe(@"C:\", DriveType.Fixed,
             () => "NTFS", () => "", () => guid, () => 1000L, () => 400L, () => 200L);
@@ -540,6 +541,64 @@ internal static class WindowsVolumeTests
                     !html.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
                     !json.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase)),
                 "Standard reports preserve only scoped posture categories and exclude input identities.");
+        }
+        finally { destination.Delete(recursive: true); }
+    }
+
+    private static void CheckApprovedStorageActivity(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), volume = Guid.NewGuid(), instance = Guid.NewGuid(),
+            old = Guid.NewGuid(), newer = Guid.NewGuid(), foreign = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        const SuppliedStorageCoverage full = SuppliedStorageCoverage.Complete;
+        var window = new SuppliedStorageCounterWindow(instance, instance, now.AddSeconds(-2), now, new(100, 50), new(220, 50));
+        var counters = new SuppliedStoragePerformanceEvidence(scope, snapshot, volume, now, full, window);
+        var inventory = new SuppliedStorageSnapshotCapture(scope, snapshot, volume, now, full);
+        var earlier = new SuppliedExistingStorageSnapshot(scope, snapshot, volume, old, now.AddDays(-3));
+        var recent = earlier with { Reference = newer, CreatedAt = now.AddDays(-1) };
+        Collection Project(SuppliedStoragePerformanceEvidence[] a, SuppliedStorageSnapshotCapture[] b,
+            params SuppliedExistingStorageSnapshot[] c) =>
+            ApprovedStorageActivityReport.Project(scope, snapshot, now, [volume], a, b, c);
+        Observation Get(Collection report, string field) => report.Observations.Single(item => item.Field == field);
+
+        var valid = Project([counters, counters], [inventory], earlier, recent, earlier, recent with { Scope = foreign });
+        check(valid.Status == RunStatus.Success && Get(valid, "readBytesPerSecond").Value is 60m &&
+            Get(valid, "writeBytesPerSecond").Value is 0m && Get(valid, "observedSnapshotCount").Value is 2 &&
+            Get(valid, "oldestObservedSnapshotUtc").Value is DateTimeOffset oldest && oldest == earlier.CreatedAt.ToUniversalTime(),
+            "Normalized rate depends on elapsed time and existing snapshots are counted independently without alias inflation.");
+        var reset = Project([counters with { Window = window with { After = new(20, 50) } }], [inventory], recent);
+        check(reset.Status == RunStatus.Partial && Get(reset, "readCounterCoverage").Value is "ResetOrInvalidDelta" &&
+            reset.Observations.All(item => item.Field != "readBytesPerSecond") &&
+            Get(reset, "writeBytesPerSecond").Value is 0m && Get(reset, "observedSnapshotCount").Value is 1,
+            "A counter reset does not erase the other counter or invent a negative rate.");
+        var changed = Project([counters with { Window = window with { EndingInstance = foreign } }], [inventory]);
+        check(Get(changed, "performanceCoverage").Value is "CounterInstanceChanged" &&
+            changed.Observations.All(item => item.Field != "readBytesPerSecond") &&
+            Get(changed, "observedSnapshotCount").Value is 0,
+            "Counter instance replacement cannot yield rates; a complete empty inventory may still prove an observed zero.");
+        var denied = Project([counters], [inventory with { Coverage = SuppliedStorageCoverage.AccessDenied }]);
+        var conflict = Project([counters], [inventory], earlier, earlier with { CreatedAt = now.AddDays(-2) });
+        check(denied.Status == RunStatus.Partial && Get(denied, "existingSnapshotCoverage").Value is "AccessDenied" &&
+            denied.Observations.All(item => item.Field != "observedSnapshotCount") &&
+            Get(conflict, "existingSnapshotCoverage").Value is "Ambiguous" &&
+            conflict.Observations.All(item => item.Field != "observedSnapshotCount"),
+            "Denied or contradictory snapshot evidence must not become an observed zero.");
+
+        var destination = Directory.CreateTempSubdirectory("emi-approved-storage-activity-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("04", "Storage"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, destination);
+            var verification = ReportValidator.LoadSnapshot(destination);
+            string html = File.ReadAllText(Path.Combine(destination.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(destination.FullName, "summary.json"));
+            check(verification is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("readBytesPerSecond", StringComparison.Ordinal) && json.Contains("observedSnapshotCount", StringComparison.Ordinal) &&
+                new[] {scope, snapshot, volume, instance, old, newer, foreign}.All(id =>
+                    !html.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase)),
+                "Standard reports preserve bounded rates and snapshot evidence without emitting identifiers.");
         }
         finally { destination.Delete(recursive: true); }
     }
