@@ -1,3 +1,4 @@
+using EMI.Application.Analysis;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
@@ -6,6 +7,7 @@ internal static class WindowsUpdateTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckSuppliedHistory(check);
         var unavailable = new WindowsUpdateCollector(() => true, marker => marker.Field switch
         {
             "componentServicingRebootMarker" => throw new UnauthorizedAccessException(),
@@ -55,4 +57,30 @@ internal static class WindowsUpdateTests
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "23") is WindowsUpdateCollector,
             "Module 23 is registered and guarded on unsupported platforms");
     }
+    private static void CheckSuppliedHistory(Action<bool, string> check)
+    {
+        var scope = Guid.Parse("247a0feb-42f3-4848-bccf-92397390d34b");
+        var event1 = Guid.Parse("956e3194-b535-4029-a724-d5d37b049f6c");
+        var event2 = Guid.Parse("0a700256-0a47-4a2d-85c1-a00bd023401a");
+        const UpdateEvidenceCoverage complete = UpdateEvidenceCoverage.ObservedComplete;
+        var installed = new InstalledUpdateSample(scope, complete, [1u, 1u]);
+        var oldInstall = new UpdateHistoryRow(event1, 2u, UpdateHistoryOperation.Install, UpdateHistoryOutcome.Succeeded);
+        var laterRemoval = new UpdateHistoryRow(event2, 2u, UpdateHistoryOperation.Remove, UpdateHistoryOutcome.Succeeded);
+        var summary = InstalledUpdateHistoryEvidence.Summarize(installed, new(scope, complete, [oldInstall, oldInstall, laterRemoval]));
+        check(summary.Items.SequenceEqual([
+            new UpdateEvidenceItem(1u, InstalledUpdateObservation.ObservedInstalled, 0, 0, 0),
+            new UpdateEvidenceItem(2u, InstalledUpdateObservation.NotInCompleteSample, 2, 1, 1)]),
+            "Installed fixtures and separately observed history keep distinct scopes and deduplicate exact rows");
+        var denied = InstalledUpdateHistoryEvidence.Summarize(
+            new(scope, UpdateEvidenceCoverage.AccessDenied, []), new(scope, complete, [oldInstall]));
+        check(denied.Items.Single() is { Installed: InstalledUpdateObservation.Unknown, SuccessfulInstallRows: 1 } &&
+            denied.InstalledCoverage == UpdateEvidenceCoverage.AccessDenied,
+            "An observed successful installation in history cannot imply current installation");
+        bool conflicting = false;
+        try { _ = InstalledUpdateHistoryEvidence.Summarize(installed, new(scope, complete,
+            [oldInstall, oldInstall with { Outcome = UpdateHistoryOutcome.Failed }])); }
+        catch (ArgumentException) { conflicting = true; }
+        check(conflicting, "Contradictory claims on one event identifier do not silently become extra history");
+    }
+
 }
