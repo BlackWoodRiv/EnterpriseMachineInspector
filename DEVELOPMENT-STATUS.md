@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| FS-19C | Codex | 2026-12-09 | Own parent-relative bounded traversal using native directory metadata and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, fixture runner, CI and release workflows can proceed. |
 
 ## Parallel implementation queue
 
@@ -106,6 +108,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | APP-12, APP-13, APP-14, APP-15, APP-16 | Ready for fixtures | Application discovery, config precedence, passive DB connection metadata, dependencies/SBOM, log parsing and analytics. Develop separately from synthetic roots and inputs. | CORE-02 for live file access; distinct approval for active DB |
 | FS-19A | Verified (portable fixtures) | Exercise bounded scoped traversal with synthetic entries, refusing reparse descent and recording incomplete coverage. | Synthetic traversal fixtures; live I/O stays gated by CORE-02 |
 | FS-19B | Verified (Windows CI) | Enumerate immediate metadata entries in bounded batches from verified directory handles. | CORE-02G and disposable Windows fixtures |
+| FS-19C | In progress | Walk directory metadata beneath a pinned root via parent-relative handle opens and a shared traversal budget. | FS-19A, FS-19B and disposable Windows fixtures |
 | FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
 | ANALYSIS-32, ANALYSIS-33, ANALYSIS-34, ANALYSIS-35, ANALYSIS-40 | Ready for fixtures | App health, evidence graph, offline advisory matching, system health and versioned compliance rules. | Use synthetic normalized observations first; live correlation depends only on relevant producers |
 | REPORT-39A | Verified (portable) | Check schema compatibility, machine identity evidence and equivalent planned module scope before comparing synthetic snapshots. | In-memory fixtures |
