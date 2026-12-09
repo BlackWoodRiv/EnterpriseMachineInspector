@@ -38,6 +38,22 @@ internal static class WindowsVolumeTests
         check((await inconsistent.CollectAsync(default)).Observations.All(item => item.Field != "used"),
             "Inconsistent samples do not generate negative used bytes");
 
+        check(Find(fixedVolume.Path, "freeGiB") is
+                { Value: double freeGiB, Unit: "GiB", ValueStatus: "Present", EvidenceType: "Inferred" } &&
+            freeGiB == 400d / 1_073_741_824d &&
+            Find(fixedVolume.Path, "freePercent") is { Value: 40d, Unit: "percent", ValueStatus: "Present" } &&
+            Find(unavailable.Path, "freeGiB") is { Value: null, ValueStatus: "Unresolved" },
+            "Gibibytes and percentage come from comparable total capacity and free evidence, not caller quota");
+        foreach (long free in new long[] { 0, 1000, 1001 })
+        {
+            var projection = await new WindowsVolumeCollector(() => true, () =>
+                [fixedVolume with { Free = () => free }]).CollectAsync(default);
+            var pct = projection.Observations.Single(item => item.Field == "freePercent");
+            var expected = free is 0 or 1000 ? (double?)free / 10 : null;
+            check(Equals(pct.Value, expected) && pct.ValueStatus == (expected.HasValue ? "Present" : "Unresolved"),
+                "Zero and complete free capacity are valid; contradictory capacity does not produce a percentage");
+        }
+
         var crossSource = await new WindowsVolumeCollector(() => true, () =>
         [
             fixedVolume with { Path = "caller-exceeds-total", AvailableToCaller = () => 1200L },

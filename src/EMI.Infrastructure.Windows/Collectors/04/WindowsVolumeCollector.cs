@@ -132,12 +132,21 @@ public sealed partial class WindowsVolumeCollector : ICollector
             var usageAt = DateTimeOffset.UtcNow;
             observations.Add(new Observation(volume.Path, "capacityEvidence", usageCoverage,
                 "DriveInfo.TotalSize and DriveInfo.TotalFreeSpace", usageAt, EvidenceType: "Inferred"));
+            double? freeGiB = null, freePercent = null;
             if (usageCoverage == "Comparable" && total is long totalBytes && remaining is long freeBytes)
             {
                 observations.Add(new Observation(volume.Path, "used", totalBytes - freeBytes,
                     "DriveInfo.TotalSize - DriveInfo.TotalFreeSpace", usageAt, "bytes",
                     EvidenceType: "Inferred", Confidence: "Medium"));
+                const double bytesPerGibibyte = 1_073_741_824;
+                freeGiB = freeBytes / bytesPerGibibyte;
+                freePercent = 100d * ((double)freeBytes / totalBytes);
             }
+            const string freeProjectionSource = "DriveInfo.TotalSize and DriveInfo.TotalFreeSpace";
+            observations.Add(new Observation(volume.Path, "freeGiB", freeGiB, freeProjectionSource, usageAt, "GiB",
+                freeGiB.HasValue ? "Present" : "Unresolved", EvidenceType: "Inferred", Confidence: "Medium"));
+            observations.Add(new Observation(volume.Path, "freePercent", freePercent, freeProjectionSource, usageAt, "percent",
+                freePercent.HasValue ? "Present" : "Unresolved", EvidenceType: "Inferred", Confidence: "Medium"));
 
             object? Read(string field, Func<object?> read, string? unit = null, string source = "System.IO.DriveInfo")
             {
