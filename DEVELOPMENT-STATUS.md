@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H08 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/CorrelatedApplicationLogWindows.cs, tests/EMI.CorrelatedLogWindows.Fixtures/EMI.CorrelatedLogWindows.Fixtures.csproj, tests/EMI.CorrelatedLogWindows.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H08 | In progress | Correlate explicitly scoped application log windows with exact UTC overlap | Criterion 16.7, J22, using existing bounded NCSA/W3C/JSON adapters over explicitly supplied synthetic bytes. No live logs, source expansion, causal inference, or APP-16K edits. |
 | DOC-J21 | Verified | Publish complete diagnostic redaction and aggregate export verification | Documentation only. Synthetic rubric proof, no live log or full Windows verification. |
 | MOD-H09C | Verified (criterion complete) | Verify restricted diagnostic exports across reports, workbook and audit transcript | Criterion 16.8, Wave J10. Synthetic diagnostics and caller-owned in-memory transcript only, using aggregate counts. No production sink, real log access, APP-16K edits, or new consent scope. |
 | DOC-J20 | Verified | Publish scoped configuration format and override criterion | Documentation only. Explicit subset boundaries, no live configuration sources, full grammar, or Windows claims. |
