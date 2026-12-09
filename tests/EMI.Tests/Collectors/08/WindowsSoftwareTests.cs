@@ -94,6 +94,28 @@ internal static class WindowsSoftwareTests
             Summary("inaccessible", "namedRegistrationsWithoutUsablePublisher").Value is null,
             "An inaccessible view never substitutes observed zero metadata");
 
+        var dates = await new WindowsSoftwareCollector(() => true, () =>
+        [
+            new RegistrySource("dates", _ =>
+            [
+                new Registration("valid", "Product", null, null, DeclaredDate: WindowsSoftwareCollector.NormalizeRegistrationDate("20260228")),
+                new Registration("blank", "Product", null, null, DeclaredDate: WindowsSoftwareCollector.NormalizeRegistrationDate("  ")),
+                new Registration("empty-date", "Product", null, null, DeclaredDate: WindowsSoftwareCollector.NormalizeRegistrationDate("")),
+                new Registration("missing", "Product", null, null),
+                new Registration("malformed", "Product", null, null, DeclaredDate: WindowsSoftwareCollector.NormalizeRegistrationDate("20260230")),
+                new Registration("denied", "Product", null, null, DeclaredDate: new(null, "NotAccessible"))
+            ]),
+            new RegistrySource("no-scope", _ => throw new UnauthorizedAccessException())
+        ]).CollectAsync(default);
+        Observation DateCount(string scope, string field) =>
+            dates.Observations.Single(item => item.Entity == scope && item.Field == field);
+        check(DateCount("dates", "validDeclaredInstallDateCount").Value is 1 &&
+            DateCount("dates", "blankDeclaredInstallDateCount").Value is 2 &&
+            DateCount("dates", "unavailableDeclaredInstallDateCount").Value is 3 &&
+            DateCount("no-scope", "blankDeclaredInstallDateCount") is { Value: null, ValueStatus: "NotAccessible" } &&
+            dates.Observations.Count(item => item.Field == "registeredInstallDate" && item.Value is string) == 1,
+            "The bounded scope separates explicit blank declarations from unavailable dates without echoing invalid data");
+
         var unsupported = new WindowsSoftwareCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "08") is WindowsSoftwareCollector,

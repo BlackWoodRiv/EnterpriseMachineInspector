@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-08E | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/08/WindowsSoftwareCollector.cs, tests/EMI.Tests/Collectors/08/WindowsSoftwareTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-08E | In progress | Distinguish blank and unavailable install dates in normalized coverage | Only the existing fixed-buffer InstallDate read; no raw invalid text or new registry scope. |
+| WIN-08E | Verified (portable) | Distinguish blank and unavailable install dates in normalized coverage | Portable fixtures verified; retains exact Windows registry buffer limit; Windows runtime separate. |
 | WIN-17K | Verified (portable) | Summarize observable public certificate version coverage | Portable fixtures verified; no identity or private-key read added. |
 | WIN-17J | Verified (portable) | Summarize public certificate validity-window duration bands | Portable fixtures verified; counts only, no extra certificates, keys, or trust. |
 | WIN-03N | Verified (portable) | Add typed coverage for physical versus OS-usable RAM comparisons | Portable fixtures verified; no further native reads or unexplained hardware attribution. |
@@ -720,3 +719,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-17J | Summarize public certificate validity-window duration bands | Release build without warnings; 1152 .NET assertions and 86 Python tests passed on the reserved baseline. Counts existing public date durations in nonoverlapping bands with explicit malformed-date coverage and no claim about current trust or renewal. |
 | 2026-12-09 | REPORT-31AJ | Make reviewed coverage links expose scope and unavailable status to keyboard users | Release build without warnings; 1152 .NET assertions, 86 Python tests and JavaScript syntax check passed. The index links and their focused destinations programmatically describe execution scope and findings availability, without changing CSP, module disclosure, or JSON. Hosted Chromium is separate. |
 | 2026-12-09 | WIN-17K | Summarize observable public certificate version coverage | Release build without warnings; 1153 .NET assertions and 86 Python tests passed on the reserved baseline. Counts X.509 format versions in the existing bounded public store sample. Unknown and unavailable versions do not imply trust, and no new per-certificate identifiers are exposed. |
+| 2026-12-09 | WIN-08E | Distinguish blank and unavailable install dates in normalized coverage | Release build without warnings; 1154 .NET assertions and 86 Python tests passed on the reserved baseline. Counts short blank, valid, and unavailable synthetic install-date declarations separately. Raw malformed data is neither returned nor expanded. |

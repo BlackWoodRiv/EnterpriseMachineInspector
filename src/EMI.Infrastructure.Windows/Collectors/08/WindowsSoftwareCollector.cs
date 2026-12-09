@@ -43,6 +43,7 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             int included = 0;
             int unavailable = 0, unnamed = 0;
             int versionReported = 0, publisherReported = 0;
+            int validInstallDates = 0, blankInstallDates = 0;
             bool truncated = false;
             string sourceStatus = "Present";
             try
@@ -77,6 +78,8 @@ public sealed partial class WindowsSoftwareCollector : ICollector
                     if (HasUsableMetadata(entry.DisplayVersion)) versionReported++;
                     if (HasUsableMetadata(entry.Publisher)) publisherReported++;
                     var declaredDate = entry.DeclaredDate ?? new RegistrationDate(null, "Missing");
+                    if (declaredDate is { Status: "Present", IsoDate: not null }) validInstallDates++;
+                    else if (declaredDate.IsBlank) blankInstallDates++;
                     observations.Add(new Observation(path, "registeredInstallDate", declaredDate.IsoDate,
                         path + "\\InstallDate", DateTimeOffset.UtcNow, ValueStatus: declaredDate.Status, EvidenceType: "Configured"));
                 }
@@ -102,7 +105,10 @@ public sealed partial class WindowsSoftwareCollector : ICollector
                     ("unnamedRegistrations", unnamed), ("namedRegistrationsWithVersion", versionReported),
                     ("namedRegistrationsWithoutUsableVersion", included - versionReported),
                     ("namedRegistrationsWithPublisher", publisherReported),
-                    ("namedRegistrationsWithoutUsablePublisher", included - publisherReported)
+                    ("namedRegistrationsWithoutUsablePublisher", included - publisherReported),
+                    ("validDeclaredInstallDateCount", validInstallDates),
+                    ("blankDeclaredInstallDateCount", blankInstallDates),
+                    ("unavailableDeclaredInstallDateCount", included - validInstallDates - blankInstallDates)
                 })
                 observations.Add(new Observation(source.Path, field, unreadable ? null : count, source.Path, now,
                     "count", unreadable ? sourceStatus : "Present", EvidenceType: "Inferred"));
@@ -176,12 +182,14 @@ public sealed partial class WindowsSoftwareCollector : ICollector
         }
     }
 
-    internal readonly record struct RegistrationDate(string? IsoDate, string Status);
+    internal readonly record struct RegistrationDate(string? IsoDate, string Status, bool IsBlank = false);
 
     internal static RegistrationDate NormalizeRegistrationDate(string? value)
     {
         if (value is null)
             return new(null, "Missing");
+        if (value.Length <= 8 && string.IsNullOrWhiteSpace(value))
+            return new(null, "Unresolved", IsBlank: true);
         return value is { Length: 8 } && value.All(char.IsAsciiDigit) &&
             DateOnly.TryParseExact(value, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
             ? new(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "Present")
@@ -201,8 +209,9 @@ public sealed partial class WindowsSoftwareCollector : ICollector
         int status = RegGetValue(key.Handle, null, "InstallDate", restrictToString | clearOnFailure, 0, buffer, ref bytes);
         return status switch
         {
-            0 when bytes == expectedCharacters * sizeof(char) && buffer[8] == '\0'
-                => NormalizeRegistrationDate(new string(buffer, 0, 8)),
+            0 when bytes is >= sizeof(char) and <= expectedCharacters * sizeof(char) &&
+                bytes % sizeof(char) == 0 && buffer[bytes / sizeof(char) - 1] == '\0'
+                => NormalizeRegistrationDate(new string(buffer, 0, (int)(bytes / sizeof(char)) - 1)),
             2 => new(null, "Missing"),
             5 => new(null, "NotAccessible"),
             _ => new(null, "Unresolved")
