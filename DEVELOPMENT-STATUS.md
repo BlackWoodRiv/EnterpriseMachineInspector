@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| WAVE-30D | Jarvis | 2026-12-09 | docs/module-development-wave.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WAVE-30D | In progress | Track the new 30 module development tasks | Planning-only manifest; do not count as a wave delivery |
 | REPORT-31AI | Verified (documentation) | Record exact browser and workbook acceptance for the report-quality wave | Documentation only; Desktop Excel and release gates remain unrun. |
 | MODULE-01F | Verified (portable) | Track exact new hardware and time criteria separately from native validation | Release build without warnings, 1029 assertions and interactive console smoke passed. Added two scoped delivered criteria and partial Windows Time validation for configured mode; fixture-only SDK is not counted as live. |
 | REL-04M | Verified (documentation) | Document version identity and eligibility for package and report acceptance | Documentation only; no candidate or release gate closure claimed. |
