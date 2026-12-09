@@ -35,12 +35,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-J27 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 145/232 (62.5%). Wave H has nineteen finished tasks, thirty newly credited criteria, and eighteen partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records eleven completed criteria and ten portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 146/232 (62.9%). Wave H has nineteen finished tasks, thirty-one newly credited criteria, and eighteen partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records eleven completed criteria and ten portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-J27 | In progress | Publish verified passive database relationship acceptance | Documentation only. Synthetic rubric proof, no native database, user records, or Windows promotion. |
+| DOC-J27 | Verified | Publish verified passive database relationship acceptance | Documentation only. Synthetic rubric proof, no native database, user records, or Windows promotion. |
 | APP-14G | Verified (criterion complete) | Verify provider-consistent database relationships and restricted metadata export | Criterion 14.7 synthetic verification only. Exact normalized provider, scope and UTC window linkage; unavailable or conflicting evidence stays explicit. No connection, credentials, endpoint values, or production/Windows provider validation. |
 | DOC-J26 | Verified | Publish verified passive connection metadata criterion | Documentation only. Synthetic rubric proof, no native database, user records, or Windows promotion. |
 | MOD-H41B | Verified (criterion complete) | Verify passive connection shapes without exposing provider option values | Criterion 14.3, Wave J08 synthetic offline fixtures only. Allowlisted provider K/V and URI metadata presence; no opening sources, network, host values, credentials, actual database string retention or native reads. |
@@ -1303,3 +1302,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H41B | Verify passive connection shapes without exposing provider option values | Fourteen focused synthetic provider checks, 1626 .NET assertions, 88 Python checks and console smoke. Ten provider families and scoped supported URI forms preserve typed field presence and denied/malformed/incomplete status in restricted standard JSON/HTML without raw inputs. No network, runtime connectivity, discovery or real strings. |
 | 2026-12-09 | DOC-J26 | Publish verified passive connection metadata criterion | Generated exact ledger snapshot and passed generator check. 145/232 (62.5%); database module has 4 of 7 criteria, portable scope only. |
 | 2026-12-09 | APP-14G | Verify provider-consistent database relationships and restricted metadata export | Five new provider-consistent relationship/coverage/export checks (19 focused total); 1626 .NET assertions, 88 Python checks and console smoke. Correct scope, provider and UTC window linkage, absent/denied/ambiguous states, validated restricted output omits raw credentials and unapproved candidate identifiers. No real connection or native metadata. |
+| 2026-12-09 | DOC-J27 | Publish verified passive database relationship acceptance | Generated exact ledger snapshot and passed generator check. 146/232 (62.9%); module 14 has 5 of 7 criteria, portable scope only. |
