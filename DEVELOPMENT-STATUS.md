@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| WIN-08C | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/08/WindowsSoftwareCollector.cs, tests/EMI.Tests/Collectors/08/WindowsSoftwareTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-08C | In progress | Report bounded uninstall registry dates with independent coverage | Existing local uninstall sources; only typed date declarations and no raw malformed values, paths or new scopes |
 | WIN-17I | Verified (portable) | Summarize declared certificate extension coverage by sampled store | Release build without warnings and 1060 assertions passed. Each readable store reports independent present, missing and unavailable counts for three existing extensions, without inferring trust or inventing counts for an unreadable store. |
 | WIN-04F | Verified (portable) | Report basic read-only filesystem capabilities for sampled fixed volumes | Release build without warnings and 1058 assertions passed. Selected filesystem feature bits retain true, false, inaccessible and not-collected states; no contents, labels or serial numbers are requested by the new API call. |
 | WIN-04E | Verified (portable) | Distinguish unavailable and inconsistent fixed-volume capacity evidence | Release build without warnings and 1057 assertions passed. Fixed volume capacity evidence is explicitly comparable, incomplete or inconsistent; zero capacity and inconsistent free space do not yield a fabricated usage value. |
