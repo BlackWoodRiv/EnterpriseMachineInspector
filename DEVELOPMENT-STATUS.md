@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| REVIEW-F09 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REVIEW-F09 | In progress | Audit service configuration versus runtime status labeling | Review source and synthetic semantics; no mutation or new live reads. |
+| REVIEW-F09 | Verified (source review) | Audit service configuration versus runtime status labeling | Source audit complete; additional user-facing render checks unrun. |
 | REVIEW-F08 | Verified (source review) | Audit installed application source provenance and attribution limits | Source audit complete; application identity reconciliation requires an approved fixture. |
 | WIN-09K | Verified statically; Windows CI pending | Verify aggregate automatic service delay coverage on hosted Windows | Hosted exact aggregate pending; independent one-service assertion is unchanged. |
 | REVIEW-F07 | Verified (source review) | Audit IPv4 and IPv6 local prefix coverage semantics | Source audit complete; detail-row validation proposed separately. |
@@ -786,3 +785,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REVIEW-F07 | Audit IPv4 and IPv6 local prefix coverage semantics | Mapped bounded counters and detail rows and recorded a real representation disagreement without changing behavior. |
 | 2026-12-09 | WIN-09K | Verify aggregate automatic service delay coverage on hosted Windows | Checked the exact additive smoke diff. Compares typed automatic-start rows against summary and keeps original EventLog assertion intact. |
 | 2026-12-09 | REVIEW-F08 | Audit installed application source provenance and attribution limits | Mapped registry registration vs static hosting evidence, with a precise synthetic non-merging acceptance case. |
+| 2026-12-09 | REVIEW-F09 | Audit service configuration versus runtime status labeling | Mapped independent observed and configured sources and defined specific unavailable-delay and stopped-automatic acceptance. |
