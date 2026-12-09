@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G55 | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/17/WindowsCertificateCollector.cs, tests/EMI.Tests/Collectors/17/WindowsCertificateTests.cs, tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G55 | In progress | Expose unchecked certificate trust and revocation separately from expiry | Emit explicit offline scope on existing public stores and verify only the known hosted fixture. No chain building, private key or network access. |
 | MOD-G47 | Verified (portable implementation) | Report unresolved cross-view software registration candidates without merging installations | Portable fixtures verified; no further registry reads, no merge or running-installation claim. |
 | MOD-G50 | Verified (portable implementation) | Classify static application deployment and source evidence by technology | Portable normalized analysis verified. Discovery producers, CLI integration and live acceptance remain separate. |
 | DOC-02A | Verified (planning) | Audit remaining wave G tasks against complete module acceptance | 57 remaining rows audited. Ready capability work prioritized; gate-only rows cannot increase implementation coverage. |
