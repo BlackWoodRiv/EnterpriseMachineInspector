@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REL-04A | Jarvis | 2026-12-09 | Own `docs/release-verification.md` and this reservation/status entry; coordinate this shared status file on each push. No README, CI, test runner or collector changes. | All collector, test and reporting work can proceed. |
 | WIN-37A | Codex Windows edition task | 2026-12-09 | New module 37 collector and fixtures, collector registration, shared fixture runner, Windows smoke and README. Coordinate shared test edits. | Other independent collectors and reporting can proceed. |
 
 ## Parallel implementation queue
@@ -107,6 +108,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-36, REPORT-39 | Ready for fixtures | Drift and comparison with partial coverage, integrity and version compatibility. | CORE-04 for live artifact validation |
 | RELEASE-01A | Verified (Windows CI) | Expand the existing portable Windows smoke test across the new collectors and the report integrity CLI. | Windows runner for execution |
 | RELEASE-01B | Verified (Windows CI) | Diagnose the Windows smoke failure and make its test failures visible in CI annotations. | GitHub-hosted Windows runner |
+| REL-04A | In progress | Document release verification evidence and distinguish smoke coverage from the supported-platform and acceptance gates. | Public CI evidence and master plan; documentation only |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
