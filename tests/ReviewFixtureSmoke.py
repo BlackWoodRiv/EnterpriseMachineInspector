@@ -329,6 +329,47 @@ def run_smoke(dotnet, emi, summary_bytes):
                 cells["B3"].findtext("m:v", namespaces=ns) == str(readings["availablePhysical"]),
                 "The exact 15-digit boundary should remain a numeric cell")
 
+        # Parse every XML part, including properties and package relationships, so a private
+        # marker cannot hide outside the visible worksheet or behind XML character escaping.
+        sensitive_fixture = deepcopy(restricted)
+        module = next(run for run in sensitive_fixture["runs"] if run["collector"]["id"] == "03")
+        raw_fields = {
+            "entity": "fixture raw device <> ه",
+            "field": "fixture private column > &",
+            "value": "=RAW_TEST_EXPRESSION(Ω)",
+            "source": "fixture-source <opaque>",
+        }
+        module["result"]["observations"].append({
+            **raw_fields, "observedAtUtc": fixture_timestamp, "valueStatus": "Present",
+            "evidenceType": "Observed", "confidence": "High", "classification": "Restricted",
+        })
+        sensitive_path = root / "synthetic-omitted-workbook-labels"
+        write_bundle(sensitive_path, sensitive_fixture, json.dumps(sensitive_fixture).encode("utf-8"))
+        clean_parent = root / "independent-workbook-parts"
+        clean_parent.mkdir()
+        for export_format in ("coverage-xlsx", "coverage-hardware-xlsx"):
+            projection = review("--report", sensitive_path, "--format", export_format,
+                                "--output", clean_parent)
+            require(projection.returncode == 0 and not projection.stderr,
+                    "Permitted workbook content must remain exportable with an excluded restricted observation")
+            metadata = json.loads(projection.stdout)
+            require(metadata["classification"] == "Restricted", "Excluding raw labels must not downgrade classification")
+            projected_book = Path(metadata["output"]) / "module-coverage.xlsx"
+            with zipfile.ZipFile(projected_book) as container:
+                emitted_parts = container.namelist()
+                require(emitted_parts and all(name.endswith((".xml", ".rels")) for name in emitted_parts),
+                        "The exported workbook must not carry hidden binaries or unexpected payloads")
+                for name in emitted_parts:
+                    require(all(marker not in name for marker in raw_fields.values()),
+                            "Synthetic raw markers must not appear in package part names")
+                    tree = ET.fromstring(container.read(name))
+                    decoded_content = "".join(tree.itertext()) + " ".join(
+                        value for node in tree.iter() for value in node.attrib.values())
+                    require(all(marker not in decoded_content for marker in raw_fields.values()),
+                            "Synthetic raw markers must not appear in any XML part or attribute")
+                    require(not any(node.tag.rsplit("}", 1)[-1] == "f" for node in tree.iter()),
+                            "No formula cells should be emitted from private text or other evidence")
+
         def validate_workbook(directory):
             return subprocess.run([dotnet, str(emi), "validate-workbook", "--export", str(directory)],
                                   capture_output=True, text=True, timeout=30, check=False)
