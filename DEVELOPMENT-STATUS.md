@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| REL-04O | Jarvis | 2026-12-09 | docs/module-validation-evidence.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REL-04O | In progress | Reconcile hosted and portable wave evidence and document pending prerequisites | Independently verify exact runs and keep release, hardware, desktop Excel and user acceptance separate. |
 | MODULE-01H | Verified (portable) | Update exact module rubric and platform evidence from completed wave rows | Ten exact implemented criteria only; no promotion of Windows or release status. |
 | WIN-03M | Verified statically; Windows CI pending | Verify cache size totals and line-size ranges against independent CIM evidence where available | Hosted evidence pending; CIM firmware values are not assumed comparable. Group-local runtime comparator is separately identified. |
 | WIN-04K | Verified (portable) | Project allocation-unit evidence availability for existing fixed roots | Portable fixtures verified; exact Windows allocation evidence pending. |
