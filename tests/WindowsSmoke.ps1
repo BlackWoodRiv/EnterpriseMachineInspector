@@ -156,6 +156,18 @@ try {
         }
     }
 
+    $ipv6 = $interfaces | Where-Object { $_.Supports([System.Net.NetworkInformation.NetworkInterfaceComponent]::IPv6) } | Select-Object -First 1
+    if ($ipv6) {
+        $ipv6Properties = $ipv6.GetIPProperties().GetIPv6Properties()
+        $ipv6Observations = $observationsByModule['06'] | Where-Object { $_.entity -eq "adapter:$($ipv6.Id)" }
+        $ipv6Mtu = $ipv6Observations | Where-Object { $_.field -eq 'ipv6Mtu' }
+        $ipv6Index = $ipv6Observations | Where-Object { $_.field -eq 'ipv6InterfaceIndex' }
+        if ($ipv6Mtu.valueStatus -ne 'Present' -or $ipv6Mtu.value -ne $ipv6Properties.Mtu -or
+            $ipv6Index.valueStatus -ne 'Present' -or $ipv6Index.value -ne $ipv6Properties.Index) {
+            throw 'Observed IPv6 properties did not match the local interface.'
+        }
+    }
+
     $stage = 'Software inventory'
     $software = $observationsByModule['08']
     $machineSources = $software | Where-Object {

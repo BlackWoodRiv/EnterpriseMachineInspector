@@ -17,9 +17,10 @@ internal static class WindowsNetworkTests
                 new Address("unicast", IPAddress.Parse("fe80::1%12"), 64),
                 new Address("gateway", IPAddress.Parse("192.0.2.1")),
                 new Address("dns", IPAddress.Parse("192.0.2.53"))
-            ], () => new WindowsNetworkCollector.Ipv4Settings(12, 1500, false));
+            ], () => new WindowsNetworkCollector.Ipv4Settings(12, 1500, false),
+            () => new WindowsNetworkCollector.Ipv6Settings(15, 1280));
         var inaccessible = adapter with { Id = "denied", Speed = -1,
-            ReadAddresses = () => throw new NetworkInformationException(), ReadIpv4 = () => null };
+            ReadAddresses = () => throw new NetworkInformationException(), ReadIpv4 = () => null, ReadIpv6 = () => throw new UnauthorizedAccessException() };
         var collector = new WindowsNetworkCollector(() => true, () => [inaccessible, adapter]);
         var result = await collector.CollectAsync(default);
         Observation Find(string entity, string field) =>
@@ -48,10 +49,16 @@ internal static class WindowsNetworkTests
             Find("adapter:denied", "ipv4DhcpEnabled") is { Value: null, ValueStatus: "NotApplicable" },
             "IPv4 index, MTU and DHCP use explicit values or an inapplicable status");
 
+        check(Find("adapter:fixture", "ipv6InterfaceIndex").Value is 15 &&
+            Find("adapter:fixture", "ipv6Mtu") is { Value: 1280, Unit: "bytes", Classification: DataClassification.Restricted } &&
+            Find("adapter:denied", "ipv6InterfaceProperties").ValueStatus == "NotAccessible",
+            "IPv6 link properties are independent of IPv4 and retain their classification");
+
         var many = new WindowsNetworkCollector(() => true, () =>
         [
             adapter with
             {
+                ReadIpv6 = () => null,
                 ReadAddresses = () => Enumerable.Range(0, WindowsNetworkCollector.MaximumAddressesPerAdapter + 1)
                     .Select(index => new Address("unicast", new IPAddress(new byte[] { 192, 0, (byte)(index / 256), (byte)index }), 24))
             }
@@ -60,6 +67,9 @@ internal static class WindowsNetworkTests
         check(capped.ErrorCode == "NetworkInventoryLimit" &&
             capped.Observations.Count(item => item.Field == "address") == WindowsNetworkCollector.MaximumAddressesPerAdapter,
             "Address budget truncates output and records the limit");
+
+        check(capped.Observations.Single(item => item.Field == "ipv6Mtu") is { Value: null, ValueStatus: "NotApplicable" },
+            "An interface without IPv6 properties does not report a zero MTU");
 
         var unsupported = new WindowsNetworkCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&

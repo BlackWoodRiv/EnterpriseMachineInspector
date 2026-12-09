@@ -84,6 +84,20 @@ public sealed class WindowsNetworkCollector : ICollector
                 Add(entity, "ipv4InterfaceProperties", null, ipv4Source, valueStatus: "NotAccessible");
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
+            const string ipv6Source = "IPInterfaceProperties.GetIPv6Properties";
+            try
+            {
+                var ipv6 = adapter.ReadIpv6();
+                string status = ipv6 is null ? "NotApplicable" : "Present";
+                Add(entity, "ipv6InterfaceIndex", ipv6?.Index, ipv6Source, valueStatus: status);
+                Add(entity, "ipv6Mtu", ipv6?.Mtu, ipv6Source, "bytes", status);
+            }
+            catch (Exception ex) when (ex is NetworkInformationException or UnauthorizedAccessException)
+            {
+                Add(entity, "ipv6InterfaceProperties", null, ipv6Source, valueStatus: "NotAccessible");
+            }
+
             void Add(string recordEntity, string field, object? value, string source, string? unit = null,
                 string valueStatus = "Present") =>
                 observations.Add(new Observation(recordEntity, field, value, source, observedAt, unit, valueStatus,
@@ -98,7 +112,7 @@ public sealed class WindowsNetworkCollector : ICollector
     private static IEnumerable<AdapterProbe> ReadLocalAdapters() =>
         NetworkInterface.GetAllNetworkInterfaces().Select(adapter => new AdapterProbe(adapter.Id, adapter.Name,
             adapter.NetworkInterfaceType, adapter.OperationalStatus, adapter.Speed, () => ReadAddresses(adapter),
-            () => ReadIpv4(adapter)));
+            () => ReadIpv4(adapter), () => ReadIpv6(adapter)));
 
     private static Ipv4Settings? ReadIpv4(NetworkInterface adapter)
     {
@@ -107,6 +121,15 @@ public sealed class WindowsNetworkCollector : ICollector
 
         var properties = adapter.GetIPProperties().GetIPv4Properties();
         return new Ipv4Settings(properties.Index, properties.Mtu, properties.IsDhcpEnabled);
+    }
+
+    private static Ipv6Settings? ReadIpv6(NetworkInterface adapter)
+    {
+        if (!OperatingSystem.IsWindows() || !adapter.Supports(NetworkInterfaceComponent.IPv6))
+            return null;
+
+        var properties = adapter.GetIPProperties().GetIPv6Properties();
+        return new Ipv6Settings(properties.Index, properties.Mtu);
     }
 
     private static IEnumerable<AddressEntry> ReadAddresses(NetworkInterface adapter)
@@ -122,9 +145,11 @@ public sealed class WindowsNetworkCollector : ICollector
     }
 
     internal sealed record AdapterProbe(string Id, string Name, NetworkInterfaceType Type, OperationalStatus Status,
-        long Speed, Func<IEnumerable<AddressEntry>> ReadAddresses, Func<Ipv4Settings?> ReadIpv4);
+        long Speed, Func<IEnumerable<AddressEntry>> ReadAddresses, Func<Ipv4Settings?> ReadIpv4, Func<Ipv6Settings?> ReadIpv6);
 
     internal sealed record Ipv4Settings(int Index, int Mtu, bool DhcpEnabled);
+
+    internal sealed record Ipv6Settings(int Index, int Mtu);
 
     internal sealed record AddressEntry(string Role, IPAddress Address, int? PrefixLength = null);
 }
