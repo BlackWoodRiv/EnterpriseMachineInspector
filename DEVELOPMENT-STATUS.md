@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H58C | Jarvis | 2026-12-09 | src/EMI.Reporting/AuthorizedPolicyDriftReport.cs, tests/EMI.AuthorizedPolicyDrift.Fixtures/EMI.AuthorizedPolicyDrift.Fixtures.csproj, tests/EMI.AuthorizedPolicyDrift.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H58C | In progress | Complete authorized policy drift reporting without retaining protected values | Supplementary module 36.5; explicit synthetic canonical policy allowlist only. No live policy access, raw values, credentials or inferred removal. |
 | DOC-J10 | Verified | Publish updated scoped Windows evidence and completed backup rubric | Documentation only; no full Windows, live host or release promotion. |
 | MODULE-J10A | Verified | Credit exact hosted backup metadata and effective firewall profile evidence | Only exact successful hosted jobs 148529256811 and 148524808248. Scoped Windows evidence, no full platform or release acceptance. |
 | MOD-H26B | Verified (hosted scoped criterion) | Verify scoped Windows backup metadata using two owned disposable CI files | Owner reply Sentinel_5e888f061ba08191888016ecca9a5dbb approves only up to two synthetic .bak files in temporary GitHub-hosted Windows CI, sizes and times only, cleanup in same run. No content/other files/user machine/recovery; existing FS-19G sources unchanged. |
