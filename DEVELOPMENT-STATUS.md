@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| WIN-18C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/WindowsEventRecordProjection.cs, tests/EMI.Tests/Analysis/EventRetentionWindowTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-18C | In progress | Preserve structured event metadata when optional message rendering fails | Portable projection and synthetic renderer only; no native message read, output text, or criterion 18.2 credit. |
 | WIN-18B | Verified locally; hosted CI pending | Run EMI-generated Windows Event Log predicates against the approved synthetic channel | Disposable hosted fixture only; exact output versus native query, no product channel selection or live collector. |
 | WIN-18A | Verified (portable partial) | Build bounded half-open UTC Windows Event Log predicates from explicit levels | Pure query builder only; no channel names, arbitrary XPath, native execution or real log access; partial 18.2. |
 | DOC-01V | Verified (documentation) | Publish Windows Event Log verification and the updated delivery checkpoint | Generate status from the exact published source ledger; only criterion 18.5 advances. |
