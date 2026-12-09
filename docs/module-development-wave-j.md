@@ -4,7 +4,7 @@ This queue turns 40 remaining Wave H targets into concrete next deliverables. J0
 
 The owner may work in parallel with another contributor. Re-fetch main and recheck paths before each reservation. Reserve one implementation task at a time in DEVELOPMENT-STATUS.md, verify it, publish its result, and release the owned paths before the next. If already claimed, leave the shared queue entry visible and choose the next ready independent item. Planning does not grant fixture, host, or data access.
 
-**Direct owner:** Jarvis. J02, J04–J10 and J18 now point to independent scopes where parallel work already claimed the original task. Codex work is not counted as direct delivery. J01–J12 delivered initial portable slices; J19 verified a whole rubric criterion. The primary goal is 100% of each module’s evidence-backed acceptance criteria. Prioritize a verified criterion or clearing a true acceptance blocker over increasing the number of partial task deliveries.
+**Direct owner:** Jarvis. J02, J04–J10 and J18 now point to independent scopes where parallel work already claimed the original task. Codex work is not counted as direct delivery. J01–J12 delivered initial portable slices; J19 and J30 each verified a whole rubric criterion. The primary goal is 100% of each module’s evidence-backed acceptance criteria. Prioritize a verified criterion or clearing a true acceptance blocker over increasing the number of partial task deliveries.
 
 **Selection baseline:** 20 ready to begin an authorized slice, 10 dependent, 10 explicitly gated. A ready portable slice is not evidence that native coverage or the full criterion is complete.
 
@@ -39,7 +39,7 @@ The owner may work in parallel with another contributor. Re-fetch main and reche
 | J27 | `MOD-H46` | Depends | Join supplied startup metadata with authorized application/service/task identities. | Wait for normalized producers; no path expansion or execution. |
 | J28 | `MOD-H49` | Depends | Model supplied share permissions separately from NTFS evidence. | Requires local fixture scope; no remote crawl or combining incompatible ACLs. |
 | J29 | `MOD-H55` | Depends | Join supplied app, process, host and configuration relationship evidence. | H35/H39/H40 outputs; distinguish inferred, contradictory and unknown edges. |
-| J30 | `MOD-H57` | Depends | Correlate bounded Event Log trend evidence with authorized service-health inputs. | Requires service evidence provenance; unknown is not healthy and correlation is not causation. |
+| J30 | `MOD-H57` | Criterion verified | Combine scoped service and critical/error trends without inferring healthy or causal outcomes from incomplete evidence. | [Criterion 35.6 verified](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/bcbaccf958783804f9f3c6678f90083ca3d0be7f); portable report evidence only, no live collection. |
 | J31 | `MOD-H01` | Gated | Complete an explicitly scoped adapter for installed IIS and effective local configuration. | MOD-G11 verified scope; no real/active website or remote configuration without separate approval. |
 | J32 | `MOD-H04` | Gated | Compare declared and effective IIS configuration in separately approved fixtures. | MOD-G49 evidence; separate local/shared roots and do not claim remote access. |
 | J33 | `MOD-H06` | Gated | Integrate source-specific consent for configured, framework and rolled log sources. | Wait for MOD-G16 and APP-16K handoff; no real log reads or overlapping paths. |

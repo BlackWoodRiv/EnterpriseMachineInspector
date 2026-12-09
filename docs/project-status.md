@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [91ad2387](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/91ad2387f3a4c23c083a951d3042387e8668e63e).
+Evidence snapshot: **2026-12-09 UTC** at [bcbaccf9](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/bcbaccf958783804f9f3c6678f90083ca3d0be7f).
 
-**Implementation coverage: 122/232 criteria (52.6%).**
+**Implementation coverage: 123/232 criteria (53.0%).**
 Modules: 1 complete, 38 partial, 1 not started, out of 40.
 Platform evidence: 0 full Windows, 24 scoped Windows, 13 portable fixtures, 3 not verified.
 
@@ -58,7 +58,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 32 | [Application health](#module-32) | 4/5 (80%) | Partial | Portable fixtures |
 | 33 | [Dependency graph](#module-33) | 2/4 (50%) | Partial | Portable fixtures |
 | 34 | [Vulnerabilities](#module-34) | 2/4 (50%) | Partial | Portable fixtures |
-| 35 | [System health](#module-35) | 4/6 (66%) | Partial | Portable fixtures |
+| 35 | [System health](#module-35) | 5/6 (83%) | Partial | Portable fixtures |
 | 36 | [Configuration drift](#module-36) | 4/5 (80%) | Partial | Portable fixtures |
 | 37 | [Licenses](#module-37) | 1/3 (33%) | Partial | Scoped Windows |
 | 38 | [Time synchronization](#module-38) | 4/6 (66%) | Partial | Scoped Windows |
@@ -448,7 +448,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (ANALYSIS-35D): Assess available memory using matching normalized OS-usable and available measurements
 - Delivered (ANALYSIS-35G): Evaluate fixed-volume and memory observation freshness against an explicit time policy
 - Open: Report CPU, RAM and disk performance or saturation within supported units and time windows
-- Open: Combine service and event trends with health coverage without assuming unavailable evidence is healthy
+- Delivered (MOD-H57): Combine service and event trends with health coverage without assuming unavailable evidence is healthy
 
 ### Module 36
 

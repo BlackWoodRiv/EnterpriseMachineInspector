@@ -35,12 +35,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-J06 | Jarvis | 2026-12-09 | docs/module-development-wave-j.md, docs/module-completion-wave-h.md, docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 122/232 (52.6%). Wave H has eight finished tasks (MOD-H11/H13/H20/H21/H28/H37/H43/H56), seven newly credited criteria (MOD-H13/H20/H21/H28/H37/H43/H56), and twenty-two partials. The [40-task direct queue](docs/module-development-wave-j.md) records twelve verified portable slices and the completed J19 criterion. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 123/232 (53.0%). Wave H has nine finished tasks (MOD-H11/H13/H20/H21/H28/H37/H43/H56/H57), eight newly credited criteria (MOD-H13/H20/H21/H28/H37/H43/H56/H57), and twenty-two partials. The [40-task direct queue](docs/module-development-wave-j.md) records twelve portable slices and the completed J19 and J30 criteria. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-J06 | In progress | Publish scoped service/event health criterion and aligned progress | Documentation only; no Windows platform or release promotion. |
+| DOC-J06 | Verified | Publish scoped service/event health criterion and aligned progress | Documentation only; no Windows platform or release promotion. |
 | MOD-H57 | Verified (criterion complete) | Combine scoped service and event trends while preserving unknown health coverage | Wave J30; typed bounded normalized evidence and synthetic fixtures only. No live services, channels, raw events, or causality. |
 | DOC-J05 | Verified | Publish updated project rubric and first completed direct criterion | Documentation only; credit only verified supported offline ranges; do not promote platform or release coverage. |
 | MOD-H56 | Verified (criterion complete) | Evaluate bounded disjoint numeric advisory intervals with explicit confidence | Wave J19; supplied synthetic packages and dated offline advisory fixtures only. No live advisory lookup, target inspection, exploit, scanning or reproduction. |
@@ -1195,3 +1194,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H56 | Evaluate bounded disjoint numeric advisory intervals with explicit confidence | Release 0 warnings/errors, 1573 .NET assertions (five new), 88 Python tests and interactive console smoke passed. Supported bounded numeric interval unions preserve disjoint gaps, inclusive/exclusive boundaries, exact vs uncertain confidence, immutable input, invalid limits and deduplicated matches. Criterion 34.2 verified. No live lookup, points of exploitation or external scan; other module criteria remain open. |
 | 2026-12-09 | DOC-J05 | Publish updated project rubric and first completed direct criterion | Regenerated and checked 122/232 from exact MOD-H56 ledger commit; verified 40 direct targets, twelve partials, one completed criterion and current Wave H snapshot. Owner priority is verified acceptance and release gates rather than counting partial deliveries. |
 | 2026-12-09 | MOD-H57 | Combine scoped service and event trends while preserving unknown health coverage | Release and focused builds clean; 11 end-to-end scoped health checks through standard JSON and HTML, 1573 main .NET assertions, 88 Python tests and interactive console smoke passed. Exact window, required service set, critical/error trend exposure, coverage gaps, unusable evidence, noncausal co-observation and no source identifiers validated. Criterion 35.6 verified; no live service or event channel, full Windows, or release claim. |
+| 2026-12-09 | DOC-J06 | Publish scoped service/event health criterion and aligned progress | Regenerated and checked 123/232 from exact MOD-H57 ledger commit. Validated forty direct targets with twelve partials and two completed criteria, no platform or release promotion. |
