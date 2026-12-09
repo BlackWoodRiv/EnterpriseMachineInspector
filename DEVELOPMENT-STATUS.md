@@ -36,7 +36,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | MOD-G38 | Jarvis | 2026-12-09 | tests/EMI.Tests/Collectors/38/WindowsTimeTests.cs, tests/EMI.Tests/Program.cs, .github/workflows/ci.yml; shared status serialized by head lease | Independent work outside those paths can proceed |
-| CI-01B | Jarvis | 2026-12-09 | tests/ConsoleMenuSmoke.py; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -47,7 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| CI-01B | In progress | Fix console progress smoke regression when verified criteria change | Validate percentage against displayed verified and open rows while retaining criteria and Windows-grade assertions; no skipped tests or permissions changes. |
+| CI-01B | Verified (local CLI smoke) | Fix console progress smoke regression when verified criteria change | No hard-coded percentages; verify visible counts, known evidence, no skipped tests or permissions changes. Hosted validation pending. |
 | MOD-G38 | In progress | Verify native Windows named-zone correspondence and daylight-saving transitions | Hosted Windows read-only named-zone fixture plus injected UTC clock; no clock changes, timezone changes, sync, external requests or user-PC use. |
 | MOD-G57 | Implemented (hosted verification pending) | Verify disabled hidden task and numeric result in disposable hosted Windows fixture | Hosted Windows exact smoke run must pass; local invocations do not register a task; disposable fixture is disabled, trigger-free and removed. |
 | MOD-G51 | Implemented (portable partial) | Resolve scoped synthetic feature flags with explicit evidence provenance | Typed approved fixture booleans only; no real configuration, files, environment, strings, substitutions of secrets or verified native source integration. |
@@ -1001,3 +1000,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G29 | Separate scoped container engine version and daemon access evidence | Release 0 warnings/errors; 1340 .NET assertions, 88 Python tests; independent engine version and daemon evidence, mismatched authorization scope and contradictory metadata rejected. |
 | 2026-12-09 | MOD-G51 | Resolve scoped synthetic feature flags with explicit evidence provenance | Release 0 warnings/errors; 1344 .NET assertions, 88 Python tests; configured, inferred, independently verified, unavailable and conflicting flag case evidence. |
 | 2026-12-09 | MOD-G57 | Verify disabled hidden task and numeric result in disposable hosted Windows fixture | 88 Python tests passed and patch whitespace check passed; no local PowerShell runtime; exact GitHub Windows run pending. |
+| 2026-12-09 | CI-01B | Fix console progress smoke regression when verified criteria change | Reproduced hosted failure expecting 33% (2/6) after module 01 reached 50% (3/6). Actual PTY CLI smoke, clean Release, 1344 .NET assertions and 88 Python tests passed. |
