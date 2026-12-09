@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-21A | Codex registry startup task | 2026-12-09 | New module 21 collector, registration, its fixtures, fixture runner, Windows smoke and README. Coordinate shared test edits. | Other independent collectors and reporting can proceed. |
 | REPORT-39D | Codex | 2026-12-09 | Own verified snapshot loading from report bundles and its fixtures. Shared overlap: ReportValidator and DEVELOPMENT-STATUS.md. Reuse an existing reporting fixture entry point. | Collector development, CLI and Windows smoke can proceed. |
 
 ## Parallel implementation queue
@@ -91,7 +90,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-28 | Partial | Hypervisor and VM inventory remain pending. | Local read APIs |
 | WIN-24A | Verified (portable and Windows CI) | Enumerate visible local share names and types through NetShareEnum. | No remote targets or file-content reads |
 | WIN-24 | Partial | Add share paths and scoped ACL metadata. | Local read APIs and scoped policy |
-| WIN-21A | In progress | Report Run and RunOnce registry entry names with explicit source coverage. | Local registry reads only |
+| WIN-21A | Verified (portable and Windows CI) | Report Run and RunOnce registry entry names with explicit source coverage. | Local registry reads only |
 | WIN-21 | Partial | Add scoped startup folder evidence and reviewed configuration metadata. | Scoped filesystem and privacy policy |
 | WIN-20, WIN-26, WIN-37 | Ready | Separate collectors for scheduled tasks, drivers and licenses. | Local read APIs; scoped capabilities where required |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
@@ -174,3 +173,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-31B | Added installer-registered shared .NET runtime versions by family, architecture and registry view, with bounded output and explicit missing and denied states. | Release build and 235 portable assertions passed. The conditional installer-registry smoke check passed in [GitHub Actions run 48217168960](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48217168960). SDKs and unregistered runtimes remain pending. |
 | 2026-12-09 | REPORT-39C | Added stable OS and service configuration comparison that excludes uptime, service runtime state and process IDs. | Release build passed with zero warnings and 243 portable assertions passed. Trusted snapshot loading and CLI/export integration remain pending. |
 | 2026-12-09 | CORE-02E | Added a scan-local owner that binds each explicitly approved scope to one cumulative budget and rejects duplicate or cross-scan approvals. | Release build passed with zero warnings and 254 portable assertions passed. Trusted consent intake and live adapter enforcement remain pending. |
+| 2026-12-09 | WIN-21A | Added bounded, Restricted startup registration names from Run and RunOnce in machine and current-user scopes. Command values remain excluded. | Release build and 247 portable assertions passed. The Windows Server 2022 smoke check passed in [GitHub Actions run 48217535167](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48217535167). Scoped startup folder data remain pending. |
