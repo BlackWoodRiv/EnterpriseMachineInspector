@@ -55,6 +55,18 @@ public sealed partial class WindowsVolumeCollector : ICollector
                 continue;
 
             fixedCount++;
+            if (volume.ReadRootReady is { } readReady)
+                Read("driveRootReady", () => readReady(), source: "System.IO.DriveInfo.IsReady");
+            else
+                observations.Add(new Observation(volume.Path, "driveRootReady", null,
+                    "System.IO.DriveInfo.IsReady", DateTimeOffset.UtcNow, ValueStatus: "NotCollected"));
+
+            // Drive-root readiness is independent of underlying physical/media and encryption state.
+            observations.Add(new Observation(volume.Path, "volumeOnlineState", null, "Not collected",
+                DateTimeOffset.UtcNow, ValueStatus: "NotCollected", EvidenceType: "NotChecked"));
+            observations.Add(new Observation(volume.Path, "bitLockerProtectionState", null, "Not collected",
+                DateTimeOffset.UtcNow, ValueStatus: "NotCollected", EvidenceType: "NotChecked"));
+
             bool hasFileSystem = Read("fileSystem", volume.FileSystem) is string name && !string.IsNullOrWhiteSpace(name);
             if (hasFileSystem)
                 fileSystemsReported++;
@@ -204,7 +216,7 @@ public sealed partial class WindowsVolumeCollector : ICollector
                 allocationCoverage.GetValueOrDefault(status), allocationSource, summaryTime, "count", EvidenceType: "Inferred"));
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Fixed drive letters only. Physical disks, partitions and mount-only volumes are pending.", observations));
+            "Fixed drive letters and root readiness only. Physical disks, volume online state, BitLocker, partitions and mount-only volumes are not assessed.", observations));
     }
 
     private static (List<VolumeProbe> Sampled, string Coverage) SampleDriveCandidates(
@@ -238,7 +250,7 @@ public sealed partial class WindowsVolumeCollector : ICollector
         DriveInfo.GetDrives().Select(drive => new VolumeProbe(drive.Name, drive.DriveType,
             () => drive.DriveFormat, () => drive.VolumeLabel, () => ReadGuidPath(drive.Name),
             () => drive.TotalSize, () => drive.TotalFreeSpace, () => drive.AvailableFreeSpace,
-            () => ReadFileSystemFlags(drive.Name), () => ReadAllocationGeometry(drive.Name)));
+            () => ReadFileSystemFlags(drive.Name), () => ReadAllocationGeometry(drive.Name), () => drive.IsReady));
 
     // Allocation unit size uses only this API's geometry, not its free/total cluster counts.
     // https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-getdiskfreespacew
@@ -277,5 +289,6 @@ public sealed partial class WindowsVolumeCollector : ICollector
     internal sealed record VolumeProbe(string Path, DriveType Type, Func<object?> FileSystem, Func<object?> Label,
         Func<object?> GuidPath, Func<object?> Capacity, Func<object?> Free, Func<object?> AvailableToCaller,
         Func<uint?>? ReadFileSystemFlags = null,
-        Func<(uint SectorsPerCluster, uint BytesPerSector)?>? ReadAllocationGeometry = null);
+        Func<(uint SectorsPerCluster, uint BytesPerSector)?>? ReadAllocationGeometry = null,
+        Func<bool?>? ReadRootReady = null);
 }

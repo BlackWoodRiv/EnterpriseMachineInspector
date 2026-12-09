@@ -34,6 +34,27 @@ internal static class WindowsVolumeTests
             result.Observations.All(item => item.Entity != @"E:\" || item.Field != "used"),
             "Used space is omitted when capacity is unavailable");
 
+        var readiness = await new WindowsVolumeCollector(() => true, () =>
+            [fixedVolume with { ReadRootReady = () => true },
+                restricted with { ReadRootReady = () => false },
+                unavailable with { ReadRootReady = () => throw new UnauthorizedAccessException() },
+                network with { ReadRootReady = () => throw new InvalidOperationException("Network readiness not allowed.") }])
+            .CollectAsync(default);
+        Observation ReadyField(string scope, string field) =>
+            readiness.Observations.Single(item => item.Entity == scope && item.Field == field);
+        check(ReadyField(fixedVolume.Path, "driveRootReady") is
+                { Value: true, ValueStatus: "Present", Source: "System.IO.DriveInfo.IsReady" } &&
+            ReadyField(restricted.Path, "driveRootReady") is { Value: false, ValueStatus: "Present" } &&
+            ReadyField(unavailable.Path, "driveRootReady") is { Value: null, ValueStatus: "NotAccessible" } &&
+            Find(fixedVolume.Path, "driveRootReady") is { Value: null, ValueStatus: "NotCollected" },
+            "Fixed drive readiness preserves true, false, access denial and no observation without accessing network roots");
+        check(readiness.Observations.Where(item =>
+                item.Field is "volumeOnlineState" or "bitLockerProtectionState").Count() == 6 &&
+            readiness.Observations.Where(item =>
+                item.Field is "volumeOnlineState" or "bitLockerProtectionState").All(item =>
+                item is { Value: null, ValueStatus: "NotCollected", EvidenceType: "NotChecked" }),
+            "Ready and non-ready roots cannot infer volume state or BitLocker protection");
+
         var inconsistent = new WindowsVolumeCollector(() => true, () => [fixedVolume with { Free = () => 1100L }]);
         check((await inconsistent.CollectAsync(default)).Observations.All(item => item.Field != "used"),
             "Inconsistent samples do not generate negative used bytes");
