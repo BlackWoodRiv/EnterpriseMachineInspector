@@ -17,7 +17,7 @@ internal static class WindowsHardwareTests
             "BIOSVersion" => 15,
             "BIOSVendor" => throw new UnauthorizedAccessException(),
             _ => null
-        }, () => 6UL, () => (128u, (ushort)2), () => 4096, () => 65_536u, _ => new(2, "Present"));
+        }, () => 6UL, () => (128u, (ushort)2), () => 4096, () => 65_536u, _ => new(2, "Present"), _ => new(12, 24, "Present", "Present"));
         var result = await collector.CollectAsync(default);
         Observation Find(string entity, string field) =>
             result.Observations.Single(item => item.Entity == entity && item.Field == field);
@@ -79,6 +79,31 @@ internal static class WindowsHardwareTests
             WindowsProcessorTopology.CountPackages(new byte[WindowsProcessorTopology.MaximumBufferBytes + 1], 8) is
                 { Count: null, Coverage: "Truncated" },
             "Truncated, malformed, and over-budget native topology never produce confident partial package counts");
+
+        static byte[] CoreRow(ushort group, ulong mask)
+        {
+            var row = PackageRow(8, 1);
+            BinaryPrimitives.WriteUInt32LittleEndian(row, WindowsProcessorTopology.ProcessorCoreRelation);
+            BinaryPrimitives.WriteUInt64LittleEndian(row.AsSpan(32), mask);
+            BinaryPrimitives.WriteUInt16LittleEndian(row.AsSpan(40), group);
+            return row;
+        }
+        var physical = CoreRow(0, 0b0011);
+        var otherGroup = CoreRow(1, 0b0011);
+        check(Find("cpu", "systemPhysicalCoreCount") is { Value: 12, Unit: "count", ValueStatus: "Present" } &&
+            Find("cpu", "topologyLogicalProcessorCount") is { Value: 24, ValueStatus: "Present" } &&
+            Find("cpu", "systemActiveLogicalProcessors").Value is 128u,
+            "The report keeps core relationships separate from scheduler-wide active processor counts");
+        check(WindowsProcessorTopology.CountCores([.. physical, .. otherGroup], 8, trustMask: true) is
+                { Cores: 2, LogicalProcessors: 4, CoreCoverage: "Present", LogicalCoverage: "Present" } &&
+            WindowsProcessorTopology.CountCores([.. physical, .. otherGroup], 8, trustMask: false) is
+                { Cores: 2, LogicalProcessors: null, CoreCoverage: "Present", LogicalCoverage: "NotSupported" },
+            "Group-local masks may repeat across groups; untrustworthy WOW64 masks do not hide physical cores");
+        check(WindowsProcessorTopology.CountCores([.. physical, .. CoreRow(0, 0b0010)], 8, trustMask: true) is
+                { Cores: 2, LogicalProcessors: null, LogicalCoverage: "Unresolved" } &&
+            WindowsProcessorTopology.CountCores([.. physical, 0], 8, trustMask: true) is
+                { Cores: null, LogicalProcessors: null, CoreCoverage: "Unresolved" },
+            "Overlapping masks invalidate the logical count; malformed records invalidate both counts");
 
         var noMemory = new WindowsHardwareCollector(() => true, () => null, (_, _) => "fixture", () => null,
             () => (0u, (ushort)1), () => 0, () => 0u);

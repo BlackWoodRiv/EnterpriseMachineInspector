@@ -32,10 +32,11 @@ public sealed partial class WindowsHardwareCollector : ICollector
     private readonly Func<int> readPageSize;
     private readonly Func<uint> readAllocationGranularity;
     private readonly Func<CancellationToken, WindowsProcessorTopology.PackageAssessment> readPackages;
+    private readonly Func<CancellationToken, WindowsProcessorTopology.CoreAssessment> readCores;
 
     public WindowsHardwareCollector() : this(OperatingSystem.IsWindows, ReadMemory, ReadRegistry, ReadInstalledKilobytes,
         ReadActiveProcessors, static () => Environment.SystemPageSize, ReadAllocationGranularity,
-        WindowsProcessorTopology.ReadPackages)
+        WindowsProcessorTopology.ReadPackages, WindowsProcessorTopology.ReadCores)
     {
     }
 
@@ -43,7 +44,8 @@ public sealed partial class WindowsHardwareCollector : ICollector
         Func<string, string, object?> readRegistry, Func<ulong?> readInstalledKilobytes,
         Func<(uint LogicalProcessors, ushort Groups)> readActiveProcessors, Func<int> readPageSize,
         Func<uint> readAllocationGranularity,
-        Func<CancellationToken, WindowsProcessorTopology.PackageAssessment>? readPackages = null)
+        Func<CancellationToken, WindowsProcessorTopology.PackageAssessment>? readPackages = null,
+        Func<CancellationToken, WindowsProcessorTopology.CoreAssessment>? readCores = null)
     {
         this.isSupported = isSupported;
         this.readMemory = readMemory;
@@ -53,6 +55,7 @@ public sealed partial class WindowsHardwareCollector : ICollector
         this.readPageSize = readPageSize;
         this.readAllocationGranularity = readAllocationGranularity;
         this.readPackages = readPackages ?? (_ => new(null, "NotCollected"));
+        this.readCores = readCores ?? (_ => new(null, null, "NotCollected", "NotCollected"));
     }
 
     public CollectorDescriptor Descriptor { get; } = new("03", "Hardware");
@@ -81,6 +84,8 @@ public sealed partial class WindowsHardwareCollector : ICollector
         uint granularity = readAllocationGranularity();
         cancellationToken.ThrowIfCancellationRequested();
         var packages = readPackages(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var cores = readCores(cancellationToken);
         var now = DateTimeOffset.UtcNow;
         var observations = new List<Observation>
         {
@@ -90,6 +95,10 @@ public sealed partial class WindowsHardwareCollector : ICollector
                 "GetActiveProcessorCount(ALL_PROCESSOR_GROUPS)", now, "count", logicalProcessors == 0 ? "Unresolved" : "Present"),
             new("cpu", "systemProcessorPackageCount", packages.Count,
                 "GetLogicalProcessorInformationEx.RelationProcessorPackage", now, "count", packages.Coverage),
+            new("cpu", "systemPhysicalCoreCount", cores.Cores,
+                "GetLogicalProcessorInformationEx.RelationProcessorCore", now, "count", cores.CoreCoverage),
+            new("cpu", "topologyLogicalProcessorCount", cores.LogicalProcessors,
+                "GetLogicalProcessorInformationEx.RelationProcessorCore", now, "count", cores.LogicalCoverage),
             new("cpu", "systemActiveProcessorGroups", groups == 0 ? null : groups,
                 "GetActiveProcessorGroupCount", now, "count", groups == 0 ? "Unresolved" : "Present"),
             new("memory", "systemPageSize", pageSize > 0 ? pageSize : null,
