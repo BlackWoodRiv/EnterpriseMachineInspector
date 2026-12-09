@@ -197,6 +197,12 @@ internal static class ModuleProgressLedgerTests
                 item.Title.Contains("signer", StringComparison.Ordinal)) == 1,
             "Startup rubric completion retains partial Windows evidence and does not imply execution or signer trust");
 
+        var shares = definitions.Single(item => item.Id == "24");
+        check(shares.Criteria.Count(item => item.EvidenceTask == "MOD-H49") == 1 &&
+            ModuleDeliveryProgress.Calculate(shares) is { DeliveredCriteria: 2, TotalCriteria: 4,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
+            "Separate portable share-level ACL evidence does not validate native share permissions or broader inventory");
+
         var ntfs = definitions.Single(item => item.Id == "25");
         check(ntfs.Criteria.Count(item => item.EvidenceTask == "MOD-H22") == 1 &&
             ntfs.Criteria.Count(item => item.EvidenceTask == "MOD-H23" && item.Title.Contains("effective-access", StringComparison.Ordinal)) == 1 &&

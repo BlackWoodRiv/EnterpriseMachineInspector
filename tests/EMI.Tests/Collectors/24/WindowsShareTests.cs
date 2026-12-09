@@ -1,3 +1,5 @@
+using System.Text.Json;
+using EMI.Reporting;
 using EMI.Application.Analysis;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
@@ -10,6 +12,7 @@ internal static class WindowsShareTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckScopedShareMetadata(check);
+        CheckScopedShareAcl(check);
         var collector = new WindowsShareCollector(() => true, _ => new Snapshot(
             [new Entry("Fixture", 0), new Entry("IPC$", 0x80000003), new Entry("Future", 71)], true));
         var result = await collector.CollectAsync(default);
@@ -52,6 +55,71 @@ internal static class WindowsShareTests
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "24") is WindowsShareCollector,
             "Module 24 is independently registered and platform-guarded");
     }
+    private static void CheckScopedShareAcl(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), share = Guid.NewGuid(), ntfsId = Guid.NewGuid(), principal = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.FromHours(3.5));
+        var authorized = new ShareAclApproval(scope, share, ntfsId);
+        AclEntry[] entries =
+        [
+            new(AclEntryKind.Deny, AclInheritance.None, principal, 2),
+            new(AclEntryKind.Allow, AclInheritance.Inherited, principal, 3)
+        ];
+        var source = new ShareAclObservation(scope, share, now,
+            AclEntryEvidence.Preserve(AclObservationStatus.Observed, entries));
+        var ntfs = new ShareNtfsReference(scope, share, ntfsId, now.AddMinutes(-1), NtfsReferenceStatus.Observed);
+        Collection Project(ShareAclApproval approval, ShareAclObservation evidence, ShareNtfsReference? related) =>
+            ApprovedShareAclEvidence.Project(approval, evidence, related);
+        Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var matched = Project(authorized, source, ntfs);
+        var aceKinds = matched.Observations.Where(row => row.Field == "shareAceKind").ToArray();
+        check(matched.Status == RunStatus.Success && Get(matched, "shareAceCount").Value is 2 &&
+            aceKinds.Select(row => row.Value).SequenceEqual(new object[] { "Deny", "Allow" }) &&
+            aceKinds.Select(row => row.Entity).SequenceEqual(new[] { "share.acl.ace:0", "share.acl.ace:1" }) &&
+            Get(matched, "ntfsEvidenceReference") is { Value: string id } && id == ntfsId.ToString("N") &&
+            Get(matched, "ntfsEvidenceReference").ObservedAtUtc == ntfs.ObservedAt.ToUniversalTime() &&
+            Get(matched, "ntfsEvidenceReference").Source != aceKinds[0].Source,
+            "Approved ordered share ACEs and a separate NTFS reference retain distinct provenance.");
+        var noNtfsApproval = Project(authorized with { ApprovedNtfsReference = null }, source, ntfs);
+        var wrongNtfs = Project(authorized, source, ntfs with { Share = Guid.NewGuid() });
+        var deniedNtfs = Project(authorized, source, ntfs with { Status = NtfsReferenceStatus.AccessDenied });
+        check(Get(noNtfsApproval, "ntfsReferenceStatus").Value is "NotApproved" &&
+            Get(wrongNtfs, "ntfsReferenceStatus").Value is "Unresolved" &&
+            Get(deniedNtfs, "ntfsReferenceStatus").Value is "AccessDenied" &&
+            new[] { noNtfsApproval, wrongNtfs, deniedNtfs }.All(result =>
+                Get(result, "ntfsEvidenceReference").Value is null && Get(result, "shareAceCount").Value is 2),
+            "An absent approval, mismatched and denied NTFS sources never introduce a reference or alter the share ACL.");
+        var deniedShare = Project(authorized, source with { Acl = AclEntryEvidence.Preserve(AclObservationStatus.AccessDenied) }, ntfs);
+        var emptyShare = Project(authorized, source with { Acl = AclEntryEvidence.Preserve(AclObservationStatus.Observed, []) }, ntfs);
+        var unsupported = Project(authorized, source with { Acl = AclEntryEvidence.Preserve(AclObservationStatus.Observed,
+            [new(AclEntryKind.Unsupported, AclInheritance.None)]) }, ntfs);
+        check(Get(deniedShare, "shareAceCount").Value is null && Get(emptyShare, "shareAceCount").Value is 0 &&
+            Get(deniedShare, "ntfsEvidenceReference").Value is string &&
+            unsupported.Status == RunStatus.Partial && Get(unsupported, "shareAceKind").Value is "Unsupported" &&
+            Project(authorized, source with { Scope = Guid.NewGuid() }, ntfs) is
+                { ErrorCode: "ShareAclScopeNotApproved", Observations.Count: 0 },
+            "Denied, empty, unsupported and unauthorized share evidence stay independent from related NTFS evidence.");
+        var directory = Directory.CreateTempSubdirectory("emi-share-acl-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, matched.Status,
+                [new(Guid.NewGuid(), new("24", "Shared folders"), now, now, 0, matched)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("shareAceKind", StringComparison.Ordinal) &&
+                html.Contains("ntfsEvidenceReference", StringComparison.Ordinal) &&
+                html.Contains("No combined permissions", StringComparison.Ordinal) &&
+                new[] { scope, share }.All(identifier => !html.Contains(identifier.ToString("N"), StringComparison.Ordinal) &&
+                    !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
+                "Standard bundles keep independent share and NTFS provenance without approval IDs or effective access claims.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
     private static void CheckScopedShareMetadata(Action<bool, string> check)
     {
         var scope = Guid.Parse("247a0feb-42f3-4848-bccf-92397390d34b");
