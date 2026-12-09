@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-06B | Codex network interface task | 2026-12-09 | Module 06 collector and fixtures, Windows smoke and README. Coordinate changes to the network evidence fields or shared smoke test. | Other independent collectors and reporting can proceed. |
 
 ## Parallel implementation queue
 
@@ -59,6 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-09C | Verified (Windows CI) | Read the delayed automatic start flag for automatic services through SCM. | Local SERVICE_QUERY_CONFIG access |
 | WIN-09 | Partial | Add service types and relationship details. | Local read APIs |
 | WIN-06A | Verified (portable) | Read local interface identities and IP configuration, preserving prefixes, address families and per-adapter coverage. | Passive local APIs |
+| WIN-06B | In progress | Read interface index, MTU and IPv4 DHCP state per adapter using local IP properties. | Local read APIs |
 | WIN-06 | Partial | Add route, endpoint and additional network metadata after interface inventory. | Local read APIs only |
 | WIN-05, WIN-07 | Ready | Separate collectors for users/groups and firewall policy. | Read-only APIs; no network sweep or active probing |
 | WIN-10A | Verified (portable) | Add bounded, read-only local process identity and memory snapshots. | Local process APIs |
