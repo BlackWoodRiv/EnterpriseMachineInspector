@@ -13,7 +13,7 @@ internal static class WindowsCertificateTests
         var clock = new FixtureClock();
         var now = clock.GetUtcNow();
         var fingerprint = new string('A', 64);
-        var cert = new Entry(fingerprint, now.AddDays(-3), now);
+        var cert = new Entry(fingerprint, now.AddDays(-3), now, "1.2.840.113549.1.1.11", "1.2.840.113549.1.1.1");
         var collector = new WindowsCertificateCollector(() => true, (name, _) => name switch
         {
             StoreName.My => new Snapshot([cert, new Entry("future", now.AddDays(1), now.AddDays(2))]),
@@ -38,6 +38,11 @@ internal static class WindowsCertificateTests
         check(Find(machine + "CertificateAuthority", "storeReadable") is { Value: null, ValueStatus: "NotAccessible" } &&
             Find(machine + "Root", "unreadableCertificateCount").Value is 1,
             "Store and certificate read failures remain distinct");
+
+        check(Find(machine + "My/" + fingerprint, "signatureAlgorithmOid").Value is "1.2.840.113549.1.1.11" &&
+            Find(machine + "My/" + fingerprint, "publicKeyAlgorithmOid").Value is "1.2.840.113549.1.1.1" &&
+            Find(machine + "My/future", "publicKeyAlgorithmOid") is { Value: null, ValueStatus: "Missing" },
+            "Signature and public-key OIDs remain distinct and missing OIDs are explicit");
 
         var unsupported = new WindowsCertificateCollector(() => false, (_, _) =>
             throw new InvalidOperationException(), clock);

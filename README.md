@@ -43,7 +43,7 @@ Module `09` enumerates visible Win32 services through the local Service Control 
 
 Module `10` records a bounded local process snapshot with PID, name, start time, working set and private memory. Missing or inaccessible fields remain explicit. CPU sampling, I/O and endpoint attribution are pending.
 
-Module `17` reads SHA-256 fingerprints and validity dates from selected local-machine certificate stores. The date comparison only describes the certificate's validity period. It does not evaluate trust, contact revocation endpoints or read private keys.
+Module `17` reads SHA-256 fingerprints, validity dates and public-key and signature algorithm OIDs from selected local-machine certificate stores. The date comparison only describes the certificate's validity period. It does not evaluate trust, contact revocation endpoints or read private keys.
 
 Module `01` reports the effective administrator role, elevation, elevation type and integrity label of the token used by EMI. Use `emi permissions --json` to inspect these fields and the local registry, SCM enumeration and machine root store read probes. Results apply only to the named resource and requested access.
 

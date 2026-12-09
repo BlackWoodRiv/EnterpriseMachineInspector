@@ -177,6 +177,16 @@ try {
     if (!$rootCertificate) { throw 'The Windows smoke fixture requires a local-machine root certificate.' }
     try {
         $rootFingerprint = $rootCertificate.GetCertHashString([System.Security.Cryptography.HashAlgorithmName]::SHA256)
+        $rootEntry = $observationsByModule['17'] | Where-Object {
+            $_.entity -eq "X509Store:LocalMachine/Root/$rootFingerprint"
+        }
+        $signature = $rootEntry | Where-Object { $_.field -eq 'signatureAlgorithmOid' }
+        $publicKey = $rootEntry | Where-Object { $_.field -eq 'publicKeyAlgorithmOid' }
+        if ($signature.value -ne $rootCertificate.SignatureAlgorithm.Value -or
+            $publicKey.value -ne $rootCertificate.GetKeyAlgorithm()) {
+            throw 'Certificate algorithm OIDs did not match the Windows root store.'
+        }
+
         if ($rootFingerprints.value -notcontains $rootFingerprint) {
             throw 'Certificate inventory did not match the Windows root store.'
         }

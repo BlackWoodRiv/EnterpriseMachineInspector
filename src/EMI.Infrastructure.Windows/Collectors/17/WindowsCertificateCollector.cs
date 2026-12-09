@@ -71,6 +71,10 @@ public sealed class WindowsCertificateCollector : ICollector
                 observations.Add(new Observation(entity, "sha256", entry.Fingerprint, source, observedAt));
                 observations.Add(new Observation(entity, "notBeforeUtc", entry.NotBeforeUtc, source, observedAt));
                 observations.Add(new Observation(entity, "notAfterUtc", entry.NotAfterUtc, source, observedAt));
+                observations.Add(new Observation(entity, "signatureAlgorithmOid", entry.SignatureAlgorithmOid,
+                    source, observedAt, ValueStatus: entry.SignatureAlgorithmOid is null ? "Missing" : "Present"));
+                observations.Add(new Observation(entity, "publicKeyAlgorithmOid", entry.PublicKeyAlgorithmOid,
+                    source, observedAt, ValueStatus: entry.PublicKeyAlgorithmOid is null ? "Missing" : "Present"));
                 string validity = entry.NotBeforeUtc > entry.NotAfterUtc ? "InconsistentDates"
                     : observedAt < entry.NotBeforeUtc ? "NotYetValid"
                     : observedAt > entry.NotAfterUtc ? "Expired"
@@ -81,7 +85,7 @@ public sealed class WindowsCertificateCollector : ICollector
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Public fingerprints and validity dates from selected machine stores. Certificate trust was not evaluated.",
+            "Public fingerprints, validity dates and algorithm identifiers from selected machine stores. Certificate trust was not evaluated.",
             observations, truncated ? "CertificateInventoryLimit" : null));
     }
 
@@ -101,7 +105,8 @@ public sealed class WindowsCertificateCollector : ICollector
                 {
                     entries.Add(new CertificateEntry(certificate.GetCertHashString(HashAlgorithmName.SHA256),
                         new DateTimeOffset(certificate.NotBefore).ToUniversalTime(),
-                        new DateTimeOffset(certificate.NotAfter).ToUniversalTime()));
+                        new DateTimeOffset(certificate.NotAfter).ToUniversalTime(),
+                        certificate.SignatureAlgorithm.Value, certificate.GetKeyAlgorithm()));
                 }
                 catch (CryptographicException)
                 {
@@ -118,7 +123,8 @@ public sealed class WindowsCertificateCollector : ICollector
         }
     }
 
-    internal sealed record CertificateEntry(string Fingerprint, DateTimeOffset NotBeforeUtc, DateTimeOffset NotAfterUtc);
+    internal sealed record CertificateEntry(string Fingerprint, DateTimeOffset NotBeforeUtc, DateTimeOffset NotAfterUtc,
+        string? SignatureAlgorithmOid = null, string? PublicKeyAlgorithmOid = null);
     internal sealed record StoreSnapshot(IReadOnlyList<CertificateEntry> Entries, bool Truncated = false,
         int UnreadableEntries = 0);
 }
