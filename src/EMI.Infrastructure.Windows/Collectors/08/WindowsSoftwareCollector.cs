@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 using System.Runtime.Versioning;
 using System.Security;
 using EMI.Abstractions;
@@ -6,7 +9,7 @@ using Microsoft.Win32;
 
 namespace EMI.Infrastructure.Windows.Collectors;
 
-public sealed class WindowsSoftwareCollector : ICollector
+public sealed partial class WindowsSoftwareCollector : ICollector
 {
     internal const int MaximumEntriesPerSource = 1024;
     private const int MaximumFieldLength = 4096;
@@ -70,6 +73,9 @@ public sealed class WindowsSoftwareCollector : ICollector
                     AddField(path, "displayName", entry.DisplayName);
                     AddField(path, "displayVersion", entry.DisplayVersion);
                     AddField(path, "publisher", entry.Publisher);
+                    var declaredDate = entry.DeclaredDate ?? new RegistrationDate(null, "Missing");
+                    observations.Add(new Observation(path, "registeredInstallDate", declaredDate.IsoDate,
+                        path + "\\InstallDate", DateTimeOffset.UtcNow, ValueStatus: declaredDate.Status, EvidenceType: "Configured"));
                 }
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException)
@@ -142,14 +148,15 @@ public sealed class WindowsSoftwareCollector : ICollector
     [SupportedOSPlatform("windows")]
     private static Registration ReadRegistration(RegistryKey parent, string name)
     {
-        // Only read display metadata. Uninstall commands and installation paths are never used.
+        // Only read display metadata and the bounded declared date. Do not read uninstall commands or installation paths.
         try
         {
             using var entry = parent.OpenSubKey(name, writable: false);
             return entry is null ? new Registration(name, null, null, null, "Missing") : new Registration(name,
                 entry.GetValue("DisplayName", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string,
                 entry.GetValue("DisplayVersion", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string,
-                entry.GetValue("Publisher", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string);
+                entry.GetValue("Publisher", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string,
+                DeclaredDate: ReadDeclaredDate(entry));
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException)
         {
@@ -157,8 +164,46 @@ public sealed class WindowsSoftwareCollector : ICollector
         }
     }
 
+    internal readonly record struct RegistrationDate(string? IsoDate, string Status);
+
+    internal static RegistrationDate NormalizeRegistrationDate(string? value)
+    {
+        if (value is null)
+            return new(null, "Missing");
+        return value is { Length: 8 } && value.All(char.IsAsciiDigit) &&
+            DateOnly.TryParseExact(value, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? new(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "Present")
+            : new(null, "Unresolved");
+    }
+
+    // Windows Installer may update InstallDate during servicing; this is a declaration, not a verified first install.
+    // https://learn.microsoft.com/windows/win32/msi/uninstall-registry-key
+    [SupportedOSPlatform("windows")]
+    private static unsafe RegistrationDate ReadDeclaredDate(RegistryKey key)
+    {
+        const uint restrictToString = 0x00000002;
+        const uint clearOnFailure = 0x20000000;
+        const int expectedCharacters = 9;
+        char* buffer = stackalloc char[expectedCharacters];
+        uint bytes = expectedCharacters * sizeof(char);
+        int status = RegGetValue(key.Handle, null, "InstallDate", restrictToString | clearOnFailure, 0, buffer, ref bytes);
+        return status switch
+        {
+            0 when bytes == expectedCharacters * sizeof(char) && buffer[8] == '\0'
+                => NormalizeRegistrationDate(new string(buffer, 0, 8)),
+            2 => new(null, "Missing"),
+            5 => new(null, "NotAccessible"),
+            _ => new(null, "Unresolved")
+        };
+    }
+
+    // https://learn.microsoft.com/windows/win32/api/winreg/nf-winreg-reggetvaluew
+    [LibraryImport("advapi32.dll", EntryPoint = "RegGetValueW", StringMarshalling = StringMarshalling.Utf16)]
+    private static unsafe partial int RegGetValue(SafeRegistryHandle key, string? subKey, string value,
+        uint flags, nint type, char* data, ref uint bytes);
+
     internal sealed record RegistrySource(string Path, Func<CancellationToken, IEnumerable<Registration>> ReadEntries);
 
     internal sealed record Registration(string Key, string? DisplayName, string? DisplayVersion, string? Publisher,
-        string Status = "Present");
+        string Status = "Present", RegistrationDate? DeclaredDate = null);
 }

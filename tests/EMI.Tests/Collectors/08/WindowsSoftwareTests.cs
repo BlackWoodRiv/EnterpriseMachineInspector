@@ -12,7 +12,8 @@ internal static class WindowsSoftwareTests
         [
             new RegistrySource("machine", _ =>
             [
-                new Registration("id", "Product", "1.0", "Vendor"),
+                new Registration("id", "Product", "1.0", "Vendor",
+                    DeclaredDate: WindowsSoftwareCollector.NormalizeRegistrationDate("20240229")),
                 new Registration("unnamed", null, null, null),
                 new Registration("denied", null, null, null, "NotAccessible")
             ]),
@@ -41,6 +42,17 @@ internal static class WindowsSoftwareTests
             Find("current-user", "sampledRegistrations").Value is 1 &&
             Find("unreadable", "sampledRegistrations") is { Value: null, ValueStatus: "NotAccessible" },
             "Registry views expose independent bounded registration counts without assuming an unreadable scope is empty");
+
+        check(Find(@"machine\id", "registeredInstallDate") is
+                { Value: "2024-02-29", ValueStatus: "Present", EvidenceType: "Configured",
+                    Source: @"machine\id\InstallDate" } &&
+            Find(@"current-user\id", "registeredInstallDate") is { Value: null, ValueStatus: "Missing" } &&
+            Find(@"current-user\id", "publisher").ValueStatus == "Missing",
+            "A declared calendar date has independent coverage and no inferred time or timezone");
+        check(new[] { "20230229", "1405/09/21", " 20260101", "202601011", "２０２６０１０１", "2026\0\0\0\0" }
+                .All(value => WindowsSoftwareCollector.NormalizeRegistrationDate(value) is
+                    { IsoDate: null, Status: "Unresolved" }),
+            "Malformed, oversized, ambiguous and non-ASCII registration dates are never echoed");
 
         var many = new WindowsSoftwareCollector(() => true, () =>
         [
