@@ -28,7 +28,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-31G | Jarvis | 2026-12-09 | src/EMI.Reporting/CoverageWorkbookIntegrity.cs, tests/EMI.Tests/Reporting/CoverageWorkbookIntegrityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REPORT-31I | Jarvis | 2026-12-09 | docs/report-export-matrix.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REP-03H | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs, tests/ReviewFixtureSmoke.py, docs/report-review.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04I | Jarvis | 2026-12-09 | docs/release-report-evidence.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
@@ -226,7 +225,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31F | Verified (portable) | Project an explicit allowlist of eligible hardware observations for detailed export | Only exact recognized numeric hardware fields; no raw identifiers, source labels or text |
 | REPORT-31G | In progress | Validate independent workbook export integrity metadata without reading source report | Synthetic bytes; verify hash and size only, not provenance |
 | REPORT-31H | Verified statically; browser pending | Prove HTML dashboard responsive filter and print behavior in hosted Chromium | Synthetic offline fixtures only; hosted workflow wiring separate |
-| REPORT-31I | In progress | Document format and privacy distinctions for packaged exports | Use actual commands and explicit pending visual acceptance |
+| REPORT-31I | Verified (documentation) | Document format and privacy distinctions for packaged exports | Use actual commands and explicit pending visual acceptance |
 | REP-03H | In progress | Expose compact aggregate NDJSON through the validated review CLI | Use existing minimal projection; no artifact or schema changes |
 | REL-04I | In progress | Check the candidate reference across synthetic acceptance and workbook smoke results | Release evidence only, not approval |
 
@@ -402,3 +401,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | ANALYSIS-40C | Added an immutable versioned compliance rule set with catalog-only modules, explicit applicability and time-bound waiver metadata. Evaluation reuses the coverage rule, keeps missing or partial evidence unknown, and makes an expired waiver visible again. | Release build passed with zero warnings and the portable fixture suite passed with 819 assertions at the verified commit, covering pass, fail, unknown, not-applicable and waived paths plus invalid input. There is no live policy feed, CLI output, collector or notification path, and this is not a certification claim. |
 | 2026-12-09 | REPORT-31F | Project explicitly eligible hardware workbook evidence | Twenty-four new synthetic Release checks passed. Output only contains static eligible memory labels and exact byte counts. |
 | 2026-12-09 | REPORT-31H | Add portable Chromium dashboard smoke assertions | Node syntax check passed. Assertions cover the synthetic offline browser surface; hosted browser execution remains pending. |
+| 2026-12-09 | REPORT-31I | Document verified report and workbook format boundaries | Verified artifact commands and links, and Ubuntu and Windows synthetic export workflow results. |
