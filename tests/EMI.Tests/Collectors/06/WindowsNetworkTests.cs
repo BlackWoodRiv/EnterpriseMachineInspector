@@ -71,6 +71,30 @@ internal static class WindowsNetworkTests
         check(capped.Observations.Single(item => item.Field == "ipv6Mtu") is { Value: null, ValueStatus: "NotApplicable" },
             "An interface without IPv6 properties does not report a zero MTU");
 
+        var prefixCases = await new WindowsNetworkCollector(() => true, () =>
+        [
+            adapter with
+            {
+                ReadAddresses = () =>
+                [
+                    new Address("unicast", IPAddress.Parse("192.0.2.10"), 0),
+                    new Address("unicast", IPAddress.Parse("192.0.2.11"), 33),
+                    new Address("unicast", IPAddress.Parse("2001:db8::1"), 128),
+                    new Address("unicast", IPAddress.Parse("2001:db8::2"), null),
+                    new Address("gateway", IPAddress.Parse("192.0.2.1"), 24)
+                ]
+            },
+            inaccessible
+        ]).CollectAsync(default);
+        Observation Prefix(string field) => prefixCases.Observations.Single(item => item.Entity == "network:coverage" && item.Field == field);
+        check(Prefix("sampledIpv4UnicastAddresses").Value is 2 && Prefix("sampledIpv6UnicastAddresses").Value is 2 &&
+            Prefix("sampledIpv4UnicastWithKnownPrefix") is { Value: 1, Classification: DataClassification.Restricted } &&
+            Prefix("sampledIpv6UnicastWithKnownPrefix") is { Value: 1, Unit: "count" },
+            "Prefix counts separate families, include zero and maximum lengths, and exclude invalid, absent and non-unicast entries");
+        check(capped.Observations.Single(item => item.Field == "sampledIpv4UnicastWithKnownPrefix").Value
+            is WindowsNetworkCollector.MaximumAddressesPerAdapter,
+            "The prefix summary covers the same bounded address sample as the emitted rows");
+
         var stateCases = new WindowsNetworkCollector(() => true, () =>
         [
             adapter with { Id = "missing-link", Status = OperationalStatus.NotPresent },

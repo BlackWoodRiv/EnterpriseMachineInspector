@@ -39,6 +39,7 @@ public sealed class WindowsNetworkCollector : ICollector
         bool truncated = adapters.Length > MaximumAdapters;
         int sampledAdapters = Math.Min(adapters.Length, MaximumAdapters);
         int ipv4Observed = 0, ipv6Observed = 0, addressingIncomplete = 0, unresolvedStates = 0;
+        int ipv4UnicastSampled = 0, ipv6UnicastSampled = 0, ipv4PrefixesKnown = 0, ipv6PrefixesKnown = 0;
         var states = new SortedDictionary<string, int>(StringComparer.Ordinal);
         const string ipv4Source = "IPInterfaceProperties.GetIPv4Properties";
         const string ipv6Source = "IPInterfaceProperties.GetIPv6Properties";
@@ -93,6 +94,16 @@ public sealed class WindowsNetworkCollector : ICollector
                     {
                         sawIpv4 |= entry.Address.AddressFamily == AddressFamily.InterNetwork;
                         sawIpv6 |= entry.Address.AddressFamily == AddressFamily.InterNetworkV6;
+                        if (entry.Address.AddressFamily == AddressFamily.InterNetwork)
+                        {
+                            ipv4UnicastSampled++;
+                            if (entry.PrefixLength is >= 0 and <= 32) ipv4PrefixesKnown++;
+                        }
+                        else if (entry.Address.AddressFamily == AddressFamily.InterNetworkV6)
+                        {
+                            ipv6UnicastSampled++;
+                            if (entry.PrefixLength is >= 0 and <= 128) ipv6PrefixesKnown++;
+                        }
                     }
                     string address = entry.Address.ToString();
                     string addressEntity = $"{entity}/{entry.Role}/{address}";
@@ -159,6 +170,10 @@ public sealed class WindowsNetworkCollector : ICollector
         AddCount("adaptersWithObservedIpv4Unicast", ipv4Observed, AddressSource);
         AddCount("adaptersWithObservedIpv6Unicast", ipv6Observed, AddressSource);
         AddCount("adaptersWithIncompleteAddressing", addressingIncomplete, AddressSource);
+        AddCount("sampledIpv4UnicastAddresses", ipv4UnicastSampled, AddressSource);
+        AddCount("sampledIpv6UnicastAddresses", ipv6UnicastSampled, AddressSource);
+        AddCount("sampledIpv4UnicastWithKnownPrefix", ipv4PrefixesKnown, AddressSource);
+        AddCount("sampledIpv6UnicastWithKnownPrefix", ipv6PrefixesKnown, AddressSource);
         AddCount("ipv4DhcpEnabledAdapters", dhcpEnabled, ipv4Source);
         AddCount("ipv4DhcpDisabledAdapters", dhcpDisabled, ipv4Source);
         AddCount("ipv4DhcpNotApplicableAdapters", dhcpNotApplicable, ipv4Source);
