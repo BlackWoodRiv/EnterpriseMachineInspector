@@ -156,7 +156,7 @@ public static class ModuleProgressCriteria01To20
                 new("Query the authorized Application channel over a 30-day UTC window, with explicit event-level selection."),
                 new("Use bounded server-side filtering and preserve structured fields when message rendering fails."),
                 new("Record requested and actual time range, retention coverage and denied channels distinctly."),
-                new("Derive bounded source and event trends and correlations without implying causes."),
+                new("Derive bounded source and event trends and correlations without implying causes.", "MOD-H13"),
                 new("Verify level exclusion, UTC boundary, channel permissions and no source modification.", "MOD-G56")),
             new("19", ModulePlatformValidation.WindowsPartial,
                 new("Exercise bounded metadata traversal on synthetic entries with no reparse descent and explicit incomplete coverage.", "FS-19A"),

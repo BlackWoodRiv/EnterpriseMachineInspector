@@ -166,11 +166,12 @@ internal static class ModuleProgressLedgerTests
 
         var eventLog = definitions.Single(item => item.Id == "18");
         check(eventLog.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G56") == 1 &&
+            eventLog.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-H13") == 1 &&
             eventLog.Criteria.Any(criterion => criterion.EvidenceTask is null &&
                 criterion.Title.Contains("authorized Application channel", StringComparison.Ordinal)) &&
-            ModuleDeliveryProgress.Calculate(eventLog) is { DeliveredCriteria: 1, TotalCriteria: 5, Percent: 20,
+            ModuleDeliveryProgress.Calculate(eventLog) is { DeliveredCriteria: 2, TotalCriteria: 5, Percent: 40,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
-            "Disposable Windows Event Log fixture credits the exact verification criterion, not a live reader");
+            "Windows fixture and portable trend analysis credit only their exact criteria, not a live reader");
 
         var startup = definitions.Single(item => item.Id == "21");
         check(startup.Criteria.Count(item => item.EvidenceTask == "MOD-G21") == 1 &&
