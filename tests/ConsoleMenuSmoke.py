@@ -12,7 +12,7 @@ import time
 import uuid
 
 
-def test_menu(command):
+def test_menu(command, *, progress_eof=False):
     master, terminal = pty.openpty()
     application = subprocess.Popen(command, stdin=terminal, stdout=terminal, stderr=terminal)
     os.close(terminal)
@@ -26,13 +26,25 @@ def test_menu(command):
             if remaining <= 0 or not select.select([master], [], [], remaining)[0]:
                 raise AssertionError(f"Missing prompt {prompt!r} in {captured.decode(errors='replace')!r}")
             captured.extend(os.read(master, 8192))
-        del captured[:captured.index(marker) + len(marker)]
+        end = captured.index(marker) + len(marker)
+        segment = bytes(captured[:end]).decode(errors="replace")
+        del captured[:end]
+        return segment
 
     def enter(value):
         os.write(master, (value + "\n").encode())
 
     try:
+        expect("4. Module delivery progress")
         expect("Select an option:")
+        if progress_eof:
+            enter("4")
+            expect("Module ID for evidence (blank to go back):")
+            # In the canonical Linux PTY, Ctrl+D at an empty input line supplies EOF.
+            os.write(master, b"\x04")
+            assert application.wait(timeout=10) == 0, "EOF in progress view should exit without hanging"
+            return
+
         enter("3")
         expect("Profile (Enter for quick):")
         enter("network")
@@ -48,6 +60,29 @@ def test_menu(command):
         expect("Module IDs, separated")
         enter("99")
         expect("Enter module IDs from the list.")
+        expect("Select an option:")
+        enter("4")
+        expect("Delivery = verified criteria / listed criteria; Windows validation is separate.")
+        expect("ID  Module")
+        overview = expect("Module ID for evidence (blank to go back):")
+        assert "Execution context" in overview and "Windows Firewall" in overview, "Progress lists catalog modules"
+        enter("2")
+        expect("Enter a two-digit module ID from 01 to 40.")
+        expect("Module ID for evidence (blank to go back):")
+        enter("99")
+        expect("Enter a two-digit module ID from 01 to 40.")
+        expect("Module ID for evidence (blank to go back):")
+        enter("01")
+        detail = expect("Module ID for evidence (blank to go back):")
+        header, verified_heading, criteria = detail.partition("Verified criteria")
+        delivered, open_heading, pending = criteria.partition("Open criteria")
+        assert verified_heading and open_heading, "Separate delivered and open criteria sections are required"
+        for marker in ("Phase: P02", "Delivery: 33% (2/6 criteria)", "Implementation state: Partial",
+                       "Windows validation: Windows partial"):
+            assert marker in header, f"Progress detail missing {marker!r}"
+        assert "[WIN-01A]" in delivered and "[WIN-01A]" not in pending
+        assert "Document and verify normal versus elevated and service-account execution" in pending
+        enter("")
         expect("Select an option:")
         enter("6")
         expect("Report directory (blank to cancel):")
@@ -130,6 +165,7 @@ def main():
         raise SystemExit("Pass the dotnet executable and built emi.dll.")
 
     test_menu(command)
+    test_menu(command, progress_eof=True)
     test_compare(command)
     redirected = subprocess.run(command, input="", capture_output=True, text=True, timeout=10)
     assert redirected.returncode == 0 and "emi menu" in redirected.stdout and "Select an option:" not in redirected.stdout
@@ -138,7 +174,7 @@ def main():
     plan = subprocess.check_output([*command, "plan", "--profile", "network"], text=True, timeout=10)
     assert [entry["id"] for entry in json.loads(plan)] == ["06", "07", "10", "24", "27"]
 
-    print("Interactive menu, input validation, redirected CLI behavior, and snapshot comparison passed.")
+    print("Interactive menu and delivery evidence, input validation, redirected CLI behavior, and snapshot comparison passed.")
 
 
 if __name__ == "__main__":
