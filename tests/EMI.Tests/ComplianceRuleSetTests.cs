@@ -1,0 +1,106 @@
+using EMI.Application.Analysis;
+using EMI.Domain;
+
+internal static class ComplianceRuleSetTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 9, 9, 0, 0, TimeSpan.Zero);
+
+    public static void Run(Action<bool, string> check)
+    {
+        var plain = ComplianceRuleSet.Create("2026.1",
+            [new("rule-a", ["02", "03"], [])]);
+        var pass = plain.Evaluate(Now, [new("02", RunStatus.Success), new("03", RunStatus.Success)]);
+        check(pass.Rules.Single().Outcome == ComplianceOutcome.Pass && pass.PassCount == 1 &&
+              pass.RuleSetVersion == "2026.1" && pass.EvaluatedAtUtc == Now,
+            "A satisfied rule passes and the policy version and time are recorded");
+
+        var unrequired = plain.Evaluate(Now,
+            [new("02", RunStatus.Success), new("03", RunStatus.Success), new("07", RunStatus.Failed)]);
+        check(unrequired.PassCount == 1 && unrequired.FailCount == 0,
+            "Unrelated evidence does not change a satisfied rule");
+
+        var fail = plain.Evaluate(Now, [new("02", RunStatus.Success), new("03", RunStatus.Failed)]);
+        check(fail.Rules.Single().Outcome == ComplianceOutcome.Fail && fail.FailCount == 1,
+            "A reported failure fails the rule");
+
+        var partial = plain.Evaluate(Now, [new("02", RunStatus.Success), new("03", RunStatus.Partial)]);
+        check(partial.Rules.Single().Outcome == ComplianceOutcome.Unknown && partial.UnknownCount == 1,
+            "Partial coverage stays unknown instead of failing or passing");
+
+        var missing = plain.Evaluate(Now, []);
+        check(missing.Rules.Single().Outcome == ComplianceOutcome.Unknown,
+            "Missing coverage is unknown");
+
+        var waived = ComplianceRuleSet.Create("2026.1", [new("rule-a", ["03"], [])],
+            [new("rule-a", "Approved migration window", Now.AddDays(1))])
+            .Evaluate(Now, [new("03", RunStatus.Failed)]);
+        check(waived.Rules.Single() is { Outcome: ComplianceOutcome.Waived, WaiverReason: "Approved migration window" } &&
+              waived.WaivedCount == 1 && waived.FailCount == 0,
+            "An unexpired waiver records the reason and does not hide the rule");
+
+        var expired = ComplianceRuleSet.Create("2026.1", [new("rule-a", ["03"], [])],
+            [new("rule-a", "Approved migration window", Now)])
+            .Evaluate(Now, [new("03", RunStatus.Failed)]);
+        check(expired.Rules.Single().Outcome == ComplianceOutcome.Fail && expired.WaivedCount == 0,
+            "An expired waiver leaves the failure visible");
+
+        var conditional = ComplianceRuleSet.Create("2026.1",
+            [new("rule-b", ["09"], ["11"]), new("rule-c", ["17"], ["11"])]);
+        var applicable = conditional.Evaluate(Now, [new("11", RunStatus.Success), new("09", RunStatus.Success)]);
+        check(applicable.Rules.Single(rule => rule.RuleId == "rule-b").Outcome == ComplianceOutcome.Pass &&
+              applicable.Rules.Single(rule => rule.RuleId == "rule-c").Outcome == ComplianceOutcome.Unknown &&
+              applicable.NotApplicableCount == 0,
+            "An applicability list decides which rules are evaluated");
+
+        var notApplicable = conditional.Evaluate(Now, [new("09", RunStatus.Success)]);
+        check(notApplicable.Rules.All(rule => rule.Outcome == ComplianceOutcome.NotApplicable) &&
+              notApplicable.NotApplicableCount == 2,
+            "A rule whose observed module is absent is not applicable");
+
+        var ambiguous = conditional.Evaluate(Now,
+            [new("11", RunStatus.Success), new("11", RunStatus.Partial)]);
+        check(ambiguous.Rules.All(rule => rule.Outcome == ComplianceOutcome.Unknown),
+            "Conflicting applicability evidence stays unknown");
+
+        check(plain.Rules.Count == 1 && plain.Rules[0].AppliesWhenModuleIds.Count == 0 &&
+              plain.Waivers.Count == 0,
+            "An always-applicable rule has an empty applicability list");
+
+        CheckRejected(() => ComplianceRuleSet.Create("2026.1",
+            [new("rule-a", ["02"], []), new("rule-a", ["03"], [])]), check, "duplicate rule IDs");
+        CheckRejected(() => ComplianceRuleSet.Create("2026.1", [new("rule-a", ["41"], [])]),
+            check, "a non-catalog required module");
+        CheckRejected(() => ComplianceRuleSet.Create("2026.1", [new("rule-a", [], [])]),
+            check, "a rule without required modules");
+        CheckRejected(() => ComplianceRuleSet.Create("2026.1", [new("bad/id", ["02"], [])]),
+            check, "an invalid rule ID");
+        CheckRejected(() => ComplianceRuleSet.Create("v2026", [new("rule-a", ["02"], [])]),
+            check, "a non-numeric policy version");
+        CheckRejected(() => ComplianceRuleSet.Create("2026.1", [new("rule-a", ["02"], [])],
+            [new("rule-z", "Reason", Now)]), check, "a waiver for an absent rule");
+        CheckRejected(() => ComplianceRuleSet.Create("2026.1", [new("rule-a", ["02"], [])],
+            [new("rule-a", "One", Now), new("rule-a", "Two", Now)]), check, "duplicate waivers");
+        CheckRejected(() => ComplianceRuleSet.Create("2026.1", [new("rule-a", ["02"], [])],
+            [new("rule-a", " ", Now)]), check, "a blank waiver reason");
+        CheckRejected(() => ComplianceRuleSet.Create("2026.1", [new("rule-a", ["02"], [])],
+            [new("rule-a", "Reason", default)]), check, "a waiver without an expiry");
+        CheckRejected(() => plain.Evaluate(default, []), check, "a missing evaluation time");
+        CheckRejected(() => plain.Evaluate(Now, [new("41", RunStatus.Success)]),
+            check, "evidence for a non-catalog module");
+    }
+
+    private static void CheckRejected(Action action, Action<bool, string> check, string input)
+    {
+        try
+        {
+            action();
+        }
+        catch (ArgumentException)
+        {
+            check(true, $"Compliance rule set rejects {input}");
+            return;
+        }
+
+        check(false, $"Compliance rule set rejects {input}");
+    }
+}

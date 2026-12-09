@@ -1,0 +1,193 @@
+using EMI.Domain;
+
+namespace EMI.Application.Analysis;
+
+/// <summary>Result of one rule in a versioned set. It is not a certification claim.</summary>
+public enum ComplianceOutcome { NotApplicable, Pass, Fail, Unknown, Waived }
+
+/// <summary>
+/// One organization-defined rule: the collectors whose successful coverage it requires, and the
+/// collectors whose observation makes it applicable. An empty applicability list means always.
+/// </summary>
+public sealed record ComplianceRule(
+    string RuleId,
+    IReadOnlyList<string> RequiredModuleIds,
+    IReadOnlyList<string> AppliesWhenModuleIds);
+
+/// <summary>Time-bound exception for one rule. An expired waiver has no effect.</summary>
+public sealed record RuleWaiver(string RuleId, string Reason, DateTimeOffset ExpiresUtc);
+
+public sealed record RuleResult(string RuleId, ComplianceOutcome Outcome, string? WaiverReason);
+
+public sealed record ComplianceEvaluation(
+    string RuleSetVersion,
+    DateTimeOffset EvaluatedAtUtc,
+    IReadOnlyList<RuleResult> Rules,
+    int PassCount,
+    int FailCount,
+    int UnknownCount,
+    int WaivedCount,
+    int NotApplicableCount);
+
+/// <summary>
+/// Immutable versioned rule set. It records the policy version, applies only to explicitly listed
+/// catalog modules, and keeps missing or ambiguous evidence Unknown instead of failing silently.
+/// </summary>
+public sealed class ComplianceRuleSet
+{
+    public const int MaxRules = 256;
+    public const int MaxModulesPerRule = 40;
+    public const int MaxVersionLength = 32;
+    public const int MaxReasonLength = 256;
+
+    private static readonly HashSet<string> CatalogIds = new(Catalog.All.Select(module => module.Id), StringComparer.Ordinal);
+
+    private ComplianceRuleSet(string version, ComplianceRule[] rules, Dictionary<string, RuleWaiver> waivers)
+    {
+        Version = version;
+        Rules = Array.AsReadOnly(rules);
+        Waivers = waivers;
+    }
+
+    /// <summary>Policy version string, for example <c>2026.1</c>.</summary>
+    public string Version { get; }
+
+    /// <summary>Rules sorted by ordinal rule ID.</summary>
+    public IReadOnlyList<ComplianceRule> Rules { get; }
+
+    /// <summary>At most one waiver per rule, keyed by rule ID.</summary>
+    public IReadOnlyDictionary<string, RuleWaiver> Waivers { get; }
+
+    /// <summary>
+    /// Validates and snapshots the rules and waivers. Duplicate rule IDs, non-catalog modules and
+    /// waivers for absent rules are rejected, so the set cannot contain a rule that never applies.
+    /// </summary>
+    /// <exception cref="ArgumentException">A field is missing, malformed, unknown or duplicated.</exception>
+    public static ComplianceRuleSet Create(
+        string version, IEnumerable<ComplianceRule> rules, IEnumerable<RuleWaiver>? waivers = null)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        string policyVersion = version?.Trim() ?? string.Empty;
+        if (policyVersion.Length is 0 or > MaxVersionLength ||
+            !policyVersion.All(character => char.IsAsciiDigit(character) || character is '.' or '-'))
+            throw new ArgumentException("A numeric policy version is required.", nameof(version));
+
+        var accepted = new List<ComplianceRule>();
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var rule in rules)
+        {
+            if (rule is null)
+                throw new ArgumentException("Rules cannot contain null rows.", nameof(rules));
+            if (accepted.Count >= MaxRules)
+                throw new ArgumentException("Rule limit exceeded.", nameof(rules));
+
+            string ruleId = rule.RuleId?.Trim() ?? string.Empty;
+            if (ruleId.Length is 0 or > 64 || !char.IsAsciiLetterOrDigit(ruleId[0]) ||
+                !ruleId.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.'))
+                throw new ArgumentException("Rule IDs must use bounded identifier syntax.", nameof(rules));
+            if (!ids.Add(ruleId))
+                throw new ArgumentException("Rule IDs must be unique.", nameof(rules));
+
+            var required = ValidateModules(rule.RequiredModuleIds, nameof(rule.RequiredModuleIds), minimum: 1);
+            var appliesWhen = ValidateModules(rule.AppliesWhenModuleIds, nameof(rule.AppliesWhenModuleIds), minimum: 0);
+            accepted.Add(new(ruleId, required, appliesWhen));
+        }
+
+        var acceptedWaivers = new Dictionary<string, RuleWaiver>(StringComparer.Ordinal);
+        if (waivers is not null)
+        {
+            foreach (var waiver in waivers)
+            {
+                if (waiver is null)
+                    throw new ArgumentException("Waivers cannot contain null rows.", nameof(waivers));
+                string ruleId = waiver.RuleId?.Trim() ?? string.Empty;
+                if (!ids.Contains(ruleId))
+                    throw new ArgumentException("A waiver must name a rule in the same set.", nameof(waivers));
+                if (!acceptedWaivers.TryAdd(ruleId, waiver with { RuleId = ruleId }))
+                    throw new ArgumentException("One rule can have at most one waiver.", nameof(waivers));
+                if (waiver.ExpiresUtc == default)
+                    throw new ArgumentException("A waiver needs an expiry time.", nameof(waivers));
+
+                string reason = waiver.Reason?.Trim() ?? string.Empty;
+                if (reason.Length is 0 or > MaxReasonLength ||
+                    reason.Any(character => !char.IsAsciiLetterOrDigit(character) &&
+                        character is not (' ' or '-' or '_' or '.' or ',' or ':' or ';' or '(' or ')' or '/')))
+                    throw new ArgumentException("A waiver reason is required and must be plain text.", nameof(waivers));
+                acceptedWaivers[ruleId] = waiver with { RuleId = ruleId, Reason = reason };
+            }
+        }
+
+        return new(policyVersion,
+            accepted.OrderBy(rule => rule.RuleId, StringComparer.Ordinal).ToArray(),
+            acceptedWaivers);
+    }
+
+    /// <summary>
+    /// Evaluates every rule against supplied normalized coverage evidence. A rule whose applicability
+    /// cannot be decided stays Unknown, an unexpired waiver converts a failure to Waived, and an
+    /// expired waiver leaves the failure visible.
+    /// </summary>
+    /// <exception cref="ArgumentException">The evidence contains unknown or duplicated catalog IDs.</exception>
+    public ComplianceEvaluation Evaluate(
+        DateTimeOffset evaluatedAtUtc, IEnumerable<ModuleCoverageEvidence> evidence)
+    {
+        ArgumentNullException.ThrowIfNull(evidence);
+        if (evaluatedAtUtc == default)
+            throw new ArgumentException("The evaluation time is required.", nameof(evaluatedAtUtc));
+
+        var supplied = evidence.ToArray();
+        var results = Rules.Select(rule => EvaluateRule(rule, evaluatedAtUtc, supplied)).ToArray();
+        return new(Version, evaluatedAtUtc, Array.AsReadOnly(results),
+            results.Count(result => result.Outcome == ComplianceOutcome.Pass),
+            results.Count(result => result.Outcome == ComplianceOutcome.Fail),
+            results.Count(result => result.Outcome == ComplianceOutcome.Unknown),
+            results.Count(result => result.Outcome == ComplianceOutcome.Waived),
+            results.Count(result => result.Outcome == ComplianceOutcome.NotApplicable));
+    }
+
+    private RuleResult EvaluateRule(
+        ComplianceRule rule, DateTimeOffset evaluatedAtUtc, ModuleCoverageEvidence[] evidence)
+    {
+        if (rule.AppliesWhenModuleIds.Count > 0)
+        {
+            var observed = evidence.Where(item => rule.AppliesWhenModuleIds.Contains(item.ModuleId)).ToArray();
+            bool ambiguous = observed.GroupBy(item => item.ModuleId, StringComparer.Ordinal)
+                .Any(group => group.Count() > 1);
+            if (ambiguous)
+                return new(rule.RuleId, ComplianceOutcome.Unknown, null);
+            if (!observed.Any(item => item.Status == RunStatus.Success))
+                return new(rule.RuleId, ComplianceOutcome.NotApplicable, null);
+        }
+
+        var coverage = RequiredModuleCoverageRule.Evaluate(rule.RequiredModuleIds, evidence);
+        return coverage.Outcome switch
+        {
+            CoverageRuleOutcome.Pass => new(rule.RuleId, ComplianceOutcome.Pass, null),
+            CoverageRuleOutcome.Unknown => new(rule.RuleId, ComplianceOutcome.Unknown, null),
+            _ => Waived(rule, evaluatedAtUtc)
+        };
+    }
+
+    private RuleResult Waived(ComplianceRule rule, DateTimeOffset evaluatedAtUtc)
+    {
+        if (Waivers.TryGetValue(rule.RuleId, out var waiver) && waiver.ExpiresUtc > evaluatedAtUtc)
+            return new(rule.RuleId, ComplianceOutcome.Waived, waiver.Reason);
+        return new(rule.RuleId, ComplianceOutcome.Fail, null);
+    }
+
+    private static IReadOnlyList<string> ValidateModules(
+        IReadOnlyList<string>? moduleIds, string parameter, int minimum)
+    {
+        if (moduleIds is null || moduleIds.Count < minimum || moduleIds.Count > MaxModulesPerRule)
+            throw new ArgumentException($"A rule needs {minimum} to {MaxModulesPerRule} catalog modules.", parameter);
+
+        var unique = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var id in moduleIds)
+        {
+            if (id is null || !CatalogIds.Contains(id) || !unique.Add(id))
+                throw new ArgumentException("Rule modules must be unique catalog IDs.", parameter);
+        }
+
+        return Array.AsReadOnly(unique.Order(StringComparer.Ordinal).ToArray());
+    }
+}

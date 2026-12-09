@@ -25,7 +25,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-36E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDriftPriority.cs, tests/EMI.Tests/Reporting/SnapshotDriftPriorityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| ANALYSIS-40C | Freebuff agent on `freebuff/5e3f6e42ecf1c8dfe1445ed5` | 2026-12-09 | Owns `src/EMI.Application/Analysis/ComplianceRuleSet.cs` and `tests/EMI.Tests/ComplianceRuleSetTests.cs`, plus one line in `tests/EMI.Tests/Program.cs`. `RequiredModuleCoverageRule.cs` is read only. | Other analysis, collector, reporting and CLI work is unaffected. |
+
+| REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -151,7 +152,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-35B | Verified (portable) | Convert normalized module 04 total and free capacity evidence into a conservative disk-capacity assessment. | Portable fixtures only; no new native collection |
 | ANALYSIS-32B | Verified (portable) | Roll up explicitly required service-state evidence while preserving uncertain and duplicate evidence. | Portable fixtures only; not overall application availability |
 | ANALYSIS-40B | Verified (portable) | Adapt normalized report runs to required-module coverage evaluation while preserving partial and duplicate evidence. | Portable fixtures; no compliance certification |
-| ANALYSIS-40C | In progress | Hold a versioned rule set with applicability and waived exceptions, then evaluate it over supplied module coverage without claiming certification. | Portable fixtures; no live policy feed or remediation |
+| ANALYSIS-40C | Verified (portable) | Hold a versioned rule set with applicability and waived exceptions, then evaluate it over supplied module coverage without claiming certification. | Portable fixtures; no live policy feed or remediation |
 | ANALYSIS-33A | Verified (portable) | Define a bounded deterministic immutable graph for caller-supplied opaque evidence IDs. | Portable fixtures; no machine, file, network or secret collection |
 | APP-16A | Verified (portable) | Aggregate normalized diagnostic severity counters without retaining message payloads. | Synthetic severity-only fixtures; no live log or parser |
 | REPORT-36D | Verified (portable) | Build per-module drift totals from compared fields without exposing entity names or field keys. | Synthetic comparisons; no schema or CLI edits |
@@ -387,3 +388,5 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-31C | Export verified report coverage as a private Excel workbook | Local Release build and end-to-end synthetic CLI passed with workbook digest, classification, source immutability and tamper rejection. Hosted Windows ACL and browser visual checks pending. |
 | 2026-12-09 | REPORT-31E | Run report and Excel export smoke on hosted Windows and Linux | Exact synthetic Python step passed locally, including private export and failed integrity cases. Hosted Windows/Linux execution pending. |
 | 2026-12-09 | REPORT-31D | Add safe offline module search and status filters | Seven new synthetic Release checks passed, including verifying that the exact static filter script matches its CSP hash. No reported data enters the script. Visual desktop and phone browser review remains separate. |
+
+| 2026-12-09 | ANALYSIS-40C | Added an immutable versioned compliance rule set with catalog-only modules, explicit applicability and time-bound waiver metadata. Evaluation reuses the coverage rule, keeps missing or partial evidence unknown, and makes an expired waiver visible again. | Release build passed with zero warnings and the portable fixture suite passed with 819 assertions at the verified commit, covering pass, fail, unknown, not-applicable and waived paths plus invalid input. There is no live policy feed, CLI output, collector or notification path, and this is not a certification claim. |
