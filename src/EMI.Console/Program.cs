@@ -33,7 +33,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi plan [--profile NAME | --module ID ...]
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
       emi validate --report DIRECTORY
-      emi review --report DIRECTORY [--format json|coverage-csv]
+      emi review --report DIRECTORY [--format json|coverage-csv|coverage-text]
       emi compare --baseline DIRECTORY --current DIRECTORY --confirm-same-machine [--summary-only]
       emi permissions [--json]
       emi version
@@ -230,23 +230,26 @@ static int ReviewReport(string[] args)
     }
 
     if (string.IsNullOrWhiteSpace(path) || path.StartsWith("--", StringComparison.Ordinal) ||
-        format is not (null or "json" or "coverage-csv"))
+        format is not (null or "json" or "coverage-csv" or "coverage-text"))
         return InvalidArguments();
 
-    bool csv = format == "coverage-csv";
+    bool export = format is "coverage-csv" or "coverage-text";
     if (TryReportDirectory(path) is not { } directory)
-        return WriteReviewError("InvalidReportDirectory", csv);
+        return WriteReviewError("InvalidReportDirectory", export);
 
     var loaded = ReportValidator.LoadSnapshot(directory);
     if (loaded.Report is not { } report)
-        return WriteReviewError(loaded.Validation.Code, csv);
+        return WriteReviewError(loaded.Validation.Code, export);
     if (ReportReviewSummary.TryCreate(report) is not { } coverage)
-        return WriteReviewError("InvalidReviewCoverage", csv);
+        return WriteReviewError("InvalidReviewCoverage", export);
 
-    if (csv)
+    if (export)
     {
-        if (ModuleCoverageCsv.TryRender(report) is not { } rows)
-            return WriteReviewError("InvalidReviewCoverage", csv);
+        string? rows = format == "coverage-csv"
+            ? ModuleCoverageCsv.TryRender(report)
+            : ModuleCoverageText.TryRender(report);
+        if (rows is null)
+            return WriteReviewError("InvalidReviewCoverage", export);
         Console.Write(rows);
         return 0;
     }
@@ -291,9 +294,9 @@ static IReadOnlyList<Observation> ReviewCapacityObservations(ScanReport report, 
     }).ToArray();
 }
 
-static int WriteReviewError(string code, bool csv)
+static int WriteReviewError(string code, bool export)
 {
-    var output = csv ? Console.Error : Console.Out;
+    var output = export ? Console.Error : Console.Out;
     output.WriteLine(JsonSerializer.Serialize(new { Code = code }, ReportWriter.Json));
     return 4;
 }

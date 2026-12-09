@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | APP-12A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHostingHints.cs, tests/EMI.Tests/Analysis/ApplicationHostingHintsTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | APP-15A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PackageEvidenceCoverage.cs, tests/EMI.Tests/Analysis/PackageEvidenceCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REP-03E | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs, docs/report-review.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -186,7 +185,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | APP-12A | Verified (portable) | Infer bounded application hosting hints from normalized metadata signals | Synthetic normalized flag evidence; no discovery, secrets or file reads |
 | APP-15A | Verified (portable) | Summarize bounded normalized package evidence coverage by declared relationship | Synthetic dependency evidence; no file feeds or package execution |
 | REPORT-05E | Verified (portable) | Summarize daily snapshot coverage in an explicit bounded UTC interval | Synthetic dates only; no times or IDs exposed |
-| REP-03E | In progress | Expose aggregate plain-text module coverage through the review CLI | Use REP-03D safe text projection after existing validation |
+| REP-03E | Verified (portable CLI) | Expose aggregate plain-text module coverage through the review CLI | Use REP-03D safe text projection after existing validation |
 | COORD-01A | Verified (coordination) | Reconcile completed Jarvis reservations restored by concurrent status edits | Keep other owners and active work; each cleared task independently confirmed |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
@@ -330,3 +329,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-12A | Infer bounded application hosting hints from normalized metadata signals | Nine synthetic assertions passed. Contradictions, absence and unknown are distinct; no discovery or path reads. |
 | 2026-12-09 | APP-15A | Summarize package evidence coverage by declared relationship | Nine synthetic assertions passed. Only opaque canonical identities are used internally, and no package identifiers or versions are returned. |
 | 2026-12-09 | REPORT-05E | Summarize daily snapshot coverage in an explicit bounded UTC interval | Eight synthetic checks passed. Result does not contain dates, timestamps, or snapshot IDs. |
+| 2026-12-09 | REP-03E | Expose aggregate plain-text module coverage through the review CLI | Synthetic command tests cover deterministic text, no payload leak, and invalid bundle error routing. No scanning behavior changed. |
