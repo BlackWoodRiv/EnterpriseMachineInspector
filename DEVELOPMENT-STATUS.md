@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REL-01C | Jarvis | 2026-12-09 | Own `.github/workflows/release-tools.yml` plus status row. No change to `.github/workflows/ci.yml`, shared registry, README or Windows smoke. | Existing Codex reservations and other independent paths proceed. |
 | WIN-05A | Codex local group inventory | 2026-12-09 | Own module 05 collector and fixtures. Shared overlap: collector registration, fixture runner, existing Windows smoke, README and DEVELOPMENT-STATUS.md. | Other collectors and release tools can proceed without editing the shared paths. |
 | CORE-02G | Codex | 2026-12-09 | Own native Windows directory handles for approved local roots and dedicated reparse-boundary fixtures. Shared overlap: DEVELOPMENT-STATUS.md and a dedicated step in .github/workflows/ci.yml. Preserve the existing Windows smoke script and fixture runner. | Other collectors and release workflows can proceed. |
 
@@ -130,7 +129,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-06A | Verified (documentation) | Provide candidate handoff and operator acceptance scenarios with explicit sign-off fields. | Documentation only; operator execution and acceptance remain open |
 | REL-05B | Verified (synthetic CLI) | Export package-version evidence from explicitly supplied dotnet dependency-list JSON without invoking restore or querying feeds. | Synthetic fixtures; candidate-bound SBOM and signing separate |
 | REP-03B | Verified (synthetic CLI) | Compare two minimal coverage CSVs and distinguish status changes from omitted modules. | Synthetic CSV fixtures; no underlying machine or snapshot identity claim |
-| REL-01C | In progress | Exercise the separate portable release-tool unit suite on CI without changing the existing smoke pipeline. | Python unit suite on isolated hosted runners; CI results tracked separately |
+| REL-01C | Verified locally; CI pending | Exercise the separate portable release-tool unit suite on CI without changing the existing smoke pipeline. | Python unit suite on isolated hosted runners; CI results tracked separately |
 | REL-04B | Verified (documentation) | Document reproducible CLI usage and evidence boundaries for the release helpers. | Synthetic local command walkthrough only; no release approval |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
@@ -221,3 +220,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REP-03B | Compare projected module coverage summaries | Five synthetic CLI tests passed. Reports status changes and missing IDs separately; no scan parity or machine identity claim. |
 | 2026-12-09 | REL-04B | Document release helper commands and evidence boundaries | Six repository links checked and all three command examples ran with synthetic inputs. Real acceptance remains open. |
 | 2026-12-09 | REL-05B | Export neutral NuGet package inventory from saved SDK reports | Six synthetic CLI tests passed; the version-1 JSON shape was checked against the NuGet renderer. Live capture, SBOM, and signing are not verified. |
+| 2026-12-09 | REL-01C | Add Linux and Windows CI for portable release helpers | Checked workflow structure and locally passed 34 Python tests. Hosted runner results are separate; existing Windows smoke workflow unchanged. |

@@ -1,0 +1,36 @@
+name: Release tools
+
+on:
+  push:
+    paths:
+      - 'tests/**/*.py'
+      - 'tools/**/*.py'
+      - '.github/workflows/release-tools.yml'
+  pull_request:
+    paths:
+      - 'tests/**/*.py'
+      - 'tools/**/*.py'
+      - '.github/workflows/release-tools.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    name: Python release tools (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2022]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run standard-library tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v
