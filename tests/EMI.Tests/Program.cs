@@ -64,7 +64,11 @@ try
                         "fixtureRow", $"fixture large row {i:D3}", "Synthetic fixture",
                         report.CompletedAtUtc))]
             }
-        }, .. report.Runs.Skip(1)]
+        }, .. report.Runs.Skip(1),
+            .. Catalog.All.Where(module => !report.Runs.Any(run => run.Collector.Id == module.Id))
+                .Select(module => new CollectorRun(Guid.NewGuid(), module, report.StartedAtUtc,
+                    report.CompletedAtUtc, 0,
+                    new Collection(RunStatus.NotSupported, "Synthetic navigation-only module", [])))]
     } : report;
     ReportWriter.Write(dashboardFixture, directory);
     string Read(string name) => File.ReadAllText(Path.Combine(directory.FullName, name));

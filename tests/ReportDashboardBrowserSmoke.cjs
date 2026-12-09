@@ -207,6 +207,39 @@ async function verifyPrintDisclosures(page, javaScriptEnabled) {
     await opened.locator("summary").click();
 }
 
+async function verifyLargeKeyboardIndex(page) {
+    const links = page.locator(ids.navigation + " a");
+    assert.equal(await links.count(), 40, "keyboard fixture exercises the complete module index");
+    const jump = links.last();
+    const target = await jump.getAttribute("href");
+    assert.match(target, /^#module-40$/);
+    const summary = page.locator("summary" + target);
+    const detail = page.locator(ids.detail).filter({ has: summary });
+    const back = detail.getByRole("link", { name: "Back to module navigation" });
+    await jump.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(hash => document.activeElement?.id === hash.slice(1), target, { timeout: 5000 });
+    assert.equal(new URL(page.url()).hash, target);
+    assert.equal(await detail.getAttribute("open"), null, "jump to the last module never auto-opens it");
+
+    await page.keyboard.press("Enter");
+    assert.equal(await detail.getAttribute("open"), "", "opening after the jump is an explicit action");
+    for (let step = 0; step < 16; step++) {
+        await page.keyboard.press("Tab");
+        if (await back.evaluate(node => node === document.activeElement))
+            break;
+    }
+    assert.equal(await back.evaluate(node => node === document.activeElement), true, "return link is keyboard reachable");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.activeElement?.id === "module-navigation", null, { timeout: 5000 });
+    assert.equal(new URL(page.url()).hash, "#module-navigation");
+    await page.keyboard.press("Tab");
+    assert.equal(await page.locator("#module-navigation").evaluate(node =>
+        node.contains(document.activeElement) && node !== document.activeElement), true,
+        "Tab after returning continues within the index");
+    await summary.click();
+}
+
 async function testContext(browser, fixture, width, javaScriptEnabled) {
     const context = await browser.newContext({
         offline: true,
@@ -252,6 +285,7 @@ async function testContext(browser, fixture, width, javaScriptEnabled) {
         }
         await verifyLargeEvidence(page, javaScriptEnabled);
         await verifyPrintDisclosures(page, javaScriptEnabled);
+        await verifyLargeKeyboardIndex(page);
         assert.deepEqual(unexpectedRequests, [], "only the supplied local fixture may be requested");
         assert.deepEqual(consoleErrors, [], "browser console errors, including CSP");
         assert.deepEqual(pageErrors, [], "uncaught page exceptions");
