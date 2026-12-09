@@ -253,6 +253,30 @@ def run_smoke(dotnet, emi, summary_bytes):
                 review("--report", good, "--format", "coverage-ndjson", "--output", xlsx_parent).returncode == 2,
                 "XLSX alone requires a separate explicit output directory")
 
+        detailed_parent = root / "xlsx-hardware-output"
+        detailed_parent.mkdir()
+        no_evidence = review("--report", good, "--format", "coverage-hardware-xlsx",
+                             "--output", detailed_parent)
+        require(no_evidence.returncode == 4 and not no_evidence.stdout and
+                json.loads(no_evidence.stderr) == {"code": "NoEligibleHardwareEvidence"} and
+                not list(detailed_parent.iterdir()), "Hardware export needs eligible evidence")
+        detailed = review("--report", restricted_path, "--format", "coverage-hardware-xlsx",
+                          "--output", detailed_parent)
+        require(detailed.returncode == 0 and not detailed.stderr, "Eligible hardware workbook must export")
+        detailed_result = json.loads(detailed.stdout)
+        require(detailed_result["classification"] == "Restricted",
+                "Enabling the sheet must not lower bundle classification")
+        detailed_file = Path(detailed_result["output"]) / "module-coverage.xlsx"
+        with zipfile.ZipFile(detailed_file) as book:
+            sheet = book.read("xl/worksheets/sheet3.xml")
+            require(b"OS-usable physical memory" in sheet and b"8765432100" in sheet and
+                    b"Available physical memory" in sheet and b"876543210" in sheet and
+                    volume_id.encode() not in sheet and b"GlobalMemoryStatusEx" not in sheet,
+                    "Hardware sheet emits only allowlisted static memory labels and exact byte counts")
+        with zipfile.ZipFile(workbook) as aggregate_book:
+            require("xl/worksheets/sheet3.xml" not in aggregate_book.namelist(),
+                    "Default coverage-xlsx workbook must remain aggregate only")
+
         for args in ((), ("--report",), ("--format", "json"), ("--report", good, "--format", "xml"),
                      ("--report", good, "--report", good), ("--report", "--bogus")):
             require(review(*args).returncode == 2, "Invalid review arguments must exit 2")

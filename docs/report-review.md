@@ -40,3 +40,15 @@ arguments return 2. Invalid source evidence or an unwritable or unverified
 destination returns 4; do not treat an interrupted or failed write as a
 complete export. Export is distinct from inspecting the original report;
 `emi validate` still validates the original report bundle contract.
+
+
+### Opt-in eligible hardware worksheet
+
+Use `--format coverage-hardware-xlsx` instead of `coverage-xlsx` with the same
+verified input and separate existing `--output` directory. This adds only
+eligible observed memory byte counts on a Hardware sheet. Larger integers
+beyond Excel's exact numeric precision are stored as decimal text. It does
+not export other observations, identifiers, native paths, or credentials.
+If no eligible memory evidence was supplied, the command returns 4 with
+`NoEligibleHardwareEvidence` and creates no files. The ordinary workbook
+remains aggregate-only.

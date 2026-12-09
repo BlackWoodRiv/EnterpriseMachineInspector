@@ -34,7 +34,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
       emi validate --report DIRECTORY
       emi review --report DIRECTORY [--format json|coverage-csv|coverage-text|coverage-ndjson]
-      emi review --report DIRECTORY --format coverage-xlsx --output EXISTING_LOCAL_DIRECTORY
+      emi review --report DIRECTORY --format coverage-xlsx|coverage-hardware-xlsx --output EXISTING_LOCAL_DIRECTORY
       emi compare --baseline DIRECTORY --current DIRECTORY --confirm-same-machine [--summary-only]
       emi permissions [--json]
       emi version
@@ -235,13 +235,14 @@ static int ReviewReport(string[] args)
     }
 
     if (string.IsNullOrWhiteSpace(path) || path.StartsWith("--", StringComparison.Ordinal) ||
-        format is not (null or "json" or "coverage-csv" or "coverage-text" or "coverage-ndjson" or "coverage-xlsx") ||
-        (format == "coverage-xlsx") != (outputParent is not null) ||
+        format is not (null or "json" or "coverage-csv" or "coverage-text" or "coverage-ndjson" or
+            "coverage-xlsx" or "coverage-hardware-xlsx") ||
+        (format is "coverage-xlsx" or "coverage-hardware-xlsx") != (outputParent is not null) ||
         (outputParent is not null && (string.IsNullOrWhiteSpace(outputParent) ||
             outputParent.StartsWith("--", StringComparison.Ordinal))))
         return InvalidArguments();
 
-    bool export = format is "coverage-csv" or "coverage-text" or "coverage-ndjson" or "coverage-xlsx";
+    bool export = format is "coverage-csv" or "coverage-text" or "coverage-ndjson" or "coverage-xlsx" or "coverage-hardware-xlsx";
     if (TryReportDirectory(path) is not { } directory)
         return WriteReviewError("InvalidReportDirectory", export);
 
@@ -251,11 +252,13 @@ static int ReviewReport(string[] args)
     if (ReportReviewSummary.TryCreate(report) is not { } coverage)
         return WriteReviewError("InvalidReviewCoverage", export);
 
-    if (format == "coverage-xlsx")
+    if (format is "coverage-xlsx" or "coverage-hardware-xlsx")
     {
-        if (loaded.Classification is not { } classification ||
-            ModuleCoverageWorkbook.TryRender(report, classification) is not { } workbook)
+        bool includeHardware = format == "coverage-hardware-xlsx";
+        if (loaded.Classification is not { } classification)
             return WriteReviewError("InvalidReviewCoverage", true);
+        if (ModuleCoverageWorkbook.TryRender(report, classification, includeHardware) is not { } workbook)
+            return WriteReviewError(includeHardware ? "NoEligibleHardwareEvidence" : "InvalidReviewCoverage", true);
 
         return SaveReviewWorkbook(outputParent!, classification, workbook);
     }

@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REPORT-31N | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs, tests/ReviewFixtureSmoke.py, docs/report-review.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REPORT-31O | Jarvis | 2026-12-09 | .github/workflows/report-dashboard.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 | REPORT-31P | Jarvis | 2026-12-09 | docs/workbook-precision.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | ANALYSIS-35I | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MemoryThresholdCoverage.cs, tests/EMI.Tests/Analysis/MemoryThresholdCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
@@ -237,7 +236,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31M | Verified (documentation) | Document keyboard, print and workbook acceptance scenarios | Scenario definitions only |
 | CORE-04D | Verified (portable) | Check aggregate export status taxonomy consistency across existing formats | Synthetic differential fixtures |
 | REL-04J | Verified (documentation) | Add quick review guidance for HTML and workbook to the README | Links to verified formats and no false desktop acceptance |
-| REPORT-31N | In progress | Expose eligible hardware worksheet via a distinct opt-in private export format | Use 31J; existing coverage workbook does not gain observations |
+| REPORT-31N | Verified (portable CLI) | Expose eligible hardware worksheet via a distinct opt-in private export format | Use 31J; existing coverage workbook does not gain observations |
 | REPORT-31O | In progress | Run synthetic dashboard checks in hosted Chromium across desktop and phone | Uses 31H and 31K; no production data |
 | REPORT-31P | In progress | Document safe spreadsheet precision and classification guidance for operators | Exact integers and static allowlist; no privileged data transfer |
 | ANALYSIS-35I | In progress | Summarize memory assessment uncertainty and severity thresholds | Synthetic normalized module evidence |
@@ -426,3 +425,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REL-04J | Add packaged HTML and Excel quick-start guidance | Verified format command and links. Review/export does not rewrite HTML; open the newly generated report. |
 | 2026-12-09 | CORE-04D | Verify synthetic coverage parity across CSV, text, NDJSON and XLSX | Eight fixture comparisons preserve the same sorted sparse coverage and no raw evidence. |
 | 2026-12-09 | REPORT-31L | Test generated HTML structural CSP and escaping | Seven unit tests and actual --emit-html synthetic fixture passed. Static byte policy and markup only, not a browser or request observation. |
+| 2026-12-09 | REPORT-31N | Expose eligible hardware worksheet via distinct opt-in private export | Synthetic CLI passed for the third sheet, no eligible evidence denial, safe observations, classification, and unchanged aggregate default. |
