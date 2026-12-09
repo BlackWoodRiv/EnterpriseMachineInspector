@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| REVIEW-F23 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REVIEW-F23 | In progress | Audit the offline HTML keyboard navigation contract | Review offline renderer and existing Chromium fixtures only. |
 | WIN-38H | Verified statically; Windows CI pending | Verify signed UTC-minute offset against current hosted Windows offset | Hosted exact result pending. Offset verification only, not Windows synchronization. |
 | REVIEW-F22 | Verified (source review) | Audit Windows Time configuration and live-sync distinctions | Source audit complete; live synchronization remains unverified. |
 | WIN-31I | Verified statically; Windows CI pending | Verify SDK architecture and major-count consistency in current Windows package | Hosted exact result pending. Registration and major summary only; no on-disk verification. |
