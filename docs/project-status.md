@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [3c9917e3](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/3c9917e338ff6999d0acf4a9885cb8f0c1d90bdf).
+Evidence snapshot: **2026-12-09 UTC** at [c9368048](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c9368048be00c04f2b8abc6475ac1401048ba561).
 
-**Implementation coverage: 182/232 criteria (78.4%).**
+**Implementation coverage: 183/232 criteria (78.9%).**
 Modules: 14 complete, 26 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -29,7 +29,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 03 | [Hardware](#module-03) | 9/12 (75%) | Partial | Scoped Windows |
 | 04 | [Storage](#module-04) | 5/9 (55%) | Partial | Scoped Windows |
 | 05 | [Windows users and groups](#module-05) | 5/5 (100%) | Complete | Scoped Windows |
-| 06 | [Network infrastructure](#module-06) | 5/8 (62%) | Partial | Scoped Windows |
+| 06 | [Network infrastructure](#module-06) | 6/8 (75%) | Partial | Scoped Windows |
 | 07 | [Windows Firewall](#module-07) | 5/5 (100%) | Complete | Scoped Windows |
 | 08 | [Installed software](#module-08) | 5/7 (71%) | Partial | Portable fixtures |
 | 09 | [Windows services](#module-09) | 8/9 (88%) | Partial | Scoped Windows |
@@ -140,7 +140,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-06C): Report IPv6 interface index and MTU with independent coverage.
 - Delivered (WIN-06F): Count observed local unicast families, adapter states and incomplete addressing coverage.
 - Delivered (WIN-06H): Separate observed DHCP modes and unavailable local IPv4 properties in the bounded adapter sample.
-- Open: Report additional interface identity, protocol configuration, routes and neighbor evidence with source limitations.
+- Delivered (WIN-06K): Report additional interface identity, protocol configuration, routes and neighbor evidence with source limitations.
 - Open: Report authorized local TCP and UDP endpoint ownership, distinguishing wildcard, loopback and remote peers.
 - Open: Report optional local proxy, VPN, and remote-access configuration with an explicit read scope.
 
