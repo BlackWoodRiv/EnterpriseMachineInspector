@@ -3,6 +3,8 @@
 Baseline: [main evidence snapshot at 171/232](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/blob/32e15782c646896303dd14ec3bc296211f705409/docs/project-status.md).
 The 70 tasks comprise **61 open acceptance criteria** and **9 non-credit integration and verification tasks**. The baseline is historical; completion is always reconciled against the [live rubric](project-status.md). No task or reservation counts as a delivered criterion.
 
+Run `python3 tools/validate_wave70_criteria.py` from the checkout to check that each open criterion has one mapping and each credited Wave 70 criterion has a verified development-status entry. The check reads repository files only and does not establish platform or release readiness.
+
 This is a view of existing open requirements, not parallel ownership. Respect [active reservations](../DEVELOPMENT-STATUS.md), reuse existing task IDs, and check [Wave J](module-development-wave-j.md) before reserving work. Fixture-first work cannot close a native requirement without the required evidence. Labels stating a prerequisite are not permission. Do not retry pending approval questions solely because this plan was created.
 
 | Task | Rubric criterion | Start condition | Acceptance evidence |
