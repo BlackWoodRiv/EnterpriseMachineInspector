@@ -1,0 +1,33 @@
+# Release verification
+
+This checklist tracks P15 of the [master plan](../EMI-MASTER-PLAN-v1.0.0.md). A green smoke run proves only the scenarios exercised on that runner and commit; it is not a platform support or release claim. See [development status](../DEVELOPMENT-STATUS.md) for active work.
+
+| Gate | Evidence to record | Current evidence |
+| --- | --- | --- |
+| REL-01: Windows compatibility and privileges | Build and edition, architecture, standard/elevated/denied access, package execution, report validation and ACLs. List skipped or conditional checks. | [Windows Server 2022 smoke](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48109124909) passed on `fbfb4af`; it does not close the matrix below. |
+| REL-02: Performance | Record the fixture, machine and scan profile, duration, peak memory and I/O; compare against the plan and document exceptions. | Open; no representative benchmark is claimed here. |
+| REL-03: Security review | Record sign-off or blockers for access scope, least privilege, output protection, sensitive-data handling and offline behavior. | Open; smoke ACL checks alone do not close this gate. |
+| REL-04: Release documentation | Publish prerequisites, commands, exit codes, verified platform support and known limitations with the candidate. | This checklist and the [command guide](../README.md) are starting points; candidate-specific review remains open. |
+| REL-05: Packaging, signing and SBOM | Attach candidate artifact hashes, dependency and license inventory, and signing or documented signing status. | Self-contained Windows x64 publishing is exercised by CI; candidate SBOM and signing evidence remain open. |
+| REL-06: Acceptance | Record the exact candidate SHA and artifact, representative operator scenarios, unresolved limitations and owner acceptance. | Open. |
+
+## Windows evidence matrix
+
+| Target | Plan classification | Evidence here |
+| --- | --- | --- |
+| Windows 11 x64 (supported builds) | Primary | Clean-system and privilege coverage open. |
+| Windows Server 2025 x64 | Primary | Clean-system and privilege coverage open. |
+| Windows Server 2022 x64 | Primary | Hosted runner smoke above; clean-system and full privilege coverage open. |
+| Windows Server 2019 x64 | Secondary | Verify runtime/API compatibility and lifecycle before claiming support. |
+| Windows Server 2016 and Windows 10 | Conditional | Verify runtime compatibility and OS lifecycle for the exact edition and build before claiming support. |
+
+## Record a verification run
+
+On a disposable Windows machine with no production data, run the checked-in [smoke suite](../tests/WindowsSmoke.ps1) against a self-contained package built from the candidate SHA:
+
+```powershell
+dotnet publish src/EMI.Console -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:DebugType=none -o artifacts/win-x64
+./tests/WindowsSmoke.ps1 -Executable ./artifacts/win-x64/emi.exe
+```
+
+Record the SHA, OS build, account privilege, scenario, outcome, and job link or sanitized evidence. Keep unrun cases distinct from failures and never attach machine reports with sensitive data. Use the README's exit-code contract: a scan can return 1 for partial coverage and still produce a report. A passing smoke test is not a substitute for the wider matrix or owner acceptance.
