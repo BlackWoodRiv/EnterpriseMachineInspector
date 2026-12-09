@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| MODULE-01F | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MODULE-01F | In progress | Track exact new hardware and time criteria separately from native validation | Mark only shipped functions; don't count fixture-only SDK as deployed or promote any module to complete |
 | REL-04M | Verified (documentation) | Document version identity and eligibility for package and report acceptance | Documentation only; no candidate or release gate closure claimed. |
 | REPORT-36G | Verified (portable) | Summarize multiple explicit exclusions from compared snapshot fields | Release build without warnings and 1028 assertions passed. Checked duplicate and overlapping reason counts, unmatched requests, bounded input and no raw identifiers or misleading retained changes. |
 | WIN-31D | Verified (portable) | Validate architecture and registry-view scopes in SDK registration fixtures | Release build without warnings and 1026 assertions passed. Checked supported architecture scopes without cross-merging version labels, stable view, missing sources and atomic rejection of wrong or duplicated scopes. |
