@@ -32,6 +32,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-31P | Jarvis | 2026-12-09 | docs/workbook-precision.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | ANALYSIS-35I | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MemoryThresholdCoverage.cs, tests/EMI.Tests/Analysis/MemoryThresholdCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | APP-15B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PackageEvidenceConsistency.cs, tests/EMI.Tests/Analysis/PackageEvidenceConsistencyTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REL-05G | Jarvis | 2026-12-09 | tools/summarize_candidate_manifest.py, tests/test_summarize_candidate_manifest.py; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -241,6 +242,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31P | In progress | Document safe spreadsheet precision and classification guidance for operators | Exact integers and static allowlist; no privileged data transfer |
 | ANALYSIS-35I | In progress | Summarize memory assessment uncertainty and severity thresholds | Synthetic normalized module evidence |
 | APP-15B | In progress | Detect inconsistent normalized dependency relationship evidence with no package identifiers retained | Synthetic opaque keys, no feed or advisories |
+| REL-05G | In progress | Create safe candidate artifact summary from verified checksum metadata without file reads | Explicit manifest bytes; no provenance or live package inspection |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
