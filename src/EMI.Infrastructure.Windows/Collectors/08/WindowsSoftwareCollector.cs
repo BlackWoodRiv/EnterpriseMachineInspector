@@ -38,6 +38,9 @@ public sealed partial class WindowsSoftwareCollector : ICollector
 
         var observations = new List<Observation>();
         var scopes = new Dictionary<RegistrationScope, (int EvidenceViews, int Known, int Unavailable, bool Partial)>();
+        var labelEvidence = new Dictionary<string, (HashSet<string> Views, int Rows)>(StringComparer.OrdinalIgnoreCase);
+        int readableViews = 0;
+        bool incompleteComparison = false;
         foreach (var source in sources())
         {
             int scanned = 0;
@@ -74,6 +77,14 @@ public sealed partial class WindowsSoftwareCollector : ICollector
 
                     included++;
                     AddField(path, "displayName", entry.DisplayName);
+                    if (entry.DisplayName.Length <= MaximumFieldLength)
+                    {
+                        string label = entry.DisplayName.Trim();
+                        if (!labelEvidence.TryGetValue(label, out var aggregate))
+                            aggregate = (new HashSet<string>(StringComparer.Ordinal), 0);
+                        aggregate.Views.Add(source.Path);
+                        labelEvidence[label] = (aggregate.Views, aggregate.Rows + 1);
+                    }
                     AddField(path, "displayVersion", entry.DisplayVersion);
                     AddField(path, "publisher", entry.Publisher);
                     if (HasUsableMetadata(entry.DisplayVersion)) versionReported++;
@@ -98,6 +109,8 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             bool unreadable = scanned == 0 && sourceStatus != "Present";
             string sampleCoverage = truncated ? "Truncated" : unreadable ? sourceStatus
                 : sourceStatus != "Present" || unavailable != 0 ? "Partial" : "Complete";
+            if (!unreadable) readableViews++;
+            incompleteComparison |= sampleCoverage != "Complete";
             if (source.Scope is RegistrationScope.Machine or RegistrationScope.CurrentUser)
             {
                 var hive = source.Scope;
@@ -138,6 +151,17 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             observations.Add(new Observation(entity, "sampledRegistrationsWithoutUsableVersion",
                 scope.EvidenceViews > 0 ? scope.Unavailable : null, source, now, "count", status, EvidenceType: "Inferred"));
         }
+
+        var possibleDuplicates = labelEvidence.Values.Where(group => group.Views.Count > 1).ToArray();
+        const string comparisonSource = "Bounded cross-view uninstall registry display labels; not installation identity";
+        var comparedAt = DateTimeOffset.UtcNow;
+        string comparisonStatus = readableViews < 2 ? "Unresolved" : incompleteComparison ? "Partial" : "Present";
+        observations.Add(new Observation("software:possibleDuplicates", "sameDisplayLabelCrossViewCandidateGroups",
+            readableViews < 2 ? null : possibleDuplicates.Length, comparisonSource, comparedAt, "count",
+            comparisonStatus, EvidenceType: "Inferred"));
+        observations.Add(new Observation("software:possibleDuplicates", "sameDisplayLabelCrossViewCandidateRows",
+            readableViews < 2 ? null : possibleDuplicates.Sum(group => group.Rows), comparisonSource, comparedAt, "count",
+            comparisonStatus, EvidenceType: "Inferred"));
 
         return Task.FromResult(new Collection(RunStatus.Partial,
             "Named uninstall registrations for the machine and current user only. MSIX and other users are pending.",

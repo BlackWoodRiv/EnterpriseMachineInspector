@@ -155,6 +155,28 @@ internal static class WindowsSoftwareTests
             dates.Observations.Count(item => item.Field == "registeredInstallDate" && item.Value is string) == 1,
             "The bounded scope separates explicit blank declarations from unavailable dates without echoing invalid data");
 
+        var candidateEvidence = await new WindowsSoftwareCollector(() => true, () =>
+        [
+            new RegistrySource("machine-view", _ =>
+            [
+                new Registration("m-1", " Shared Label ", "1.0", "A"),
+                new Registration("m-2", "Only Here", null, null),
+                new Registration("m-3", "Only Here", null, null)
+            ]),
+            new RegistrySource("user-view", _ => [new Registration("u-1", "shared label", "2.0", "B")]),
+            new RegistrySource("denied-view", _ => throw new UnauthorizedAccessException())
+        ]).CollectAsync(default);
+        check(candidateEvidence.Observations.Single(item => item.Field == "sameDisplayLabelCrossViewCandidateGroups") is
+                { Value: 1, ValueStatus: "Partial" } &&
+            candidateEvidence.Observations.Single(item => item.Field == "sameDisplayLabelCrossViewCandidateRows") is
+                { Value: 2, Unit: "count", EvidenceType: "Inferred" } &&
+            candidateEvidence.Observations.Count(item => item.Field == "displayName") == 4 &&
+            candidateEvidence.Observations.Count(item => item.Field == "registeredInstallDate" &&
+                item.ValueStatus == "Missing") == 4,
+            "Same-label values form unresolved cross-view candidates without merging entries or inventing dates");
+        check(capped.Observations.Single(item => item.Field == "sameDisplayLabelCrossViewCandidateGroups") is
+            { Value: null, ValueStatus: "Unresolved" }, "One bounded view cannot establish cross-view coverage");
+
         var unsupported = new WindowsSoftwareCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "08") is WindowsSoftwareCollector,
