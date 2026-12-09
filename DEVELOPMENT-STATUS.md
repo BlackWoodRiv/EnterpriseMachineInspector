@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MODULE-01L | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MODULE-01L | In progress | Credit verified organization-defined policy evaluation criterion | Only exact portable MOD-G40 criterion; scoped policy reporting and certification are not credited. |
 | MOD-G40 | Verified (portable fixtures) | Evaluate explicit applicability and policy criteria across a versioned rule set | Normalized caller-supplied evidence only; no live survey, reporting integration or certification. Coverage-only API unchanged. |
 | DOC-01F | Verified (generated documentation) | Publish updated software and services rubric evidence | Regenerated from exact published rubric; no broader Windows or live acceptance claimed. |
 | MODULE-01K | Verified (rubric reconciliation) | Credit verified software duplicate-evidence and shared-service-host criteria | Exactly two fully scoped criteria; platform grades, broader inventory and live acceptance unchanged. |
