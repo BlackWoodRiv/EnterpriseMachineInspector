@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-J31 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J31 | In progress | Publish the complete dependency graph module rubric | Documentation only. Module 33 rubric complete on portable fixtures, no live or full Windows claim. |
 | MOD-H55D | Verified (criterion complete) | Connect normalized application, IIS, process and configuration producers to correlation | Criterion 33.3/J29 synthetic normalized reports from existing producers (modules 12, 11, 10 and 13). Caller binds exact opaque scope/references; no live root/provider reads, process control, inferred causation or active IIS. |
 | DOC-J30 | Verified | Record verified synthetic certificate-store associations | Documentation only. No criterion increase or Windows evidence claim. |
 | MOD-H44 | Verified (portable partial) | Preserve distinct public certificate-store associations in portable scoped evidence | J14 / 17.8 portable partial. Explicit synthetic approved store tokens and opaque test certificate keys only; no real store, private key, trust checks, activation, or native coverage. |
