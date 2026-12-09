@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-24A | Codex local share inventory | 2026-12-09 | New module 24 collector and fixtures, collector registration, shared fixture runner and Windows smoke. README is outside this reservation. | Other independent collectors and reporting can proceed. |
 | REPORT-39B | Codex | 2026-12-09 | Own selected snapshot field comparison and reporting fixtures. Shared overlap: DEVELOPMENT-STATUS.md. Extend the existing invoked reporting fixture without editing the shared fixture runner. | Collector development, Windows smoke and existing report integrity tooling can proceed. |
 
 ## Parallel implementation queue
@@ -86,7 +85,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-22 | Partial | Add Defender, TPM, BitLocker, VBS and additional posture evidence. | Local security APIs and scoped policy |
 | WIN-28A | Verified (Windows CI) | Report Windows-visible CPU virtualization feature flags. | Local Windows API |
 | WIN-28 | Partial | Hypervisor and VM inventory remain pending. | Local read APIs |
-| WIN-24A | In progress | Enumerate visible local share names and types through NetShareEnum. | No remote targets or file-content reads |
+| WIN-24A | Verified (portable and Windows CI) | Enumerate visible local share names and types through NetShareEnum. | No remote targets or file-content reads |
 | WIN-24 | Partial | Add share paths and scoped ACL metadata. | Local read APIs and scoped policy |
 | WIN-20, WIN-21, WIN-26, WIN-37 | Ready | Separate collectors for scheduled tasks, startup, drivers and licenses. | Local read APIs; scoped capabilities where required |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
@@ -161,3 +160,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-06C | Added Restricted IPv6 interface index and MTU observations with explicit inapplicable and inaccessible states. | Release build and 195 portable assertions passed. [GitHub Actions run 48216277442](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48216277442) passed; Windows smoke compares both fields when the runner exposes an IPv6 interface. Routes and endpoint ownership remain pending. |
 | 2026-12-09 | WIN-17D | Added declared Extended Key Usage purpose OIDs with explicit missing, unresolved and truncated results. | Release build passed with zero warnings, 210 portable assertions passed, and schema and module planning passed. Live Windows verification of these fields remains pending. |
 | 2026-12-09 | CORE-02C | Added structured consent decisions with UTC time, bounded request metadata and matching approval correlation. Audit records omit raw resource identifiers and approval payloads. | Release build passed with zero warnings, 221 assertions passed, and summary schema validation passed. Protected audit storage and live enforcement remain in CORE-02. |
+| 2026-12-09 | WIN-24A | Added bounded, Restricted local share name and type inventory through NetShareEnum. Missing service and truncated results remain explicit. | Release build and 215 portable assertions passed. The Windows Server 2022 smoke check passed in [GitHub Actions run 48216683124](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48216683124). Share paths and ACLs remain pending. |
