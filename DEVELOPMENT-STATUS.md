@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G41 | Jarvis | 2026-12-09 | src/EMI.Application/ExecutionCapabilitySummary.cs, src/EMI.Console/Program.cs, tests/EMI.Tests/Collectors/01/WindowsExecutionContextTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G41 | In progress | Expose platform limitations access denial and scoped consent separately in CLI | Reports existing fixed read-probe states and declared consent requirements only; it cannot grant consent, elevate, open scoped targets or perform actions. |
 | DOC-01K | Verified (generated status) | Publish updated passive remote access rubric evidence | Generated from exact committed ledger; no firewall, remote reachability or WinRM claim. |
 | MODULE-01P | Verified (rubric reconciliation) | Credit hosted Windows local listener and untested reachability evidence | Only exact MOD-G27 criterion with hosted MOD-G27A evidence; no remote reachability, firewall correlation, or WinRM credited. |
 | MOD-G18 | Implemented (portable partial) | Preserve normalized event query windows retention and denied coverage | Caller-supplied normalized timestamps only; real Event Log channel, retention and permissions acceptance still pending. |
