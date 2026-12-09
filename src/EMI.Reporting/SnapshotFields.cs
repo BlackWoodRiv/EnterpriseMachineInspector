@@ -72,8 +72,7 @@ public static class SnapshotFields
         for (int i = 0; i < selected.Length; i++)
         {
             var key = selected[i];
-            changes[i] = new(key, CompareField(before[key], after[key],
-                moduleCoverage.GetValueOrDefault(key.ModuleId)?.Comparison == ModuleCoverageComparison.Complete));
+            changes[i] = new(key, CompareField(key, before[key], after[key], moduleCoverage.GetValueOrDefault(key.ModuleId)));
         }
 
         return new(coverage.Compatibility, changes);
@@ -90,7 +89,8 @@ public static class SnapshotFields
     }
 
     private static SnapshotFieldChange CompareField(
-        IEnumerable<FieldEvidence> baseline, IEnumerable<FieldEvidence> current, bool completeCoverage)
+        SnapshotFieldKey key, IEnumerable<FieldEvidence> baseline, IEnumerable<FieldEvidence> current,
+        ModuleCoveragePair? coverage)
     {
         var before = baseline.Take(2).ToArray();
         var after = current.Take(2).ToArray();
@@ -102,22 +102,49 @@ public static class SnapshotFields
         JsonElement? oldValue = ReadValue(oldField);
         JsonElement? newValue = ReadValue(newField);
 
+        if (key is { ModuleId: "38", Entity: "windowsTime.policy" } && IsStableTimeSetting(key.Entity, key.Field))
+        {
+            // Policy absence must be observed at the same registry setting with matching coverage.
+            if (oldField is null || newField is null || !SameFieldSource(oldField, newField) ||
+                coverage is not { BaselineStatus: RunStatus.Success or RunStatus.Partial,
+                    CurrentStatus: RunStatus.Success or RunStatus.Partial })
+                return SnapshotFieldChange.Unknown;
+            bool wasMissing = IsExplicitlyMissingTimeSetting(oldField.Observation);
+            bool isMissing = IsExplicitlyMissingTimeSetting(newField.Observation);
+            if ((wasMissing || isMissing) && coverage.Comparison != ModuleCoverageComparison.Complete)
+                return SnapshotFieldChange.Unknown;
+            if (wasMissing && newValue.HasValue)
+                return SnapshotFieldChange.Added;
+            if (isMissing && oldValue.HasValue)
+                return SnapshotFieldChange.Removed;
+            if (wasMissing && isMissing)
+                return SnapshotFieldChange.Unchanged;
+        }
+
+        bool completeCoverage = coverage?.Comparison == ModuleCoverageComparison.Complete;
         if (oldField is null)
             return completeCoverage && newValue.HasValue ? SnapshotFieldChange.Added : SnapshotFieldChange.Unknown;
         if (newField is null)
             return completeCoverage && oldValue.HasValue ? SnapshotFieldChange.Removed : SnapshotFieldChange.Unknown;
 
-        if (!oldValue.HasValue || !newValue.HasValue ||
-            string.IsNullOrWhiteSpace(oldField.Version) || oldField.Version != newField.Version ||
-            oldField.Observation.Source != newField.Observation.Source ||
-            oldField.Observation.Unit != newField.Observation.Unit ||
-            oldField.Observation.EvidenceType != newField.Observation.EvidenceType)
+        if (!oldValue.HasValue || !newValue.HasValue || !SameFieldSource(oldField, newField))
             return SnapshotFieldChange.Unknown;
 
         return JsonElement.DeepEquals(oldValue.Value, newValue.Value)
             ? SnapshotFieldChange.Unchanged
             : SnapshotFieldChange.Modified;
     }
+
+    private static bool SameFieldSource(FieldEvidence left, FieldEvidence right) =>
+        !string.IsNullOrWhiteSpace(left.Version) && left.Version == right.Version &&
+        !string.IsNullOrWhiteSpace(left.Observation.Source) && left.Observation.Source == right.Observation.Source &&
+        left.Observation.Unit == right.Observation.Unit && left.Observation.EvidenceType == right.Observation.EvidenceType;
+
+    private static bool IsExplicitlyMissingTimeSetting(Observation observation) =>
+        observation is { Classification: DataClassification.Internal, ValueStatus: "Missing", Value: null } &&
+        (observation.Field == "configuredSyncModeClassification"
+            ? observation is { EvidenceType: "Inferred", Unit: null }
+            : observation is { EvidenceType: "Configured", Unit: "seconds" });
 
     private static JsonElement? ReadValue(FieldEvidence? evidence)
     {

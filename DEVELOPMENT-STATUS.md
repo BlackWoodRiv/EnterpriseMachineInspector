@@ -46,7 +46,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| MOD-H58 | Codex | 2026-12-09 | src/EMI.Reporting/SnapshotFields.cs and tests/EMI.Tests/Reporting/SnapshotModuleCoverageTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other report work and fixtures may proceed outside the reserved files. |
 
 ## Wave H module-completion queue
 
@@ -63,7 +62,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
-| MOD-H58 | In progress | Distinguish explicit policy removal from unavailable evidence in stable snapshot drift | Approved canonical policy and configuration fields only. |
+| MOD-H58 | Verified (portable partial) | Distinguish explicit policy removal from unavailable evidence in stable snapshot drift | Canonical Windows Time policy only. Equivalent complete coverage and matching field evidence required for additions or removals. |
 | DOC-01Z | Verified (documentation) | Publish the refreshed Module 02 rubric and Wave H checkpoint | Evidence snapshot generated and checked against the hosted-verified ledger. |
 | MOD-H59 | Verified (portable partial) | Separate supplied licensing metadata from Windows edition and activation | Typed synthetic licensing channel coverage. Native source and entitlement evidence remain open. |
 | MOD-H28 | Verified (hosted Windows smoke) | Cross-check OS architecture and installation record evidence | [Windows job 148435494091](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48341107319/job/148435494091) passed on the exact delivery commit. Registry records remain scoped to reported timestamps. |
@@ -1136,3 +1135,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H59 | Separate supplied licensing metadata from Windows edition and activation | Release build clean, 1473 portable assertions with six new licensing checks, schema and console smoke passed. Typed channel metadata preserves denied, missing, uncollected and contradictory coverage independently of edition and activation. No native or criterion credit. |
 | 2026-12-09 | MOD-H28 | Credit OS criterion 02.4 with hosted smoke evidence | Exact delivery 5ce42eb passed [Windows smoke](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48341107319/job/148435494091) and portable CI. The hosted smoke checks install record comparisons, runtime build, and the native architecture against the approved local evidence. |
 | 2026-12-09 | DOC-01Z | Publish the refreshed Module 02 rubric and Wave H checkpoint | Generated status reproduced from the exact credited ledger at 4e5ac89. Module 02 is 4/7 and the project has 118/232 verified criteria. |
+| 2026-12-09 | MOD-H58 | Distinguish explicit policy removal from unavailable evidence | Release build clean, 1482 portable assertions with nine new policy checks, schema and console smoke passed. Stable keys distinguish readable absence from omitted, partial, denied, conflicting or restricted observations. Output carries keys and changes only. Other authorized policy families and criterion credit remain open. |

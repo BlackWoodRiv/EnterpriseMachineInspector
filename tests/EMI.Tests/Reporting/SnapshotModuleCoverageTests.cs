@@ -48,7 +48,52 @@ internal static class SnapshotModuleCoverageTests
         CheckFieldChanges(check, baseline, current, os, services, now);
         CheckStableConfiguration(check, baseline, current, os, services, now);
         CheckStableTimeSettings(check, baseline, current, Run("38"), now);
+        CheckExplicitPolicyAbsence(check, baseline, current, Run("38"), now);
         SnapshotLoadingTests.Run(check, baseline);
+    }
+
+    private static void CheckExplicitPolicyAbsence(Action<bool, string> check, ScanReport baseline,
+        ScanReport current, CollectorRun time, DateTimeOffset now)
+    {
+        const string policy = "windowsTime.policy";
+        const string poll = "specialPollInterval";
+        const string canary = "PROTECTED-POLICY-FIXTURE";
+        var configured = new Observation(policy, poll, 373731u, "Approved policy fixture", now,
+            "seconds", EvidenceType: "Configured");
+        var missing = configured with { Value = null, ValueStatus = "Missing" };
+        var protectedPeer = configured with { Field = "configuredPeers", Value = canary };
+        CollectorRun With(RunStatus status, params Observation[] observations) =>
+            time with { Result = time.Result with { Status = status, Observations = observations } };
+        SnapshotFieldComparison Compare(CollectorRun before, CollectorRun after) => SnapshotFields.CompareStableConfiguration(
+            baseline with { Runs = [before] }, current with { Runs = [after] }, sameMachineConfirmed: true);
+
+        var presentRun = With(RunStatus.Success, configured, protectedPeer);
+        var missingRun = With(RunStatus.Success, missing, protectedPeer);
+        var removed = Compare(presentRun, missingRun);
+        check(removed.Fields.Single() == new SnapshotFieldDelta(new("38", policy, poll), SnapshotFieldChange.Removed) &&
+            Compare(missingRun, presentRun).Fields.Single().Change == SnapshotFieldChange.Added &&
+            Compare(missingRun, missingRun).Fields.Single().Change == SnapshotFieldChange.Unchanged,
+            "Explicit readable absence supports policy change detection within complete matching coverage");
+        string rendered = JsonSerializer.Serialize(removed);
+        check(!rendered.Contains("373731", StringComparison.Ordinal) && !rendered.Contains(canary, StringComparison.Ordinal) &&
+            !rendered.Contains("configuredPeers", StringComparison.Ordinal),
+            "Policy drift retains only the canonical setting key and change state");
+        check(Compare(With(RunStatus.Success, configured), With(RunStatus.Success, protectedPeer))
+            .Fields.Single().Change == SnapshotFieldChange.Unknown,
+            "Omission cannot stand in for observed absence, even with complete module coverage");
+        check(Compare(presentRun, With(RunStatus.Failed, missing)).Fields.Single().Change == SnapshotFieldChange.Unknown,
+            "An unsuccessful collection cannot establish observed policy absence");
+        check(Compare(presentRun, With(RunStatus.Partial, missing)).Fields.Single().Change == SnapshotFieldChange.Unknown,
+            "Partial module coverage cannot establish a policy addition or removal");
+        foreach (var unavailable in new[]
+        {
+            missing with { ValueStatus = "NotAccessible" },
+            missing with { Value = canary },
+            missing with { Source = "Different policy source" },
+            missing with { Classification = DataClassification.Restricted }
+        })
+            check(Compare(presentRun, With(RunStatus.Success, unavailable)).Fields.Single().Change == SnapshotFieldChange.Unknown,
+                "Denied, contradictory, unmatched and restricted policy evidence leaves drift unknown");
     }
 
     private static void CheckStableConfiguration(Action<bool, string> check, ScanReport baseline, ScanReport current,
