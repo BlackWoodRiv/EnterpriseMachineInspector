@@ -4,13 +4,15 @@ This queue turns 40 remaining Wave H targets into concrete next deliverables. J0
 
 The owner may work in parallel with another contributor. Re-fetch main and recheck paths before each reservation. Reserve one implementation task at a time in DEVELOPMENT-STATUS.md, verify it, publish its result, and release the owned paths before the next. If already claimed, leave the shared queue entry visible and choose the next ready independent item. Planning does not grant fixture, host, or data access.
 
+**Direct owner:** Jarvis. J02 and J18 now point to independent work because Codex independently claimed the former H48 and H20 targets. Codex work is not counted as direct delivery. J01 and J03 each delivered an initial portable slice; neither whole target is marked complete.
+
 **Selection baseline:** 20 ready to begin an authorized slice, 10 dependent, 10 explicitly gated. A ready portable slice is not evidence that native coverage or the full criterion is complete.
 
 | Queue | Canonical target | Start | Next deliverable | Acceptance and scope |
 | --- | --- | --- | --- | --- |
-| J01 | `MOD-H60` | Ready | Classify actual time synchronization, peer category and last-success age separately from configured sync mode. | Synthetic timestamps and normalized source states only; malformed or contradictory evidence remains unknown. |
-| J02 | `MOD-H48` | Ready | Carry installed-KB and observed update-history summaries into one typed report view. | Prove one available axis survives the other being denied; no search, download or install. |
-| J03 | `MOD-H36` | Ready | Preserve declared service trigger, dependency and recovery outcomes in a bounded summary. | Separate configured action from observed runtime; omit command lines and never start a service. |
+| J01 | `MOD-H60` | Portable partial | Separate observed clock status and last successful sync from configuration. | [Verified synthetic slice](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/ea1499572bcfe0ff470140de934ca526817d5321); native status provider remains open. |
+| J02 | `MOD-H38` | Ready | Project existing bounded process counter deltas into normalized report evidence. | CPU units and partial I/O coverage remain explicit; synthetic samples only and no new process access. |
+| J03 | `MOD-H36` | Portable partial | Separate service dependencies, triggers and ordered recovery declarations. | [Verified synthetic slice](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/dc6003c74fd5dcc4187f51b79062688f7e308258); native SCM coverage remains open. |
 | J04 | `MOD-H35` | Ready | Project approved synthetic MSIX/AppX or capability observations into source-specific software metadata. | Keep architecture and permission coverage distinct; no other user profiles or installation. |
 | J05 | `MOD-H43` | Ready | Parse bounded supplied NuGet lock/assets records into versioned target-specific package edges. | Deny malformed/over-limit inputs; do not restore dependencies or execute parsed content. |
 | J06 | `MOD-H53` | Ready | Resolve scoped application environment-key precedence without receiving values. | Do not include raw key names or values in shared report; keep authorization and precedence explicit. |
@@ -25,7 +27,7 @@ The owner may work in parallel with another contributor. Re-fetch main and reche
 | J15 | `MOD-H45` | Ready | Model a bounded scheduled-task folder tree over synthetic identifiers. | Preserve hidden/denied/unknown; defer any new fixture access or task creation. |
 | J16 | `MOD-H29` | Ready | Join supplied optional Windows feature, role, runtime and regional evidence. | Each source independently reports coverage and no setting changes occur. |
 | J17 | `MOD-H24` | Ready | Connect existing backup software/service matcher to normalized evidence output. | Distinguish unavailable, unclassified and observed absence; no provider execution. |
-| J18 | `MOD-H20` | Ready | Carry existing authorized owner/group presence observations into scoped reporting. | Deny before access outside the approved boundary; do not change ACLs or export raw identifiers. |
+| J18 | `MOD-H27` | Ready | Project the existing recorded-restore model into normalized backup-report evidence. | Supplied synthetic normalized records only; retain timestamp, provenance and independent file-presence evidence, and never perform a restore. |
 | J19 | `MOD-H56` | Ready | Consolidate defensive offline advisory version-range coverage for supplied cases. | No scanning, reproduction or exploitation; unsupported version schemes remain unknown. |
 | J20 | `MOD-H30` | Ready | Add the CPU topology and clock slice not covered by the H30 memory delivery. | Ranges use explicit units and source provenance; conflicting or missing evidence stays unknown. |
 | J21 | `MOD-H05` | Depends | Join bounded IIS topology with approved log-source windows. | H06 plus verified topology/runtime scope; do not request a site or infer causality. |

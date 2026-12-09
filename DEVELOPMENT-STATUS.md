@@ -40,12 +40,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | MOD-H48 | Codex | 2026-12-09 | src/EMI.Application/Analysis/InstalledUpdateHistoryEvidence.cs and tests/EMI.Tests/Collectors/23/WindowsUpdateTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
-| DOC-J01 | Jarvis | 2026-12-09 | docs/module-development-wave-j.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 119/232 (51.3%). Wave H has three finished tasks (MOD-H11/H13/H37), two newly credited criteria (MOD-H13/H37), and seven partials (MOD-H02/H03/H07/H09/H12/H27/H38). The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 119/232 (51.3%). Wave H has five finished tasks (MOD-H11/H13/H21/H28/H37), four newly credited criteria (MOD-H13/H21/H28/H37), and fourteen partials. The [40-task direct queue](docs/module-development-wave-j.md) records independent ownership and its first two verified portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -55,7 +54,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-J01 | In progress | Keep the forty-task direct queue disjoint and record its first verified slices | Documentation only; preserve Codex MOD-H20 and MOD-H48; maintain forty direct slots without duplicate criterion credit. |
+| DOC-J01 | Verified | Keep the forty-task direct queue disjoint and record its first verified slices | Documentation only; preserve Codex MOD-H20 and MOD-H48; maintain forty direct slots without duplicate criterion credit. |
 | MOD-H36 | Verified (portable partial) | Summarize declared service dependencies, triggers and recovery independently from runtime | Wave J03; synthetic typed service evidence only. No command lines, identities, native SCM reads or writes. |
 | MOD-H60 | Verified (portable partial) | Separate observed time synchronization, peer category and last-success age | Wave J01; supplied synthetic timestamps and normalized source states only. No w32tm, resynchronization, network requests or real machine reads. |
 | WAVE-40J-PLAN | Verified | Define a prioritized forty-task owner queue without duplicate claims | Planning only; individual main reservations remain serialized and prior approvals/dependencies are unchanged. |
@@ -1148,3 +1147,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H20 | Read file owner and group presence through approved local scope | Release clean, 1491 portable assertions, schema, console smoke and portable ownership authorization passed. Native fixture compares presence and confirms descriptor integrity, reparse rejection and exhausted budget. Criterion credit pending hosted execution. |
 | 2026-12-09 | MOD-H60 | Separate observed time synchronization, peer category and last-success age | Release and focused builds clean; 9 dedicated Windows Time checks, 1491 main .NET assertions, 88 Python tests and interactive console smoke passed. Configured mode, sampled current state and source category, stale evidence, and historical last success are independent. Native provider and reporting integration remain open. |
 | 2026-12-09 | MOD-H36 | Summarize declared service dependencies, triggers and recovery independently from runtime | Release and focused builds clean; 9 dedicated service checks, 1491 main .NET assertions, 88 Python tests and interactive console smoke passed. Validated subgroup/service counts, ordered trigger and recovery declarations, independent denial and malformed scope, and millisecond delays versus second reset. Native SCM integration remains open; no service start or command/identity reads. |
+| 2026-12-09 | DOC-J01 | Keep the forty-task direct queue disjoint and record its first verified slices | Checked 40 unique canonical references, switched two independently claimed slots to distinct ready direct continuations, linked the exact J01 and J03 results, and corrected the Wave H snapshot without changing the rubric. |
