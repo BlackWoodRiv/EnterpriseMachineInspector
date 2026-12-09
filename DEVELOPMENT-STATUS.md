@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G31 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ToolchainInstallationEvidence.cs, tests/EMI.Tests/Collectors/31/WindowsRuntimeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G31 | In progress | Separate registered and independently observed toolchain evidence | Only typed supplied source scopes and version identities; no PATH, directories, binaries, registry changes, downloads or hosted runtime execution. |
+| MOD-G31 | Implemented (portable partial) | Separate registered and independently observed toolchain evidence | Only typed supplied matching scopes; no actual disk, registry or path queries, downloads, binaries or runtime execution. |
 | MOD-G05 | Implemented (portable partial) | Normalize approved supplied local account-policy metadata | Only supplied restricted fixture metadata; no native policy discovery, domain operations, adjustments, account/credential extraction or strength claims. |
 | MOD-G08 | Implemented (portable partial) | Summarize bounded offline MSIX package declarations | Only supplied Windows 10 foundation-schema manifest bytes, no actual installed application, package extraction/execution or identity fields retained. |
 | MOD-G07 | Implemented (portable partial) | Preserve supplied firewall profile scope and effective-policy provenance | Only aggregate fixture coverage; no actual firewall reads or changes, rule exposure or effective decision from declared local policy. |
@@ -1019,3 +1018,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G07 | Preserve supplied firewall profile scope and effective-policy provenance | Release 0 warnings/errors; 1358 .NET assertions, 88 Python tests; independent profile/source counts, missing and contradictory evidence, bounded input. |
 | 2026-12-09 | MOD-G08 | Summarize bounded offline MSIX package declarations | Release 0 warnings/errors; 1362 .NET assertions, 88 Python tests; bounded quad versions, declaration counts, identity exclusion, malformed/oversize input and prohibited DTD. |
 | 2026-12-09 | MOD-G05 | Normalize approved supplied local account-policy metadata | Release 0 warnings/errors; 1364 .NET assertions, 88 Python tests; typed policy counts with observed zero, denied, unsupported and conflicting evidence. |
+| 2026-12-09 | MOD-G31 | Separate registered and independently observed toolchain evidence | Release 0 warnings/errors; 1368 .NET assertions, 88 Python tests; independent evidence, exact scope/architecture/version, observed-unregistered and unknown coverage. |

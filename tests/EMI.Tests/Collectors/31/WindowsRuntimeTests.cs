@@ -1,3 +1,4 @@
+using EMI.Application.Analysis;
 using SdkView = EMI.Infrastructure.Windows.Collectors.WindowsRuntimeCollector.SdkRegistryView;
 using SdkArchitecture = EMI.Infrastructure.Windows.Collectors.WindowsRuntimeCollector.SdkRegistryArchitecture;
 using EMI.Domain;
@@ -8,6 +9,7 @@ internal static class WindowsRuntimeTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckIndependentToolchainSources(check);
         static Task<Collection> Scan(Func<object?> read) =>
             new WindowsRuntimeCollector(() => true, read, (_, _) => null, false).CollectAsync(default);
 
@@ -163,4 +165,35 @@ internal static class WindowsRuntimeTests
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "31") is WindowsRuntimeCollector,
             "Module 31 registers an independent platform-guarded collector");
     }
+    private static void CheckIndependentToolchainSources(Action<bool, string> check)
+    {
+        var id = Guid.Parse("247a0feb-42f3-4848-bccf-92397390d34b");
+        const ToolchainInventoryScope complete = ToolchainInventoryScope.ObservedComplete;
+        const ToolchainInventoryScope partial = ToolchainInventoryScope.ObservedPartial;
+        var sdk = new ToolchainIdentity(id, ToolchainComponentKind.Sdk, ToolchainArchitecture.X64, new Version(10, 0, 100));
+        var alternateArchitecture = sdk with { Architecture = ToolchainArchitecture.Arm64 };
+        var runtime = sdk with { Kind = ToolchainComponentKind.Runtime };
+        var matched = ToolchainInstallationEvidence.Reconcile(new(id, complete, [sdk, sdk, runtime]),
+            new(id, complete, [sdk, alternateArchitecture]));
+        check(matched.Matches.Count == 3 &&
+            matched.Matches.Single(row => row.Identity == sdk).State == ToolchainMatchState.BothSources &&
+            matched.Matches.Single(row => row.Identity == runtime).State == ToolchainMatchState.RegisteredOnly &&
+            matched.Matches.Single(row => row.Identity == alternateArchitecture).State == ToolchainMatchState.ObservedUnregistered,
+            "Toolchain evidence is deduplicated and joins only matching component, role, architecture and version");
+        check(ToolchainInstallationEvidence.Reconcile(new(id, partial, []), new(id, complete, [sdk]))
+                .Matches.Single().State == ToolchainMatchState.OnDiskWithoutRegistryCoverage &&
+            ToolchainInstallationEvidence.Reconcile(new(id, complete, [sdk]), new(id, ToolchainInventoryScope.AccessDenied, []))
+                .Matches.Single().State == ToolchainMatchState.RegisteredWithoutDiskCoverage,
+            "Unavailable or incomplete sources do not imply an unregistered component or a missing installation");
+
+        bool rejected = false;
+        try { _ = ToolchainInstallationEvidence.Reconcile(new(id, ToolchainInventoryScope.AccessDenied, [sdk]), new(id, complete, [])); }
+        catch (ArgumentException) { rejected = true; }
+        check(rejected, "Unavailable toolchain evidence cannot carry fabricated version rows");
+        bool rejectedOtherScope = false;
+        try { _ = ToolchainInstallationEvidence.Reconcile(new(id, complete, [sdk]), new(Guid.Empty, complete, [])); }
+        catch (ArgumentException) { rejectedOtherScope = true; }
+        check(rejectedOtherScope, "Evidence without the matching explicit scope cannot be reconciled");
+    }
+
 }
