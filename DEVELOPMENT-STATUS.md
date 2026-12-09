@@ -19,7 +19,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | REL-05D | Jarvis | 2026-12-09 | tools/verify_candidate_evidence.py, tests/test_verify_candidate_evidence.py; no other owned implementation paths | Independent work outside those paths can proceed |
-| REPORT-05B | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotCadence.cs, tests/EMI.Tests/Reporting/SnapshotCadenceTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | ANALYSIS-34A | Freebuff agent on `freebuff/5e3f6e42ecf1c8dfe1445ed5` | 2026-12-09 | Owns `src/EMI.Application/Analysis/VulnerabilityAdvisoryMatcher.cs` and `tests/EMI.Tests/VulnerabilityAdvisoryMatcherTests.cs`. Shared edits: one line in `tests/EMI.Tests/Program.cs` and this file. No other agent should edit those two lines at merge time. | Collectors, CLI, profiles, schemas, Windows smoke and other analysis tasks can proceed. |
 
 ## Parallel implementation queue
@@ -165,7 +164,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | APP-16C | Verified (portable) | Add bounded diagnostic severity trend from two caller-supplied UTC windows | Synthetic severity counts; no log content |
 | REL-05D | In progress | Verify candidate SHA-256 manifest and CycloneDX evidence together before handoff | Synthetic candidate artifacts; not signing or release approval |
 | ANALYSIS-35E | Verified (portable) | Summarize normalized hardware reports over multiple snapshots with coverage counts only | Synthetic normalized module 03 observations; no new native collection |
-| REPORT-05B | In progress | Summarize bounded normalized timeline cadence without exposing snapshot identifiers | In-memory timestamps; no filesystem or host identity claim |
+| REPORT-05B | Verified (portable) | Summarize bounded normalized timeline cadence without exposing snapshot identifiers | In-memory timestamps; no filesystem or host identity claim |
 | REL-04E | Verified (documentation) | Document a candidate evidence cross-reference and reproducible artifact retention procedure | Documentation; not operator acceptance or signing |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
@@ -289,3 +288,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REL-04E | Document a candidate evidence cross-reference and retention procedure | Local check resolved all five documentation links and anchors. This does not close compatibility, signing, or operator acceptance. |
 | 2026-12-09 | APP-16C | Add bounded diagnostic severity trend | Eleven new synthetic assertions passed in the portable Release fixture suite. No live logs or rate claims. |
 | 2026-12-09 | ANALYSIS-35E | Summarize memory assessment coverage across supplied snapshots | Eight new synthetic assertions passed in the portable Release fixture suite. No new native collection or host correlation. |
+| 2026-12-09 | REPORT-05B | Summarize snapshot cadence without identifiers | Nine new synthetic assertions passed in the portable Release fixture suite. No filesystem reads or same-machine claim. |
