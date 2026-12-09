@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H55D | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedApplicationProducerLink.cs, tests/EMI.ApplicationProducerLink.Fixtures/EMI.ApplicationProducerLink.Fixtures.csproj, tests/EMI.ApplicationProducerLink.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H55D | In progress | Connect normalized application, IIS, process and configuration producers to correlation | Criterion 33.3/J29 synthetic normalized reports from existing producers (modules 12, 11, 10 and 13). Caller binds exact opaque scope/references; no live root/provider reads, process control, inferred causation or active IIS. |
+| MOD-H55D | Verified (criterion complete) | Connect normalized application, IIS, process and configuration producers to correlation | Criterion 33.3/J29 synthetic normalized reports from existing producers (modules 12, 11, 10 and 13). Caller binds exact opaque scope/references; no live root/provider reads, process control, inferred causation or active IIS. |
 | DOC-J30 | Verified | Record verified synthetic certificate-store associations | Documentation only. No criterion increase or Windows evidence claim. |
 | MOD-H44 | Verified (portable partial) | Preserve distinct public certificate-store associations in portable scoped evidence | J14 / 17.8 portable partial. Explicit synthetic approved store tokens and opaque test certificate keys only; no real store, private key, trust checks, activation, or native coverage. |
 | REPORT-39R | Verified (portable partial) | Compare shared-runtime registrations without merging architecture or registry views | 39.6 offline slice. Compare fixed .NET runtime families only with exact source/view/architecture and readable, counted coverage. No disk/runtime query, paths in output or broad criterion promotion. |
@@ -1321,3 +1320,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-39R | Compare shared-runtime registrations without merging architecture or registry views | Ten registration comparison checks (four new runtime checks), 1626 .NET assertions, 88 Python checks and console smoke. Validated bundles distinguish readable empty, missing, truncated, wrong architecture/family/view and contradictory counts. Canonical delta only, not on-disk verification or full 39.6. |
 | 2026-12-09 | MOD-H44 | Preserve distinct public certificate-store associations in portable scoped evidence | Seven portable synthetic store association checks, 1626 .NET assertions, 88 Python checks and console smoke. Restricted validated JSON/HTML preserve distinct opaque memberships, scoped denial and ambiguities; no native store inventory or criterion 17.8 credit. |
 | 2026-12-09 | DOC-J30 | Record verified synthetic certificate-store associations | Reconciled direct queue after MOD-H44. Unchanged rubric 146/232 (62.9%); 11 criteria, 13 direct partials, 16 undelivered. |
+| 2026-12-09 | MOD-H55D | Connect normalized application, IIS, process and configuration producers to correlation | Six targeted module actual-producer synthetic integrations, 1626 .NET assertions, 88 Python checks and console smoke. Accepted canonical portable outputs from application, IIS, process counters and settings; rejects foreign scope, stale/missing and ambiguous evidence. Validated restricted JSON/HTML, no live discovery or Windows claim. Module 33 rubric complete at PortableFixtures. |

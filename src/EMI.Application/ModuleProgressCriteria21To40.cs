@@ -87,7 +87,7 @@ internal static class ModuleProgressCriteria21To40
         new("33", ModulePlatformValidation.PortableFixtures,
             new("Build a bounded deterministic immutable graph from caller-supplied opaque evidence identities", "ANALYSIS-33A"),
             new("Represent supplied relationship confidence, scope, validation time and ambiguous or unresolved outcomes", "ANALYSIS-33B"),
-            new("Correlate application, host, process and configuration evidence from normalized producers"),
+            new("Correlate application, host, process and configuration evidence from normalized producers", "MOD-H55D"),
             new("Correlate database, package, certificate and diagnostic relationships while preserving their provenance", "APP-33C")),
 
         new("34", ModulePlatformValidation.PortableFixtures,
