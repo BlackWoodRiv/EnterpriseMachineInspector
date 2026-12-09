@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REP-03C | Jarvis | 2026-12-09 | Own `src/EMI.Reporting/ModuleCoverageCsv.cs`, `tests/EMI.Tests/ModuleCoverageCsvTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | ANALYSIS-35D | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/MemoryCapacityHealth.cs`, `tests/EMI.Tests/MemoryCapacityHealthTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | ANALYSIS-35C | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/StorageHealthSummary.cs`, `tests/EMI.Tests/StorageHealthSummaryTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 
@@ -151,6 +152,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-39H | Verified (portable CLI) | Expose a summary-only snapshot comparison option after normal bundle verification without returning field or entity identifiers. | Portable fixture CLI and full solution; no new scan or schema change |
 | ANALYSIS-35C | In progress | Summarize capacity assessments from supplied module 04 observations without emitting volume identities. | Portable fixtures; no new native collection |
 | ANALYSIS-35D | In progress | Assess available memory using matching normalized OS-usable and available observations, keeping uncertainty explicit. | Portable fixtures; no new native collection |
+| REP-03C | In progress | Render deterministic native module-status CSV without values or identifiers beyond catalog IDs. | Portable fixtures; no observation export |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
