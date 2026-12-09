@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| REVIEW-F30 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REVIEW-F30 | In progress | Audit hosted evidence and release acceptance boundaries | Review hosted scoped evidence versus release acceptance; no signing, publication or credentials. |
+| REVIEW-F30 | Verified (source review) | Audit hosted evidence and release acceptance boundaries | Source audit complete; full Windows/Desktop Excel, signing and operator acceptance remain open. |
 | REVIEW-F29 | Verified (source review) | Audit module rubric arithmetic and traceability | Regeneration and independent arithmetic verified; no task count or criterion inflation. |
 | REVIEW-F28 | Verified (source review) | Audit snapshot comparison coverage and result interpretation | Source audit complete; direct wording/consumer acceptance remains separate. |
 | REPORT-39L | Verified (portable CLI) | Verify comparing identical normalized inputs has stable public schema and no false drift | Portable synthetic CLI verified; no real machine, scans or public schema change. |
@@ -883,3 +882,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-39L | Verify comparing identical normalized inputs has stable public schema and no false drift | Release without warnings, 1200 .NET assertions, 88 Python tests and separate verified-identical snapshot CLI checks passed. Wave ID renamed to avoid existing REPORT-39K. |
 | 2026-12-09 | REVIEW-F28 | Audit snapshot comparison coverage and result interpretation | Mapped compare eligibility and distinction between unchanged comparable fields and absent or uncertain evidence. |
 | 2026-12-09 | REVIEW-F29 | Audit module rubric arithmetic and traceability | Rebuilt exact status content and independently summed all 40 rows, 96 of 232 and per-module truncation. |
+| 2026-12-09 | REVIEW-F30 | Audit hosted evidence and release acceptance boundaries | Mapped exact hosted scopes and still-open release prerequisites; no release or candidate promotion. |
