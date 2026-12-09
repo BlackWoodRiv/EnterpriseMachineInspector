@@ -55,5 +55,23 @@ internal static class ApplicationHostingHintsTests
                 ApplicationHostingHints.MaxHintsPerCandidate + 1).ToArray())) is
                     { ValidEvidence: false, Candidates.Count: 0 },
             "The per-candidate bound counts even repeated hints");
+
+        const ApplicationHostingHintKind declaredManaged = ApplicationHostingHintKind.ManagedRuntime;
+        const HostingDeclarationChannel package = HostingDeclarationChannel.PackageMetadata;
+        const HostingDeclarationChannel runtime = HostingDeclarationChannel.RuntimeMetadata;
+        var duplicate = ApplicationHostingHints.AssessDeclarations([new(declaredManaged, package, true),
+            new(declaredManaged, package, true), new(declaredManaged, runtime, null)])!.Single(row => row.Kind == declaredManaged);
+        check(duplicate is { Corroboration: HostingCorroboration.SingleDeclaration, PresentChannels: 1 },
+            "Repeated same-channel or unknown hosting declarations do not corroborate a hint");
+        var corroborated = ApplicationHostingHints.AssessDeclarations([new(declaredManaged, package, false),
+            new(declaredManaged, runtime, false)])!.Single(row => row.Kind == declaredManaged);
+        check(corroborated is { Corroboration: HostingCorroboration.Corroborated, PresentChannels: 0, AbsentChannels: 2 },
+            "Independent negative declarations agree without implying runtime absence");
+        var contradiction = ApplicationHostingHints.AssessDeclarations([new(declaredManaged, package, true),
+            new(declaredManaged, package, false), new(declaredManaged, runtime, true)])!.Single(row => row.Kind == declaredManaged);
+        check(contradiction is { Corroboration: HostingCorroboration.Contradictory, PresentChannels: 2,
+                AbsentChannels: 1 } &&
+            ApplicationHostingHints.AssessDeclarations([new(declaredManaged, (HostingDeclarationChannel)99, false)]) is null,
+            "Contradiction overrides agreement and unrecognized declaration channels invalidate evidence");
     }
 }
