@@ -169,6 +169,23 @@ internal static class WindowsCertificateTests
             LifetimeCount("sampleExpiresAfterThirtyDays") == 1,
             "The seven- and thirty-day certificate expiry windows are inclusive and nonoverlapping");
 
+        check(Find(machine + "My", "keyUsagePresentCount") is { Value: 1, Unit: "count", EvidenceType: "Inferred" } &&
+            Find(machine + "My", "extendedKeyUsageMissingCount").Value is 1 &&
+            Find(machine + "My", "basicConstraintsPresentCount").Value is 1 &&
+            Find(machine + "My", "basicConstraintsMissingCount").Value is 1 &&
+            !result.Observations.Any(item => item.Entity == machine + "CertificateAuthority" &&
+                item.Field == "basicConstraintsMissingCount"),
+            "Store extension totals distinguish omitted declarations from unreadable stores");
+        var extensionFixture = await new WindowsCertificateCollector(() => true, (name, _) => name == StoreName.Root
+            ? new Snapshot([cert with { BasicConstraints = WindowsCertificateCollector.ReadBasicConstraints([malformedConstraints]) },
+                leafFixture with { BasicConstraints = WindowsCertificateCollector.ReadBasicConstraints([caExtension, endEntity]) }])
+            : new Snapshot([]), clock).CollectAsync(default);
+        check(extensionFixture.Observations.Single(item => item.Entity == machine + "Root" &&
+                item.Field == "basicConstraintsUnavailableCount").Value is 2 &&
+            extensionFixture.Observations.Single(item => item.Entity == machine + "Root" &&
+                item.Field == "basicConstraintsMissingCount").Value is 0,
+            "Malformed and duplicate constraints count as unavailable rather than missing or trusted");
+
         var unsupported = new WindowsCertificateCollector(() => false, (_, _) =>
             throw new InvalidOperationException(), clock);
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&

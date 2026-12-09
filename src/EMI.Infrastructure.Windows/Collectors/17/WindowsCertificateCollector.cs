@@ -66,6 +66,7 @@ public sealed class WindowsCertificateCollector : ICollector
                     source, observedAt, "count"));
 
             int expired = 0, notYetValid = 0, inconsistent = 0, withinSeven = 0, withinThirty = 0, beyondThirty = 0;
+            var extensionCounts = new Dictionary<(string Extension, string Coverage), int>();
             foreach (var entry in entries)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -85,6 +86,9 @@ public sealed class WindowsCertificateCollector : ICollector
                     ValueStatus: entry.ExtendedKeyUsage?.Status ?? "Missing"));
                 string constraintsSource = $"{source}; X.509 Basic Constraints (2.5.29.19)";
                 string constraintsStatus = entry.BasicConstraints?.Status ?? "Missing";
+                TrackExtension("keyUsage", entry.KeyUsage?.Status);
+                TrackExtension("extendedKeyUsage", entry.ExtendedKeyUsage?.Status);
+                TrackExtension("basicConstraints", constraintsStatus);
                 observations.Add(new Observation(entity, "basicConstraintsCa", entry.BasicConstraints?.CertificateAuthority,
                     constraintsSource, observedAt, ValueStatus: constraintsStatus));
                 observations.Add(new Observation(entity, "basicConstraintsPathLength", entry.BasicConstraints?.PathLength,
@@ -118,6 +122,19 @@ public sealed class WindowsCertificateCollector : ICollector
             AddLifetimeCount("sampleExpiresWithinSevenDays", withinSeven);
             AddLifetimeCount("sampleExpiresAfterSevenWithinThirtyDays", withinThirty);
             AddLifetimeCount("sampleExpiresAfterThirtyDays", beyondThirty);
+
+            foreach (var extension in new[] { "keyUsage", "extendedKeyUsage", "basicConstraints" })
+            foreach (var category in new[] { "Present", "Missing", "Unavailable" })
+                observations.Add(new Observation(source, extension + category + "Count",
+                    extensionCounts.GetValueOrDefault((extension, category)), source, observedAt, "count",
+                    EvidenceType: "Inferred"));
+
+            void TrackExtension(string extension, string? status)
+            {
+                var category = status switch { "Present" => "Present", null or "Missing" => "Missing", _ => "Unavailable" };
+                var bucket = (extension, category);
+                extensionCounts[bucket] = extensionCounts.GetValueOrDefault(bucket) + 1;
+            }
 
             void AddLifetimeCount(string field, int count) =>
                 observations.Add(new Observation(source, field, count, $"{source}; compared certificate dates with the scan clock",
