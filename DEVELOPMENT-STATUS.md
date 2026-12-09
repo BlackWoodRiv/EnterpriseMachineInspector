@@ -25,6 +25,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-14E | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/DatabaseProviderCoverage.cs, tests/EMI.Tests/Analysis/DatabaseProviderCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| APP-12E | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHostingHints.cs, tests/EMI.Tests/Analysis/ApplicationHostingHintsTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -35,6 +36,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-12E | In progress | Distinguish deployment declarations from contradictory runtime hints | Typed normalized synthetic records only; no application discovery, paths or executable introspection |
 | ANALYSIS-35M | Verified (portable) | Summarize storage timing and evidence quality across supplied volume assessments | Release build without warnings and 1072 assertions passed. Case aliases count as one volume; timing statuses and overlapping stale/missing/invalid gaps remain distinct; no volume identities enter the result. |
 | ANALYSIS-35L | Verified (portable) | Summarize memory evidence quality without exposing hardware values | Portable normalized inputs only; no real machine assessment. |
 | WIN-10D | Verified (portable) | Add finite cumulative CPU-time coverage for the existing process sample | Release build without warnings and 1068 assertions passed. Negative, nonfinite and denied CPU counters cannot appear in the report; coverage keeps valid zero and denied or unresolved counters distinct. |
