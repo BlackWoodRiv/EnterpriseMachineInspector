@@ -150,6 +150,20 @@ internal static class ModuleProgressLedgerTests
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
             "Exact Windows fixtures credit only the verified Task Scheduler and timezone criteria");
 
+        var firewall = definitions.Single(item => item.Id == "07");
+        var logs = definitions.Single(item => item.Id == "16");
+        var containers = definitions.Single(item => item.Id == "29");
+        check(firewall.Criteria.Count(item => item.EvidenceTask == "MOD-G46") == 1 &&
+            ModuleDeliveryProgress.Calculate(firewall) is { DeliveredCriteria: 1, TotalCriteria: 5,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.NotVerified } &&
+            logs.Criteria.Count(item => item.EvidenceTask == "MOD-G54") == 1 &&
+            ModuleDeliveryProgress.Calculate(logs) is { DeliveredCriteria: 4, TotalCriteria: 8,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures } &&
+            containers.Criteria.Count(item => item.EvidenceTask == "MOD-G58") == 1 &&
+            ModuleDeliveryProgress.Calculate(containers) is { DeliveredCriteria: 1, TotalCriteria: 4,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.NotVerified },
+            "Exact boundary fixtures credit only the verified defensive criteria without promoting native module readiness");
+
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,
             new ModuleDeliveryCriterion("Synthetic completed criterion", "FIXTURE-01")));

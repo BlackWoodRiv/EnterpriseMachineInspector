@@ -60,7 +60,7 @@ internal static class ModuleProgressCriteria21To40
             new("Report the explicitly authorized local container engine version and daemon access limitations"),
             new("Inventory approved container and image identity metadata and state"),
             new("Report approved ports, mounts, resource limits or usage, and logging-driver metadata"),
-            new("Verify unsupported or denied engine access is explicit and no secret environment values or actions are used")),
+            new("Verify unsupported or denied engine access is explicit and no secret environment values or actions are used", "MOD-G58")),
 
         new("30", ModulePlatformValidation.NotVerified,
             new("Inventory approved backup software and service evidence"),
