@@ -181,9 +181,10 @@ internal static class ModuleProgressLedgerTests
         check(eventLog.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G56") == 1 &&
             eventLog.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-H13") == 1 &&
             eventLog.Criteria.Count(criterion => criterion.EvidenceTask == "MODULE-18AB") == 1 &&
+            eventLog.Criteria.Count(criterion => criterion.EvidenceTask == "MODULE-18AC") == 1 &&
             eventLog.Criteria.Any(criterion => criterion.EvidenceTask is null &&
                 criterion.Title.Contains("authorized Application channel", StringComparison.Ordinal)) &&
-            ModuleDeliveryProgress.Calculate(eventLog) is { DeliveredCriteria: 3, TotalCriteria: 5, Percent: 60,
+            ModuleDeliveryProgress.Calculate(eventLog) is { DeliveredCriteria: 4, TotalCriteria: 5, Percent: 80,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
             "Windows fixture and portable trend analysis credit only their exact criteria, not a live reader");
 
