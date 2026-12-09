@@ -28,11 +28,43 @@ public static class OperationConsentEvaluator
         return OperationConsentResult.Approved;
     }
 
+    /// <summary>
+    /// Evaluates a request and returns its decision with sanitized correlation metadata.
+    /// The caller is responsible for sending this record to a protected audit sink.
+    /// </summary>
+    public static OperationConsentAudit EvaluateForAudit(
+        OperationRequest request, OperationApproval? approval, DateTimeOffset now)
+    {
+        var decision = Evaluate(request, approval, now);
+        var scope = request.Scope;
+        var budget = request.Budget;
+        bool validBudget = IsValidBudget(budget);
+        Guid? consentId = approval is not null && approval.Scope == scope &&
+            decision is not (OperationConsentResult.InvalidRequest or OperationConsentResult.InvalidApproval)
+            ? approval.ConsentId
+            : null;
+
+        return new(
+            scope.ScanId == Guid.Empty ? null : scope.ScanId,
+            FindModuleId(scope.ModuleId),
+            Enum.IsDefined(scope.Operation) ? scope.Operation : null,
+            validBudget ? budget.Unit : null,
+            validBudget ? budget.Limit : null,
+            consentId,
+            now.ToUniversalTime(),
+            decision);
+    }
+
     private static bool IsValid(OperationScope scope, OperationBudget budget) =>
         scope.ScanId != Guid.Empty &&
-        Catalog.All.Any(module => module.Id == scope.ModuleId) &&
+        FindModuleId(scope.ModuleId) is not null &&
         Enum.IsDefined(scope.Operation) &&
         !string.IsNullOrWhiteSpace(scope.ResourceId) &&
-        Enum.IsDefined(budget.Unit) &&
-        budget.Limit > 0;
+        IsValidBudget(budget);
+
+    private static string? FindModuleId(string moduleId) =>
+        Catalog.All.FirstOrDefault(module => module.Id == moduleId)?.Id;
+
+    private static bool IsValidBudget(OperationBudget budget) =>
+        Enum.IsDefined(budget.Unit) && budget.Limit > 0;
 }

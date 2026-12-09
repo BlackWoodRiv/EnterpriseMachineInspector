@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EMI.Application;
 using EMI.Domain;
 
@@ -50,5 +51,40 @@ internal static class OperationConsentTests
             approval, "Undefined operation fails closed");
         Expect(OperationConsentResult.InvalidRequest, request with { Scope = scope with { ModuleId = "99" } },
             approval, "Unrecognized module fails closed");
+
+        const string privateResource = "FAKE-PRIVATE-RESOURCE";
+        var protectedScope = scope with { ResourceId = privateResource };
+        var protectedRequest = request with { Scope = protectedScope };
+        var protectedApproval = approval with { Scope = protectedScope };
+        var audited = OperationConsentEvaluator.EvaluateForAudit(
+            protectedRequest, protectedApproval, now.ToOffset(TimeSpan.FromHours(2)));
+        check(audited is
+            {
+                Decision: OperationConsentResult.Approved, ModuleId: "19", Operation: ScopedOperation.FileContent,
+                RequestedUnit: OperationBudgetUnit.Bytes, RequestedLimit: 512
+            } && audited.ScanId == scope.ScanId && audited.ConsentId == approval.ConsentId &&
+            audited.EvaluatedAtUtc == now && audited.EvaluatedAtUtc.Offset == TimeSpan.Zero,
+            "Approved audit decisions retain structured metadata and an unambiguous UTC timestamp");
+        check(!JsonSerializer.Serialize(audited).Contains(privateResource, StringComparison.Ordinal),
+            "Audit serialization excludes the resource identifier");
+
+        var mismatched = OperationConsentEvaluator.EvaluateForAudit(protectedRequest, approval, now);
+        check(mismatched is { Decision: OperationConsentResult.ScopeMismatch, ConsentId: null },
+            "A different scope never borrows the approval identifier");
+        var expired = OperationConsentEvaluator.EvaluateForAudit(protectedRequest, protectedApproval, approval.ExpiresAt);
+        check(expired is { Decision: OperationConsentResult.OutsideApprovalWindow } &&
+            expired.ConsentId == approval.ConsentId, "A matching expired approval remains traceable");
+        var missing = OperationConsentEvaluator.EvaluateForAudit(protectedRequest, null, now);
+        check(missing is { Decision: OperationConsentResult.RequiresConsent, ConsentId: null },
+            "Missing approval is recorded as a consent decision");
+
+        var invalid = OperationConsentEvaluator.EvaluateForAudit(
+            new OperationRequest(new(Guid.Empty, "FAKE-INVALID-MODULE", (ScopedOperation)99, privateResource),
+                new((OperationBudgetUnit)99, 123)), protectedApproval, now);
+        check(invalid is
+            {
+                Decision: OperationConsentResult.InvalidRequest, ScanId: null, ModuleId: null,
+                Operation: null, RequestedUnit: null, RequestedLimit: null, ConsentId: null
+            }, "Invalid request metadata stays out of the audit record");
     }
 }
