@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | IIS-11B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/IisAppPoolReadiness.cs, tests/EMI.Tests/Analysis/IisAppPoolReadinessTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | CORE-03D | Jarvis | 2026-12-09 | src/EMI.Application/ScanBudgetAllocation.cs, tests/EMI.Tests/ScanBudgetAllocationTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REP-03G | Jarvis | 2026-12-09 | README.md; no other owned implementation paths | Independent work outside those paths can proceed |
+| REL-05F | Jarvis | 2026-12-09 | tools/create_acceptance_record.py, tests/test_create_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -205,6 +206,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | IIS-11B | In progress | Evaluate expected app-pool assignments using synthetic opaque records | Synthetic planned and reported states; no connection or IIS activation |
 | CORE-03D | In progress | Track deterministic cumulative budget allocation across planned modules | Pure planned allocations; no scheduler I/O |
 | REP-03G | In progress | Add coverage text command and exit contract to the quick-start README | Independent public docs; depends on REP-03E |
+| REL-05F | In progress | Provide candidate acceptance evidence template from explicit SHA arguments | Inert NotRun template only; depends on REL-06B |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
