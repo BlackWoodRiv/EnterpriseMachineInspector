@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WAVE-30F | Jarvis | 2026-12-09 | docs/module-development-wave-f.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WAVE-30F | In progress | Track thirty fresh module and report development tasks | Planning only; reserve one implementation at a time. |
 | WIN-04L | Verified statically; Windows CI pending | Verify fixed system-volume allocation geometry against CIM | Hosted exact result pending. Unavailable CIM evidence is explicit, never interpreted as an exact pass. |
 | DOC-01C | Verified (configuration and documentation) | Publish security reporting guidance and connect the Wiki and maintenance settings | Public Wiki and protections confirmed; separate paid or unavailable Code Quality tier not enabled. |
 | DOC-01B | Verified (documentation) | Rewrite the public README around Windows inventory, reports, and roadmap | Quickstart, module limitations, output and release gates documented. |
