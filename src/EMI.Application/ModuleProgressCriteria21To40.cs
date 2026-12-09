@@ -109,7 +109,7 @@ internal static class ModuleProgressCriteria21To40
             new("Compare explicitly selected stable fields with missing and ambiguous evidence kept separate", "REPORT-39B"),
             new("Summarize confirmed and uncertain stable-field changes without copying original field values", "REPORT-36C"),
             new("Provide approved canonical drift for additional entity and configuration types", "MOD-G36"),
-            new("Compare authorized policy and allowed configuration changes without retaining protected values")),
+            new("Compare authorized policy and allowed configuration changes without retaining protected values", "MOD-H58C")),
 
         new("37", ModulePlatformValidation.WindowsPartial,
             new("Report the observed Windows edition SKU without collecting product keys", "WIN-37A"),

@@ -119,11 +119,10 @@ internal static class ModuleProgressLedgerTests
 
         var drift = definitions.Single(item => item.Id == "36");
         check(drift.Criteria.Count(item => item.EvidenceTask == "MOD-G36") == 1 &&
-            ModuleDeliveryProgress.Calculate(drift) is { DeliveredCriteria: 4, TotalCriteria: 5,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures } &&
-            drift.Criteria.Any(item => item.EvidenceTask is null &&
-                item.Title.Contains("authorized policy", StringComparison.Ordinal)),
-            "Saved-snapshot time settings count without closing broader policy comparison");
+            drift.Criteria.Count(item => item.EvidenceTask == "MOD-H58C") == 1 &&
+            ModuleDeliveryProgress.Calculate(drift) is { DeliveredCriteria: 5, TotalCriteria: 5,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.PortableFixtures },
+            "Explicit canonical policy evidence completes the portable drift rubric without promoting platform coverage");
 
         var remoteAccess = definitions.Single(item => item.Id == "27");
         check(remoteAccess.Criteria.Count(item => item.EvidenceTask == "MOD-G27") == 1 &&
