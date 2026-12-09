@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MODULE-01T | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 | DOC-01P | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
@@ -48,9 +47,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | DOC-01P | In progress | Publish the exact Startup scope evidence in project status | Regenerate from exact published MODULE-01T ledger; no hand edits or broader platform promotion. |
-| MODULE-01T | In progress | Credit exact approved Startup fixture provenance and scope | Only exact MOD-G21 hosted scope fixture; signer, metadata correlations and broader Windows platform grade unchanged. |
+| MODULE-01T | Verified (rubric reconciliation) | Credit exact approved Startup fixture provenance and scope | Only exact MOD-G21 hosted scope fixture; signer, metadata correlations and broader Windows platform grade unchanged. |
 | MOD-G24 | Implemented (portable partial) | Preserve per-share synthetic path and description approval boundaries | Only supplied field-presence and separate approvals. Actual share provider and path/description reporting on approved native fixture remain open. |
-| MOD-G21 | Implemented (hosted verification pending) | Scope read-only Startup metadata to separately approved fixture roots | Hosted Windows exact test pending; authorized aggregate immediate metadata only, no reading names/content outside scoped root, no execution or default integration. |
+| MOD-G21 | Verified (hosted approved Startup fixture) | Scope read-only Startup metadata to separately approved fixture roots | Hosted Windows exact test pending; authorized aggregate immediate metadata only, no reading names/content outside scoped root, no execution or default integration. |
 | DOC-01O | Verified (documentation) | Record exact prerequisites for the remaining wave-G tasks | Supplemental only; no task-count or rubric changes, no fixture permissions inferred. Capture exact unresolved evidence and stop conditions. |
 | DOC-01N | Verified (generated status) | Publish exact verified boundary coverage in the project rubric | Generated from exact committed ledger; no native platform promotion or full module claim. |
 | MODULE-01S | Verified (rubric reconciliation) | Credit exact verified container firewall and log boundary criteria | Only exact G58 portable negative evidence and hosted G46/G54 fixture evidence. G25 fixture verified without claiming product path integration; all user-facing platform grades unchanged. |
@@ -1051,3 +1050,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-01O | Record exact prerequisites for the remaining wave-G tasks | Reconciled the 12 remaining Wave G packages against main, ownership, schema inventory, and exact hosted boundary run 48310274053. No implementation criterion added. |
 | 2026-12-09 | MOD-G21 | Scope read-only Startup metadata to separately approved fixture roots | Clean fixture Release build and 88 Python tests passed on Linux; exact Windows independent scope, consent denial and no contents/execution proof pending. |
 | 2026-12-09 | MOD-G24 | Preserve per-share synthetic path and description approval boundaries | Release 0 warnings/errors; 1381 .NET assertions, 88 Python tests; independent field approval, distinct absence vs denial and no cross-scope leakage. |
+| 2026-12-09 | MODULE-01T | Credit exact approved Startup fixture provenance and scope | MOD-G21 48312410688 exact hosted proof; 1382 .NET, 88 Python and PTY smoke passed. |

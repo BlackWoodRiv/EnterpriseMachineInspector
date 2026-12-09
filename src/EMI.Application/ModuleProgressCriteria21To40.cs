@@ -10,7 +10,7 @@ internal static class ModuleProgressCriteria21To40
     [
         new("21", ModulePlatformValidation.WindowsPartial,
             new("Inventory names under machine and current-user Run and RunOnce registry keys with scope and access coverage", "WIN-21A"),
-            new("Inventory explicitly approved Startup folders and distinguish per-user from machine entries"),
+            new("Inventory explicitly approved Startup folders and distinguish per-user from machine entries", "MOD-G21"),
             new("Associate startup entries with relevant approved applications, services and scheduled tasks"),
             new("Provide approved signer and version metadata with source provenance without executing entries")),
 

@@ -164,6 +164,14 @@ internal static class ModuleProgressLedgerTests
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.NotVerified },
             "Exact boundary fixtures credit only the verified defensive criteria without promoting native module readiness");
 
+        var startup = definitions.Single(item => item.Id == "21");
+        check(startup.Criteria.Count(item => item.EvidenceTask == "MOD-G21") == 1 &&
+            ModuleDeliveryProgress.Calculate(startup) is { DeliveredCriteria: 2, TotalCriteria: 4,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial } &&
+            startup.Criteria.Any(item => item.EvidenceTask is null &&
+                item.Title.Contains("signer", StringComparison.Ordinal)),
+            "Authorized native Startup metadata counts without claiming signer or correlated execution evidence");
+
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,
             new ModuleDeliveryCriterion("Synthetic completed criterion", "FIXTURE-01")));
