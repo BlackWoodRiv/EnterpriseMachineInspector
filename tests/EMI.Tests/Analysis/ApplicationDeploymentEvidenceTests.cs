@@ -39,6 +39,7 @@ internal static class ApplicationDeploymentEvidenceTests
                 ApplicationDeploymentEvidence.MaximumClaims + 1).ToArray()) is { ValidEvidence: false, Technologies.Count: 0 },
             "Unsupported marker codes and over-budget evidence return no misleading partial classification");
         CheckReport(check);
+        CheckStaticMetadata(check);
     }
 
     private static void CheckReport(Action<bool, string> check)
@@ -108,4 +109,63 @@ internal static class ApplicationDeploymentEvidenceTests
         finally { directory.Delete(recursive: true); }
 
     }
+    private static void CheckStaticMetadata(Action<bool, string> check)
+    {
+        var at = new DateTimeOffset(2026, 12, 9, 15, 0, 0, TimeSpan.FromHours(2));
+        var fixture = File.ReadAllBytes(typeof(ApplicationDeploymentEvidenceTests).Assembly.Location);
+        var meta = new StaticApplicationMetadata("fixture-app", "1.2+fixture", DeclaredApplicationRuntime.DotNet, "10.0");
+        var web = new DeclaredHostingHint(ApplicationHostingHintKind.WebDeploymentMetadata,
+            HostingDeclarationChannel.DeploymentMetadata, true);
+        static Observation Field(Collection result, string name) => result.Observations.Single(item => item.Field == name);
+        var complete = StaticApplicationMetadataReport.Project(meta, fixture,
+            [web, web with { Channel = HostingDeclarationChannel.PackageMetadata }], at);
+        check(complete.Status == RunStatus.Success &&
+            Field(complete, "approvedApplicationIdentity").Value is "fixture-app" &&
+            Field(complete, "declaredApplicationVersion").Value is "1.2+fixture" &&
+            Field(complete, "assemblyVersion") is { Value: string, EvidenceType: "Observed" } &&
+            Field(complete, "imageHeaderMachine") is { Value: string, ValueStatus: "Present" } &&
+            Field(complete, "declaredRuntimeFamily").Value is "DotNet",
+            "Metadata separates approved identity and runtime declarations from inspected assembly and image architecture");
+        check(Field(complete, "hostingWebDeploymentMetadata") is { Value: "Corroborated", EvidenceType: "Inferred" } &&
+            complete.Observations.All(o => o.Classification == DataClassification.Restricted && o.ObservedAtUtc == at &&
+                o.ObservedAtUtc.Offset == TimeSpan.Zero) && complete.Coverage.Contains("not an observation of a running target"),
+            "Independent sources can corroborate hosting without claiming current execution");
+        var conflict = StaticApplicationMetadataReport.Project(meta, fixture, [web, web with { Present = false }], at);
+        check(conflict.Status == RunStatus.Partial &&
+            Field(conflict, "hostingWebDeploymentMetadata") is { Value: "Contradictory", ValueStatus: "Conflicting" } &&
+            Field(conflict, "declaredRuntimeVersion").Value is "10.0", "Hosting conflicts do not erase independent metadata");
+        var incomplete = StaticApplicationMetadataReport.Project(meta with
+            { ApprovedIdentityLabel = "C:/EMI-FORBIDDEN-CANARY", Runtime = null },
+            new byte[] { 1, 2 }, [], at);
+        check(incomplete.Status == RunStatus.Partial &&
+            Field(incomplete, "imageMetadataCoverage").Value is "UnsupportedFormat" &&
+            Field(incomplete, "imageHeaderMachine").Value is null &&
+            Field(incomplete, "approvedApplicationIdentity") is { Value: null, ValueStatus: "Unresolved" } &&
+            Field(incomplete, "declaredRuntimeVersion") is { Value: null, ValueStatus: "Unresolved" },
+            "Non-PE input, path-like labels and a runtime version with no family cannot be mistaken for verified metadata");
+        var absent = StaticApplicationMetadataReport.Project(new(null, null, null, null), ReadOnlyMemory<byte>.Empty, [], at);
+        check(Field(absent, "imageMetadataCoverage").Value is "NoInput" &&
+            Field(absent, "imageHeaderMachine") is { Value: null, ValueStatus: "NotCollected" } &&
+            Field(absent, "hostingEvidenceCoverage").Value is "NotCollected",
+            "Uncollected binary and unavailable hosting declarations remain separate from malformed input");
+
+        var report = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", at.ToUniversalTime(),
+            at.ToUniversalTime(), RunStatus.Partial, [new(Guid.NewGuid(), new("12", "Application discovery"),
+                at.ToUniversalTime(), at.ToUniversalTime(), 0, incomplete)]);
+        var directory = Directory.CreateTempSubdirectory("emi-application-identity-");
+        try
+        {
+            ReportWriter.Write(report, directory);
+            var bundle = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = System.Text.Json.JsonSerializer.Serialize(bundle.Report, ReportWriter.Json);
+            check(bundle is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("declaredRuntimeFamily", StringComparison.Ordinal) &&
+                !html.Contains("EMI-FORBIDDEN-CANARY", StringComparison.Ordinal) &&
+                !json.Contains("EMI-FORBIDDEN-CANARY", StringComparison.Ordinal),
+                "Validated JSON and HTML export only allowed typed metadata, not rejected application labels");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
 }

@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| APP-12H | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/StaticApplicationMetadataReport.cs, tests/EMI.Tests/Analysis/ApplicationDeploymentEvidenceTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| APP-12H | In progress | Report scoped application identity, image architecture, hosting and declared runtime | Criterion 12.4. Explicit typed normalized input and owned synthetic PE bytes only; no target execution, file discovery, runtime activity claim, live application paths or configuration values. |
+| APP-12H | Verified (criterion complete) | Report scoped application identity, image architecture, hosting and declared runtime | Criterion 12.4. Explicit typed normalized input and owned synthetic PE bytes only; no target execution, file discovery, runtime activity claim, live application paths or configuration values. |
 | DOC-J15 | Verified | Publish static application deployment classification criterion | Documentation only. No live application discovery, runtime check or direct queue slot increase. |
 | APP-12G | Verified (criterion complete) | Report supported source and published application technologies from static evidence | Criterion 12.3 only. Synthetic normalized static claims across eight technology families. No discovery, execution, or runtime inference. |
 | DOC-J14 | Verified | Record verified dependency report slice in the direct queue | Documentation only; no criterion increase or live producer claim. |
@@ -1247,3 +1246,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J14 | Record verified dependency report slice in the direct queue | Reconciled direct and Wave H checkpoints after H55B. No criterion change: 133/232, 57.3%. |
 | 2026-12-09 | APP-12G | Report supported source and published application technologies from static evidence | Release 0 warnings/errors, 1604 .NET assertions (six new), 88 Python checks and console smoke. Validated restricted JSON and HTML for source-only, published-only, both, absent and conflicting/unknown marker coverage. Real discovery roots and detailed runtime evidence remain open. |
 | 2026-12-09 | DOC-J15 | Publish static application deployment classification criterion | Generated exact ledger snapshot and passed generator check. 134/232 (57.8%); module 12 has 2 of 5 criteria, no Windows or discovery claims. |
+| 2026-12-09 | APP-12H | Report scoped application identity, image architecture, hosting and declared runtime | Release 0 warnings/errors, 1610 .NET assertions (six new), 88 Python checks and console smoke. Restricted JSON/HTML preserve approved labels, PE header machine, declared runtime and corroborated/contradictory hosting. No target load or execution. Module 12 live roots and target-fixture acceptance remain open. |
