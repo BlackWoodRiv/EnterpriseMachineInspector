@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REPORT-31P | Jarvis | 2026-12-09 | docs/workbook-precision.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | ANALYSIS-35I | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MemoryThresholdCoverage.cs, tests/EMI.Tests/Analysis/MemoryThresholdCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | APP-15B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PackageEvidenceConsistency.cs, tests/EMI.Tests/Analysis/PackageEvidenceConsistencyTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-05G | Jarvis | 2026-12-09 | tools/summarize_candidate_manifest.py, tests/test_summarize_candidate_manifest.py; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -237,7 +236,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-04J | Verified (documentation) | Add quick review guidance for HTML and workbook to the README | Links to verified formats and no false desktop acceptance |
 | REPORT-31N | Verified (portable CLI) | Expose eligible hardware worksheet via a distinct opt-in private export format | Use 31J; existing coverage workbook does not gain observations |
 | REPORT-31O | Verified statically; CI pending | Run synthetic dashboard checks in hosted Chromium across desktop and phone | Uses 31H and 31K; no production data |
-| REPORT-31P | In progress | Document safe spreadsheet precision and classification guidance for operators | Exact integers and static allowlist; no privileged data transfer |
+| REPORT-31P | Verified (documentation) | Document safe spreadsheet precision and classification guidance for operators | Exact integers and static allowlist; no privileged data transfer |
 | ANALYSIS-35I | In progress | Summarize memory assessment uncertainty and severity thresholds | Synthetic normalized module evidence |
 | APP-15B | In progress | Detect inconsistent normalized dependency relationship evidence with no package identifiers retained | Synthetic opaque keys, no feed or advisories |
 | REL-05G | In progress | Create safe candidate artifact summary from verified checksum metadata without file reads | Explicit manifest bytes; no provenance or live package inspection |
@@ -426,3 +425,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-31L | Test generated HTML structural CSP and escaping | Seven unit tests and actual --emit-html synthetic fixture passed. Static byte policy and markup only, not a browser or request observation. |
 | 2026-12-09 | REPORT-31N | Expose eligible hardware worksheet via distinct opt-in private export | Synthetic CLI passed for the third sheet, no eligible evidence denial, safe observations, classification, and unchanged aggregate default. |
 | 2026-12-09 | REPORT-31O | Run synthetic dashboard checks in hosted Chromium | Verified workflow structure, shell syntax and exact static fixture policy locally; actual hosted Chromium remains pending. |
+| 2026-12-09 | REPORT-31P | Document safe spreadsheet precision and classification guidance | Verified syntax, links and precision references; native Excel acceptance is still unrun. |
