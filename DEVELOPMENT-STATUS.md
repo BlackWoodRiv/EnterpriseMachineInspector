@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REPORT-31J | Jarvis | 2026-12-09 | src/EMI.Reporting/ModuleCoverageWorkbook.cs, tests/EMI.Tests/Reporting/WorkbookHardwareSheetTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -225,6 +226,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31I | Verified (documentation) | Document format and privacy distinctions for packaged exports | Use actual commands and explicit pending visual acceptance |
 | REP-03H | Verified (portable CLI) | Expose compact aggregate NDJSON through the validated review CLI | Use existing minimal projection; no artifact or schema changes |
 | REL-04I | Verified (documentation) | Check the candidate reference across synthetic acceptance and workbook smoke results | Release evidence only, not approval |
+| REPORT-31J | In progress | Add an eligible hardware sheet to the workbook only when explicitly selected | Only REPORT-31F allowlist; exact integers above Excel precision are stored as text |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
