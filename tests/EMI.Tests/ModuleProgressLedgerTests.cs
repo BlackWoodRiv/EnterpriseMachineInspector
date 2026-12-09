@@ -158,7 +158,8 @@ internal static class ModuleProgressLedgerTests
             ModuleDeliveryProgress.Calculate(firewall) is { DeliveredCriteria: 2, TotalCriteria: 5,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial } &&
             logs.Criteria.Count(item => item.EvidenceTask == "MOD-G54") == 1 &&
-            ModuleDeliveryProgress.Calculate(logs) is { DeliveredCriteria: 4, TotalCriteria: 8,
+            logs.Criteria.Count(item => item.EvidenceTask == "MOD-H09C") == 1 &&
+            ModuleDeliveryProgress.Calculate(logs) is { DeliveredCriteria: 5, TotalCriteria: 8,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures } &&
             containers.Criteria.Count(item => item.EvidenceTask == "MOD-G58") == 1 &&
             ModuleDeliveryProgress.Calculate(containers) is { DeliveredCriteria: 1, TotalCriteria: 4,

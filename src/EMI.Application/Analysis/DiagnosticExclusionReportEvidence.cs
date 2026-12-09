@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EMI.Domain;
 
 namespace EMI.Application.Analysis;
@@ -37,4 +38,34 @@ public static class DiagnosticExclusionReportEvidence
                 Field(consent, "rejectedOrInvalidDecisions", audit is null ? null : audit.Total - audit.Approved - audit.RequiresConsent, "count")
             }));
     }
+
+    /// <summary>
+    /// Writes a single bounded aggregate diagnostic line to a caller-controlled destination.
+    /// No exception text, sources, record fields, identities or audit correlation IDs reach the line.
+    /// </summary>
+    public static void WriteDiagnosticLine(TextWriter destination, IReadOnlyList<LogSegmentInput> input,
+        LogSegmentBudget budget, IEnumerable<OperationConsentAudit>? suppliedAudit)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        var logs = BoundedLogSegmentSummary.Analyze(input, budget);
+        var audit = suppliedAudit is null ? null : OperationAuditSummary.TryCreate(suppliedAudit);
+        string coverage = suppliedAudit is null ? "NotSupplied" : audit is null ? "InvalidOrOverBudget" : "Observed";
+        destination.WriteLine(JsonSerializer.Serialize(new
+        {
+            kind = "diagnosticSummary",
+            classification = DataClassification.Restricted,
+            completedSegments = logs.CompletedSegments,
+            unsupportedSegments = logs.UnsupportedSegments,
+            linesExamined = logs.LinesExamined,
+            validRecords = logs.ValidRecords,
+            malformedLines = logs.MalformedLines,
+            segmentLimit = logs.Limit.ToString(),
+            auditCoverage = coverage,
+            consentDecisions = audit?.Total,
+            approvedDecisions = audit?.Approved,
+            requiresConsentDecisions = audit?.RequiresConsent,
+            rejectedOrInvalidDecisions = audit is null ? (int?)null : audit.Total - audit.Approved - audit.RequiresConsent
+        }));
+    }
+
 }

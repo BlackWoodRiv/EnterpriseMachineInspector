@@ -42,22 +42,37 @@ internal static class DiagnosticPayloadBoundaryTests
         check(HasNoCanary(audit) && audit.Split('\n').Length == 3 && audit.Contains("\"Approved\"", StringComparison.Ordinal),
             "Serialized diagnostic audit metadata cannot expose scope values or payloads");
 
-        var logs = new DiagnosticFixture(new("16", "Application logs"), () =>
+        var input = new LogSegmentInput[]
         {
-            var summary = BoundedLogSegmentSummary.Analyze(
-                [
-                    new(LogSegmentFormat.W3c, Encoding.UTF8.GetBytes($"#Fields: status value\n200 {w3cCanary}\n")),
-                    new(LogSegmentFormat.JsonLines, Encoding.UTF8.GetBytes(
-                        $"{{\"fixturePayload\":\"{jsonCanary}\"}}\n{{\"fixturePayload\":\"{invalidCanary}\"\n"))
-                ], new((int)budget.Limit, 8));
-
-            // Only approved aggregate observations enter this fixture report. There is no live module 16 adapter here.
-            return new Collection(RunStatus.Partial, "Synthetic diagnostic coverage",
-                [
-                    new("Diagnostic fixture", "Valid records", summary.ValidRecords, "Synthetic", now),
-                    new("Diagnostic fixture", "Malformed lines", summary.MalformedLines, "Synthetic", now)
-                ]);
-        });
+            new(LogSegmentFormat.W3c, Encoding.UTF8.GetBytes($"#Fields: status value\n200 {w3cCanary}\n")),
+            new(LogSegmentFormat.JsonLines, Encoding.UTF8.GetBytes(
+                $"{{\"fixturePayload\":\"{jsonCanary}\"}}\n{{\"fixturePayload\":\"{invalidCanary}\"\n"))
+        };
+        var segmentBudget = new LogSegmentBudget((int)budget.Limit, 8);
+        var logs = new DiagnosticFixture(new("16", "Application logs"), () =>
+            DiagnosticExclusionReportEvidence.Project(input, segmentBudget, decisions, now));
+        using var transit = new StringWriter();
+        DiagnosticExclusionReportEvidence.WriteDiagnosticLine(transit, input, segmentBudget, decisions);
+        string diagnosticLine = transit.ToString();
+        using var line = JsonDocument.Parse(diagnosticLine);
+        string[] auditIds = decisions.Where(item => item.ConsentId.HasValue)
+            .Select(item => item.ConsentId!.Value.ToString()).ToArray();
+        check(HasNoCanary(diagnosticLine) && auditIds.All(id => !diagnosticLine.Contains(id, StringComparison.Ordinal)) &&
+            diagnosticLine.TrimEnd().Split('\n').Length == 1 &&
+            line.RootElement.GetProperty("classification").GetString() == DataClassification.Restricted &&
+            line.RootElement.GetProperty("validRecords").GetInt32() == 2 &&
+            line.RootElement.GetProperty("malformedLines").GetInt32() == 1 &&
+            line.RootElement.GetProperty("approvedDecisions").GetInt32() == 1,
+            "The actual diagnostic line sink writes restricted counts without payload or correlation IDs");
+        using var limitedWriter = new StringWriter();
+        DiagnosticExclusionReportEvidence.WriteDiagnosticLine(limitedWriter, input, new(1, 1),
+            [decisions[0] with { Decision = (OperationConsentResult)99 }]);
+        using var limitedLine = JsonDocument.Parse(limitedWriter.ToString());
+        check(HasNoCanary(limitedWriter.ToString()) &&
+            limitedLine.RootElement.GetProperty("segmentLimit").GetString() == "Bytes" &&
+            limitedLine.RootElement.GetProperty("auditCoverage").GetString() == "InvalidOrOverBudget" &&
+            limitedLine.RootElement.GetProperty("consentDecisions").ValueKind == JsonValueKind.Null,
+            "An unusable source is visible without raw exception text or fabricated consent counts");
         var denied = new DiagnosticFixture(new("18", "Windows event logs"),
             () => throw new UnauthorizedAccessException(failureCanary));
         var scanner = new Scanner(new CollectorRegistry([logs, denied]), TimeProvider.System);
@@ -74,12 +89,14 @@ internal static class DiagnosticPayloadBoundaryTests
             var recovered = loaded.Report;
             check(loaded.Validation.Valid && recovered is not null,
                 "Synthetic diagnostics report validates through the regular snapshot reader");
-            check(recovered?.Runs[0].Result.Observations.Select(observation =>
-                    ((JsonElement)observation.Value!).GetInt32()).SequenceEqual([2, 1]) == true &&
+            check(recovered?.Runs[0].Result.Observations.Single(item => item.Field == "validRecords").Value is
+                    JsonElement valid && valid.GetInt32() == 2 &&
+                recovered.Runs[0].Result.Observations.Single(item => item.Field == "malformedLines").Value is
+                    JsonElement malformed && malformed.GetInt32() == 1 &&
                 recovered.Runs[1].Result is { Status: RunStatus.AccessDenied, ErrorCode: "AccessDenied" },
                 "JSON retains legitimate counts and the safe denial code");
             string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
-            check(new[] { "Valid records", "Malformed lines", "Synthetic diagnostic coverage", "AccessDenied" }
+            check(new[] { "validRecords", "malformedLines", "Restricted aggregate diagnostics only", "AccessDenied" }
                     .All(label => html.Contains(label, StringComparison.Ordinal)),
                 "HTML retains the diagnostic evidence labels and the distinct denied state");
 
@@ -90,7 +107,9 @@ internal static class DiagnosticPayloadBoundaryTests
                 using var stream = entry.Open();
                 return XDocument.Load(stream);
             });
-            check(parts.Values.All(part => HasNoCanary(part.ToString())),
+            check(loaded.Classification == DataClassification.Restricted &&
+                parts.Values.All(part => HasNoCanary(part.ToString()) && auditIds.All(id =>
+                    !part.ToString().Contains(id, StringComparison.Ordinal))),
                 "Every decompressed workbook part omits synthetic diagnostic values");
             XNamespace sheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
             var moduleRows = parts["xl/worksheets/sheet2.xml"].Descendants(sheet + "row").Skip(1)

@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H09C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticExclusionReportEvidence.cs, tests/EMI.Tests/Reporting/DiagnosticPayloadBoundaryTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H09C | In progress | Verify restricted diagnostic exports across reports, workbook and audit transcript | Criterion 16.8, Wave J10. Synthetic diagnostics and caller-owned in-memory transcript only, using aggregate counts. No production sink, real log access, APP-16K edits, or new consent scope. |
+| MOD-H09C | Verified (criterion complete) | Verify restricted diagnostic exports across reports, workbook and audit transcript | Criterion 16.8, Wave J10. Synthetic diagnostics and caller-owned in-memory transcript only, using aggregate counts. No production sink, real log access, APP-16K edits, or new consent scope. |
 | DOC-J20 | Verified | Publish scoped configuration format and override criterion | Documentation only. Explicit subset boundaries, no live configuration sources, full grammar, or Windows claims. |
 | APP-13L | Verified (criterion complete) | Verify bounded scalar settings formats and their override chain | Criterion 13.4 for approved documented subsets: JSON/JSONC, XML appSettings, simple INI/TOML/YAML/properties/environment declarations. Synthetic files only, no includes, expansion or values in report. Unsupported grammar must remain explicit. |
 | APP-13K | Verified (portable partial) | Parse bounded JSONC and INI declarations with ordered override coverage | Criterion 13.4 portable slice for approved synthetic JSONC and limited INI declarations. No includes, interpolation, external loads, names/values in exports, or live files. Existing JSON/XML remain supported; unverified formats remain open. |
@@ -1275,3 +1274,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-13K | Parse bounded JSONC and INI declarations with ordered override coverage | 1615 .NET assertions (five new), 18 focused configuration report checks, 88 Python and console smoke. Strict JSON unchanged; JSONC is explicit, bounded INI rejects includes and ambiguous declarations; ordered per-setting override coverage without source names or values. Broader formats and authorized source integration remain open; no new criterion. |
 | 2026-12-09 | APP-13L | Verify bounded scalar settings formats and their override chain | 1623 .NET assertions, 19 focused configuration report checks, 88 Python checks and console smoke. Strict JSON/JSONC, XML appSettings and documented restricted INI, TOML, YAML, properties and environment subsets preserve ordered precedence. Unsupported constructs stay unknown and source content is not exported. No full language grammar, discovery or real file access. |
 | 2026-12-09 | DOC-J20 | Publish scoped configuration format and override criterion | Generated exact ledger snapshot and passed generator check. 139/232 (59.9%); module 13 has 5 of 6 criteria; source discovery remains open. |
+| 2026-12-09 | MOD-H09C | Verify restricted diagnostic exports across reports, workbook and audit transcript | 1625 .NET assertions, 88 Python checks and console smoke. End-to-end synthetic scanner/permission denial, validated JSON and HTML, workbook XML cells and restricted diagnostic JSON line suppress raw payloads and correlation IDs. Valid counts, denial, and budget/unknown states remain visible. No real log, protected production sink or Windows verification. |

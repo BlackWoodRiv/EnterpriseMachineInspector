@@ -140,7 +140,7 @@ public static class ModuleProgressCriteria01To20
                 new("Parse supported log formats and rotation, encoding, and archival fixtures within bounds."),
                 new("Verify access-denied, locked-file, unsupported-format, and retention-gap behavior without altering sources.", "MOD-G54"),
                 new("Correlate authorized records across applications and time windows without implying causality."),
-                new("Verify sensitive payload exclusions and authorized diagnostics outputs.")),
+                new("Verify sensitive payload exclusions and authorized diagnostics outputs.", "MOD-H09C")),
             new("17", ModulePlatformValidation.WindowsPartial,
                 new("Read selected machine certificate stores and report public fingerprints and validity metadata.", "WIN-17A"),
                 new("Report public-key and signature algorithm OIDs without key export.", "WIN-17B"),
