@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-09L | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-09L | In progress | Verify missing PID coverage separately from stopped service state | Compare aggregate categories to detailed hosted observations only; no extra process or SCM reads. |
 | REVIEW-F09 | Verified (source review) | Audit service configuration versus runtime status labeling | Source audit complete; additional user-facing render checks unrun. |
 | REVIEW-F08 | Verified (source review) | Audit installed application source provenance and attribution limits | Source audit complete; application identity reconciliation requires an approved fixture. |
 | WIN-09K | Verified statically; Windows CI pending | Verify aggregate automatic service delay coverage on hosted Windows | Hosted exact aggregate pending; independent one-service assertion is unchanged. |
