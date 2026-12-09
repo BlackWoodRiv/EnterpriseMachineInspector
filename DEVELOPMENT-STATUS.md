@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| WIN-26C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedDriverDeviceReport.cs, tests/EMI.Tests/Collectors/26/WindowsDriverTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-26C | In progress | Project approved PnP device-class and driver association evidence | W70-50 / 26.2 preparation: normalized synthetic opaque device/driver references, exact observed coverage and approved device classes; no native PnP, device paths, identifiers in reports, or rubric credit. |
 | APP-11F | Implemented (portable scan bridge; default native provider remains open) | Connect supplied IIS configuration evidence to explicitly scoped scan orchestration | W70-29 preparation: portable injected normalized provider only, explicit expiry and exact evidence scope, never auto-register or read files or OS. No second CI attempt or rubric promotion. |
 | DOC-11E | Verified (exact approved Windows fixture) | Record exact approved IIS configuration fixture disposition | Use only the exact attempt-1 job from APP-11E commit. Verify host marker and cleanup where present; no rubric, candidate or native collector promotion; no rerun. |
 | APP-11E | Verified (scoped native Windows fixture; production integration open) | Verify isolated IIS effective settings in the approved disposable Windows job | W70-29 / 11.3: exact owner approval Sentinel_79128d530e4c81919a2a3c3a6e59712a in reply to Sentinel_09b6caed280c8191935c7c1822a85fe2 covers one disposable GitHub-hosted Windows job, isolated synthetic config and cleanup only. No live/shared configuration, logs, default ServerManager or explicit activation. Do not retry job or claim full native adapter. |
