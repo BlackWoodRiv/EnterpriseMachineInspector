@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G18 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/EventRetentionWindow.cs, tests/EMI.Tests/Analysis/EventRetentionWindowTests.cs, tests/EMI.Tests/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G18 | In progress | Preserve normalized event query windows retention and denied coverage | Synthetic timestamp evidence only; no event logs read, payloads, machine changes, or scoped event-channel integration; central test runner only. |
+| MOD-G18 | Implemented (portable partial) | Preserve normalized event query windows retention and denied coverage | Caller-supplied normalized timestamps only; real Event Log channel, retention and permissions acceptance still pending. |
 | MOD-G27A | Implemented (hosted verification pending) | Verify Remote Desktop local listener and untested reachability in Windows smoke | Hosted Windows exact smoke run must pass before credit; no probes, changes or address output. |
 | MOD-G27 | Verified (portable fixtures) | Distinguish configured local port listening from unverified reachability | Local passive OS snapshot only; no addresses, socket, ownership, remote reachability or WinRM claim; exact Windows listener acceptance pending. |
 | DOC-01J | Verified (generated status) | Publish canonical saved-snapshot Windows Time drift rubric evidence | Generated from exact committed ledger; portable grade and live acceptance unchanged. |
@@ -953,3 +952,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-01J | Publish canonical saved-snapshot Windows Time drift rubric evidence | Generator exact --check passed against ledger f3db8d586a4ab5b1b016eed4e05429d343c906dc; 106/232 (45.7%) overall; snapshot drift module 4/5 in portable scope. |
 | 2026-12-09 | MOD-G27 | Distinguish configured local port listening from unverified reachability | Release 0 warnings/errors; 1285 .NET assertions, 88 Python tests; injected present, absent, inaccessible and invalid-config cases plus explicit untested reachability. |
 | 2026-12-09 | MOD-G27A | Verify Remote Desktop local listener and untested reachability in Windows smoke | 88 Python tests passed and patch whitespace check passed; no local PowerShell runtime; exact GitHub Windows run pending. |
+| 2026-12-09 | MOD-G18 | Preserve normalized event query windows retention and denied coverage | Release 0 warnings/errors; 1292 .NET assertions, 88 Python tests; requested, accessed, retained and denied states, UTC bounds, cancellation and unavailable evidence. |
