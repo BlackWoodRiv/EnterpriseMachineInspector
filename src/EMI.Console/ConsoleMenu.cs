@@ -8,13 +8,22 @@ internal static class ConsoleMenu
         {
             Console.WriteLine("""
 
-                Enterprise Machine Inspector
-                  1. Scan a profile
-                  2. Scan selected modules
-                  3. Preview a profile
-                  4. List modules and availability
-                  5. Check local permissions
-                  6. Validate an existing report
+                +--------------------------------------------------------+
+                | EMI | Enterprise Machine Inspector                     |
+                | Read-only local Windows inventory and report review    |
+                +--------------------------------------------------------+
+
+                  SCAN AND PREVIEW
+                  1. Scan a profile          Preview and confirm a preset scope
+                  2. Scan selected modules   Preview and confirm a custom scope
+                  3. Preview a profile       Show the scope without scanning
+
+                  INSPECT
+                  4. Module delivery progress  Show evidence across all 40 modules
+                  5. Check local permissions   Show current access and capabilities
+
+                  SAVED REPORTS
+                  6. Validate an existing report  Check the saved files and hashes
                   0. Exit
                 """);
             Console.Write("Select an option: ");
@@ -36,7 +45,8 @@ internal static class ConsoleMenu
                         await runCommand(["plan", "--profile", previewProfile], true);
                     break;
                 case "4":
-                    await runCommand(["modules"], true);
+                    if (!ModuleProgressMenu.Show())
+                        return 0;
                     break;
                 case "5":
                     await runCommand(["permissions"], true);
