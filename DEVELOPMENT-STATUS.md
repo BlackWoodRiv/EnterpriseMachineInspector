@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| REVIEW-F22 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REVIEW-F22 | In progress | Audit Windows Time configuration and live-sync distinctions | Review offline evidence semantics; no synchronization or remote requests. |
+| REVIEW-F22 | Verified (source review) | Audit Windows Time configuration and live-sync distinctions | Source audit complete; live synchronization remains unverified. |
 | WIN-31I | Verified statically; Windows CI pending | Verify SDK architecture and major-count consistency in current Windows package | Hosted exact result pending. Registration and major summary only; no on-disk verification. |
 | REVIEW-F21 | Verified (source review) | Audit .NET registration, runtime and installed-tool wording | Source audit complete; usable and unregistered runtimes remain a separate verification gate. |
 | WIN-28C | Verified (portable) | Distinguish false and unavailable CPUID hypervisor evidence in summary coverage | Portable fixtures verified; no further native reads or host/VM inference. |
@@ -834,3 +833,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-28C | Distinguish false and unavailable CPUID hypervisor evidence in summary coverage | Release without warnings, 1199 .NET assertions and 88 Python tests passed. Process-visible set, clear and unsupported states derive from one existing CPUID read. |
 | 2026-12-09 | REVIEW-F21 | Audit .NET registration, runtime and installed-tool wording | Mapped process runtime versus registered evidence and recorded a cross-architecture offline wording case. |
 | 2026-12-09 | WIN-31I | Verify SDK architecture and major-count consistency in current Windows package | Checked the exact additive smoke diff: per-architecture count partitions and unavailable nulls without added evidence source. |
+| 2026-12-09 | REVIEW-F22 | Audit Windows Time configuration and live-sync distinctions | Mapped independent clock and configuration evidence and recorded a specific conflicting-declaration render acceptance. |
