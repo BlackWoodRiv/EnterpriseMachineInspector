@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G57 | Jarvis | 2026-12-09 | tests/WindowsTaskSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G57 | In progress | Verify disabled hidden task and numeric result in disposable hosted Windows fixture | Only GitHub-hosted CI; unique disabled no-trigger inert fixture strictly cleaned up; no task launched, no credentials or user machine changes. |
 | MOD-G51 | Implemented (portable partial) | Resolve scoped synthetic feature flags with explicit evidence provenance | Typed approved fixture booleans only; no real configuration, files, environment, strings, substitutions of secrets or verified native source integration. |
 | MOD-G29 | Implemented (portable partial) | Separate scoped container engine version and daemon access evidence | Only supplied normalized scopes; no actual engine discovery, daemon, containers, commands, socket or credential handling. |
 | MOD-G22 | Implemented (portable partial) | Normalize supplied defensive provider status version and signature age | Only supplied restricted fixture metadata; no actual Windows provider query, tuning, remediation, signature content or operational coverage claims. |
