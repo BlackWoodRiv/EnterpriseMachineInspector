@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [16fbc284](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/16fbc2840eb6d281921f8643146ea6f01ba5c2b7).
+Evidence snapshot: **2026-12-09 UTC** at [ffba07b1](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/ffba07b1193354b7dc0fb2dc9ee2d4d952b163f0).
 
-**Implementation coverage: 96/232 criteria (41.4%).**
+**Implementation coverage: 97/232 criteria (41.8%).**
 Modules: 0 complete, 35 partial, 5 not started, out of 40.
 Platform evidence: 0 full Windows, 22 scoped Windows, 13 portable fixtures, 5 not verified.
 
@@ -27,7 +27,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 01 | [Execution context](#module-01) | 2/6 (33%) | Partial | Scoped Windows |
 | 02 | [Operating system](#module-02) | 3/7 (42%) | Partial | Scoped Windows |
 | 03 | [Hardware](#module-03) | 9/12 (75%) | Partial | Scoped Windows |
-| 04 | [Storage](#module-04) | 4/9 (44%) | Partial | Scoped Windows |
+| 04 | [Storage](#module-04) | 5/9 (55%) | Partial | Scoped Windows |
 | 05 | [Windows users and groups](#module-05) | 1/5 (20%) | Partial | Scoped Windows |
 | 06 | [Network infrastructure](#module-06) | 5/8 (62%) | Partial | Scoped Windows |
 | 07 | [Windows Firewall](#module-07) | 0/5 (0%) | Not started | Not verified |
@@ -117,7 +117,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-04K): Calculate reported allocation-unit bytes for supported sampled fixed roots with independent availability.
 - Open: Inventory physical disks, partition layout, and physical-to-volume associations.
 - Open: Discover mount-only and other supported volume types, with coverage by type.
-- Open: Expose free bytes, GiB, and percentage separately; preserve missing and inconsistent capacity.
+- Delivered (MOD-G04): Expose free bytes, GiB, and percentage separately; preserve missing and inconsistent capacity.
 - Open: Report applicable filesystem, online state and BitLocker metadata.
 - Open: Report bounded optional storage performance and existing snapshot metadata without creating snapshots.
 
