@@ -26,8 +26,15 @@ public static class SnapshotFields
     /// Compares approved stable OS identity, service configuration, firewall policy and Windows Time settings. Identifiers remain subject to the destination's data policy.
     /// </summary>
     public static SnapshotFieldComparison CompareStableConfiguration(
-        ScanReport baseline, ScanReport current, bool sameMachineConfirmed) =>
-        Compare(baseline, current, sameMachineConfirmed, SelectStableKeys(baseline).Concat(SelectStableKeys(current)));
+        ScanReport baseline, ScanReport current, bool sameMachineConfirmed)
+    {
+        var comparison = Compare(baseline, current, sameMachineConfirmed,
+            SelectStableKeys(baseline).Concat(SelectStableKeys(current)));
+        if (comparison.Compatibility != SnapshotCompatibilityResult.Eligible)
+            return comparison;
+        var sdk = SnapshotSdkRegistrationDeltas.CompareCompatible(baseline, current);
+        return sdk.Count == 0 ? comparison : comparison with { Fields = comparison.Fields.Concat(sdk).ToArray() };
+    }
 
     private static IEnumerable<SnapshotFieldKey> SelectStableKeys(ScanReport report) =>
         from run in report.Runs
