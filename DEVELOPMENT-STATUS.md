@@ -36,6 +36,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | APP-31L | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedRuntimeFootprintReport.cs, tests/EMI.Tests/Collectors/31/WindowsRuntimeTests.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| DOC-J45 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,6 +51,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J45 | In progress | Publish complete scoped .NET module rubric and current project status | Regenerate from exact published ledger and distinguish supplied runtime footprints from Windows acceptance. |
 | APP-31L | In progress | Reconcile approved SDK tool and unregistered runtime footprint evidence | Criterion 31.6. Start with approved synthetic supplied SDK/runtime/tool footprint and matching installer coverage. No live traversal, process execution, installs, real paths or claiming unregistered without complete exact architecture/source evidence. |
 | DOC-J44 | Verified | Publish scoped runtime environment evidence and refreshed project progress | Regenerate from verified source ledger; keep supplied environment distinct from native installation proof. |
 | APP-31K | Verified (portable criterion) | Report approved supplied machine and current-user runtime environment scopes | Criterion 31.5 supplemental. Bounded typed synthetic environment key presence and exact allowlisted supplied local PATH descriptors, no raw values, environment reads, directory traversal, remote paths or filesystem access. |
