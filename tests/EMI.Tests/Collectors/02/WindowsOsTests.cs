@@ -131,6 +131,28 @@ internal static class WindowsOsTests
                 "The configured allowlist is separate from product names, observed builds, and Windows release eligibility");
         }
 
+        var cultural = await new WindowsOsCollector(() => runtime with
+        {
+            FormattingCulture = "fa-IR",
+            ResourceCulture = "en-US"
+        }, _ => null).CollectAsync(default);
+        var scoped = cultural.Observations.Where(item => item.Entity == "os.runtime").ToDictionary(item => item.Field);
+        check(scoped.Count == 2 &&
+            scoped["formattingCulture"] is { Value: "fa-IR", Source: "CultureInfo.CurrentCulture.Name", ValueStatus: "Present" } &&
+            scoped["resourceCulture"] is { Value: "en-US", Source: "CultureInfo.CurrentUICulture.Name", ValueStatus: "Present" },
+            "Different current formatting and resource cultures retain scoped runtime provenance");
+        var incompleteCulture = await new WindowsOsCollector(() => runtime with
+        {
+            FormattingCulture = "",
+            ResourceCulture = "not-a/path"
+        }, _ => null).CollectAsync(default);
+        check(incompleteCulture.Observations.Single(item => item.Field == "formattingCulture") is
+                { Value: "Invariant", ValueStatus: "Present" } &&
+            incompleteCulture.Observations.Single(item => item.Field == "resourceCulture") is
+                { Value: null, ValueStatus: "Unresolved" } &&
+            Find("resourceCulture") is { Value: null, ValueStatus: "NotCollected" },
+            "Invariant culture, invalid tags and a missing current-context observation are distinct");
+
         var unsupported = new WindowsOsCollector(() => null, _ =>
             throw new InvalidOperationException("Unsupported platforms must not read the registry."));
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&

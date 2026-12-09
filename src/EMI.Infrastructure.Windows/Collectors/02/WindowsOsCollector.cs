@@ -61,6 +61,22 @@ public sealed partial class WindowsOsCollector : ICollector
                 EvidenceType: "Inferred", Confidence: "Medium")
         };
 
+        // These are current execution-context culture settings, not system-wide defaults.
+        AddCulture("formattingCulture", runtime.FormattingCulture, "CultureInfo.CurrentCulture.Name");
+        AddCulture("resourceCulture", runtime.ResourceCulture, "CultureInfo.CurrentUICulture.Name");
+        void AddCulture(string field, string? name, string source)
+        {
+            string? observed = name switch
+            {
+                "" => "Invariant",
+                { Length: > 0 and <= 85 } tag when
+                    tag.Split('-').All(part => part.Length > 0 && part.All(char.IsAsciiLetterOrDigit)) => tag,
+                _ => null
+            };
+            observations.Add(new("os.runtime", field, observed, source, runtime.ObservedAtUtc,
+                ValueStatus: observed is not null ? "Present" : name is null ? "NotCollected" : "Unresolved"));
+        }
+
         int? parsedRegistryBuild = null;
         bool registryBuildPresent = false, registryRevisionPresent = false;
         foreach (string field in RegistryFields)
@@ -162,7 +178,8 @@ public sealed partial class WindowsOsCollector : ICollector
 
         var now = DateTimeOffset.UtcNow;
         return new RuntimeSnapshot(Environment.OSVersion.Version, RuntimeInformation.OSArchitecture,
-            Environment.TickCount64, now, GetFirmwareType(out uint firmwareType) ? firmwareType : null);
+            Environment.TickCount64, now, GetFirmwareType(out uint firmwareType) ? firmwareType : null,
+            CultureInfo.CurrentCulture.Name, CultureInfo.CurrentUICulture.Name);
     }
 
     private static object? ReadRegistry(string field)
@@ -180,5 +197,6 @@ public sealed partial class WindowsOsCollector : ICollector
     private static partial bool GetFirmwareType(out uint firmwareType);
 
     internal sealed record RuntimeSnapshot(
-        Version Version, Architecture Architecture, long UptimeMilliseconds, DateTimeOffset ObservedAtUtc, uint? FirmwareType);
+        Version Version, Architecture Architecture, long UptimeMilliseconds, DateTimeOffset ObservedAtUtc,
+        uint? FirmwareType, string? FormattingCulture = null, string? ResourceCulture = null);
 }
