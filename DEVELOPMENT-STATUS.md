@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| WIN-06K | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedNetworkContextReport.cs, tests/EMI.Tests/Collectors/06/WindowsNetworkTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-06K | In progress | Separate approved supplied interface protocol route and neighbor-cache evidence | W70-15 / 06.6: synthetic normalized identity and aggregate categories only in an exact scope and snapshot; no native route/cache reads, remote targets, addresses, identifiers or network operation. |
 | QA-W70-62B | Verified (portable reconciliation audit) | Make Wave 70 criterion and evidence reconciliation reproducible | Use repository text only; require one-to-one mapping, stable rubric text and tracked evidence; this check does not award implementation credit or platform validation. |
 | DOC-J57 | Verified (generated from exact published ledger) | Publish distinct local listener and declared firewall association coverage | Use exactly published ledger and distinguish supplied observations or declarations from verified reachability. |
 | WIN-27B | Verified (portable supplied listener-policy fixtures) | Correlate approved supplied local listener and firewall declarations without exposure inference | W70-53 / 27.2: exact opaque associations in an approved synthetic snapshot window only. No listener enumeration, remote check, port or endpoint output, configuration change or reachability inference. |
