@@ -1,0 +1,28 @@
+import importlib.util
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("generate_project_status", ROOT / "tools/generate_project_status.py")
+MOD = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MOD)
+
+
+class ProjectStatusTests(unittest.TestCase):
+    def test_module_ledger_keeps_all_planned_work(self):
+        app = ROOT / "src/EMI.Application"
+        names = MOD.module_names((app / "Catalog.cs").read_text(encoding="utf-8"))
+        sources = [(app / name).read_text(encoding="utf-8") for name in MOD.LEDGERS]
+        modules = MOD.parse_ledger(sources, names)
+        self.assertEqual(len(modules), 40)
+        report = MOD.render_status(modules, "a" * 40, "2026-12-09")
+        done = sum(evidence is not None for module in modules for _, evidence in module[3])
+        total = sum(len(module[3]) for module in modules)
+        self.assertIn(f"{done}/{total} criteria", report)
+        self.assertEqual(report.count("### Module "), 40)
+        self.assertIn("not a time estimate, release score", report)
+        self.assertIn("- Open:", report)
+
+    def test_unrecognized_criterion_never_silently_disappears(self):
+        with self.assertRaisesRegex(ValueError, "Unrecognized module criterion"):
+            MOD.parse_ledger(['new("01", ModulePlatformValidation.NotVerified,', 'new("broken", 17),'], [])

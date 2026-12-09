@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| DOC-01A | Jarvis | 2026-12-09 | docs/project-status.md, tools/generate_project_status.py, tests/test_generate_project_status.py; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-01A | In progress | Publish an evidence-backed project status and repeatable update command | Generate progress only from canonical rubric and catalog; platform and release readiness remain separate. |
+| DOC-01A | Verified (generated documentation) | Publish an evidence-backed project status and repeatable update command | All forty modules and the exact implementation rubric are shown; no release approval inferred. |
 | CI-01A | Verified (documentation) | Audit hosted workflow failures and verify current outcomes | Four workflow outcomes verified; no active regression found. Historical failures retain original status. |
 | REL-04O | Verified (documentation) | Reconcile hosted and portable wave evidence and document pending prerequisites | Exact hosted/synthetic evidence recorded; release and deployment not approved. |
 | MODULE-01H | Verified (portable) | Update exact module rubric and platform evidence from completed wave rows | Ten exact implemented criteria only; no promotion of Windows or release status. |
@@ -734,3 +733,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MODULE-01H | Update exact module rubric and platform evidence from completed wave rows | Release build without warnings; 1164 .NET assertions and 86 Python tests passed on the reserved baseline. The curated ledger now shows 96 of 232 verified implementation criteria (41.4%), and all broader unfulfilled criteria and platform labels are retained. |
 | 2026-12-09 | REL-04O | Reconcile hosted and portable wave evidence and document pending prerequisites | Reconciled exact hosted Windows, Chromium, and portable evidence with implementation coverage and remaining real release prerequisites. No coverage inferred for incompatible CIM fields or desktop Excel. |
 | 2026-12-09 | CI-01A | Audit hosted workflow failures and verify current outcomes | Audited all 75 currently exposed workflow failures, classified by actual job logs, and confirmed the latest completed applicable runs passed for all four active workflows. No CI test or permission was weakened. |
+| 2026-12-09 | DOC-01A | Publish an evidence-backed project status and repeatable update command | Generated and checked the evidence snapshot against the curated ledger. All 88 Python tests passed before a regex-only simplification; the two focused status-generator tests and exact output check passed again afterward. Every module, delivered criterion and open criterion is retained. |
