@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MODULE-01R | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MODULE-01R | In progress | Credit exact hosted Task Scheduler and Windows timezone evidence | Only exact MOD-G57 and MOD-G38 criteria; no task actions, time sync, new privilege or broader module acceptance. |
 | MOD-G02 | Implemented (portable partial) | Add dated scoped Windows 11 release-health lifecycle lookup | Offline allowlist for Windows 11 24H2/25H2 General Availability only; activation, joining and full servicing enumeration remain open. |
 | CI-01B | Verified (local CLI smoke) | Fix console progress smoke regression when verified criteria change | No hard-coded percentages; verify visible counts, known evidence, no skipped tests or permissions changes. Hosted validation pending. |
 | MOD-G38 | Implemented (hosted verification pending) | Verify native Windows named-zone correspondence and daylight-saving transitions | Hosted Windows exact test must pass before credit; zones are read-only and UTC instants are supplied, not actual machine clock edits. |
