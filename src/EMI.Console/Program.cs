@@ -32,7 +32,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi plan [--profile NAME | --module ID ...]
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
       emi validate --report DIRECTORY
-      emi compare --baseline DIRECTORY --current DIRECTORY --confirm-same-machine
+      emi compare --baseline DIRECTORY --current DIRECTORY --confirm-same-machine [--summary-only]
       emi permissions [--json]
       emi version
 
@@ -210,6 +210,7 @@ static int CompareReports(string[] args)
     string? baselinePath = null;
     string? currentPath = null;
     bool sameMachineConfirmed = false;
+    bool summaryOnly = false;
     for (int i = 1; i < args.Length; i++)
     {
         switch (args[i])
@@ -222,6 +223,9 @@ static int CompareReports(string[] args)
                 break;
             case "--confirm-same-machine" when !sameMachineConfirmed:
                 sameMachineConfirmed = true;
+                break;
+            case "--summary-only" when !summaryOnly:
+                summaryOnly = true;
                 break;
             default:
                 return InvalidArguments();
@@ -238,7 +242,23 @@ static int CompareReports(string[] args)
         : current is null
             ? new("InvalidReportDirectory", SnapshotInput.Current)
             : SnapshotBundles.Compare(baseline, current, sameMachineConfirmed);
-    Console.WriteLine(JsonSerializer.Serialize(result, ReportWriter.Json));
+    if (summaryOnly)
+    {
+        var summary = result.Changes is { } changes
+            ? SnapshotDriftOverview.Summarize(new(SnapshotCompatibilityResult.Eligible, changes.Fields))
+            : null;
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            result.Code,
+            result.FailedInput,
+            Classification = result.Changes?.Classification,
+            Summary = summary
+        }, ReportWriter.Json));
+    }
+    else
+    {
+        Console.WriteLine(JsonSerializer.Serialize(result, ReportWriter.Json));
+    }
     return result.Changes is not null ? 0 : 4;
 }
 

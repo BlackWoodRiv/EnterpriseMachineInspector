@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-39H | Jarvis | 2026-12-09 | Own `src/EMI.Console/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 
 ## Parallel implementation queue
 
@@ -147,7 +146,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-03B | Verified (portable) | Compute remaining deterministic time allowance for a single operation from an overall budget with no scheduling side effects. | Portable fixtures; no runtime threading or native I/O |
 | REL-05C | Verified (synthetic CLI) | Export bounded CycloneDX component evidence from normalized dependency inventory with explicit candidate version. | Synthetic fixtures; candidate supply-chain attestation and signing remain separate |
 | REL-04C | Verified (documentation) | Record independently verifiable Windows and Linux release tool CI evidence and explain supported usage. | Documentation; not release acceptance |
-| REPORT-39H | In progress | Expose a summary-only snapshot comparison option after normal bundle verification without returning field or entity identifiers. | Portable fixture CLI and full solution; no new scan or schema change |
+| REPORT-39H | Verified (portable CLI) | Expose a summary-only snapshot comparison option after normal bundle verification without returning field or entity identifiers. | Portable fixture CLI and full solution; no new scan or schema change |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
@@ -257,3 +256,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | ANALYSIS-40B | Evaluate required coverage from normalized report runs | Ten fixture assertions passed under .NET 10; retains unselected, duplicate, contradictory and partial evidence without claiming compliance. |
 | 2026-12-09 | REPORT-36D | Summarize snapshot drift by catalog module | Seven synthetic assertions passed; deterministic counts only, keeps uncertainty and omits observation identifiers. |
 | 2026-12-09 | REL-05C | Export CycloneDX component evidence from normalized dependencies | Six synthetic CLI tests and official CycloneDX 1.6 schema validation passed. Not binary attestation or signing. |
+| 2026-12-09 | REPORT-39H | Add aggregate-only verified snapshot comparison option | Release build and 445 portable assertions passed; CLI fixtures covered restricted aggregate, unchanged legacy output, missing confirmation, duplicate flag and tamper rejection. |
