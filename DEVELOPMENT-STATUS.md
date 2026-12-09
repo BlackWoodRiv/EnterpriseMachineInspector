@@ -21,6 +21,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | APP-16C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticSeverityTrend.cs, tests/EMI.Tests/Analysis/DiagnosticSeverityTrendTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-05D | Jarvis | 2026-12-09 | tools/verify_candidate_evidence.py, tests/test_verify_candidate_evidence.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | ANALYSIS-35E | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MemoryHealthSummary.cs, tests/EMI.Tests/Analysis/MemoryHealthSummaryTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REPORT-05B | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotCadence.cs, tests/EMI.Tests/Reporting/SnapshotCadenceTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -164,6 +165,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | APP-16C | In progress | Add bounded diagnostic severity trend from two caller-supplied UTC windows | Synthetic severity counts; no log content |
 | REL-05D | In progress | Verify candidate SHA-256 manifest and CycloneDX evidence together before handoff | Synthetic candidate artifacts; not signing or release approval |
 | ANALYSIS-35E | In progress | Summarize normalized hardware reports over multiple snapshots with coverage counts only | Synthetic normalized module 03 observations; no new native collection |
+| REPORT-05B | In progress | Summarize bounded normalized timeline cadence without exposing snapshot identifiers | In-memory timestamps; no filesystem or host identity claim |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
