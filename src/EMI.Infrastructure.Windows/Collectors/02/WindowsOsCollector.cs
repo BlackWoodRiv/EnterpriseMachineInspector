@@ -61,6 +61,7 @@ public sealed partial class WindowsOsCollector : ICollector
                 EvidenceType: "Inferred", Confidence: "Medium")
         };
 
+        int? parsedRegistryBuild = null;
         bool registryBuildPresent = false, registryRevisionPresent = false;
         foreach (string field in RegistryFields)
         {
@@ -91,6 +92,8 @@ public sealed partial class WindowsOsCollector : ICollector
                 registryBuildPresent = value is string { Length: > 0 and <= 10 } build &&
                     build.All(char.IsAsciiDigit) &&
                     int.TryParse(build, NumberStyles.None, CultureInfo.InvariantCulture, out buildNumber) && buildNumber > 0;
+                if (registryBuildPresent)
+                    parsedRegistryBuild = buildNumber;
                 observations.Add(new Observation("os", "registryBuildNumber",
                     registryBuildPresent ? buildNumber : null, $@"Registry:HKLM\{VersionKey}\CurrentBuild",
                     runtime.ObservedAtUtc, ValueStatus: registryBuildPresent ? "Present" :
@@ -130,6 +133,15 @@ public sealed partial class WindowsOsCollector : ICollector
         };
         observations.Add(new Observation("os", "registryBuildRevisionCoverage", registryBuildCoverage,
             $@"Registry:HKLM\{VersionKey}\CurrentBuild and UBR", runtime.ObservedAtUtc, EvidenceType: "Inferred"));
+
+        // A disagreement is evidence of differing sources, not proof either source is wrong.
+        string? buildAgreement = parsedRegistryBuild is int configuredBuild && runtime.Version.Build > 0
+            ? configuredBuild == runtime.Version.Build ? "Match" : "Different"
+            : null;
+        observations.Add(new Observation("os", "registryRuntimeBuildAgreement", buildAgreement,
+            $@"Registry:HKLM\{VersionKey}\CurrentBuild and Environment.OSVersion.Version.Build",
+            runtime.ObservedAtUtc, ValueStatus: buildAgreement is null ? "Unresolved" : "Present",
+            EvidenceType: "Inferred"));
 
         return Task.FromResult(new Collection(RunStatus.Partial,
             "OS version, architecture, firmware boot mode, estimated boot time and selected registry metadata. The installer record may reflect an upgrade.",

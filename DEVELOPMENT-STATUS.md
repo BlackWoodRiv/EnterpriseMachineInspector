@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-02E | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/02/WindowsOsCollector.cs, tests/EMI.Tests/Collectors/02/WindowsOsTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-02E | In progress | Distinguish matching, differing and unavailable registry/runtime build evidence | Use only already-sampled build values; no release or lifecycle inference. |
+| WIN-02E | Verified (portable) | Distinguish matching, differing and unavailable registry/runtime build evidence | Portable fixtures verified; exact Windows comparison tracked separately. |
 | WAVE-30F | Verified (planning) | Track thirty fresh module and report development tasks | Planning only; reserve one implementation at a time. |
 | WIN-04L | Verified statically; Windows CI pending | Verify fixed system-volume allocation geometry against CIM | Hosted exact result pending. Unavailable CIM evidence is explicit, never interpreted as an exact pass. |
 | DOC-01C | Verified (configuration and documentation) | Publish security reporting guidance and connect the Wiki and maintenance settings | Public Wiki and protections confirmed; separate paid or unavailable Code Quality tier not enabled. |
@@ -744,3 +743,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-01C | Publish security reporting guidance and connect the Wiki and maintenance settings | Verified six public Wiki pages, GitHub protection settings, first successful CodeQL run across four languages, and initial dependency graph job. Parsed maintenance YAML and checked documentation links. Version-update scheduling is separate from auto-merge and first update runs have not yet been claimed. |
 | 2026-12-09 | WIN-04L | Verify fixed system-volume allocation geometry against CIM | Checked the exact source, unit, value and classification contract for the existing fixed system volume. Independent CIM access asks only for the NTFS block-size field; no extra data or user machine access. |
 | 2026-12-09 | WAVE-30F | Track thirty fresh module and report development tasks | Compared thirty unique IDs against the baseline and recorded discrete check targets. No implementation outcome credited. |
+| 2026-12-09 | WIN-02E | Distinguish matching, differing and unavailable registry/runtime build evidence | Release build: 0 warnings; 1169 .NET assertions and 88 Python tests passed. Match, difference, missing and malformed evidence use only existing reads. Hosted package and architecture cross-check are separate. |

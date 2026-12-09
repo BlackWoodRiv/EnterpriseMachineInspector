@@ -81,6 +81,24 @@ internal static class WindowsOsTests
                 "Registry build and revision have independent evidence; known zero revision and runtime version are preserved");
         }
 
+        foreach (var (observed, declared, expected) in new (Version, object?, string?)[]
+        {
+            (new Version(10, 0, 26100), "26100", "Match"),
+            (new Version(10, 0, 26100), "22631", "Different"),
+            (new Version(10, 0, 26100), null, null),
+            (new Version(10, 0, 26100), "bad", null),
+            (new Version(10, 0), "26100", null)
+        })
+        {
+            var comparison = await new WindowsOsCollector(() => runtime with { Version = observed },
+                field => field == "CurrentBuild" ? declared : null).CollectAsync(default);
+            var agreement = comparison.Observations.Single(item => item.Field == "registryRuntimeBuildAgreement");
+            check(Equals(agreement.Value, expected) && agreement.ValueStatus == (expected is null ? "Unresolved" : "Present") &&
+                agreement.EvidenceType == "Inferred" && agreement.Source.Contains("Environment.OSVersion.Version.Build") &&
+                comparison.Observations.Single(item => item.Field == "version").Value is string reported && reported == observed.ToString(),
+                "OS build comparison retains source evidence and never equates missing data with disagreement");
+        }
+
         foreach (var (label, family, status) in new (object?, string?, string)[]
         {
             ("Client", "Client", "Present"), ("Server", "Server", "Present"),
