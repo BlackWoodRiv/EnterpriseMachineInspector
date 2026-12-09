@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| APP-16H | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticTimeWindow.cs, tests/EMI.Tests/DiagnosticTimeWindowTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-16H | In progress | Distinguish diagnostic readiness when unmapped severities remain | Normalized synthetic counters only; no messages, event channels or historical coverage claim |
 | WIN-04C | Verified statically; Windows CI pending | Verify fixed drive enumeration coverage on hosted Windows | Hosted runtime check pending; existing scoped synthetic test unaffected |
 | APP-12D | Verified (portable) | Summarize declaration contradictions across independent candidates | Release build without warnings and 1012 assertions passed. Checked isolated candidate claims, order-independent totals and no partial output for invalid or oversized candidates. |
 | REPORT-31AG | Verified (hosted Chromium) | Verify mixed-direction long evidence in the mobile dashboard | Browser run 48242335467 passed long Persian/Latin content and mobile table layout. |
