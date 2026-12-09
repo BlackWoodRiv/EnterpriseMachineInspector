@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| WIN-03K | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/03/WindowsProcessorTopology.cs, src/EMI.Infrastructure.Windows/Collectors/03/WindowsHardwareCollector.cs, tests/EMI.Tests/Collectors/03/WindowsHardwareTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-03K | In progress | Expose cache line-size range and distinct known cache type counts | Reuse existing bounded local CPU topology records; no affinity or address exposure |
 | WIN-03J | Verified (portable) | Report bounded processor cache counts and total bytes by level | Release build without warnings and 1054 assertions passed. Valid cache records are counted and summed by supported level; missing bytes and unsupported levels stay explicit, and malformed native buffers never yield partial confident totals. |
 | WIN-03I | Verified (portable) | Inventory physical cores and logical processors from bounded Windows topology | Release build without warnings and 1051 assertions passed. Native records yield a separate core count and a bounded logical count; malformed rows and untrustworthy WOW64 masks do not invent counts. |
 | WIN-08B | Verified (portable) | Report uninstall registration sample coverage by registry view | Release build without warnings and 1048 assertions passed. Each existing scope now distinguishes sampled, unreadable and unnamed entries and records truncation without conflating unreadable and empty scopes. |
