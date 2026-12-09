@@ -36,6 +36,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | WIN-05B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedLocalGroupMembership.cs, src/EMI.Application/Analysis/CanonicalWindowsSid.cs, src/EMI.Application/Analysis/ApprovedAclPrincipalEvidence.cs, tests/EMI.Tests/Collectors/05/WindowsLocalGroupTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| DOC-J39 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,6 +51,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J39 | In progress | Publish supplied local SID membership evidence and project status | Regenerate from exactly published ledger and keep Windows/local membership verification scoped. |
 | WIN-05B | In progress | Resolve approved local group membership by supplied SID and retain nested coverage limits | Criterion 05.3 supplemental. Synthetic supplied canonical Windows SIDs and exact approved local group snapshots only, bounded nests; no actual accounts, credential access, Directory/Windows queries, names, raw SID export or domain discovery. |
 | WIN-24D | Verified (portable criterion) | Summarize approved supplied local share sessions and open-file coverage | Criterion 24.4 supplemental. Bound separately approved supplied synthetic session/open-item observations, no names/paths/IDs in reports. No remote targets, real sessions, live methods, SMB calls or file opening. |
 | DOC-J38 | Verified | Publish scoped local share acceptance progress | Regenerate from exactly published ledger and keep Windows/local session verification scoped. |
