@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H07C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/RotatedLogSegments.cs, tests/EMI.RotatedLog.Fixtures/EMI.RotatedLog.Fixtures.csproj, tests/EMI.RotatedLog.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H07C | In progress | Verify ordered diagnostic rotation, explicit encoding and bounded gzip fixtures | Criterion 16.5 / J04. Synthetic W3C JSONL and NCSA bytes only, explicit UTF-8/UTF-16LE BOM and single fixture gzip integrity checks, rotation and budgets. No real files, archives from other sources, extraction paths, host access, or APP-16K edits. |
+| MOD-H07C | Verified (criterion complete) | Verify ordered diagnostic rotation, explicit encoding and bounded gzip fixtures | Criterion 16.5 / J04. Synthetic W3C JSONL and NCSA bytes only, explicit UTF-8/UTF-16LE BOM and single fixture gzip integrity checks, rotation and budgets. No real files, archives from other sources, extraction paths, host access, or APP-16K edits. |
 | DOC-J22 | Verified | Publish exact UTC diagnostic window correlation rubric | Documentation only. Synthetic rubric proof, no live log or full Windows verification. |
 | MOD-H08 | Verified (criterion complete) | Correlate explicitly scoped application log windows with exact UTC overlap | Criterion 16.7, J22, using existing bounded NCSA/W3C/JSON adapters over explicitly supplied synthetic bytes. No live logs, source expansion, causal inference, or APP-16K edits. |
 | DOC-J21 | Verified | Publish complete diagnostic redaction and aggregate export verification | Documentation only. Synthetic rubric proof, no live log or full Windows verification. |
@@ -1283,3 +1282,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J21 | Publish complete diagnostic redaction and aggregate export verification | Generated exact ledger snapshot and passed generator check. 140/232 (60.3%); module 16 has 5 of 8 criteria, synthetic scope only. J10 now complete. |
 | 2026-12-09 | MOD-H08 | Correlate explicitly scoped application log windows with exact UTC overlap | Eight targeted correlation checks, 1625 .NET assertions, 88 Python checks and console smoke. Approved bounded synthetic windows, exact UTC overlap, duplicate suppression, distinct unobserved/ambiguous inputs and validated restricted JSON/HTML. Counts are whole-window only, not causation or actual observed coincidence within an overlap. No live sources. |
 | 2026-12-09 | DOC-J22 | Publish exact UTC diagnostic window correlation rubric | Generated exact ledger snapshot and passed generator check. 141/232 (60.8%); module 16 has 6 of 8 criteria, synthetic scope only. J22 complete. |
+| 2026-12-09 | MOD-H07C | Verify ordered diagnostic rotation, explicit encoding and bounded gzip fixtures | Nine focused rotations/format checks, 1625 .NET assertions, 88 Python checks and console smoke. W3C JSONL and NCSA, strict BOM-declared UTF-16LE and UTF-8, gzip size and CRC integrity, distinct malformed/missing inputs and independent bounded input/expansion/line limits. Restricted JSON/HTML never contain raw log content. No real files or claims of live source discovery. |

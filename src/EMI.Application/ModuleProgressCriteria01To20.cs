@@ -137,7 +137,7 @@ public static class ModuleProgressCriteria01To20
                 new("Summarize normalized counters inside an explicit UTC window.", "APP-16B"),
                 new("Distinguish empty, occupied and unobserved evidence in bounded hourly UTC buckets.", "APP-16F"),
                 new("Discover approved configured, framework-specific, and rolled log sources with provenance and consent."),
-                new("Parse supported log formats and rotation, encoding, and archival fixtures within bounds."),
+                new("Parse supported log formats and rotation, encoding, and archival fixtures within bounds.", "MOD-H07C"),
                 new("Verify access-denied, locked-file, unsupported-format, and retention-gap behavior without altering sources.", "MOD-G54"),
                 new("Correlate authorized records across applications and time windows without implying causality.", "MOD-H08"),
                 new("Verify sensitive payload exclusions and authorized diagnostics outputs.", "MOD-H09C")),
