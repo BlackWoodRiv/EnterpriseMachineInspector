@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| APP-12I | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/StaticBundleMarkerEvidence.cs, tests/EMI.StaticBundle.Fixtures/EMI.StaticBundle.Fixtures.csproj, tests/EMI.StaticBundle.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| APP-12I | In progress | Validate bounded single-file deployment evidence with owned publish fixtures | Criterion 12.5 portable slice. Use synthetic and owned SDK publish outputs only. Inspect fixed marker/header fields, no extraction, no execution, no user artifacts, and no inferred obfuscation or deployment outside reviewed support. |
+| APP-12I | Verified (portable partial) | Validate bounded single-file deployment evidence with owned publish fixtures | Criterion 12.5 portable slice. Use synthetic and owned SDK publish outputs only. Inspect fixed marker/header fields, no extraction, no execution, no user artifacts, and no inferred obfuscation or deployment outside reviewed support. |
 | DOC-J16 | Verified | Publish static application identity and runtime criterion | Documentation only. No live application discovery, runtime check or direct queue slot increase. |
 | APP-12H | Verified (criterion complete) | Report scoped application identity, image architecture, hosting and declared runtime | Criterion 12.4. Explicit typed normalized input and owned synthetic PE bytes only; no target execution, file discovery, runtime activity claim, live application paths or configuration values. |
 | DOC-J15 | Verified | Publish static application deployment classification criterion | Documentation only. No live application discovery, runtime check or direct queue slot increase. |
@@ -1251,3 +1250,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J15 | Publish static application deployment classification criterion | Generated exact ledger snapshot and passed generator check. 134/232 (57.8%); module 12 has 2 of 5 criteria, no Windows or discovery claims. |
 | 2026-12-09 | APP-12H | Report scoped application identity, image architecture, hosting and declared runtime | Release 0 warnings/errors, 1610 .NET assertions (six new), 88 Python checks and console smoke. Restricted JSON/HTML preserve approved labels, PE header machine, declared runtime and corroborated/contradictory hosting. No target load or execution. Module 12 live roots and target-fixture acceptance remain open. |
 | 2026-12-09 | DOC-J16 | Publish static application identity and runtime criterion | Generated exact ledger snapshot and passed generator check. 135/232 (58.2%); module 12 has 3 of 5 criteria, no Windows or discovery claims. |
+| 2026-12-09 | APP-12I | Validate bounded single-file deployment evidence with owned publish fixtures | Release 0 warnings/errors, 1610 .NET assertions, 88 Python checks and console smoke. Ten focused checks, including actual SDK 10.0.404 linux-x64 framework-dependent single-file and normal apphost publishes; fixtures not executed. First real publish caught a marker mismatch, corrected before final regression. Windows target and independently verified obfuscated fixture remain open; no 12.5 credit. |
