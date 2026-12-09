@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| WIN-06C | Codex IPv6 link inventory | 2026-12-09 | Module 06 collector, its fixtures and Windows smoke. README is outside this reservation. | Other independent collectors and reporting can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -64,7 +62,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-09 | Partial | Add service types and relationship details. | Local read APIs |
 | WIN-06A | Verified (portable) | Read local interface identities and IP configuration, preserving prefixes, address families and per-adapter coverage. | Passive local APIs |
 | WIN-06B | Verified (Windows CI) | Read interface index, MTU and IPv4 DHCP state per adapter using local IP properties. | Local read APIs |
-| WIN-06C | In progress | Add IPv6 interface index and MTU with independent coverage. | Local read APIs |
+| WIN-06C | Verified (portable and Windows CI) | Add IPv6 interface index and MTU with independent coverage. | Local read APIs |
 | WIN-06 | Partial | Add route, endpoint and additional network metadata after interface inventory. | Local read APIs only |
 | WIN-05, WIN-07 | Ready | Separate collectors for users/groups and firewall policy. | Read-only APIs; no network sweep or active probing |
 | WIN-10A | Verified (portable) | Add bounded, read-only local process identity and memory snapshots. | Local process APIs |
@@ -152,3 +150,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-10B | Added cumulative process CPU time in milliseconds with an independent availability status. | Release build and 185 portable assertions passed. The Windows scan regression passed in [GitHub Actions run 48215942435](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48215942435). The new field's numeric result was checked with fixtures; direct Windows comparison and timed utilization remain pending. |
 | 2026-12-09 | WIN-17C | Added the declared X.509 Key Usage bitmask, preserving missing and unresolved extensions. | Release build passed with zero warnings, 193 portable assertions passed, and schema and module planning passed. Live Windows collection of these flags remains unverified. |
 | 2026-12-09 | REPORT-36A | Added module pairing for compatible snapshots with explicit incomplete, changed version and changed coverage outcomes. | Release build passed with zero warnings and 206 portable assertions passed. Entity matching, field deltas and CLI integration remain pending. |
+| 2026-12-09 | WIN-06C | Added Restricted IPv6 interface index and MTU observations with explicit inapplicable and inaccessible states. | Release build and 195 portable assertions passed. [GitHub Actions run 48216277442](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48216277442) passed; Windows smoke compares both fields when the runner exposes an IPv6 interface. Routes and endpoint ownership remain pending. |
