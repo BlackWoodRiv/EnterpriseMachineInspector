@@ -35,6 +35,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | WIN-10H | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/10/WindowsProcessCollector.cs, tests/EMI.Tests/Collectors/10/WindowsProcessTests.cs, docs/module-development-wave-f.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
+| APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+
 ## Parallel implementation queue
 
 **Ready** work can begin from the current baseline. A dependency listed in **Gate** applies to the stated integration or live test. Jobs gated for live I/O can still develop pure contracts and synthetic fixtures within their own directories. Each comma-separated module ID is a separate task unless the row names a shared platform task.
@@ -43,6 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-16K | In progress | P11 / MOD-G16: classify configured, framework and rolled log sources with explicit per-source consent | Synthetic opaque manifest only; no source discovery or data reads. |
 | WIN-10H | In progress | Distinguish observed zero accumulated CPU time from unmeasured samples | Replace already-covered negative-fixture slice with observed-zero evidence; no new native calls or utilization inference. |
 | REVIEW-F25 | Verified (source review) | Audit offline report integrity and behavior checklist | Source audit complete; composite offline operator acceptance not yet run. |
 | REPORT-31AL | Verified statically; Chromium CI pending | Verify visible focus and module details remain closed during offline initial render | JavaScript syntax verified. Exact hosted Chromium acceptance pending. |
