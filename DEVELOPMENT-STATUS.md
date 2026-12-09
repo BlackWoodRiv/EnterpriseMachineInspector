@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H56B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/OfflineAdvisoryReportEvidence.cs, tests/EMI.OfflineAdvisoryReport.Fixtures/EMI.OfflineAdvisoryReport.Fixtures.csproj, tests/EMI.OfflineAdvisoryReport.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H56B | In progress | Report offline advisory identity, severity, provenance and safe remediation guidance | Supplementary module 34.3; synthetic supplied offline advisories only. No live lookup, target inspection, exploitation, executable guidance or patch application. |
 | DOC-J07 | Verified | Publish recorded restore evidence criterion and updated coverage | Documentation only; no native restore or release promotion. |
 | MOD-H27B | Verified (criterion complete) | Report scoped recorded restore verification independently from backup-file presence | Wave J18; supplied synthetic restore records only. No backups, restores, engine queries, file contents or real machines. |
 | DOC-J06 | Verified | Publish scoped service/event health criterion and aligned progress | Documentation only; no Windows platform or release promotion. |
