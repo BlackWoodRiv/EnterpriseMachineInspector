@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| APP-16C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticSeverityTrend.cs, tests/EMI.Tests/Analysis/DiagnosticSeverityTrendTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -158,6 +159,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-04E | Verified locally; CI pending | Test aggregate review and coverage export against deterministic locally generated bundles in hosted CI. | Synthetic fixtures; independent workflow, existing CI unchanged |
 | REL-04D | Verified (documentation) | Document aggregate review, minimal coverage export and their verification boundaries. | Documented commands tested against synthetic fixture bundles |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
+| APP-16C | In progress | Add bounded diagnostic severity trend from two caller-supplied UTC windows | Synthetic severity counts; no log content |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
