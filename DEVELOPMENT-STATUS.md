@@ -36,6 +36,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | MOD-H38C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedProcessCounterWindowReport.cs, tests/EMI.Tests/Collectors/10/WindowsProcessTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| DOC-J49 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,6 +51,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J49 | In progress | Publish scoped process-counter progress and concurrent report verification | Use exactly published ledger and separate process and release-verification scopes. |
 | MOD-H38C | In progress | Integrate scoped monotonic process CPU and I/O deltas without conflating rates | W70-26 / J02 continuation and criterion 10.6. Approved synthetic supplied counter windows only, exact process instance and timebase; no process, filesystem, endpoints, payloads, real identity or native claims. |
 | DOC-J48 | Verified | Publish supplied supplemental OS inventory and verified Wave 70 progress | Regenerate from exactly published ledger and distinguish supplied OS inventory from native Windows validation. |
 | MOD-H29B | Verified (portable criterion) | Integrate scoped supplied runtime, Windows feature and regional OS inventory | W70-06, J16 and criterion 02.6 continuation. Approved synthetic supplied sources only, identify evidence separately with no live OS, registry, environment, devices, accounts or scope expansion. |
