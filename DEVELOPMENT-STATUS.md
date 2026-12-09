@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| REVIEW-F11 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REVIEW-F11 | In progress | Audit public certificate evidence wording and trust boundaries | Review offline public certificate metadata only; no key, store mutation or trust probing. |
 | REVIEW-F10 | Verified (source review) | Audit process report navigation and accessible evidence labels | Source audit complete; browser acceptance for proposed row labeling remains unrun. |
 | WIN-09L | Verified statically; Windows CI pending | Verify missing PID coverage separately from stopped service state | Hosted exact result pending. Present, expected-but-missing, stopped and uncertain states checked separately. |
 | REVIEW-F09 | Verified (source review) | Audit service configuration versus runtime status labeling | Source audit complete; additional user-facing render checks unrun. |
