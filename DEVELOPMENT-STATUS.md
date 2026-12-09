@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-31G | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/31/WindowsRuntimeCollector.cs, tests/EMI.Tests/Collectors/31/WindowsRuntimeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-31G | In progress | Summarize declared SDK major versions by installer architecture | Group existing normalized SDK labels only; no new native calls or disk claims. |
 | WIN-06H | Verified (portable) | Show observed DHCP mode coverage independent of IPv4 properties availability | Portable fixtures verified; no network activity or extra reads. |
 | WIN-06G | Verified (portable) | Emit aggregate interface MTU coverage by address family | Portable fixtures verified; no network activity or extra reads. |
 | WIN-10E | Verified (portable) | Summarize accessible process-handle count metadata when supported | Portable fixtures verified; no handle names, types, targets or per-process handle output. |
