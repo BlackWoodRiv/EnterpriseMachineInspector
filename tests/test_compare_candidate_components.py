@@ -40,7 +40,8 @@ class CandidateComponentDriftTests(unittest.TestCase):
         result = self.cli()
         self.assertEqual(result.returncode, 2)
         self.assertFalse(result.stdout)
-        self.assertEqual(result.stderr, b"Invalid, unsupported, or inaccessible candidate component evidence.\n")
+        self.assertEqual(result.stderr.splitlines(),
+                         [b"Invalid, unsupported, or inaccessible candidate component evidence."])
 
     def test_distinguishes_added_removed_and_multiversion_changes(self):
         self.write_inventory(self.baseline, [
