@@ -209,6 +209,28 @@ internal static class WindowsCertificateTests
                 !item.Field.StartsWith("sampleValidityDuration", StringComparison.Ordinal)),
             "Declared durations use inclusive boundaries and distinguish inverted, empty, and unreadable evidence");
 
+        var versions = await new WindowsCertificateCollector(() => true, (name, _) => name switch
+        {
+            StoreName.Root => new Snapshot([
+                cert with { Fingerprint = "version-one", PublicVersion = 1 },
+                cert with { Fingerprint = "version-two", PublicVersion = 2 },
+                cert with { Fingerprint = "version-three", PublicVersion = 3 },
+                cert with { Fingerprint = "version-future", PublicVersion = 4 },
+                cert with { Fingerprint = "version-unavailable", PublicVersion = null }
+            ]),
+            StoreName.CertificateAuthority => throw new UnauthorizedAccessException(),
+            _ => new Snapshot([])
+        }, clock).CollectAsync(default);
+        int VersionCount(StoreName store, string field) => (int)versions.Observations.Single(item =>
+            item.Entity == machine + store && item.Field == field).Value!;
+        check(new[] { "x509Version1Count", "x509Version2Count", "x509Version3Count" }
+                .All(field => VersionCount(StoreName.Root, field) == 1) &&
+            VersionCount(StoreName.Root, "x509VersionUnavailableCount") == 2 &&
+            VersionCount(StoreName.My, "x509VersionUnavailableCount") == 0 &&
+            versions.Observations.Where(item => item.Field.StartsWith("x509Version", StringComparison.Ordinal))
+                .All(item => item.Entity is "X509Store:LocalMachine/My" or "X509Store:LocalMachine/Root"),
+            "Public certificate versions stay aggregate-only and distinguish unreadable stores from empty samples");
+
         var unsupported = new WindowsCertificateCollector(() => false, (_, _) =>
             throw new InvalidOperationException(), clock);
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&

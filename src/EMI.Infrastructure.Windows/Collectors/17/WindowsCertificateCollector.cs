@@ -68,10 +68,13 @@ public sealed class WindowsCertificateCollector : ICollector
             int expired = 0, notYetValid = 0, inconsistent = 0, withinSeven = 0, withinThirty = 0, beyondThirty = 0;
             int durationAtMostNinety = 0, durationThroughYear = 0, durationAboveYear = 0;
             var extensionCounts = new Dictionary<(string Extension, string Coverage), int>();
+            int[] versionCounts = new int[4];
             foreach (var entry in entries)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 string entity = $"{source}/{entry.Fingerprint}";
+                int index = entry.PublicVersion is >= 1 and <= 3 ? entry.PublicVersion.Value : 0;
+                versionCounts[index]++;
                 observations.Add(new Observation(entity, "sha256", entry.Fingerprint, source, observedAt));
                 observations.Add(new Observation(entity, "notBeforeUtc", entry.NotBeforeUtc, source, observedAt));
                 observations.Add(new Observation(entity, "notAfterUtc", entry.NotAfterUtc, source, observedAt));
@@ -141,6 +144,11 @@ public sealed class WindowsCertificateCollector : ICollector
                 observations.Add(new Observation(source, field, count, $"{source}; certificate date interval",
                     observedAt, "count", EvidenceType: "Inferred"));
 
+            string[] versionFields = ["x509VersionUnavailableCount", "x509Version1Count", "x509Version2Count", "x509Version3Count"];
+            for (int i = 0; i < versionFields.Length; i++)
+                observations.Add(new Observation(source, versionFields[i], versionCounts[i],
+                    $"{source}; X509Certificate2.Version", observedAt, "count", EvidenceType: "Inferred"));
+
             foreach (var extension in new[] { "keyUsage", "extendedKeyUsage", "basicConstraints" })
             foreach (var category in new[] { "Present", "Missing", "Unavailable" })
                 observations.Add(new Observation(source, extension + category + "Count",
@@ -183,7 +191,7 @@ public sealed class WindowsCertificateCollector : ICollector
                         new DateTimeOffset(certificate.NotAfter).ToUniversalTime(),
                         certificate.SignatureAlgorithm.Value, certificate.GetKeyAlgorithm(),
                         ReadKeyUsage(certificate.Extensions), ReadExtendedKeyUsage(certificate.Extensions),
-                        ReadBasicConstraints(certificate.Extensions)));
+                        ReadBasicConstraints(certificate.Extensions), ReadPublicVersion(certificate)));
                 }
                 catch (CryptographicException)
                 {
@@ -198,6 +206,13 @@ public sealed class WindowsCertificateCollector : ICollector
             foreach (var certificate in certificates)
                 certificate.Dispose();
         }
+    }
+
+    // Read only the public certificate format version. Failure does not erase the other entry evidence.
+    private static int? ReadPublicVersion(X509Certificate2 certificate)
+    {
+        try { return certificate.Version; }
+        catch (CryptographicException) { return null; }
     }
 
     internal static KeyUsageEvidence ReadKeyUsage(IEnumerable<X509Extension> extensions)
@@ -292,7 +307,8 @@ public sealed class WindowsCertificateCollector : ICollector
     internal sealed record KeyUsageEvidence(int? Flags, string Status);
     internal sealed record CertificateEntry(string Fingerprint, DateTimeOffset NotBeforeUtc, DateTimeOffset NotAfterUtc,
         string? SignatureAlgorithmOid = null, string? PublicKeyAlgorithmOid = null, KeyUsageEvidence? KeyUsage = null,
-        ExtendedKeyUsageEvidence? ExtendedKeyUsage = null, BasicConstraintsEvidence? BasicConstraints = null);
+        ExtendedKeyUsageEvidence? ExtendedKeyUsage = null, BasicConstraintsEvidence? BasicConstraints = null,
+        int? PublicVersion = null);
     internal sealed record StoreSnapshot(IReadOnlyList<CertificateEntry> Entries, bool Truncated = false,
         int UnreadableEntries = 0);
 }
