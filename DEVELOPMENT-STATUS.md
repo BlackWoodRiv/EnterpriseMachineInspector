@@ -30,6 +30,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-31N | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs, tests/ReviewFixtureSmoke.py, docs/report-review.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REPORT-31O | Jarvis | 2026-12-09 | .github/workflows/report-dashboard.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 | REPORT-31P | Jarvis | 2026-12-09 | docs/workbook-precision.md; no other owned implementation paths | Independent work outside those paths can proceed |
+| ANALYSIS-35I | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MemoryThresholdCoverage.cs, tests/EMI.Tests/Analysis/MemoryThresholdCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -237,6 +238,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31N | In progress | Expose eligible hardware worksheet via a distinct opt-in private export format | Use 31J; existing coverage workbook does not gain observations |
 | REPORT-31O | In progress | Run synthetic dashboard checks in hosted Chromium across desktop and phone | Uses 31H and 31K; no production data |
 | REPORT-31P | In progress | Document safe spreadsheet precision and classification guidance for operators | Exact integers and static allowlist; no privileged data transfer |
+| ANALYSIS-35I | In progress | Summarize memory assessment uncertainty and severity thresholds | Synthetic normalized module evidence |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
