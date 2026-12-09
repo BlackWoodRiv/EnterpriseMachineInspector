@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [b3ee2722](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/b3ee27221ebaf518591537823e9874e0fd89b321).
+Evidence snapshot: **2026-12-09 UTC** at [db21d2a6](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/db21d2a65aad4e3e0ac48fa7297916c2a05725d9).
 
-**Implementation coverage: 151/232 criteria (65.1%).**
-Modules: 6 complete, 34 partial, 0 not started, out of 40.
+**Implementation coverage: 153/232 criteria (65.9%).**
+Modules: 7 complete, 33 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -44,7 +44,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 18 | [Windows event logs](#module-18) | 4/5 (80%) | Partial | Scoped Windows |
 | 19 | [File system](#module-19) | 4/7 (57%) | Partial | Scoped Windows |
 | 20 | [Scheduled tasks](#module-20) | 2/5 (40%) | Partial | Scoped Windows |
-| 21 | [Startup](#module-21) | 2/4 (50%) | Partial | Scoped Windows |
+| 21 | [Startup](#module-21) | 4/4 (100%) | Complete | Scoped Windows |
 | 22 | [Security posture](#module-22) | 1/4 (25%) | Partial | Scoped Windows |
 | 23 | [Windows Update](#module-23) | 1/4 (25%) | Partial | Scoped Windows |
 | 24 | [Shared folders](#module-24) | 1/4 (25%) | Partial | Scoped Windows |
@@ -315,8 +315,8 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 - Delivered (WIN-21A): Inventory names under machine and current-user Run and RunOnce registry keys with scope and access coverage
 - Delivered (MOD-G21): Inventory explicitly approved Startup folders and distinguish per-user from machine entries
-- Open: Associate startup entries with relevant approved applications, services and scheduled tasks
-- Open: Provide approved signer and version metadata with source provenance without executing entries
+- Delivered (MOD-H46): Associate startup entries with relevant approved applications, services and scheduled tasks
+- Delivered (WIN-21C): Provide approved signer and version metadata with source provenance without executing entries
 
 ### Module 22
 
