@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| WIN-03I | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/03/WindowsProcessorTopology.cs, src/EMI.Infrastructure.Windows/Collectors/03/WindowsHardwareCollector.cs, tests/EMI.Tests/Collectors/03/WindowsHardwareTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-03I | In progress | Inventory physical cores and logical processors from bounded Windows topology | Local read-only topology aggregates; never expose processor masks or addresses; retain WOW64 limitations separately |
 | WIN-08B | Verified (portable) | Report uninstall registration sample coverage by registry view | Release build without warnings and 1048 assertions passed. Each existing scope now distinguishes sampled, unreadable and unnamed entries and records truncation without conflating unreadable and empty scopes. |
 | WIN-17H | Verified (portable) | Report public certificate expiry coverage in fixed time bands | Release build without warnings and 1046 assertions passed. Checked seven/thirty-day inclusive boundaries, expired and not-yet-valid certificates and no fabricated summaries for unreadable stores. |
 | WIN-09G | Verified (portable) | Report aggregate SCM service state and hosting coverage | Release build without warnings and 1044 assertions passed. Aggregate states distinguish truncated enumeration and unresolved provider values; hosting counts remain independent of process IDs and observed states. |
