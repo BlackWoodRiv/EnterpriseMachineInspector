@@ -26,6 +26,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-13D | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationPresencePrecedence.cs, tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
+| FS-19F | Codex | 2026-12-09 | Own native consent verification in tests/EMI.WindowsBoundarySmoke and the matching status row. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
 
 ## Parallel implementation queue
 
@@ -214,6 +215,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | FS-19B | Verified (Windows CI) | Enumerate immediate metadata entries in bounded batches from verified directory handles. | CORE-02G and disposable Windows fixtures |
 | FS-19C | Verified (Windows CI) | Walk directory metadata beneath a pinned root via parent-relative handle opens and a shared traversal budget. | FS-19A, FS-19B and disposable Windows fixtures |
 | FS-19E | Verified (portable fixtures) | Require matching scan consent for an exact root, depth and entry budget before opening a metadata traversal scope. | CORE-02E, FS-19C and synthetic authorization fixtures |
+| FS-19F | In progress | Verify that scan consent gates native metadata traversal on Windows and that spent approvals cannot reopen a scope. | FS-19E and the dedicated Windows boundary fixture |
 | FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
 | ANALYSIS-32, ANALYSIS-33, ANALYSIS-34, ANALYSIS-35, ANALYSIS-40 | Ready for fixtures | App health, evidence graph, offline advisory matching, system health and versioned compliance rules. | Use synthetic normalized observations first; live correlation depends only on relevant producers |
 | ANALYSIS-33B | Verified (portable) | Add typed relationship claims with plan-defined confidence limits, scoped validation times and explicit ambiguous or unresolved status. | Portable fixtures; no live correlation or graph persistence |
