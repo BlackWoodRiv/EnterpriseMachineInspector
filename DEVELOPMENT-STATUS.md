@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-31I | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-31I | In progress | Verify SDK architecture and major-count consistency in current Windows package | Reuse the existing registry fixture and compare SDK architecture-specific major coverage; do not infer file presence. |
 | REVIEW-F21 | Verified (source review) | Audit .NET registration, runtime and installed-tool wording | Source audit complete; usable and unregistered runtimes remain a separate verification gate. |
 | WIN-28C | Verified (portable) | Distinguish false and unavailable CPUID hypervisor evidence in summary coverage | Portable fixtures verified; no further native reads or host/VM inference. |
 | REVIEW-F20 | Verified (source review) | Audit virtualization observation wording and support boundaries | Source audit complete; VM and host inventory are separate. |
