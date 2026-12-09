@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| WIN-27B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedLocalListenerPolicyReport.cs, tests/EMI.Tests/Collectors/27/WindowsRemoteAccessTests.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-27B | In progress | Correlate approved supplied local listener and firewall declarations without exposure inference | W70-53 / 27.2: exact opaque associations in an approved synthetic snapshot window only. No listener enumeration, remote check, port or endpoint output, configuration change or reachability inference. |
 | DOC-J56 | Verified (generated from exact published ledger) | Publish distinct software architecture coverage | Use exactly published ledger and distinguish supplied source evidence from broader native software discovery. |
 | WIN-08H | Verified (portable supplied software source fixtures) | Separate supplied package identity, application architecture, and non-registry runtime evidence | W70-22 / 08.5: approved synthetic package references with independent manifest, registry and runtime-layout coverage. No host paths, live collection, installation, or runtime execution. |
 | DOC-J55 | Verified (generated from exact published ledger) | Publish module 07 rubric completion and scoped Windows evidence | Use exactly published ledger and distinguish portable third-party fixtures and generic Windows smoke from native vendor validation. |
