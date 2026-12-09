@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| APP-11C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedIisConfigurationReport.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-11C | In progress | Report independent supplied IIS role and local effective-configuration coverage | W70-29 / 11.3 preparation only: normalized synthetic role, declaration, and local effective-read evidence in standard reports; no shared configuration, filesystem, native IIS access or implementation credit. |
 | QA-W70-69B | Partial (repository docs verified; Wiki write blocked) | Reconcile release evidence links and keep unverified gates open | W70-69: reconcile current status and exact hosted evidence in repository and Wiki; no candidate signing, publication, platform upgrade or operator approval. |
 | QA-W70-64B | Verified (portable combined report gate) | Verify approved combined collector evidence through standard report bundles | W70-64: exercise only synthetic injected collectors, independent success, partial, denied and unsupported coverage, and standard HTML/JSON; no real readers or percentage credit. |
 | QA-W70-67B | Verified (portable CLI integrity gate) | Verify integrity and supported-schema comparison through the console entry point | W70-67: use synthetic local bundles only, validate equal-length tampering, unsupported schema and identity mismatch without any migration or release credit. |
