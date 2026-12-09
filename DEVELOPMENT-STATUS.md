@@ -19,7 +19,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | ANALYSIS-34A | Freebuff agent on `freebuff/5e3f6e42ecf1c8dfe1445ed5` | 2026-12-09 | Owns `src/EMI.Application/Analysis/VulnerabilityAdvisoryMatcher.cs` and `tests/EMI.Tests/VulnerabilityAdvisoryMatcherTests.cs`. Shared edits: one line in `tests/EMI.Tests/Program.cs` and this file. No other agent should edit those two lines at merge time. | Collectors, CLI, profiles, schemas, Windows smoke and other analysis tasks can proceed. |
-| REL-05C1 | Jarvis | 2026-12-09 | tests/test_export_candidate_components.py; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -171,7 +170,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-05E | Verified (synthetic CLI) | Add bounded candidate component drift check for explicitly supplied evidence files | Synthetic manifests only; no advisory matching or feed |
 | ANALYSIS-35F | Verified (portable) | Compare installed and OS-usable RAM evidence without claiming consumption | Synthetic normalized module 03 observations; no new native collection |
 | REPORT-05C | Verified (portable) | Assess whether supplied snapshot cadence meets a declared minimum coverage and interval policy | Synthetic snapshots; absence stays distinct from a policy pass |
-| REL-05C1 | In progress | Normalize candidate exporter diagnostic lines in Windows and Linux fixture assertions | Hosted Windows Python CI showed CRLF mismatch; CLI output unchanged |
+| REL-05C1 | Verified locally; CI pending | Normalize candidate exporter diagnostic lines in Windows and Linux fixture assertions | Hosted Windows Python CI showed CRLF mismatch; CLI output unchanged |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
@@ -301,3 +300,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | ANALYSIS-35F | Compare observed installed and OS-usable RAM | Eleven new portable synthetic checks passed. No new native collection or explanation of the measured gap. |
 | 2026-12-09 | REPORT-05C | Assess supplied snapshot cadence against explicit coverage and interval limits | Nine new synthetic checks passed. Incomplete evidence remains unknown; not a claim about storage or host identity. |
 | 2026-12-09 | REL-05E | Compare two canonical candidate component inventories | Six synthetic CLI tests passed; the report distinguishes added and removed packages and changed version sets. No signing or trust inference. |
+| 2026-12-09 | REL-05C1 | Normalize candidate exporter diagnostic lines in tests | Windows workflow 48225296496 reported CRLF vs LF only. The test still checks the exact single diagnostic line, return code and no stdout. All 53 local Python tests passed; the Windows rerun is tracked separately. |

@@ -27,7 +27,9 @@ class CandidateComponentTests(unittest.TestCase):
         result = self.cli(document, version)
         self.assertEqual(result.returncode, 2)
         self.assertFalse(result.stdout)
-        self.assertEqual(result.stderr, b"Invalid candidate version or invalid, unsupported, or oversized inventory.\n")
+        # Compare the exact logical diagnostic, independent of platform newline translation.
+        self.assertEqual(result.stderr.splitlines(),
+                         [b"Invalid candidate version or invalid, unsupported, or oversized inventory."])
 
     def test_explicit_root_component_and_nuget_package_url(self):
         result = self.cli(inventory(package("some-lib.core", "1.2.3.4-preview.1", ["transitive", "direct"])))
