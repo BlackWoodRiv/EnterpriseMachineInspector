@@ -37,7 +37,8 @@ class DependencyInventoryTests(unittest.TestCase):
         result = self.cli(document)
         self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stdout, b"")
-        self.assertEqual(result.stderr, b"Invalid, unsupported, or oversized .NET package report.\n")
+        self.assertEqual(result.stderr.splitlines(),
+                         [b"Invalid, unsupported, or oversized .NET package report."])
 
     def test_merges_relationships_and_preserves_distinct_versions(self):
         src = report(framework(
