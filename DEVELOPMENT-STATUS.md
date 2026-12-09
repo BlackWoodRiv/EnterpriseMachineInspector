@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| APP-16J | In progress | P10 / MOD-G54: distinguish synthetic readable, denied, locked, unsupported and empty log evidence | No real log reads, format parser or Windows lock verification. |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -30,6 +31,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
+
+| APP-16J | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogAccessCoverage.cs, tests/EMI.LogEvidence.Fixtures/; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 
 ## Parallel implementation queue
 
