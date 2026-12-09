@@ -60,6 +60,9 @@ try
             Result = report.Runs[0].Result with
             {
                 Observations = [.. report.Runs[0].Result.Observations,
+                    new Observation("synthetic-layout", "fixtureBidiText",
+                        "گزارش آزمایشی " + new string('A', 360) + " v10.0 پایان",
+                        "Synthetic fixture", report.CompletedAtUtc),
                     .. Enumerable.Range(1, 125).Select(i => new Observation("synthetic-large",
                         "fixtureRow", $"fixture large row {i:D3}", "Synthetic fixture",
                         report.CompletedAtUtc))]

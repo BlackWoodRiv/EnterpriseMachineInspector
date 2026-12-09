@@ -331,6 +331,23 @@ async function verifyContrast(page) {
     await page.emulateMedia({ media: "screen", colorScheme: "light" });
 }
 
+async function verifyMixedDirection(page, width) {
+    const detail = page.locator(ids.detail).first();
+    await detail.locator("summary").click();
+    const row = detail.locator("tbody tr").filter({ hasText: "fixtureBidiText" });
+    assert.equal(await row.count(), 1);
+    const value = row.getByRole("cell").nth(2).locator('bdi[dir="auto"]');
+    assert.equal(await value.textContent(), "گزارش آزمایشی " + "A".repeat(360) + " v10.0 پایان",
+        "mixed Persian/Latin values retain the entire original logical ordering");
+    assert.equal(await value.evaluate(node => getComputedStyle(node).direction), "rtl",
+        "the value adopts its own direction without changing English table headers");
+    const table = detail.getByRole("table", { name: "Recorded observations" });
+    assert.equal(await table.getByRole("columnheader", { name: "Value" }).evaluate(node =>
+        getComputedStyle(node).direction), "ltr");
+    await verifyLayout(page, width, true);
+    await detail.locator("summary").click();
+}
+
 async function testContext(browser, fixture, width, javaScriptEnabled) {
     const context = await browser.newContext({
         offline: true,
@@ -378,6 +395,7 @@ async function testContext(browser, fixture, width, javaScriptEnabled) {
         await verifyPrintDisclosures(page, javaScriptEnabled);
         await verifyLargeKeyboardIndex(page);
         await verifyReportSections(page);
+        await verifyMixedDirection(page, width);
         if (width === 1280 && javaScriptEnabled)
             await verifyContrast(page);
         assert.deepEqual(unexpectedRequests, [], "only the supplied local fixture may be requested");
