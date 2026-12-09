@@ -44,7 +44,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| MOD-H28 | Codex | 2026-12-09 | Module 02 criterion in src/EMI.Application/ModuleProgressCriteria01To20.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other implementation work may proceed. |
 
 ## Wave H module-completion queue
 
@@ -62,7 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
 | MOD-H59 | Verified (portable partial) | Separate supplied licensing metadata from Windows edition and activation | Typed synthetic licensing channel coverage. Native source and entitlement evidence remain open. |
-| MOD-H28 | Verified locally; hosted CI pending | Cross-check OS architecture and installation record evidence | Portable fixtures passed. Native architecture and installation record checks await hosted Windows smoke. |
+| MOD-H28 | Verified (hosted Windows smoke) | Cross-check OS architecture and installation record evidence | [Windows job 148435494091](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48341107319/job/148435494091) passed on the exact delivery commit. Registry records remain scoped to reported timestamps. |
 | MOD-H38 | Verified (portable partial) | Calculate timed CPU and process I/O counter deltas | Supplied process samples only. Native Windows process counter acquisition and report integration remain open. |
 | MOD-H37 | Verified (portable sampling) | Verify bounded monotonic process sampling and preserve PID reuse and short-lived process evidence | Injected snapshot source and clock. Live Windows sampling and utilization remain open. |
 | DOC-01X | Verified | Record verified Windows event cursor evidence and the Wave H checkpoint | Documentation only; no rubric, platform grade, README/Wiki links or product code changes. |
@@ -1130,3 +1129,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H25 | Separate configured backup recurrence from observed run history | Release 0 warnings/errors, 1459 .NET assertions (9 new), 88 Python tests and interactive console smoke passed. UTC recurrence, a half-open observation window, declaration/provider/import provenance and distinct failed/cancelled outcomes verified. No scheduling or live history provider; report integration remains open. |
 | 2026-12-09 | MOD-H28 | Cross-check OS architecture and installation record evidence | Eight new portable checks cover independent registry and architecture sources, agreement, conflicts, and missing or malformed evidence. Release, schema and console smoke passed. Hosted Windows assertions compare native results to CIM and registry observations. Criterion credit pending hosted verification. |
 | 2026-12-09 | MOD-H59 | Separate supplied licensing metadata from Windows edition and activation | Release build clean, 1473 portable assertions with six new licensing checks, schema and console smoke passed. Typed channel metadata preserves denied, missing, uncollected and contradictory coverage independently of edition and activation. No native or criterion credit. |
+| 2026-12-09 | MOD-H28 | Credit OS criterion 02.4 with hosted smoke evidence | Exact delivery 5ce42eb passed [Windows smoke](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48341107319/job/148435494091) and portable CI. The hosted smoke checks install record comparisons, runtime build, and the native architecture against the approved local evidence. |

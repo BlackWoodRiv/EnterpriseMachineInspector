@@ -21,7 +21,7 @@ public static class ModuleProgressCriteria01To20
                 new("Report baseline OS identity, architecture, reported install date, and inferred boot time.", "WIN-02A"),
                 new("Report observed BIOS or UEFI boot mode without guessing an unknown mode.", "WIN-02B"),
                 new("Report registry numeric build and revision coverage independently of live OS version.", "WIN-02D"),
-                new("Cross-check build and architecture and distinguish upgrade-reported installation date from an original install date."),
+                new("Cross-check build and architecture and distinguish upgrade-reported installation date from an original install date.", "MOD-H28"),
                 new("Report supported servicing lifecycle, activation metadata, and current device or domain join state."),
                 new("Report applicable runtime and SDK, feature and role, regional, and system settings inventory."),
                 new("Report OS security, update history, virtualization, and recovery evidence with source limitations.")),
