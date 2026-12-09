@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REL-04B | Jarvis | 2026-12-09 | Own `docs/release-tools.md` plus status row. No change to `.github/workflows/ci.yml`, shared registry, README or Windows smoke. | Existing Codex reservations and other independent paths proceed. |
 | REL-01C | Jarvis | 2026-12-09 | Own `.github/workflows/release-tools.yml` plus status row. No change to `.github/workflows/ci.yml`, shared registry, README or Windows smoke. | Existing Codex reservations and other independent paths proceed. |
 | REP-03B | Jarvis | 2026-12-09 | Own `tools/compare_module_coverage.py`, `tests/test_compare_module_coverage.py` plus status row. No change to `.github/workflows/ci.yml`, shared registry, README or Windows smoke. | Existing Codex reservations and other independent paths proceed. |
 | REL-05B | Jarvis | 2026-12-09 | Own `tools/export_dependency_inventory.py`, `tests/test_export_dependency_inventory.py` plus status row. No change to `.github/workflows/ci.yml`, shared registry, README or Windows smoke. | Existing Codex reservations and other independent paths proceed. |
@@ -130,6 +131,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-05B | In progress | Export package-version evidence from explicitly supplied dotnet dependency-list JSON without invoking restore or querying feeds. | Synthetic fixtures; candidate-bound SBOM and signing separate |
 | REP-03B | In progress | Compare two minimal coverage CSVs and distinguish status changes from omitted modules. | Synthetic CSV fixtures; no underlying machine or snapshot identity claim |
 | REL-01C | In progress | Exercise the separate portable release-tool unit suite on CI without changing the existing smoke pipeline. | Python unit suite on isolated hosted runners; CI results tracked separately |
+| REL-04B | In progress | Document reproducible CLI usage and evidence boundaries for the release helpers. | Synthetic local command walkthrough only; no release approval |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
