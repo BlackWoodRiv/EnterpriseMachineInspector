@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| MODULE-01H | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MODULE-01H | In progress | Update exact module rubric and platform evidence from completed wave rows | Track only completed scoped criteria; keep all prior requirements and Windows readiness statuses. |
+| MODULE-01H | Verified (portable) | Update exact module rubric and platform evidence from completed wave rows | Ten exact implemented criteria only; no promotion of Windows or release status. |
 | WIN-03M | Verified statically; Windows CI pending | Verify cache size totals and line-size ranges against independent CIM evidence where available | Hosted evidence pending; CIM firmware values are not assumed comparable. Group-local runtime comparator is separately identified. |
 | WIN-04K | Verified (portable) | Project allocation-unit evidence availability for existing fixed roots | Portable fixtures verified; exact Windows allocation evidence pending. |
 | WIN-02C | Verified (portable) | Validate Windows release family metadata from existing documented registry values | Portable fixtures verified; no further native reads or exact edition inference. |
@@ -728,3 +727,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-02C | Validate Windows release family metadata from existing documented registry values | Release build without warnings; 1161 .NET assertions and 86 Python tests passed on the reserved baseline. Reports known Windows installation-family declarations from existing labels; missing and invalid labels never infer edition, generation, or support. |
 | 2026-12-09 | WIN-04K | Project allocation-unit evidence availability for existing fixed roots | Release build without warnings; 1163 .NET assertions and 86 Python tests passed on the reserved baseline. Computes allocation units from positive geometry of existing sampled fixed roots only; free/total cluster counts are discarded. Coverage distinguishes denied, unresolved, and uncollected reads. |
 | 2026-12-09 | WIN-03M | Verify cache size totals and line-size ranges against independent CIM evidence where available | Added bounded independent legacy runtime comparison for compatible single-group cache levels. CIM inventory reports whether usable firmware rows exist without treating a different topology source as proof. Unsupported, missing or unmatched probes are explicitly unverified; no affinity masks or machine identifiers are logged. |
+| 2026-12-09 | MODULE-01H | Update exact module rubric and platform evidence from completed wave rows | Release build without warnings; 1164 .NET assertions and 86 Python tests passed on the reserved baseline. The curated ledger now shows 96 of 232 verified implementation criteria (41.4%), and all broader unfulfilled criteria and platform labels are retained. |
