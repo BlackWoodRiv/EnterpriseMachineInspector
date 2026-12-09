@@ -172,7 +172,7 @@ internal static class EvidenceRelationshipTests
 
         var normal = ApplicationEvidenceCorrelation.Project([app], [config, host, process],
             First.ToOffset(TimeSpan.FromHours(2)));
-        check(normal.Status == RunStatus.Success && normal.Observations.Count == 15 &&
+        check(normal.Status == RunStatus.Success && normal.Observations.Count == 18 &&
             Field(normal, ApplicationEvidenceRole.Host, "inferredTargetId").Value is "host-id" &&
             Field(normal, ApplicationEvidenceRole.Process, "inferredTargetId").Value is "proc-id" &&
             Field(normal, ApplicationEvidenceRole.Configuration, "inferredTargetId").Value is "config-id",
@@ -181,8 +181,8 @@ internal static class EvidenceRelationshipTests
             EvidenceType: "Inferred", Confidence: "Low" } && item.ObservedAtUtc == First &&
             item.ObservedAtUtc.Offset == TimeSpan.Zero) &&
             Field(normal, ApplicationEvidenceRole.Host, "applicationEvidenceId").Value is "app-evidence" &&
-            Field(normal, ApplicationEvidenceRole.Host, "targetEvidenceIds").Value is IReadOnlyList<string> ids &&
-            ids.SequenceEqual(["host-evidence"]),
+            Field(normal, ApplicationEvidenceRole.Host, "targetEvidenceCount").Value is 1 &&
+            Field(normal, ApplicationEvidenceRole.Host, "targetEvidenceId.01").Value is "host-evidence",
             "Opaque source evidence is retained with UTC context and cannot masquerade as verified activity");
 
         var ambiguous = ApplicationEvidenceCorrelation.Project([app with { ConfigurationKey = null }],
@@ -202,9 +202,10 @@ internal static class EvidenceRelationshipTests
             Enumerable.Range(0, EvidenceRelationshipSet.MaxEvidenceIds + 1)
                 .Select(index => host with { EvidenceId = $"evidence-{index:D3}" })), First);
         check(bounded.Status == RunStatus.Partial &&
-            Field(bounded, ApplicationEvidenceRole.Host, "targetEvidenceIds") is
-                { Value: IReadOnlyList<string> boundedIds, ValueStatus: "Truncated" } &&
-            boundedIds.Count == EvidenceRelationshipSet.MaxEvidenceIds, "Export limits provenance independently");
+            Field(bounded, ApplicationEvidenceRole.Host, "targetEvidenceCount") is
+                { Value: 17, ValueStatus: "Truncated" } &&
+            bounded.Observations.Count(item => item.Entity.EndsWith("/Host", StringComparison.Ordinal) &&
+                item.Field.StartsWith("targetEvidenceId.", StringComparison.Ordinal)) == EvidenceRelationshipSet.MaxEvidenceIds, "Export limits provenance independently");
         check(ApplicationEvidenceCorrelation.Project([], [host], First).Status == RunStatus.Skipped,
             "No links are invented for an empty application scope");
         CheckRejected(() => ApplicationEvidenceCorrelation.Project([app], [host], default), check, "an unknown snapshot time");
@@ -223,6 +224,25 @@ internal static class EvidenceRelationshipTests
                 "Ambiguous identifiers never leak into standard validated JSON or HTML");
         }
         finally { directory.Delete(recursive: true); }
+
+        var positiveDirectory = Directory.CreateTempSubdirectory("emi-application-correlation-positive-");
+        try
+        {
+            var positiveReport = snapshot with { Status = RunStatus.Success, Runs =
+                [snapshot.Runs[0] with { Result = normal }] };
+            ReportWriter.Write(positiveReport, positiveDirectory);
+            var bundle = ReportValidator.LoadSnapshot(positiveDirectory);
+            var positive = bundle.Report?.Runs.SingleOrDefault()?.Result;
+            check(bundle is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                positive is not null && Field(positive, ApplicationEvidenceRole.Host, "targetEvidenceId.01").Value is
+                    System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.String } scalar &&
+                    scalar.GetString() == "host-evidence" &&
+                File.ReadAllText(Path.Combine(positiveDirectory.FullName, "index.html"))
+                    .Contains("host-evidence", StringComparison.Ordinal),
+                "A positive known-source report round-trips the scalar provenance through the supported snapshot schema.");
+        }
+        finally { positiveDirectory.Delete(recursive: true); }
+
     }
 
     private static void CheckRejected(Action action, Action<bool, string> check, string input)

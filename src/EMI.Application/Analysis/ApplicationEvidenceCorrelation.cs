@@ -121,9 +121,13 @@ public static class ApplicationEvidenceCorrelation
             Add("applicationEvidenceId", link.ApplicationEvidenceId, "Present");
             Add("candidateCount", link.Matches.Count, "Present", "count");
             Add("inferredTargetId", match?.TargetId, match is null ? "Unresolved" : "Present");
-            Add("targetEvidenceIds", match is null ? null : Array.AsReadOnly(
-                match.EvidenceIds.Take(EvidenceRelationshipSet.MaxEvidenceIds).ToArray()),
-                match is null ? "Unresolved" : limited ? "Truncated" : "Present");
+            // The snapshot schema permits scalar observations. Preserve order without serializing an array.
+            Add("targetEvidenceCount", match?.EvidenceIds.Count,
+                match is null ? "Unresolved" : limited ? "Truncated" : "Present", "count");
+            if (match is not null)
+                for (int i = 0; i < Math.Min(match.EvidenceIds.Count, EvidenceRelationshipSet.MaxEvidenceIds); i++)
+                    Add("targetEvidenceId." + (i + 1).ToString("D2", System.Globalization.CultureInfo.InvariantCulture),
+                        match.EvidenceIds[i], "Present");
 
             void Add(string field, object? value, string status, string? unit = null) =>
                 rows.Add(new(entity, field, value, source, at, unit, status, "Inferred", "Low",
