@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-01Q | Jarvis | 2026-12-09 | docs/sbom-approval-proposal.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-01Q | In progress | Specify a reviewable bounded CycloneDX schema proposal | Proposal only. No package scans, native exporter, release SBOM, external submissions or rubric credit before owner approval. |
 | DOC-01P | Verified (generated status) | Publish the exact Startup scope evidence in project status | Generated from exact committed ledger; no additional Startup criterion or Windows grade change. |
 | MODULE-01T | Verified (rubric reconciliation) | Credit exact approved Startup fixture provenance and scope | Only exact MOD-G21 hosted scope fixture; signer, metadata correlations and broader Windows platform grade unchanged. |
 | MOD-G24 | Implemented (portable partial) | Preserve per-share synthetic path and description approval boundaries | Only supplied field-presence and separate approvals. Actual share provider and path/description reporting on approved native fixture remain open. |
