@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [3d770c41](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/3d770c414df4bd64b22a6dd184241dfd1384cb1e).
+Evidence snapshot: **2026-12-09 UTC** at [8e8f074d](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/8e8f074df0e33abdbb41ee798b1b64c32aca5ba9).
 
-**Implementation coverage: 173/232 criteria (74.6%).**
+**Implementation coverage: 174/232 criteria (75.0%).**
 Modules: 13 complete, 27 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -33,7 +33,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 07 | [Windows Firewall](#module-07) | 2/5 (40%) | Partial | Scoped Windows |
 | 08 | [Installed software](#module-08) | 4/7 (57%) | Partial | Portable fixtures |
 | 09 | [Windows services](#module-09) | 7/9 (77%) | Partial | Scoped Windows |
-| 10 | [Processes and performance](#module-10) | 5/8 (62%) | Partial | Scoped Windows |
+| 10 | [Processes and performance](#module-10) | 6/8 (75%) | Partial | Scoped Windows |
 | 11 | [IIS infrastructure](#module-11) | 4/7 (57%) | Partial | Portable fixtures |
 | 12 | [Application discovery](#module-12) | 4/5 (80%) | Partial | Portable fixtures |
 | 13 | [Application configuration](#module-13) | 5/6 (83%) | Partial | Portable fixtures |
@@ -189,7 +189,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-10D): Classify finite cumulative CPU-time evidence counts separately from denial and uncertainty.
 - Delivered (WIN-10F): Report thread count and explicit coverage for bounded local process snapshots without recording stacks.
 - Delivered (MOD-H37): Verify PID reuse and short-lived process handling with bounded, monotonic sampling.
-- Open: Calculate timed CPU and I/O deltas without conflating totals, rates or physical disk I/O.
+- Delivered (MOD-H38C): Calculate timed CPU and I/O deltas without conflating totals, rates or physical disk I/O.
 - Open: Relate optional authorized endpoint and ETW evidence to supported processes with missing-event coverage.
 - Open: Report permitted additional process identity and ownership metadata without claiming inaccessible data.
 
