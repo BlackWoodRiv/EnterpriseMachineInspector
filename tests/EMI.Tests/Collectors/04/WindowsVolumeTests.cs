@@ -108,6 +108,17 @@ internal static class WindowsVolumeTests
         check(bounded.Observations.Single(item => item.Field == "fileSystemsReported").Value is 0 &&
             bounded.Observations.Single(item => item.Field == "driveCandidateCoverage").Value is "Truncated",
             "A zero sampled filesystem count does not turn truncated enumeration into complete coverage");
+        check(Find(fixedVolume.Path, "capacityEvidence") is { Value: "Comparable", EvidenceType: "Inferred" } &&
+            Find(unavailable.Path, "capacityEvidence").Value is "Incomplete" &&
+            (await inconsistent.CollectAsync(default)).Observations.Single(item =>
+                item.Field == "capacityEvidence").Value is "Inconsistent",
+            "The report distinguishes available capacity pairs from unavailable or conflicting samples");
+        var zeroCapacity = await new WindowsVolumeCollector(() => true, () =>
+            [fixedVolume with { Capacity = () => 0L, Free = () => 0L }]).CollectAsync(default);
+        check(zeroCapacity.Observations.Single(item => item.Field == "capacityEvidence").Value is "Inconsistent" &&
+            !zeroCapacity.Observations.Any(item => item.Field == "used"),
+            "A zero-capacity fixed-volume sample does not yield invented zero usage");
+
         var unsupported = new WindowsVolumeCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "04") is WindowsVolumeCollector,

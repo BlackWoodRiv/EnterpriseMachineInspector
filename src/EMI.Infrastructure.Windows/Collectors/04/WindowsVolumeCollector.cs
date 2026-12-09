@@ -54,11 +54,20 @@ public sealed partial class WindowsVolumeCollector : ICollector
             var free = Read("free", volume.Free, "bytes");
             Read("availableToCaller", volume.AvailableToCaller, "bytes");
 
-            // Free space and capacity are separate samples. Avoid reporting negative usage if they disagree.
-            if (capacity is long total && free is long remaining && remaining >= 0 && total >= remaining)
+            // Free space and capacity are separate samples. Distinguish invalid numbers from missing reads.
+            var total = capacity as long?;
+            var remaining = free as long?;
+            string usageCoverage = total is <= 0 || remaining is < 0 ||
+                (total.HasValue && remaining.HasValue && remaining > total) ? "Inconsistent"
+                : total.HasValue && remaining.HasValue ? "Comparable"
+                : "Incomplete";
+            var usageAt = DateTimeOffset.UtcNow;
+            observations.Add(new Observation(volume.Path, "capacityEvidence", usageCoverage,
+                "DriveInfo.TotalSize and DriveInfo.TotalFreeSpace", usageAt, EvidenceType: "Inferred"));
+            if (usageCoverage == "Comparable" && total is long totalBytes && remaining is long freeBytes)
             {
-                observations.Add(new Observation(volume.Path, "used", total - remaining,
-                    "DriveInfo.TotalSize - DriveInfo.TotalFreeSpace", DateTimeOffset.UtcNow, "bytes",
+                observations.Add(new Observation(volume.Path, "used", totalBytes - freeBytes,
+                    "DriveInfo.TotalSize - DriveInfo.TotalFreeSpace", usageAt, "bytes",
                     EvidenceType: "Inferred", Confidence: "Medium"));
             }
 
