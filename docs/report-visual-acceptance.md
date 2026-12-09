@@ -1,0 +1,43 @@
+# Manual report visual acceptance
+
+Use a disposable Windows VM or an approved test computer with synthetic data. This checklist is for browser and Desktop Excel acceptance. The [hosted report smoke](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48228452968) verifies synthetic output and workbook structure on its own runners, not what a user sees in a browser or Desktop Excel.
+
+## Start with the intended package and a fresh report
+
+1. Record the candidate Git SHA from the trusted build record, the full path of the executable you will invoke, the version it prints, and its SHA-256. Match the executable digest to the candidate artifact manifest. A version string can stay unchanged across builds; it is not proof of the Git SHA.
+2. Run these examples from the candidate executable directory, changing the example paths to existing local folders you control. The scan starts local collection only on the approved disposable fixture. Exit 1 may still produce a valid partial report. Find the **new** report directory printed by the scan and substitute it for `C:\EMI-fixture\new-report`.
+
+   ```powershell
+   .\emi.exe version
+   Get-FileHash -Path .\emi.exe -Algorithm SHA256
+   .\emi.exe scan --profile quick --output C:\EMI-fixture\reports
+   .\emi.exe validate --report C:\EMI-fixture\new-report
+   ```
+
+3. Open `index.html` from that exact new directory. Look for **EMI · Offline inventory**, **Scan overview**, **Module coverage**, **Reading this evidence**, and **Jump to a module**. With JavaScript enabled and module results present, look for **Search module ID or title** and **Clear filters**. Generating a new report does not rewrite a previously saved HTML file. If the output looks unchanged, compare the actual executable digest and opened report path before attributing a cause.
+
+## Browser checks
+
+| Scenario | What to check |
+| --- | --- |
+| Desktop | At about 1280 CSS pixels, scan status and classification are visible; navigation jumps to the right module. Search/status filters update counts and results, clear restores all modules, and denied/partial evidence is not presented as healthy. |
+| Keyboard | Use Tab and Shift+Tab without a mouse. The skip link works, focus stays visible, filters and module summaries are reachable, Enter or Space operates controls as appropriate, and no control traps focus. Look for labels and status text, not color alone. |
+| Narrow screen | At 320 CSS pixels, read the overview and open several modules. Check wrapping and touch targets. Only deliberately wide evidence tables may scroll horizontally; the full page should not require horizontal scrolling. Try long mixed-direction labels and a zoomed view. |
+| Offline kiosk, no JavaScript | Disable network access and browser JavaScript, or open in the target kiosk policy. Overview, module links and expandable details should still be usable. Search and status filters are not expected with scripts disabled. Record policy restrictions rather than bypassing them. |
+| Print | For a full printout, expand the details you want printed and preview all pages. Set a screen filter first to check that modules excluded **on screen** still appear in print. Check wrapping, repeated table headers where supported, and no clipping or omitted expanded observations. Use browser Save as PDF only; this is not a native EMI exporter. |
+
+## Desktop Excel on Windows
+
+Use a separate existing local export parent outside the report:
+
+```powershell
+.\emi.exe review --report C:\EMI-fixture\new-report --format coverage-xlsx --output C:\EMI-fixture\exports
+```
+
+Open `module-coverage.xlsx` from the directory in the successful export receipt using actual Desktop Excel. Keep the source report and original workbook unchanged. Check that the workbook opens without a repair prompt, **Overview** and **Modules** are present, status filters and frozen headers work, and leading zeros remain intact in IDs such as `01`. Compare counts and classification with review JSON, and compare the workbook digest with the manifest and checksum file. Aggregate counts should be numeric; IDs should be text. If a separate, later candidate explicitly includes a Hardware sheet, test only its documented values and precision, including large integer values against the verified source. Do not expect that sheet in the current coverage-only export.
+
+## Record the result
+
+For each case, record **Pass**, **Fail**, **Blocked**, or **Not run**, with the candidate SHA and artifact hash, Windows build, browser or Excel version, viewport or print settings where applicable, and sanitized evidence. Keep hosted checks separate from manual screenshots or operator observations. If Excel, a browser, a representative fixture, or the required permissions are unavailable, record that gap without converting a structural pass into visual acceptance.
+
+See the [export matrix](report-export-matrix.md), [review command guide](report-review.md), and [release verification gates](release-verification.md).
