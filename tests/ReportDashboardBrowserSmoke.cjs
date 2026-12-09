@@ -1,0 +1,195 @@
+"use strict";
+
+// Run with: node tests/ReportDashboardBrowserSmoke.cjs /path/to/synthetic/index.html
+// Requires Playwright and its Chromium installation; never installs either itself.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+
+const ids = {
+    navigation: ".module-index li",
+    detail: "details.module",
+    filters: "#module-filters",
+    query: "#module-query",
+    status: "#module-status",
+    reset: "#module-reset",
+    feedback: "#module-feedback",
+};
+
+const normalize = value => value.normalize("NFKC").toLowerCase().trim().replace(/\s+/gu, " ");
+
+async function verifyCounts(page, expected, total) {
+    assert.equal(await page.locator(ids.navigation + ":visible").count(), expected, "visible navigation entries");
+    assert.equal(await page.locator(ids.detail + ":visible").count(), expected, "visible detail sections");
+    const text = await page.locator(ids.feedback).innerText();
+    assert.ok(text.startsWith(expected + " of " + total + " modules shown."), "live result count");
+    if (expected === 0)
+        assert.match(text, /changing or clearing/, "empty result suggests recovery");
+}
+
+async function verifyLayout(page, width) {
+    const metrics = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        document: document.documentElement.scrollWidth,
+        body: document.body.scrollWidth,
+        tables: Array.from(document.querySelectorAll(".table-scroll"), node => ({
+            viewport: node.clientWidth,
+            content: node.scrollWidth,
+            handling: getComputedStyle(node).overflowX,
+        })),
+    }));
+    assert.equal(metrics.viewport, width, "fixture uses requested viewport width");
+    assert.ok(metrics.document <= width && metrics.body <= width, "no page-wide horizontal overflow at " + width);
+    assert.ok(metrics.tables.length > 0, "fixture must have a real evidence table");
+    assert.ok(metrics.tables.every(table => table.handling === "auto" || table.handling === "scroll"),
+        "wide evidence stays in a local scroll region");
+    if (width === 320)
+        assert.ok(metrics.tables.some(table => table.content > table.viewport), "mobile evidence can scroll locally");
+}
+
+async function verifyNavigation(page) {
+    await page.keyboard.press("Tab");
+    assert.equal(await page.locator(":focus").getAttribute("class"), "skip-link", "skip link is first in keyboard order");
+    await page.keyboard.press("Enter");
+    assert.equal(new URL(page.url()).hash, "#report-main", "keyboard skip reaches overview");
+
+    const link = page.locator(ids.navigation + " a").first();
+    const target = await link.getAttribute("href");
+    assert.match(target, /^#module-\d+$/);
+    await link.click();
+    assert.equal(new URL(page.url()).hash, target, "navigation reaches module disclosure");
+    const detail = page.locator(target);
+    assert.equal(await detail.getAttribute("open"), "", "module starts with evidence available");
+    await detail.locator("summary").click();
+    assert.equal(await detail.getAttribute("open"), null, "native disclosure can close");
+    await detail.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await detail.getAttribute("open"), "", "native disclosure opens from keyboard");
+}
+
+async function verifyFilters(page) {
+    const query = page.locator(ids.query);
+    const status = page.locator(ids.status);
+    const feedback = page.locator(ids.feedback);
+    assert.equal(await feedback.getAttribute("role"), "status", "results are announced without moving focus");
+    assert.equal(await feedback.getAttribute("aria-live"), "polite");
+
+    const records = await page.locator(ids.navigation).evaluateAll(items => items.map(item => ({
+        id: item.querySelector(".module-label bdi").textContent,
+        label: item.querySelector(".module-label").textContent,
+        status: item.dataset.status,
+    })));
+    assert.ok(records.length >= 2 && new Set(records.map(record => record.status)).size >= 2,
+        "fixture needs at least two modules and two statuses");
+    const total = records.length;
+    await verifyCounts(page, total, total);
+
+    const term = records[0].label;
+    assert.ok(term.length <= 160, "synthetic first label must fit the bounded search field");
+    await query.fill(term.toUpperCase());
+    await verifyCounts(page, records.filter(record => normalize(record.label).includes(normalize(term))).length, total);
+    await query.fill(records[0].id);
+    await verifyCounts(page, records.filter(record => normalize(record.label).includes(normalize(records[0].id))).length, total);
+    await query.fill("");
+
+    const selected = records[0].status;
+    await status.selectOption(selected);
+    await verifyCounts(page, records.filter(record => record.status === selected).length, total);
+    for (const item of await page.locator(ids.navigation + ":visible").all())
+        assert.equal(await item.getAttribute("data-status"), selected, "filter uses the exact enum value");
+
+    const absent = "fixture-no-matching-module-z2k17";
+    assert.ok(!records.some(record => normalize(record.label).includes(absent)));
+    await query.fill(absent);
+    await verifyCounts(page, 0, total);
+    await page.emulateMedia({ media: "print" });
+    assert.equal(await page.locator(ids.detail + ":visible").count(), total, "print ignores active filters");
+    assert.equal(await page.locator(ids.filters).isVisible(), false, "print omits controls");
+    await page.emulateMedia({ media: "screen" });
+    await verifyCounts(page, 0, total);
+
+    await page.locator(ids.reset).click();
+    assert.equal(await query.inputValue(), "", "reset clears the search");
+    assert.equal(await status.inputValue(), "", "reset clears exact status");
+    assert.equal(await query.evaluate(node => document.activeElement === node), true, "reset returns focus to search");
+    await verifyCounts(page, total, total);
+    return total;
+}
+
+async function testContext(browser, fixture, width, javaScriptEnabled) {
+    const context = await browser.newContext({
+        offline: true,
+        javaScriptEnabled,
+        viewport: { width, height: 900 },
+    });
+    try {
+        const unexpectedRequests = [];
+        const consoleErrors = [];
+        const pageErrors = [];
+        await context.route(/^https?:\/\//i, route => route.abort());
+        context.on("request", request => {
+            if (request.url() !== fixture.href)
+                unexpectedRequests.push(new URL(request.url()).protocol);
+        });
+        if (javaScriptEnabled) {
+            await context.addInitScript(() => {
+                window.emiCspViolationDirectives = [];
+                window.addEventListener("securitypolicyviolation", event => {
+                    window.emiCspViolationDirectives.push(event.effectiveDirective);
+                });
+            });
+        }
+        const page = await context.newPage();
+        page.on("console", event => { if (event.type() === "error") consoleErrors.push(event.text()); });
+        page.on("pageerror", error => pageErrors.push(error.message));
+        await page.goto(fixture.href, { waitUntil: "load" });
+        await page.locator("h1").waitFor();
+        await verifyLayout(page, width);
+        let count;
+        if (javaScriptEnabled) {
+            await page.locator(ids.filters).waitFor({ state: "visible" });
+            await verifyNavigation(page);
+            count = await verifyFilters(page);
+            assert.deepEqual(await page.evaluate(() => window.emiCspViolationDirectives), [], "CSP violations");
+        } else {
+            assert.equal(await page.locator(ids.filters).isVisible(), false, "inert filters stay hidden without JS");
+            count = await page.locator(ids.detail).count();
+            assert.ok(count >= 2, "no-JS fixture uses at least two modules");
+            assert.equal(await page.locator(ids.detail + ":visible").count(), count, "all evidence remains available");
+            assert.equal(await page.locator(ids.navigation + ":visible").count(), count, "all navigation remains available");
+            await verifyNavigation(page);
+        }
+        assert.deepEqual(unexpectedRequests, [], "only the supplied local fixture may be requested");
+        assert.deepEqual(consoleErrors, [], "browser console errors, including CSP");
+        assert.deepEqual(pageErrors, [], "uncaught page exceptions");
+        return count;
+    } finally {
+        await context.close();
+    }
+}
+
+async function main() {
+    assert.equal(process.argv.length, 3,
+        "Usage: node tests/ReportDashboardBrowserSmoke.cjs /path/to/synthetic/index.html");
+    const supplied = path.resolve(process.argv[2]);
+    assert.ok(fs.statSync(supplied).isFile(), "fixture must be a supplied local file");
+    const fixture = pathToFileURL(supplied);
+    const { chromium } = require("playwright");
+    const browser = await chromium.launch();
+    try {
+        const desktop = await testContext(browser, fixture, 1280, true);
+        const mobile = await testContext(browser, fixture, 320, true);
+        const noScript = await testContext(browser, fixture, 320, false);
+        assert.equal(desktop, mobile, "viewport does not change module coverage");
+        assert.equal(desktop, noScript, "JavaScript is not required for module coverage");
+        console.log("Dashboard smoke passed: desktop/mobile layout, navigation, filters, no-script, print, offline CSP.");
+    } finally {
+        await browser.close();
+    }
+}
+
+main().catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+});
