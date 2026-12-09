@@ -20,6 +20,7 @@ public static class WindowsInventory
         new WindowsSecurityPostureCollector(),
         new WindowsUpdateCollector(),
         new WindowsShareCollector(),
+        new WindowsDriverCollector(),
         new WindowsRemoteAccessCollector(),
         new WindowsVirtualizationCollector(),
         new WindowsRuntimeCollector(),

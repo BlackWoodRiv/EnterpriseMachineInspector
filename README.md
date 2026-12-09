@@ -63,6 +63,8 @@ Module `21` lists the names of machine and current-user `Run` and `RunOnce` regi
 
 Module `37` reports the numeric Windows edition SKU from the local operating system API. Product keys, activation status and entitlement checks are outside its current coverage.
 
+Module `26` reports visible local driver service names, types and states from the Service Control Manager. PnP devices, driver packages and binaries are outside its current coverage.
+
 ## Roadmap status
 
 Track active work, module ownership and validation in [DEVELOPMENT-STATUS.md](DEVELOPMENT-STATUS.md). Contributors follow [AGENTS.md](AGENTS.md).

@@ -7,7 +7,7 @@ $stage = 'Create smoke output directory'
 try {
     $root = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) "EMI-$([guid]::NewGuid())")
     $stage = 'Portable scan and coverage'
-    $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '21', '22', '23', '24', '27', '28', '31', '37', '38'
+    $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '21', '22', '23', '24', '26', '27', '28', '31', '37', '38'
     $scanArgs = foreach ($id in $moduleIds) { '--module'; $id }
     $stdout = & $Executable scan @scanArgs --output $root.FullName
     if ($LASTEXITCODE -ne 1) { throw "Expected partial scan exit 1, got $LASTEXITCODE." }
@@ -297,6 +297,21 @@ try {
     $ipc = Get-SmbShare -Name 'IPC$' -ErrorAction SilentlyContinue
     if ($ipc -and $shareNames.value -notcontains 'IPC$') {
         throw 'Windows share inventory did not include the local IPC share.'
+    }
+
+    $stage = 'Local SCM driver services'
+    $driverObservations = $observationsByModule['26']
+    $driverCount = $driverObservations | Where-Object { $_.field -eq 'observedDriverCount' }
+    $driverNames = @($driverObservations | Where-Object { $_.field -eq 'name' })
+    if ($driverCount.value -le 0 -or $driverCount.value -ne $driverNames.Count) {
+        throw 'Reported SCM driver count did not match the observed drivers.'
+    }
+    $acpi = Get-CimInstance -ClassName Win32_SystemDriver -Filter "Name='ACPI'" -Property Name,State
+    if ($acpi) {
+        $driverState = $driverObservations | Where-Object { $_.entity -eq "driver:$($acpi.Name)" -and $_.field -eq 'state' }
+        if ($driverState.value -ne $acpi.State) {
+            throw 'Observed ACPI driver state did not match the local operating system.'
+        }
     }
 
     $stage = 'Remote Desktop configuration'

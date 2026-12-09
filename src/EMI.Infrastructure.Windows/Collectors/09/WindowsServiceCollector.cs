@@ -16,6 +16,7 @@ public sealed partial class WindowsServiceCollector : ICollector
     private const uint DelayedAutoStartInfo = 3;
     private const uint EnumerateServiceAccess = 0x0004;
     private const uint Win32Services = 0x0030;
+    private const uint DriverServices = 0x000B;
     private const uint AllStates = 0x0003;
     private const int ErrorAccessDenied = 5;
     private const int ErrorMoreData = 234;
@@ -50,17 +51,7 @@ public sealed partial class WindowsServiceCollector : ICollector
         foreach (var service in snapshot.Services.OrderBy(service => service.Name, StringComparer.OrdinalIgnoreCase))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            string? state = service.State switch
-            {
-                1 => "Stopped",
-                2 => "StartPending",
-                3 => "StopPending",
-                4 => "Running",
-                5 => "ContinuePending",
-                6 => "PausePending",
-                7 => "Paused",
-                _ => null
-            };
+            string? state = DescribeState(service.State);
 
             // SCM documents a valid PID in these four states. Transition and stopped PIDs may be stale.
             uint? processId = service.State is >= 4 and <= 7 && service.ProcessId != 0 ? service.ProcessId : null;
@@ -104,12 +95,30 @@ public sealed partial class WindowsServiceCollector : ICollector
 
         string coverage = snapshot.Truncated
             ? "The local SCM enumeration limit was reached. Start modes are read for a bounded set of visible services."
-            : "Local Win32 service state and bounded start mode coverage. Driver and dependency inventory are pending.";
+            : "Local Win32 service state and bounded start mode coverage. Service dependency inventory is pending.";
         return Task.FromResult(new Collection(RunStatus.Partial, coverage, observations,
             snapshot.Truncated ? "ServiceEnumerationLimit" : snapshot.ConfigLimited ? "ServiceConfigurationLimit" : null));
     }
 
-    private static ServiceSnapshot ReadLocalServices(CancellationToken token)
+    internal static string? DescribeState(uint state) => state switch
+    {
+        1 => "Stopped",
+        2 => "StartPending",
+        3 => "StopPending",
+        4 => "Running",
+        5 => "ContinuePending",
+        6 => "PausePending",
+        7 => "Paused",
+        _ => null
+    };
+
+    private static ServiceSnapshot ReadLocalServices(CancellationToken token) =>
+        ReadLocalEntries(token, Win32Services, includeStartConfiguration: true);
+
+    internal static ServiceSnapshot ReadLocalDrivers(CancellationToken token) =>
+        ReadLocalEntries(token, DriverServices, includeStartConfiguration: false);
+
+    private static ServiceSnapshot ReadLocalEntries(CancellationToken token, uint types, bool includeStartConfiguration)
     {
         IntPtr manager = OpenLocalManagerForEnumeration();
 
@@ -119,7 +128,7 @@ public sealed partial class WindowsServiceCollector : ICollector
             try
             {
                 uint resume = 0;
-                bool success = EnumServicesStatusEx(manager, 0, Win32Services, AllStates, buffer, BufferSize,
+                bool success = EnumServicesStatusEx(manager, 0, types, AllStates, buffer, BufferSize,
                     out _, out uint count, ref resume, null);
                 int error = success ? 0 : Marshal.GetLastPInvokeError();
                 if (error is not (0 or ErrorMoreData))
@@ -139,17 +148,18 @@ public sealed partial class WindowsServiceCollector : ICollector
                     if (!string.IsNullOrEmpty(name))
                     {
                         services.Add(new ServiceEntry(name, Marshal.PtrToStringUni(entry.DisplayName) ?? string.Empty,
-                            entry.State, entry.ProcessId));
+                            entry.State, entry.ProcessId, ServiceType: entry.ServiceType));
                     }
                 }
                 var ordered = services.OrderBy(service => service.Name, StringComparer.OrdinalIgnoreCase).ToArray();
-                for (int i = 0; i < Math.Min(ordered.Length, MaximumConfigQueries); i++)
+                int configCount = includeStartConfiguration ? Math.Min(ordered.Length, MaximumConfigQueries) : 0;
+                for (int i = 0; i < configCount; i++)
                 {
                     token.ThrowIfCancellationRequested();
                     ordered[i] = ordered[i] with { StartConfig = QueryStartConfiguration(manager, ordered[i].Name) };
                 }
                 return new ServiceSnapshot(ordered, observedAt, error == ErrorMoreData,
-                    ConfigLimited: ordered.Length > MaximumConfigQueries);
+                    ConfigLimited: includeStartConfiguration && ordered.Length > MaximumConfigQueries);
             }
             finally
             {
@@ -278,7 +288,7 @@ public sealed partial class WindowsServiceCollector : ICollector
     internal sealed record StartConfiguration(uint? Code, string Status, DateTimeOffset ObservedAtUtc,
         bool? DelayedAutomaticStart = null, string DelayStatus = "NotCollected");
     internal sealed record ServiceEntry(string Name, string DisplayName, uint State, uint ProcessId,
-        StartConfiguration? StartConfig = null);
+        StartConfiguration? StartConfig = null, uint ServiceType = 0);
     internal sealed record ServiceSnapshot(IReadOnlyList<ServiceEntry> Services, DateTimeOffset ObservedAtUtc, bool Truncated,
         bool ConfigLimited = false);
 }
