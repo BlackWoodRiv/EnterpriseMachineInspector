@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-17M | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-17M | In progress | Verify public certificate version and duration coverage against disposable fixture evidence | Reuse the selected public certificate and existing sample; no extra certificate, private key or trust reads. |
 | REVIEW-F13 | Verified (source review) | Audit configuration presence reporting and privacy labels | Source audit complete; consumer labeling and synthetic rendering unrun. |
 | WIN-17L | Verified (portable) | Distinguish invalid validity intervals from unavailable duration on synthetic certificate metadata | Portable fixtures verified; no further certificate reads, trust checks or private keys. |
 | REVIEW-F12 | Verified (source review) | Audit disposable IIS fixture readiness and read-only coverage | Source audit complete; live coverage remains gated on a disposable IIS fixture. |
