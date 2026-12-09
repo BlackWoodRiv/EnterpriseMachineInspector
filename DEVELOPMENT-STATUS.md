@@ -38,7 +38,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | MOD-H40 | Codex | 2026-12-09 | src/EMI.Application/Analysis/ScopedConfigurationParsing.cs, tests/EMI.Tests/Analysis/ScopedConfigurationParsingTests.cs and its test registration; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
-| MOD-H25B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/BackupScheduleReportEvidence.cs, tests/EMI.BackupReport.Fixtures/EMI.BackupReport.Fixtures.csproj, tests/EMI.BackupReport.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -53,7 +52,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H25B | In progress | Project configured backup recurrence and observed history into normalized reports | Wave J05; existing typed backup evidence only. No live scheduler, filesystem, backup or restore. |
+| MOD-H25B | Verified (portable partial) | Project configured backup recurrence and observed history into normalized reports | Wave J05; existing typed backup evidence only. No live scheduler, filesystem, backup or restore. |
 | MOD-H07B | Verified (portable partial) | Count bounded NCSA common log records without retaining payloads | Wave J04; explicitly supplied synthetic Common Log inputs only. No file, real log, archive, host, user data or APP-16K reads. |
 | DOC-J02 | Verified | Replace five independently taken tasks with distinct direct continuations | Planning only; retain forty personally executed positions; no module credit or broadened approvals. |
 | MOD-H38B | Verified (portable partial) | Project bounded process-counter deltas into normalized report evidence | Wave J02; supplied process samples only. No live process access, PIDs or opaque IDs in output, native performance provider or shared runner edit. |
@@ -1169,3 +1168,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H41 | Normalize supplied redacted database-provider field markers | Release clean, 1540 portable assertions with 14 new metadata checks, schema and console smoke passed. The ten provider families retain only fixed field presence categories with explicit absent, denied, unsupported, malformed and incomplete status. Source integration and criterion credit remain open. |
 | 2026-12-09 | DOC-J02 | Replace five independently taken tasks with distinct direct continuations | Verified forty unique direct target references, preserved Codex reservations and completed work, replaced five overlapping direct slots, and linked the exact third direct portable delivery. No new rubric credit. |
 | 2026-12-09 | MOD-H07B | Count bounded NCSA common log records without retaining payloads | Release and focused builds clean; 7 new NCSA checks and 16 previous log checks, 1540 main .NET assertions, 88 Python tests and interactive console smoke passed. Validated calendar/offset, quoted escapes, overflow, absent byte count and raw line/segment budgets. No request text, hosts, user labels or timestamps retained; no native source reads or criterion credit. |
+| 2026-12-09 | MOD-H25B | Project configured backup recurrence and observed history into normalized reports | Release and focused builds clean; 10 backup-report checks passed through standard JSON and HTML, 1540 main .NET assertions, 88 Python tests and interactive console smoke passed. UTC recurrence, window bounds, independent schedule/history coverage, source counts, conflicts, and unknown-versus-zero are explicit. No scheduler, backup, restore or live source was run; native product integration remains open. |
