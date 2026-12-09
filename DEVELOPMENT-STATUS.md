@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G21 | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/21/WindowsStartupMetadataReader.cs, tests/EMI.WindowsStartupBoundarySmoke/EMI.WindowsStartupBoundarySmoke.csproj, tests/EMI.WindowsStartupBoundarySmoke/Program.cs, .github/workflows/ci.yml; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G21 | In progress | Scope read-only Startup metadata to separately approved fixture roots | Only handle-pinned metadata of exact authorized local roots; hosted synthetic empty entries only, no names/commands/content in results, no app-level default scan or execution. |
 | DOC-01O | Verified (documentation) | Record exact prerequisites for the remaining wave-G tasks | Supplemental only; no task-count or rubric changes, no fixture permissions inferred. Capture exact unresolved evidence and stop conditions. |
 | DOC-01N | Verified (generated status) | Publish exact verified boundary coverage in the project rubric | Generated from exact committed ledger; no native platform promotion or full module claim. |
 | MODULE-01S | Verified (rubric reconciliation) | Credit exact verified container firewall and log boundary criteria | Only exact G58 portable negative evidence and hosted G46/G54 fixture evidence. G25 fixture verified without claiming product path integration; all user-facing platform grades unchanged. |
