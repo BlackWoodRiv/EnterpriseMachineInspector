@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MODULE-01U | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,8 +45,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MODULE-01U | In progress | Credit only the verified Windows Event Log fixture criterion | Exact Windows CI proof for criterion 18.5 only; no authorized live Application collector or other criteria credited. |
-| MOD-G56 | Verified statically; hosted CI pending | Verify synthetic Windows Event Log UTC boundaries, level exclusion and denied reads | Owner-approved disposable GitHub-hosted CI only; create/read/delete only the unique synthetic channel, never real channels or payloads. |
+| MODULE-01U | Verified (rubric reconciliation) | Credit only the verified Windows Event Log fixture criterion | Exact Windows CI proof for criterion 18.5 only; no authorized live Application collector or other criteria credited. |
+| MOD-G56 | Verified (hosted Windows fixture) | Verify synthetic Windows Event Log UTC boundaries, level exclusion and denied reads | [Windows job 148362141945](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48320712808/job/148362141945); scope is synthetic, not a live channel collector. |
 | DOC-01U | Verified (documentation) | Record hosted EMI analysis of isolated IIS and synthetic W3C observations | Exact Windows CI evidence for normalization only; no criterion credit or new source approval. |
 | IIS-11H | Verified locally; hosted CI pending | Verify bounded hosted IIS and synthetic W3C observations through EMI analysis | Temporary hosted Windows only; normalized counts and flags, no names/paths/messages, no native product provider or APP-16K edits. |
 | DOC-01S | Verified (documentation) | Record verified hosted IIS and W3C fixture scope without advancing the rubric | Exact Windows CI proof for isolated local configuration only; shared configuration and native log discovery remain open. |
@@ -1069,3 +1068,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | IIS-11H | Verify bounded hosted IIS and synthetic W3C observations through EMI analysis | Release build clean; 35 existing portable IIS assertions, one normalized analyzer entry-point pass and 11 rejected invalid or incomplete inputs. Hosted Windows bridge awaits exact marker. No data beyond approved counts and binary flags, no shared config or product provider. |
 | 2026-12-09 | DOC-01U | Record hosted EMI analysis of isolated IIS and synthetic W3C observations | Verified successful job 148355670992 and both marker lines for 0306f1a; no scope expansion. Counts remain 110/120 and 114/232. |
 | 2026-12-09 | MOD-G56 | Verify synthetic Windows Event Log UTC boundaries, level exclusion and denied reads | Checked workflow scope, unique owned channel, no message rendering, exact UTC and level predicates, and ACL restoration/cleanup paths. Native Windows acceptance pending; no progress credit yet. |
+| 2026-12-09 | MODULE-01U | Credit only the verified Windows Event Log fixture criterion | Pass marker in Windows CI 48320712808, ordinary CI Windows/Linux green at d716943, then warning-free Release, 1383 .NET assertions, 88 Python checks and console smoke. Module 18 is 1/5, Windows partial. |

@@ -164,6 +164,14 @@ internal static class ModuleProgressLedgerTests
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.NotVerified },
             "Exact boundary fixtures credit only the verified defensive criteria without promoting native module readiness");
 
+        var eventLog = definitions.Single(item => item.Id == "18");
+        check(eventLog.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G56") == 1 &&
+            eventLog.Criteria.Any(criterion => criterion.EvidenceTask is null &&
+                criterion.Title.Contains("authorized Application channel", StringComparison.Ordinal)) &&
+            ModuleDeliveryProgress.Calculate(eventLog) is { DeliveredCriteria: 1, TotalCriteria: 5, Percent: 20,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
+            "Disposable Windows Event Log fixture credits the exact verification criterion, not a live reader");
+
         var startup = definitions.Single(item => item.Id == "21");
         check(startup.Criteria.Count(item => item.EvidenceTask == "MOD-G21") == 1 &&
             ModuleDeliveryProgress.Calculate(startup) is { DeliveredCriteria: 2, TotalCriteria: 4,
