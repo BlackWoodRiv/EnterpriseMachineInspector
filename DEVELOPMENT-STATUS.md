@@ -29,6 +29,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-31T | Jarvis | 2026-12-09 | tests/ReviewFixtureSmoke.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | MENU-01A | Jarvis | 2026-12-09 | src/EMI.Console/ConsoleMenu.cs, src/EMI.Console/ModuleProgressMenu.cs; no other owned implementation paths | Independent work outside those paths can proceed |
+| MODULE-01D | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressLedger.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -247,6 +248,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-06D | Verified (synthetic CLI) | Compare sanitized UAT coverage between two validated records | No candidate equivalence/signing judgments, synthetic only |
 | REPORT-31T | In progress | Add a synthetic end-to-end negative workbook validation case to hosted review smoke | Requires REPORT-31R; no real records |
 | MENU-01A | In progress | Redesign interactive console navigation and expose per-module implementation progress | Plain accessible presentation, preserve unattended CLI |
+| MODULE-01D | In progress | Verify the 40-module progress ledger is complete and consistent | Coverage across registered and unimplemented modules |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
