@@ -25,6 +25,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-36E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDriftPriority.cs, tests/EMI.Tests/Reporting/SnapshotDriftPriorityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| ANALYSIS-32D | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHealthReadiness.cs, tests/EMI.Tests/Analysis/ApplicationHealthReadinessTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -35,6 +36,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| ANALYSIS-32D | In progress | Explain health readiness with aggregate reason counts | Synthetic normalized health outcomes only; no probes, identifiers or raw evidence |
 | ANALYSIS-35J | Verified (portable) | Separate stale and missing normalized storage evidence | Release build with zero warnings and 982 assertions passed; checked stale versus absent, inclusive age boundary, future timestamps and no health classification from stale measurements. |
 | APP-16G | Verified (portable) | Assess diagnostic severity coverage in a caller-defined interval | Portable tests only; does not establish historical coverage |
 | APP-14C | Verified (portable) | Summarize ambiguity in normalized database provider evidence | Grouped fixture counts only; no live discovery or database connections |
