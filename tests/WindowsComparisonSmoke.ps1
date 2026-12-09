@@ -44,6 +44,36 @@ try {
         throw 'Comparison did not preserve scan identity and stable OS evidence.'
     }
 
+    $stage = 'Verify summary-only Windows comparison'
+    $stdout = & $Executable compare --baseline $baseline.output --current $current.output --confirm-same-machine --summary-only
+    if ($LASTEXITCODE -ne 0) {
+        throw "Summary comparison failed with exit code $LASTEXITCODE."
+    }
+    $overview = $stdout | ConvertFrom-Json
+    $topNames = @($overview.PSObject.Properties.Name | Sort-Object)
+    $summaryNames = @($overview.summary.PSObject.Properties.Name | Sort-Object)
+    if (($topNames -join ',') -cne 'classification,code,failedInput,summary' -or
+        ($summaryNames -join ',') -cne 'added,ambiguous,compatibility,hasComparableFields,hasConfirmedChanges,hasUncertainFields,modified,removed,unchanged,unknown' -or
+        $overview.code -ne 'Eligible' -or $null -ne $overview.failedInput -or
+        $overview.classification -ne 'Internal' -or $overview.summary.compatibility -ne 'Eligible') {
+        throw 'Summary-only output did not preserve the expected aggregate-only contract.'
+    }
+    foreach ($kind in @('Added', 'Removed', 'Modified', 'Unchanged', 'Unknown', 'Ambiguous')) {
+        $count = @($fields | Where-Object { $_.change -eq $kind }).Count
+        if ($overview.summary.($kind.ToLowerInvariant()) -ne $count) {
+            throw 'Summary counts did not match detailed comparison evidence.'
+        }
+    }
+    if ($overview.summary.unchanged -lt 1 -or $overview.summary.hasComparableFields -ne $true) {
+        throw 'Summary did not confirm the comparable stable OS evidence.'
+    }
+
+    $stage = 'Require same-machine confirmation for summary comparison'
+    $null = & $Executable compare --baseline $baseline.output --current $current.output --summary-only 2>$null
+    if ($LASTEXITCODE -ne 2) {
+        throw "Expected missing machine confirmation to fail, got exit code $LASTEXITCODE."
+    }
+
     $stage = 'Reject changed Windows comparison input'
     Add-Content -LiteralPath (Join-Path $current.output 'index.html') -Value 'Windows comparison smoke fixture'
     $stdout = & $Executable compare --baseline $baseline.output --current $current.output --confirm-same-machine
@@ -54,6 +84,18 @@ try {
     if ($rejected.code -ne 'ArtifactSizeMismatch' -or $rejected.failedInput -ne 'Current' -or $rejected.changes) {
         throw 'Comparison did not attribute the invalid input to the current bundle.'
     }
+    $stage = 'Reject changed Windows summary input'
+    $stdout = & $Executable compare --baseline $baseline.output --current $current.output --confirm-same-machine --summary-only
+    if ($LASTEXITCODE -ne 4) {
+        throw "Expected summary comparison to reject the changed report, got exit code $LASTEXITCODE."
+    }
+    $rejectedSummary = $stdout | ConvertFrom-Json
+    if ((@($rejectedSummary.PSObject.Properties.Name | Sort-Object) -join ',') -cne 'classification,code,failedInput,summary' -or
+        $rejectedSummary.code -ne 'ArtifactSizeMismatch' -or $rejectedSummary.failedInput -ne 'Current' -or
+        $null -ne $rejectedSummary.classification -or $null -ne $rejectedSummary.summary) {
+        throw 'Summary comparison did not preserve the current-bundle integrity failure.'
+    }
+
 }
 catch {
     $diagnostic = '{0} failed at script line {1}. Last native exit code {2}.' -f
