@@ -19,7 +19,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | REL-04A | Jarvis | 2026-12-09 | Own `docs/release-verification.md` and this reservation/status entry; coordinate this shared status file on each push. No README, CI, test runner or collector changes. | All collector, test and reporting work can proceed. |
-| WIN-37A | Codex Windows edition task | 2026-12-09 | New module 37 collector and fixtures, collector registration, shared fixture runner, Windows smoke and README. Coordinate shared test edits. | Other independent collectors and reporting can proceed. |
 | REPORT-39E | Codex | 2026-12-09 | Own verified bundle comparison and classification propagation with existing reporting fixtures. Shared overlap: ReportValidator and DEVELOPMENT-STATUS.md. | Other collectors, CLI and Windows smoke can proceed. |
 
 ## Parallel implementation queue
@@ -94,7 +93,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-24 | Partial | Add share paths and scoped ACL metadata. | Local read APIs and scoped policy |
 | WIN-21A | Verified (portable and Windows CI) | Report Run and RunOnce registry entry names with explicit source coverage. | Local registry reads only |
 | WIN-21 | Partial | Add scoped startup folder evidence and reviewed configuration metadata. | Scoped filesystem and privacy policy |
-| WIN-37A | In progress | Add Windows edition SKU evidence via GetProductInfo without collecting product keys. | Local read API only |
+| WIN-37A | Verified (portable and Windows CI) | Add Windows edition SKU evidence via GetProductInfo without collecting product keys. | Local read API only |
 | WIN-37 | Partial | Add activation and approved vendor license evidence. | Local licensing APIs and policy |
 | WIN-20, WIN-26 | Ready | Separate collectors for scheduled tasks and drivers. | Local read APIs; scoped capabilities where required |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
@@ -181,3 +180,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | CORE-02E | Added a scan-local owner that binds each explicitly approved scope to one cumulative budget and rejects duplicate or cross-scan approvals. | Release build passed with zero warnings and 254 portable assertions passed. Trusted consent intake and live adapter enforcement remain pending. |
 | 2026-12-09 | WIN-21A | Added bounded, Restricted startup registration names from Run and RunOnce in machine and current-user scopes. Command values remain excluded. | Release build and 247 portable assertions passed. The Windows Server 2022 smoke check passed in [GitHub Actions run 48217535167](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48217535167). Scoped startup folder data remain pending. |
 | 2026-12-09 | REPORT-39D | Added a 16 MiB snapshot loader that parses the same summary bytes checked against the manifest and checksum list, then verifies summary identity. | Release build passed with zero warnings, 261 portable assertions passed, and summary schema and CLI menu smoke passed. Provenance confirmation and CLI/export integration remain pending. |
+| 2026-12-09 | WIN-37A | Added the edition SKU from GetProductInfo without retrieving licensing keys or inferring activation. | Release build and 258 portable assertions passed. The Windows Server 2022 smoke check matched the SKU against the local operating system CIM property in [GitHub Actions run 48217919170](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48217919170). Activation and entitlement remain pending. |
