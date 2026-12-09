@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G24 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ShareMetadataScope.cs, tests/EMI.Tests/Collectors/24/WindowsShareTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G24 | In progress | Preserve per-share synthetic path and description approval boundaries | Only typed metadata presence of one explicitly scoped synthetic share; no share connections, paths or descriptions exposed, no ACL, enumeration or remote access. |
+| MOD-G24 | Implemented (portable partial) | Preserve per-share synthetic path and description approval boundaries | Only supplied field-presence and separate approvals. Actual share provider and path/description reporting on approved native fixture remain open. |
 | MOD-G21 | Implemented (hosted verification pending) | Scope read-only Startup metadata to separately approved fixture roots | Hosted Windows exact test pending; authorized aggregate immediate metadata only, no reading names/content outside scoped root, no execution or default integration. |
 | DOC-01O | Verified (documentation) | Record exact prerequisites for the remaining wave-G tasks | Supplemental only; no task-count or rubric changes, no fixture permissions inferred. Capture exact unresolved evidence and stop conditions. |
 | DOC-01N | Verified (generated status) | Publish exact verified boundary coverage in the project rubric | Generated from exact committed ledger; no native platform promotion or full module claim. |
@@ -1047,3 +1046,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-01N | Publish exact verified boundary coverage in the project rubric | Generator exact --check against ledger 25896db06d82cd599e7a18797fe6673638f8210c passed; 113/232 (48.7%) overall; Firewall 1/5, application logs 4/8 and containers 1/4. |
 | 2026-12-09 | DOC-01O | Record exact prerequisites for the remaining wave-G tasks | Reconciled the 12 remaining Wave G packages against main, ownership, schema inventory, and exact hosted boundary run 48310274053. No implementation criterion added. |
 | 2026-12-09 | MOD-G21 | Scope read-only Startup metadata to separately approved fixture roots | Clean fixture Release build and 88 Python tests passed on Linux; exact Windows independent scope, consent denial and no contents/execution proof pending. |
+| 2026-12-09 | MOD-G24 | Preserve per-share synthetic path and description approval boundaries | Release 0 warnings/errors; 1381 .NET assertions, 88 Python tests; independent field approval, distinct absence vs denial and no cross-scope leakage. |
