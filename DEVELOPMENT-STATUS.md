@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MODULE-01M | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 | DOC-01H | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
@@ -48,7 +47,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | DOC-01H | In progress | Publish scoped policy module completion in the rubric | Regenerate from exact published MODULE-01M ledger; no hand edits or platform promotion. |
-| MODULE-01M | In progress | Credit the verified scoped policy report criterion | Only exact portable MOD-G60 JSON report evidence; no Windows acceptance or default dashboard integration inferred. |
+| MODULE-01M | Verified (rubric reconciliation) | Credit the verified scoped policy report criterion | Only exact portable MOD-G60 JSON report evidence; no Windows acceptance or default dashboard integration inferred. |
 | MOD-G60 | Verified (portable fixtures) | Render scoped organization policy evidence and time-bound exceptions | Opt-in JSON result contract only; no default dashboard integration, live evidence, certification or remediation. |
 | MOD-G33 | Verified (portable fixtures) | Correlate normalized application evidence with host process and configuration references | Opaque typed inputs from one supplied snapshot only; no live collection or claim of current activity. |
 | DOC-01G | Verified (generated status) | Publish updated policy evaluation rubric evidence | Generated from exact committed ledger; portable grade and live acceptance unchanged. |
@@ -933,3 +932,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-01G | Publish updated policy evaluation rubric evidence | Generator exact --check passed against ledger 268007befc64849ac15257aae695c05caed566d9; 102/232 (44.0%) overall; policy evaluation 3/4 (75%). |
 | 2026-12-09 | MOD-G33 | Correlate normalized application evidence with host process and configuration references | Release 0 warnings/errors; 1260 .NET assertions, 88 Python tests; eight scoped assertions for provenance, ambiguity, missing input, determinism and bounds. |
 | 2026-12-09 | MOD-G60 | Render scoped organization policy evidence and time-bound exceptions | Release 0 warnings/errors; 1265 .NET assertions, 88 Python tests; scope, required coverage, outcome distinctions, expiry, no reason text and deterministic JSON verified. |
+| 2026-12-09 | MODULE-01M | Credit the verified scoped policy report criterion | MOD-G60 0c85021774f45d3aadd9624539e1dc4f9315aeec; 1265 .NET assertions, 88 Python tests; module 40 is 4/4 with portable fixtures only. |

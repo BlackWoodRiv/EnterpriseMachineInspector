@@ -101,11 +101,10 @@ internal static class ModuleProgressLedgerTests
         var compliance = definitions.Single(item => item.Id == "40");
         var complianceProgress = ModuleDeliveryProgress.Calculate(compliance);
         check(compliance.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G40") == 1 &&
-            complianceProgress is { DeliveredCriteria: 3, TotalCriteria: 4, Percent: 75,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures } &&
-            compliance.Criteria.Any(criterion => criterion.EvidenceTask is null &&
-                criterion.Title.Contains("Report scoped policy evidence", StringComparison.Ordinal)),
-            "Normalized criterion evaluation counts without closing policy reporting or live acceptance");
+            compliance.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G60") == 1 &&
+            complianceProgress is { DeliveredCriteria: 4, TotalCriteria: 4, Percent: 100,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.PortableFixtures },
+            "Completing portable policy analysis and report criteria does not change the platform grade");
 
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,

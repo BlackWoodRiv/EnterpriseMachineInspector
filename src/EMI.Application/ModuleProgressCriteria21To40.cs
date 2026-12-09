@@ -136,6 +136,6 @@ internal static class ModuleProgressCriteria21To40
             new("Evaluate an explicit required-module coverage rule without interpreting unavailable evidence as compliant", "ANALYSIS-40A"),
             new("Evaluate a supplied versioned rule set with applicability and waived exceptions over module coverage", "ANALYSIS-40C"),
             new("Evaluate organization-defined evidence rules beyond required-module coverage with applicability and uncertainty", "MOD-G40"),
-            new("Report scoped policy evidence and exceptions without remediation or certification"))
+            new("Report scoped policy evidence and exceptions without remediation or certification", "MOD-G60"))
     ]);
 }
