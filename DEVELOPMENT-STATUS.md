@@ -37,7 +37,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 
 
-| MOD-H60 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/TimeSynchronizationEvidence.cs, tests/EMI.TimeEvidence.Fixtures/EMI.TimeEvidence.Fixtures.csproj, tests/EMI.TimeEvidence.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -52,7 +51,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H60 | In progress | Separate observed time synchronization, peer category and last-success age | Wave J01; supplied synthetic timestamps and normalized source states only. No w32tm, resynchronization, network requests or real machine reads. |
+| MOD-H60 | Verified (portable partial) | Separate observed time synchronization, peer category and last-success age | Wave J01; supplied synthetic timestamps and normalized source states only. No w32tm, resynchronization, network requests or real machine reads. |
 | WAVE-40J-PLAN | Verified | Define a prioritized forty-task owner queue without duplicate claims | Planning only; individual main reservations remain serialized and prior approvals/dependencies are unchanged. |
 | MOD-H30 | Verified (portable partial) | Reconcile bounded memory-module reports without inventing slot contents or speeds | Portable synthetic slot observations only; no native inventory, machine identifiers, or shared test runner edits. |
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
@@ -1140,3 +1139,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H30 | Reconcile bounded memory-module reports without inventing slot contents or speeds | Integrated parallel H21 before verification. Release and focused builds clean, 10 dedicated memory topology checks, 1491 main .NET assertions, 88 Python tests and interactive console smoke passed. Missing/unavailable/empty slots, conflicts, known-capacity subtotal in bytes, and rated vs configured MT/s remain independent. Native provider, CPU clocks and full criterion stay open. |
 | 2026-12-09 | WAVE-40J-PLAN | Define a prioritized forty-task owner queue without duplicate claims | Validated 40 distinct existing Wave H targets, scope and acceptance per row, 20 ready/10 dependent/10 gated. Links to direct execution queue; no bulk file reservation, new authorization or rubric credit. |
 | 2026-12-09 | MOD-H20 | Read file owner and group presence through approved local scope | Release clean, 1491 portable assertions, schema, console smoke and portable ownership authorization passed. Native fixture compares presence and confirms descriptor integrity, reparse rejection and exhausted budget. Criterion credit pending hosted execution. |
+| 2026-12-09 | MOD-H60 | Separate observed time synchronization, peer category and last-success age | Release and focused builds clean; 9 dedicated Windows Time checks, 1491 main .NET assertions, 88 Python tests and interactive console smoke passed. Configured mode, sampled current state and source category, stale evidence, and historical last success are independent. Native provider and reporting integration remain open. |
