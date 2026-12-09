@@ -8,6 +8,7 @@ internal static class EventRetentionWindowTests
         var end = start.AddHours(1);
         CheckQueryFilter(check, start, end);
         CheckRecordProjection(check, start);
+        CheckBoundedRead(check, start, end);
         var requested = new EventUtcInterval(start, end);
         var partial = EventRetentionWindow.Evaluate("fixture-application",
             new(start.ToOffset(TimeSpan.FromHours(-5)), end.ToOffset(TimeSpan.FromHours(2))),
@@ -126,6 +127,99 @@ internal static class EventRetentionWindowTests
         {
             check(true, "Cancellation is not reclassified as a message format failure");
         }
+    }
+
+    private static void CheckBoundedRead(Action<bool, string> check, DateTimeOffset start, DateTimeOffset end)
+    {
+        const WindowsEventLevels selected = WindowsEventLevels.Warning;
+        var interval = new EventUtcInterval(start, end);
+        var row = new WindowsEventRecordFields(10, 301, 3, start);
+        var source = new TestCursor(_ => row);
+        int formatAttempts = 0;
+        var limited = BoundedWindowsEventRead.Read(interval, selected, 1, (predicate, _) =>
+        {
+            check(predicate == WindowsEventQueryFilter.Build(interval, selected), "Only the bounded typed predicate enters the cursor");
+            return source;
+        }, _ => { formatAttempts++; throw new IOException("Synthetic failure"); });
+        check(source.ReadCalls == 1 && source.Disposed && formatAttempts == 1 &&
+            limited.Outcome == WindowsEventReadOutcome.RecordLimitReached && limited.Records.Count == 1 &&
+            limited.Records[0].Fields == row && limited.Records[0].MessageStatus == EventMessageAvailability.Failed,
+            "The exact budget never reads ahead and a message failure does not erase the accepted record");
+
+        var empty = new TestCursor(_ => null);
+        var exhausted = BoundedWindowsEventRead.Read(interval, selected, 2, (_, _) => empty);
+        check(exhausted.Outcome == WindowsEventReadOutcome.SourceExhausted && exhausted.Records.Count == 0 &&
+            empty.ReadCalls == 1 && empty.Disposed, "Explicit exhaustion differs from a budget, denial or unavailable provider");
+
+        foreach (var outside in new[] { row with { Created = end }, row with { Created = start.AddTicks(-1) },
+            row with { Level = 4 }, row with { Level = 255 }, row with { EventId = -1 }, row with { RecordId = 0 } })
+        {
+            var mismatch = new TestCursor(_ => outside);
+            bool formatted = false;
+            var failure = BoundedWindowsEventRead.Read(interval, selected, 2, (_, _) => mismatch,
+                _ => { formatted = true; return true; });
+            check(failure.Outcome == WindowsEventReadOutcome.InvalidRecord && failure.Records.Count == 0 &&
+                mismatch.ReadCalls == 1 && mismatch.Disposed && !formatted,
+                "Nonconforming records stop the read, do not reach formatting, and are not exposed");
+        }
+
+        int read = 0;
+        var interrupted = new TestCursor(_ => read++ == 0 ? row : throw new UnauthorizedAccessException("Synthetic"));
+        var denied = BoundedWindowsEventRead.Read(interval, selected, 3, (_, _) => interrupted);
+        var unavailable = BoundedWindowsEventRead.Read(interval, selected, 3, (_, _) => throw new IOException("Synthetic"));
+        check(denied.Outcome == WindowsEventReadOutcome.AccessDenied && denied.Records.Count == 1 && interrupted.Disposed &&
+            unavailable.Outcome == WindowsEventReadOutcome.SourceUnavailable && unavailable.Records.Count == 0,
+            "A denied cursor preserves validated independent rows and is distinct from unavailability");
+
+        bool opened = false;
+        check(Reject(() => BoundedWindowsEventRead.Read(interval, selected, 0,
+                (_, _) => { opened = true; return empty; })) &&
+            Reject(() => BoundedWindowsEventRead.Read(interval, selected, BoundedWindowsEventRead.MaxRecords + 1,
+                (_, _) => { opened = true; return empty; })) && !opened,
+            "Invalid record budgets cannot open the source");
+
+        using var cancellation = new CancellationTokenSource();
+        var cancelled = new TestCursor(token =>
+        {
+            check(token == cancellation.Token, "The cursor receives the caller cancellation token");
+            cancellation.Cancel();
+            return row;
+        });
+        try
+        {
+            BoundedWindowsEventRead.Read(interval, selected, 3, (_, _) => cancelled,
+                _ => { formatAttempts++; return true; }, cancellation.Token);
+            check(false, "Cancellation must propagate");
+        }
+        catch (OperationCanceledException)
+        {
+            check(cancelled.Disposed && cancelled.ReadCalls == 1 && formatAttempts == 1,
+                "Mid-read cancellation disposes the cursor and does not format the just-returned record");
+        }
+        try
+        {
+            BoundedWindowsEventRead.Read(interval, selected, 3,
+                (_, _) => { opened = true; return empty; }, cancellationToken: cancellation.Token);
+            check(false, "Pre-cancelled read must not open a cursor");
+        }
+        catch (OperationCanceledException)
+        {
+            check(!opened, "Pre-cancelled read never opens a cursor");
+        }
+    }
+
+    private sealed class TestCursor(Func<CancellationToken, WindowsEventRecordFields?> next) : IWindowsEventRecordCursor
+    {
+        internal int ReadCalls { get; private set; }
+        internal bool Disposed { get; private set; }
+
+        public WindowsEventRecordFields? ReadNext(CancellationToken cancellationToken)
+        {
+            ReadCalls++;
+            return next(cancellationToken);
+        }
+
+        public void Dispose() => Disposed = true;
     }
 
     private static bool Reject(Action operation)
