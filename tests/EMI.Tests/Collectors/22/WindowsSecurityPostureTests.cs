@@ -64,6 +64,28 @@ internal static class WindowsSecurityPostureTests
             result.Observations.All(item => item.Entity != "securityProvider.supplied"),
             "Unsupported, denied and missing evidence never become a disabled or fresh security provider");
 
+        var threshold = new Provider(ProviderFamily.Defender, ProviderCoverage.Observed, capture,
+            SignaturePublishedAt: capture.AddHours(-24).ToOffset(TimeSpan.FromHours(2)),
+            SignatureFreshnessMaximumAge: TimeSpan.FromHours(24));
+        var atLimit = await Sample(threshold);
+        var older = await Sample(threshold with { SignaturePublishedAt = capture.AddHours(-24).AddTicks(-1) });
+        check(Find(atLimit, "providerSignaturePublishedAtUtc") is { Value: DateTimeOffset publication } &&
+            publication == capture.AddHours(-24) && publication.Offset == TimeSpan.Zero &&
+            Find(atLimit, "providerSignatureFreshnessAtCapture").Value is "WithinSuppliedLimit" &&
+            Find(older, "providerSignatureFreshnessAtCapture").Value is "OlderThanSuppliedLimit",
+            "The exact lifetime boundary is inclusive and the normalized publication date stays independent");
+        check(Find(atLimit, "signatureFreshnessMaximumAge") is
+                { Value: 24.0, Unit: "hours", EvidenceType: "Configured", Classification: DataClassification.Restricted } &&
+            Find(supplied, "providerSignatureFreshnessAtCapture") is { Value: null, ValueStatus: "NotCollected" },
+            "A caller-supplied threshold is explicit; a missing threshold cannot invent a freshness verdict");
+        var badThreshold = await Sample(threshold with { SignatureFreshnessMaximumAge = TimeSpan.Zero });
+        var futureWithThreshold = await Sample(threshold with { SignaturePublishedAt = capture.AddTicks(1) });
+        check(Find(badThreshold, "providerSignatureAgeAtCapture").Value is 24.0 &&
+            Find(badThreshold, "providerSignatureFreshnessAtCapture") is { Value: null, ValueStatus: "Unresolved" } &&
+            Find(futureWithThreshold, "providerSignaturePublishedAtUtc") is { Value: null, ValueStatus: "Unresolved" } &&
+            Find(deniedProvider, "providerSignatureFreshnessAtCapture") is { Value: null, ValueStatus: "NotAccessible" },
+            "Invalid thresholds and future or denied dates never become current protection or stale-by-default");
+
         var unsupported = new WindowsSecurityPostureCollector(() => false, (_, _) =>
             throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&

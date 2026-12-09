@@ -86,6 +86,10 @@ public sealed class WindowsSecurityPostureCollector : ICollector
         var at = provider.CapturedAt.ToUniversalTime();
         bool observed = provider.Coverage == ProviderCoverage.Observed && provider.CapturedAt != default &&
             Enum.IsDefined(provider.Family);
+        var suppliedLimit = provider.SignatureFreshnessMaximumAge;
+        var validLimit = suppliedLimit is { } limit && limit > TimeSpan.Zero ? suppliedLimit : null;
+        Add("signatureFreshnessMaximumAge", validLimit?.TotalHours,
+            validLimit.HasValue ? "Present" : suppliedLimit.HasValue ? "Unresolved" : "NotCollected", "hours", "Configured");
         if (!observed)
         {
             string status = provider is { Coverage: ProviderCoverage.AccessDenied, Enabled: null,
@@ -93,25 +97,36 @@ public sealed class WindowsSecurityPostureCollector : ICollector
             Add("providerFamily", null, status);
             Add("providerReportedEnabled", null, status);
             Add("providerEngineVersion", null, status);
+            Add("providerSignaturePublishedAtUtc", null, status);
             Add("providerSignatureAgeAtCapture", null, status, "hours");
+            Add("providerSignatureFreshnessAtCapture", null, status);
             return;
         }
         Add("providerFamily", provider.Family.ToString(), "Present");
         Add("providerReportedEnabled", provider.Enabled, provider.Enabled.HasValue ? "Present" : "Missing");
         Add("providerEngineVersion", provider.EngineVersion?.ToString(), provider.EngineVersion is null ? "Missing" : "Present");
-        double? age = provider.SignaturePublishedAt is { } published && published != default &&
-            published <= provider.CapturedAt ? (provider.CapturedAt - published).TotalHours : null;
-        Add("providerSignatureAgeAtCapture", age, age.HasValue ? "Present" :
-            provider.SignaturePublishedAt.HasValue ? "Unresolved" : "Missing", "hours");
+        DateTimeOffset? publishedAt = provider.SignaturePublishedAt is { } published && published != default &&
+            published <= provider.CapturedAt ? published.ToUniversalTime() : null;
+        var age = publishedAt is { } instant ? provider.CapturedAt - instant : (TimeSpan?)null;
+        string publicationStatus = age.HasValue ? "Present" : provider.SignaturePublishedAt.HasValue ? "Unresolved" : "Missing";
+        Add("providerSignaturePublishedAtUtc", publishedAt, publicationStatus);
+        Add("providerSignatureAgeAtCapture", age?.TotalHours, publicationStatus, "hours");
 
-        void Add(string field, object? value, string status, string? unit = null) =>
-            output.Add(new(entity, field, value, source, at, unit, status, Classification: DataClassification.Restricted));
+        string? freshness = age is { } knownAge && validLimit is { } maximum
+            ? knownAge <= maximum ? "WithinSuppliedLimit" : "OlderThanSuppliedLimit"
+            : null;
+        Add("providerSignatureFreshnessAtCapture", freshness, freshness is not null ? "Present" :
+            age is null ? publicationStatus : suppliedLimit.HasValue ? "Unresolved" : "NotCollected");
+
+        void Add(string field, object? value, string status, string? unit = null, string evidenceType = "Observed") =>
+            output.Add(new(entity, field, value, source, at, unit, status, evidenceType, Classification: DataClassification.Restricted));
     }
 
     internal enum ProviderCoverage { Unavailable, AccessDenied, Observed }
     internal enum ProviderFamily { Defender, OtherSupported }
     internal sealed record ProviderEvidence(ProviderFamily Family, ProviderCoverage Coverage, DateTimeOffset CapturedAt,
-        bool? Enabled = null, Version? EngineVersion = null, DateTimeOffset? SignaturePublishedAt = null);
+        bool? Enabled = null, Version? EngineVersion = null, DateTimeOffset? SignaturePublishedAt = null,
+        TimeSpan? SignatureFreshnessMaximumAge = null);
 
     private static object? ReadRegistry(string path, string name)
     {

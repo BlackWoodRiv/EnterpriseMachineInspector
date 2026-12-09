@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H47 | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/22/WindowsSecurityPostureCollector.cs, tests/EMI.Tests/Collectors/22/WindowsSecurityPostureTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H47 | In progress | Separate supplied security-provider signature date and policy-relative freshness | Wave J11; synthetic supplied provider metadata and explicit fixture freshness threshold only. No live security queries, policy changes, remediation or health conclusion. |
+| MOD-H47 | Verified (portable partial) | Separate supplied security-provider signature date and policy-relative freshness | Wave J11; synthetic supplied provider metadata and explicit fixture freshness threshold only. No live security queries, policy changes, remediation or health conclusion. |
 | DOC-J04 | Verified | Publish ten verified direct portable slices and exact follow-up limits | Documentation only; no full acceptance claimed; preserve Codex reservations and existing official rubric. |
 | MOD-H09B | Verified (portable partial) | Project restricted aggregate diagnostics without forwarding raw audit identifiers | Wave J10; supplied aggregate normalization and synthetic audit only. No raw messages, source identifiers, production audit sink or APP-16K edits. |
 | MOD-H03B | Verified (portable partial) | Project scoped IIS pool lifecycle into standard report observations | Wave J09; supplied synthetic runtime and configuration only. No IIS activity, actual pool names, endpoints, live reads, or APP-16K edits. |
@@ -1185,3 +1184,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H03B | Project scoped IIS pool lifecycle into standard report observations | Release and focused builds clean; 9 IIS report checks through standard JSON and HTML, 1565 main .NET assertions, 88 Python tests and interactive console smoke passed. Kept configured auto-start/periodic recycling distinct from worker and pool observations, conflicts, missing evidence and time limits. No live IIS read, worker activation or rubric credit. |
 | 2026-12-09 | MOD-H09B | Project restricted aggregate diagnostics without forwarding raw audit identifiers | Release and focused builds clean; 9 diagnostic report checks through validated restricted JSON and HTML, 1565 main .NET assertions, 88 Python tests and interactive console smoke passed. Kept bounded aggregate diagnostic counts distinct from recorded consent decisions and excluded injected raw payload and correlation identifiers. No production audit sink or platform acceptance tested. |
 | 2026-12-09 | DOC-J04 | Publish ten verified direct portable slices and exact follow-up limits | Verified forty distinct direct targets, ten partial deliveries with exact evidence, and exact J08 hosted Windows smoke. Live adapters and protected production audit effects remain out of scope; no rubric or full-module promotion. |
+| 2026-12-09 | MOD-H47 | Separate supplied security-provider signature date and policy-relative freshness | Release 0 warnings/errors, 1568 portable assertions (three new signature freshness checks), 88 Python tests and interactive console smoke passed. UTC publication date, diagnostic age and caller-supplied freshness limit remain independent; missing/invalid/denied evidence does not imply staleness or protection. No live security provider or remediation tested. |
