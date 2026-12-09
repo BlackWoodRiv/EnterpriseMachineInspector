@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| WIN-04F | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/04/WindowsVolumeCollector.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-04F | In progress | Report basic read-only filesystem capabilities for sampled fixed volumes | Only fixed drive-letter root metadata; no access to contents, serial numbers, removable drives or configuration changes |
+| WIN-04F | Verified (portable) | Report basic read-only filesystem capabilities for sampled fixed volumes | Release build without warnings and 1058 assertions passed. Selected filesystem feature bits retain true, false, inaccessible and not-collected states; no contents, labels or serial numbers are requested by the new API call. |
 | WIN-04E | Verified (portable) | Distinguish unavailable and inconsistent fixed-volume capacity evidence | Release build without warnings and 1057 assertions passed. Fixed volume capacity evidence is explicitly comparable, incomplete or inconsistent; zero capacity and inconsistent free space do not yield a fabricated usage value. |
 | WIN-03K | Verified (portable) | Expose cache line-size range and distinct known cache type counts | Release build without warnings and 1055 assertions passed. Checked typed distinct cache counts, omitted line/type metadata, and exact reported minimum/maximum line bytes. |
 | WIN-03J | Verified (portable) | Report bounded processor cache counts and total bytes by level | Release build without warnings and 1054 assertions passed. Valid cache records are counted and summed by supported level; missing bytes and unsupported levels stay explicit, and malformed native buffers never yield partial confident totals. |
@@ -622,3 +621,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-03J | Report bounded processor cache counts and total bytes by level |  |
 | 2026-12-09 | WIN-03K | Expose cache line-size range and distinct known cache type counts |  |
 | 2026-12-09 | WIN-04E | Distinguish unavailable and inconsistent fixed-volume capacity evidence |  |
+| 2026-12-09 | WIN-04F | Report basic read-only filesystem capabilities for sampled fixed volumes |  |

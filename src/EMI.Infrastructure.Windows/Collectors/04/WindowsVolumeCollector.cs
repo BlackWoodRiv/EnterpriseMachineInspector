@@ -9,6 +9,13 @@ public sealed partial class WindowsVolumeCollector : ICollector
 {
     internal const int MaximumDriveCandidates = 26;
     private const string CoverageEntity = "storage:fixedDriveLetters";
+    private static readonly (string Field, uint Flag)[] FileSystemCapabilities =
+    [
+        ("fileSystemPreservesNameCase", 0x00000002),
+        ("fileSystemSupportsUnicodeNames", 0x00000004),
+        ("fileSystemSupportsFileCompression", 0x00000010),
+        ("fileSystemSupportsSparseFiles", 0x00000040)
+    ];
 
     private readonly Func<bool> isSupported;
     private readonly Func<IEnumerable<VolumeProbe>> enumerate;
@@ -47,6 +54,27 @@ public sealed partial class WindowsVolumeCollector : ICollector
             if (Read("fileSystem", volume.FileSystem) is string name && !string.IsNullOrWhiteSpace(name))
                 fileSystemsReported++;
             Read("volumeLabel", volume.Label);
+
+            const string capabilitiesSource = "GetVolumeInformationW.lpFileSystemFlags";
+            uint? fileSystemFlags = null;
+            string capabilitiesStatus = "NotCollected";
+            if (volume.ReadFileSystemFlags is { } readFlags)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    fileSystemFlags = readFlags();
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+                {
+                    // Failure is not evidence that the file-system capability is absent.
+                }
+                capabilitiesStatus = fileSystemFlags.HasValue ? "Present" : "NotAccessible";
+            }
+            foreach (var (field, flag) in FileSystemCapabilities)
+                observations.Add(new Observation(volume.Path, field,
+                    fileSystemFlags is uint flags ? (flags & flag) != 0 : null, capabilitiesSource,
+                    DateTimeOffset.UtcNow, ValueStatus: capabilitiesStatus));
             Read("volumeGuidPath", volume.GuidPath, source: "GetVolumeNameForVolumeMountPointW");
             var capacity = Read("capacity", volume.Capacity, "bytes");
             if (capacity is long positiveCapacity && positiveCapacity > 0)
@@ -142,7 +170,8 @@ public sealed partial class WindowsVolumeCollector : ICollector
     private static IEnumerable<VolumeProbe> EnumerateDriveLetters() =>
         DriveInfo.GetDrives().Select(drive => new VolumeProbe(drive.Name, drive.DriveType,
             () => drive.DriveFormat, () => drive.VolumeLabel, () => ReadGuidPath(drive.Name),
-            () => drive.TotalSize, () => drive.TotalFreeSpace, () => drive.AvailableFreeSpace));
+            () => drive.TotalSize, () => drive.TotalFreeSpace, () => drive.AvailableFreeSpace,
+            () => ReadFileSystemFlags(drive.Name)));
 
     private static unsafe string? ReadGuidPath(string root)
     {
@@ -152,11 +181,23 @@ public sealed partial class WindowsVolumeCollector : ICollector
         return GetVolumeNameForVolumeMountPoint(root, buffer, length) ? new string(buffer) : null;
     }
 
+    private static uint? ReadFileSystemFlags(string root) =>
+        GetVolumeInformation(root, 0, 0, 0, 0, out uint flags, 0, 0) ? flags : null;
+
+    // Request only flags. The API does not return the volume serial number, label or file-system string here.
+    // https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-getvolumeinformationw
+    [LibraryImport("kernel32.dll", EntryPoint = "GetVolumeInformationW", StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetVolumeInformation(string root, nint volumeName, uint volumeNameLength,
+        nint volumeSerial, nint maximumComponentLength, out uint fileSystemFlags, nint fileSystemName,
+        uint fileSystemNameLength);
+
     [LibraryImport("kernel32.dll", EntryPoint = "GetVolumeNameForVolumeMountPointW",
         StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static unsafe partial bool GetVolumeNameForVolumeMountPoint(string root, char* volumePath, uint length);
 
     internal sealed record VolumeProbe(string Path, DriveType Type, Func<object?> FileSystem, Func<object?> Label,
-        Func<object?> GuidPath, Func<object?> Capacity, Func<object?> Free, Func<object?> AvailableToCaller);
+        Func<object?> GuidPath, Func<object?> Capacity, Func<object?> Free, Func<object?> AvailableToCaller,
+        Func<uint?>? ReadFileSystemFlags = null);
 }

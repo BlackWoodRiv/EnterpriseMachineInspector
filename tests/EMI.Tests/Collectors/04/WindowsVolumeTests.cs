@@ -119,6 +119,22 @@ internal static class WindowsVolumeTests
             !zeroCapacity.Observations.Any(item => item.Field == "used"),
             "A zero-capacity fixed-volume sample does not yield invented zero usage");
 
+        var capabilityFixture = await new WindowsVolumeCollector(() => true, () =>
+        [
+            fixedVolume with { ReadFileSystemFlags = () => 0x00000004u | 0x00000040u },
+            restricted with { ReadFileSystemFlags = () => throw new UnauthorizedAccessException() },
+            network with { ReadFileSystemFlags = () => throw new InvalidOperationException("Nonfixed volumes must not be queried.") }
+        ]).CollectAsync(default);
+        Observation Capability(string drive, string field) => capabilityFixture.Observations.Single(item =>
+            item.Entity == drive && item.Field == field);
+        check(Capability(fixedVolume.Path, "fileSystemSupportsUnicodeNames") is
+                { Value: true, ValueStatus: "Present", Source: "GetVolumeInformationW.lpFileSystemFlags" } &&
+            Capability(fixedVolume.Path, "fileSystemSupportsSparseFiles").Value is true &&
+            Capability(fixedVolume.Path, "fileSystemSupportsFileCompression").Value is false &&
+            Capability(restricted.Path, "fileSystemSupportsFileCompression") is { Value: null, ValueStatus: "NotAccessible" } &&
+            Find(fixedVolume.Path, "fileSystemSupportsFileCompression") is { Value: null, ValueStatus: "NotCollected" },
+            "File-system capability bits distinguish present, explicit false, unreadable, and uncollected without accessing files");
+
         var unsupported = new WindowsVolumeCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "04") is WindowsVolumeCollector,
