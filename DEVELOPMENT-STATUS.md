@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G13 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationSourceOwnership.cs, tests/EMI.Tests/Analysis/ConfigurationSourceOwnershipTests.cs, tests/EMI.Tests/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G13 | In progress | Summarize approved configuration-source ownership and ambiguous claims | Use only synthetic caller-supplied approved roots and opaque source/owner claims; no file, raw value or secret access. |
 | MOD-G04A | Verified statically; Windows CI pending | Verify fixed-volume free-space unit conversion on hosted Windows | Hosted exact result pending. Test covers snapshot arithmetic and explicit unavailable results only. |
 | MOD-G12 | Verified (portable) | Deduplicate approved normalized application roots and preserve distinct application placements | Portable synthetic normalization only; live approved root discovery remains unrun. |
 | MOD-G04 | Verified (portable) | Report fixed-volume free GiB and percentage for coherent capacity pairs | Portable fixtures verified; isolated Windows source and full module acceptance separate. |
