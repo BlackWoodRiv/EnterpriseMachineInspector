@@ -13,21 +13,27 @@ public static class WindowsFileScope
         [NotNullWhen(true)] out string? resourceId)
     {
         resourceId = null;
-        string root = approvedRoot.Replace('/', '\\');
         string child = relativePath.Replace('/', '\\');
+        if (!TryNormalizeRoot(approvedRoot, out var root) || !HasOnlySafeComponents(child))
+            return false;
+
+        resourceId = root.EndsWith('\\') ? root + child : $@"{root}\{child}";
+        return true;
+    }
+
+    internal static bool TryNormalizeRoot(string approvedRoot, [NotNullWhen(true)] out string? normalizedRoot)
+    {
+        normalizedRoot = null;
+        string root = approvedRoot.Replace('/', '\\');
         if (root.Length < 3 || !char.IsAsciiLetter(root[0]) || root[1] != ':' || root[2] != '\\' ||
             root.Contains(@"\\", StringComparison.Ordinal))
             return false;
 
         string rootComponents = root[3..].TrimEnd('\\');
-        if ((rootComponents.Length > 0 && !HasOnlySafeComponents(rootComponents)) ||
-            !HasOnlySafeComponents(child))
+        if (rootComponents.Length > 0 && !HasOnlySafeComponents(rootComponents))
             return false;
 
-        char drive = char.ToUpperInvariant(root[0]);
-        resourceId = rootComponents.Length == 0
-            ? $@"{drive}:\{child}"
-            : $@"{drive}:\{rootComponents}\{child}";
+        normalizedRoot = char.ToUpperInvariant(root[0]) + root[1..3] + rootComponents;
         return true;
     }
 

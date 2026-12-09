@@ -42,3 +42,6 @@ jobs:
       - name: Compare verified Windows report bundles
         shell: pwsh
         run: ./tests/WindowsComparisonSmoke.ps1 -Executable ./artifacts/win-x64/emi.exe
+      - name: Verify native Windows directory boundaries
+        shell: pwsh
+        run: ./tests/WindowsDirectoryBoundarySmoke.ps1
