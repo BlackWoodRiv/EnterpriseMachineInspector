@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G25 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ScopedOwnershipEvidence.cs, tests/EMI.WindowsAclOwnershipSmoke/EMI.WindowsAclOwnershipSmoke.csproj, tests/EMI.WindowsAclOwnershipSmoke/Program.cs, .github/workflows/ci.yml; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G25 | In progress | Validate scoped owner and group reads without changing Windows ACLs | Only a self-created empty hosted Windows fixture with explicit temporary scope; no owner/group identifiers emitted, no real paths, ACL writes or SID resolution. |
 | MOD-G54B | Implemented (hosted verification pending) | Reapply the original disposable fixture DACL descriptor | Fixture ACL exact original descriptor applies explicitly; hosted proof pending. No real log ACLs or user machine tested. |
 | MOD-G46 | Implemented (hosted verification pending) | Verify firewall profile inspection leaves hosted Windows policy unchanged | Hosted Windows exact test must pass; only approved active profile flags, no rules or policy changes, acceptance of full module still open. |
 | MOD-G54A | Implemented (hosted verification pending) | Restore exact disposable fixture denial rule after native test | Fixture ACL restoration fixed; exact hosted verdict pending, no actual user changes or source reads. |
