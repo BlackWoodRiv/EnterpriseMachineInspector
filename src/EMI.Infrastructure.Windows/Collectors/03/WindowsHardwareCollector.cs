@@ -135,6 +135,17 @@ public sealed partial class WindowsHardwareCollector : ICollector
                 level.OmittedSizes == 0 ? "Present" : "Partial", EvidenceType: "Inferred"));
             observations.Add(new Observation(entity, "cacheOmittedSizeCount", level.OmittedSizes,
                 cacheSource, now, "count", EvidenceType: "Inferred"));
+            string lineStatus = level.MinLineBytes is null ? "Unresolved" : level.OmittedLineSizes == 0 ? "Present" : "Partial";
+            observations.Add(new Observation(entity, "cacheMinLineBytes", level.MinLineBytes,
+                cacheSource, now, "bytes", lineStatus, EvidenceType: "Inferred"));
+            observations.Add(new Observation(entity, "cacheMaxLineBytes", level.MaxLineBytes,
+                cacheSource, now, "bytes", lineStatus, EvidenceType: "Inferred"));
+            observations.Add(new Observation(entity, "cacheOmittedLineSizeCount", level.OmittedLineSizes,
+                cacheSource, now, "count", EvidenceType: "Inferred"));
+            observations.Add(new Observation(entity, "cacheDistinctKnownTypes", level.KnownTypes,
+                cacheSource, now, "count", EvidenceType: "Inferred"));
+            observations.Add(new Observation(entity, "cacheUnresolvedTypeCount", level.OmittedTypes,
+                cacheSource, now, "count", EvidenceType: "Inferred"));
         }
 
         foreach (var (entity, field, path, registryName) in HardwareFields)

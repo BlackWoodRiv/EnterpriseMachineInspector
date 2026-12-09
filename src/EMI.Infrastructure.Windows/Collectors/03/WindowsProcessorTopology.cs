@@ -18,7 +18,32 @@ internal static partial class WindowsProcessorTopology
 
     internal readonly record struct CoreAssessment(int? Cores, int? LogicalProcessors, string CoreCoverage, string LogicalCoverage);
     private readonly record struct TopologyBuffer(byte[]? Bytes, int Length, string Coverage);
-    internal readonly record struct CacheLevelAssessment(int Level, int Records, ulong? ObservedBytes, int OmittedSizes);
+    internal readonly record struct CacheLevelAssessment(int Level, int Records, ulong? ObservedBytes, int OmittedSizes)
+    {
+        public ushort? MinLineBytes { get; init; }
+        public ushort? MaxLineBytes { get; init; }
+        public int OmittedLineSizes { get; init; }
+        public int KnownTypes { get; init; }
+        public int OmittedTypes { get; init; }
+    }
+
+    private readonly record struct CacheAccumulator(int Count, ulong Bytes, int UnknownSize,
+        ushort MinLine, ushort MaxLine, int UnknownLine, uint TypeMask, int UnknownType)
+    {
+        internal CacheAccumulator Add(uint bytes, ushort line, uint type) => new(Count + 1, Bytes + bytes,
+            UnknownSize + (bytes == 0 ? 1 : 0), line != 0 && (MinLine == 0 || line < MinLine) ? line : MinLine,
+            line > MaxLine ? line : MaxLine, UnknownLine + (line == 0 ? 1 : 0),
+            type <= 3 ? TypeMask | (1u << (int)type) : TypeMask, UnknownType + (type > 3 ? 1 : 0));
+
+        internal CacheLevelAssessment Assess(int level) => new(level, Count, UnknownSize == Count ? null : Bytes, UnknownSize)
+        {
+            MinLineBytes = MinLine == 0 ? null : MinLine,
+            MaxLineBytes = MaxLine == 0 ? null : MaxLine,
+            OmittedLineSizes = UnknownLine,
+            KnownTypes = BitOperations.PopCount(TypeMask),
+            OmittedTypes = UnknownType
+        };
+    }
     internal sealed record CacheAssessment(string Coverage, IReadOnlyList<CacheLevelAssessment> Levels, int UnknownLevels);
 
 
@@ -138,7 +163,7 @@ internal static partial class WindowsProcessorTopology
             return new("Truncated", [], 0);
 
         int minimumLength = 40 + pointerSize + 8;
-        var perLevel = new SortedDictionary<int, (int Count, ulong Bytes, int UnknownSize)>();
+        var perLevel = new SortedDictionary<int, CacheAccumulator>();
         int unknownLevels = 0;
         while (!buffer.IsEmpty)
         {
@@ -155,15 +180,18 @@ internal static partial class WindowsProcessorTopology
                 unknownLevels++;
             else
             {
-                var old = perLevel.GetValueOrDefault(level);
-                perLevel[level] = (old.Count + 1, old.Bytes + bytes, old.UnknownSize + (bytes == 0 ? 1 : 0));
+                ushort lineBytes = BinaryPrimitives.ReadUInt16LittleEndian(buffer[10..]);
+                // CacheUnified, CacheInstruction, CacheData and CacheTrace are the known concrete types.
+                // https://learn.microsoft.com/windows/win32/api/winnt/ne-winnt-processor_cache_type
+                uint cacheType = BinaryPrimitives.ReadUInt32LittleEndian(buffer[16..]);
+                perLevel[level] = perLevel.GetValueOrDefault(level).Add(bytes, lineBytes, cacheType);
             }
             buffer = buffer[(int)recordLength..];
         }
 
-        var levels = perLevel.Select(pair => new CacheLevelAssessment(pair.Key, pair.Value.Count,
-            pair.Value.UnknownSize == pair.Value.Count ? null : pair.Value.Bytes, pair.Value.UnknownSize)).ToArray();
-        return new(unknownLevels != 0 || levels.Any(level => level.OmittedSizes != 0) ? "Partial" : "Present",
+        var levels = perLevel.Select(pair => pair.Value.Assess(pair.Key)).ToArray();
+        return new(unknownLevels != 0 || levels.Any(level =>
+            level.OmittedSizes != 0 || level.OmittedLineSizes != 0 || level.OmittedTypes != 0) ? "Partial" : "Present",
             Array.AsReadOnly(levels), unknownLevels);
     }
 

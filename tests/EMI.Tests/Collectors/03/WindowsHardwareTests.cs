@@ -18,7 +18,8 @@ internal static class WindowsHardwareTests
             "BIOSVendor" => throw new UnauthorizedAccessException(),
             _ => null
         }, () => 6UL, () => (128u, (ushort)2), () => 4096, () => 65_536u, _ => new(2, "Present"), _ => new(12, 24, "Present", "Present"),
-            _ => new("Partial", [new(2, 2, 262_144UL, 1)], 0));
+            _ => new("Partial", [new(2, 2, 262_144UL, 1)
+            { MinLineBytes = 64, MaxLineBytes = 64, KnownTypes = 1, OmittedLineSizes = 1, OmittedTypes = 1 }], 0));
         var result = await collector.CollectAsync(default);
         Observation Find(string entity, string field) =>
             result.Observations.Single(item => item.Entity == entity && item.Field == field);
@@ -106,13 +107,15 @@ internal static class WindowsHardwareTests
                 { Cores: null, LogicalProcessors: null, CoreCoverage: "Unresolved" },
             "Overlapping masks invalidate the logical count; malformed records invalidate both counts");
 
-        static byte[] CacheRow(byte level, uint bytes, int pointerSize = 8)
+        static byte[] CacheRow(byte level, uint bytes, int pointerSize = 8, ushort line = 64, uint type = 0)
         {
             byte[] data = new byte[40 + pointerSize + 8];
             BinaryPrimitives.WriteUInt32LittleEndian(data, WindowsProcessorTopology.ProcessorCacheRelation);
             BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(4), (uint)data.Length);
             data[8] = level;
+            BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(10), line);
             BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(12), bytes);
+            BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(16), type);
             return data;
         }
         check(Find("cpu:cache:L2", "cacheRecordCount").Value is 2 &&
@@ -121,13 +124,22 @@ internal static class WindowsHardwareTests
             "The report distinguishes a partial byte sum from fully observed cache records");
         var caches = WindowsProcessorTopology.SummarizeCaches([
             .. CacheRow(2, uint.MaxValue), .. CacheRow(1, 0), .. CacheRow(2, 2), .. CacheRow(4, 1024)], 8);
-        check(caches is { Coverage: "Partial", UnknownLevels: 1 } && caches.Levels.SequenceEqual([
-                new(1, 1, null, 1), new(2, 2, (ulong)uint.MaxValue + 2, 0)]) &&
+        check(caches is { Coverage: "Partial", UnknownLevels: 1 } && caches.Levels.Select(level => (level.Level, level.Records, level.ObservedBytes, level.OmittedSizes)).SequenceEqual([
+                (1, 1, (ulong?)null, 1), (2, 2, (ulong?)uint.MaxValue + 2, 0)]) &&
             WindowsProcessorTopology.SummarizeCaches(CacheRow(3, 4096, 4), 4).Levels.Single().ObservedBytes == 4096,
             "Native cache records are counted and added by known level without 32-bit overflow or guessed sizes");
         check(WindowsProcessorTopology.SummarizeCaches(CacheRow(1, 4096)[..^1], 8) is
                 { Coverage: "Unresolved", Levels.Count: 0 },
             "An incomplete native cache structure cannot yield a confident aggregate");
+
+        var cacheGeometry = WindowsProcessorTopology.SummarizeCaches([
+            .. CacheRow(1, 4096, line: 32, type: 0), .. CacheRow(1, 4096, line: 128, type: 2),
+            .. CacheRow(1, 4096, line: 0, type: 2), .. CacheRow(1, 4096, line: 64, type: 999)], 8);
+        check(cacheGeometry is { Coverage: "Partial" } && cacheGeometry.Levels.Single() is
+                { MinLineBytes: 32, MaxLineBytes: 128, OmittedLineSizes: 1, KnownTypes: 2, OmittedTypes: 1 } &&
+            Find("cpu:cache:L2", "cacheMinLineBytes") is { Value: (ushort)64, Unit: "bytes", ValueStatus: "Partial" } &&
+            Find("cpu:cache:L2", "cacheDistinctKnownTypes").Value is 1,
+            "Cache line ranges use positive native sizes and distinct type counts omit unknowns and duplicates");
 
         var noMemory = new WindowsHardwareCollector(() => true, () => null, (_, _) => "fixture", () => null,
             () => (0u, (ushort)1), () => 0, () => 0u);
