@@ -11,6 +11,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import zipfile
+import xml.etree.ElementTree as ET
 
 
 STATUSES = ("Success", "Partial", "Skipped", "NotSupported", "AccessDenied", "Failed", "Cancelled")
@@ -298,6 +299,35 @@ def run_smoke(dotnet, emi, summary_bytes):
         with zipfile.ZipFile(workbook) as aggregate_book:
             require("xl/worksheets/sheet3.xml" not in aggregate_book.namelist(),
                     "Default coverage-xlsx workbook must remain aggregate only")
+
+        # Independently author summary JSON and parse the workbook's typed cells without using
+        # product helper code. These fabricated numbers exercise serialization, not machine plausibility.
+        large_integer = deepcopy(restricted)
+        memory = next(run for run in large_integer["runs"] if run["collector"]["id"] == "03")
+        readings = {"usablePhysical": 18_446_744_073_709_551_615, "availablePhysical": 999_999_999_999_999}
+        for observation in memory["result"]["observations"]:
+            if observation["field"] in readings:
+                observation["value"] = readings[observation["field"]]
+        large_path = root / "synthetic-lossless-integer"
+        write_bundle(large_path, large_integer, json.dumps(large_integer).encode("utf-8"))
+        large_result = review("--report", large_path, "--format", "coverage-hardware-xlsx",
+                              "--output", detailed_parent)
+        require(large_result.returncode == 0 and not large_result.stderr,
+                "The detailed workbook should accept both exact synthetic integer readings")
+        large_workbook = Path(json.loads(large_result.stdout)["output"]) / "module-coverage.xlsx"
+        ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+        with zipfile.ZipFile(large_workbook) as container:
+            worksheet = ET.fromstring(container.read("xl/worksheets/sheet3.xml"))
+        cells = {cell.attrib["r"]: cell for cell in worksheet.findall(".//m:c", ns)}
+        require(cells["A2"].findtext("m:is/m:t", namespaces=ns) == "OS-usable physical memory" and
+                cells["B2"].attrib.get("t") == "inlineStr" and
+                cells["B2"].findtext("m:is/m:t", namespaces=ns) == str(readings["usablePhysical"]) and
+                cells["B2"].find("m:v", ns) is None and cells["B2"].find("m:f", ns) is None,
+                "The oversized exact integer should be inline text, not a rounded number or formula")
+        require(cells["A3"].findtext("m:is/m:t", namespaces=ns) == "Available physical memory" and
+                cells["B3"].attrib.get("t") == "n" and
+                cells["B3"].findtext("m:v", namespaces=ns) == str(readings["availablePhysical"]),
+                "The exact 15-digit boundary should remain a numeric cell")
 
         def validate_workbook(directory):
             return subprocess.run([dotnet, str(emi), "validate-workbook", "--export", str(directory)],
