@@ -1,4 +1,6 @@
 using EMI.Domain;
+using EMI.Application.Analysis;
+using EMI.Reporting;
 using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
 
@@ -6,6 +8,7 @@ internal static class WindowsVolumeTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckApprovedStorageTopology(check);
         const string guid = @"\\?\Volume{d58debd1-06c4-48da-8a38-089d7bcf8eca}\";
         var fixedVolume = new WindowsVolumeCollector.VolumeProbe(@"C:\", DriveType.Fixed,
             () => "NTFS", () => "", () => guid, () => 1000L, () => 400L, () => 200L);
@@ -252,5 +255,75 @@ internal static class WindowsVolumeTests
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "04") is WindowsVolumeCollector,
             "Module 04 registers a platform-guarded collector");
+    }
+
+    private static void CheckApprovedStorageTopology(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), disk1 = Guid.NewGuid(), disk2 = Guid.NewGuid(),
+            first = Guid.NewGuid(), second = Guid.NewGuid(), volume = Guid.NewGuid(), foreign = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        var approved = new ApprovedStorageTopologyScope(scope, snapshot, [disk1, disk2], [first, second], [volume]);
+        var disks = new SuppliedStorageCapture<SuppliedStorageDisk>(scope, snapshot, now, SuppliedStorageCoverage.Complete,
+            [new(disk1, SuppliedStorageKind.Physical, 1024), new(disk2, SuppliedStorageKind.Virtual, 4096)]);
+        var partitions = new SuppliedStorageCapture<SuppliedStoragePartition>(scope, snapshot, now, SuppliedStorageCoverage.Complete,
+            [new(first, disk1, 200, 300), new(second, disk2, 1000, 1024)]);
+        var links = new SuppliedStorageCapture<SuppliedStorageVolumeLink>(scope, snapshot, now, SuppliedStorageCoverage.Complete,
+            [new(volume, first), new(volume, second), new(volume, first), new(foreign, foreign)]);
+        Collection Project(SuppliedStorageCapture<SuppliedStorageDisk>? d, SuppliedStorageCapture<SuppliedStoragePartition>? p,
+            SuppliedStorageCapture<SuppliedStorageVolumeLink>? v) => ApprovedStorageTopologyReport.Project(approved, now, d, p, v);
+        Observation Get(Collection report, string suffix, string field) =>
+            report.Observations.Single(item => item.Entity.EndsWith(suffix, StringComparison.Ordinal) && item.Field == field);
+
+        var valid = Project(disks, partitions, links);
+        check(valid.Status == RunStatus.Success && Get(valid, ".disk:1", "diskKind").Value is "Physical" &&
+            Get(valid, ".disk:2", "diskKind").Value is "Virtual" &&
+            Get(valid, ".partition:2", "diskOrdinal").Value is 2 &&
+            Get(valid, ".volume:1", "associatedPartitionOrdinals").Value is "1,2" &&
+            valid.Observations.All(item => item.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "Approved volume evidence can span independently identified physical and virtual disk extents.");
+        var overlaps = Project(disks, partitions with { Rows = [partitions.Rows[0], new(second, disk1, 300, 128)] }, links);
+        var overflow = Project(disks, partitions with { Rows = [new(first, disk1, 1, ulong.MaxValue), partitions.Rows[1]] }, links);
+        check(overlaps.Status == RunStatus.Partial &&
+            Get(overlaps, ".partition:1", "partitionState").Value is "OverlappingExtent" &&
+            Get(overlaps, ".partition:2", "partitionState").Value is "OverlappingExtent" &&
+            Get(overflow, ".partition:1", "partitionState").Value is "ExtentOutsideDisk" &&
+            Get(overflow, ".volume:1", "associatedPartitionOrdinals").Value is "2",
+            "Overlapping and overflow-sized extents cannot resolve into a volume layout.");
+        var denied = Project(disks, partitions, links with { Coverage = SuppliedStorageCoverage.AccessDenied, Rows = [] });
+        var empty = Project(disks, partitions, links with { Rows = [] });
+        check(denied.Status == RunStatus.Partial && Get(denied, ".volume:1", "volumeAssociationState").Value is "AccessDenied" &&
+            !denied.Observations.Any(item => item.Field == "associatedPartitionOrdinals") &&
+            empty.Status == RunStatus.Success && Get(empty, ".volume:1", "volumeAssociationState").Value is "NoAssociationsInCompleteScope",
+            "Denied volume evidence cannot be treated as an observed empty source.");
+        var datedPartition = Project(disks, partitions with { ObservedAt = now.AddMinutes(-11) }, links);
+        var datedLink = Project(disks, partitions, links with { ObservedAt = now.AddMinutes(-11) });
+        check(Get(datedPartition, ".partition:1", "partitionState").Value is "OutsideComparisonWindow" &&
+            Get(datedLink, ".volume:1", "volumeAssociationState").Value is "OutsideComparisonWindow" &&
+            datedLink.Observations.All(item => item.Field != "associatedPartitionOrdinals"),
+            "The same snapshot reference does not override the time window for comparing supplied sources.");
+        var foreignDisk = Project(disks with { Snapshot = foreign }, partitions, links);
+        check(Get(foreignDisk, "approvedTopology", "diskCoverage").Value is "ScopeMismatch" &&
+            Get(foreignDisk, ".partition:1", "partitionState").Value is "DiskNotVerified" &&
+            Get(foreignDisk, ".volume:1", "unresolvedAssociationCount").Value is 2,
+            "Foreign snapshots do not substantiate same-scope partitions or their dependent volumes.");
+
+        var destination = Directory.CreateTempSubdirectory("emi-approved-storage-layout-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("04", "Storage"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, destination);
+            var validation = ReportValidator.LoadSnapshot(destination);
+            string html = File.ReadAllText(Path.Combine(destination.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(destination.FullName, "summary.json"));
+            check(validation is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("associatedPartitionOrdinals", StringComparison.Ordinal) &&
+                json.Contains("diskKind", StringComparison.Ordinal) &&
+                new[] {scope, snapshot, disk1, disk2, first, second, volume, foreign}.All(id =>
+                    !html.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase)),
+                "Standard reports contain layout and provenance but no approved storage identity tokens.");
+        }
+        finally { destination.Delete(recursive: true); }
     }
 }

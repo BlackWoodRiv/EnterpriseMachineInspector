@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| WIN-04P | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedStorageTopologyReport.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-04P | In progress | Project supplied disk partition and volume associations with bounded extents | W70-11 / 04.5 preparation: normalized synthetic disk, volume and partition references and extent provenance; no storage I/O, mount paths, native Windows claims, or rubric credit. |
+| WIN-04P | Implemented (portable topology projection; native gate open) | Project supplied disk partition and volume associations with bounded extents | W70-11 / 04.5 preparation: normalized synthetic disk, volume and partition references and extent provenance; no storage I/O, mount paths, native Windows claims, or rubric credit. |
 | WIN-26C | Implemented (portable PnP association; representative hardware gate open) | Project approved PnP device-class and driver association evidence | W70-50 / 26.2 preparation: normalized synthetic opaque device/driver references, exact observed coverage and approved device classes; no native PnP, device paths, identifiers in reports, or rubric credit. |
 | APP-11F | Implemented (portable scan bridge; default native provider remains open) | Connect supplied IIS configuration evidence to explicitly scoped scan orchestration | W70-29 preparation: portable injected normalized provider only, explicit expiry and exact evidence scope, never auto-register or read files or OS. No second CI attempt or rubric promotion. |
 | DOC-11E | Verified (exact approved Windows fixture) | Record exact approved IIS configuration fixture disposition | Use only the exact attempt-1 job from APP-11E commit. Verify host marker and cleanup where present; no rubric, candidate or native collector promotion; no rerun. |
@@ -1479,3 +1478,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-11E | Record exact approved IIS configuration fixture disposition | Exact APP-11E workflow run 48422488892 job 148727219627 passed. Both EMI_NORMALIZED_IIS_LOCAL_REPORT_PASSED and EMI_APPROVED_IIS_LOCAL_CONFIG_PASSED observed; inherited native setting, unchanged fixture hash, report integrity and cleanup verified. Approval consumed. No broader 11.3, candidate or rubric credit. |
 | 2026-12-09 | APP-11F | Connect supplied IIS configuration evidence to explicitly scoped scan orchestration | Standard scanner output now accepts a scoped injected IIS provider, rejecting absent/expired approval before reads and discarding returns after expiry or foreign evidence. Clean Release, 1795 .NET assertions, 96 Python tests, menu/console smoke and Wave 70 audit. No Windows-native action, default provider, rerun or criterion credit. |
 | 2026-12-09 | WIN-26C | Project approved PnP device-class and driver association evidence | Supplied exact scoped PnP class and driver pairing preserves denied/ambiguous/foreign/stale coverage and keeps opaque identifiers out of HTML/JSON. Clean Release, 1800 .NET assertions, 96 Python, Wave70 and console smoke. Representative native PnP coverage remains open; no criterion credit. |
+| 2026-12-09 | WIN-04P | Project supplied disk partition and volume associations with bounded extents | Approved supplied physical/virtual disk, bounded partition extents and multi-partition volume relationships. Overflow, overlap, denied, foreign and stale evidence fail closed, no raw identities or Windows/storage access. Clean Release, 1806 .NET assertions, 96 Python, Wave70 and console smoke. Native validation and criterion credit remain open. |
