@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-02G | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/02/WindowsOsCollector.cs, tests/EMI.Tests/Collectors/02/WindowsOsTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-02G | In progress | Publish explicit provenance for upgrade-reported installation dates in module output | Never infer original installation or an upgrade event from the current registry timestamp. |
+| WIN-02G | Verified (portable) | Publish explicit provenance for upgrade-reported installation dates in module output | Portable fixtures verified; registry record is not proof of initial installation or upgrade. |
 | WIN-02F | Verified statically; Windows CI pending | Add scoped hosted assertion for OS build and machine architecture | Hosted exact result pending. Localized width can remain unavailable; unsupported CPU ISA not inferred. |
 | WIN-02E | Verified (portable) | Distinguish matching, differing and unavailable registry/runtime build evidence | Portable fixtures verified; exact Windows comparison tracked separately. |
 | WAVE-30F | Verified (planning) | Track thirty fresh module and report development tasks | Planning only; reserve one implementation at a time. |
@@ -748,3 +747,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WAVE-30F | Track thirty fresh module and report development tasks | Compared thirty unique IDs against the baseline and recorded discrete check targets. No implementation outcome credited. |
 | 2026-12-09 | WIN-02E | Distinguish matching, differing and unavailable registry/runtime build evidence | Release build: 0 warnings; 1169 .NET assertions and 88 Python tests passed. Match, difference, missing and malformed evidence use only existing reads. Hosted package and architecture cross-check are separate. |
 | 2026-12-09 | WIN-02F | Add scoped hosted assertion for OS build and machine architecture | Checked the exact one-file insertion and Microsoft CIM field contract. Windows execution pending; no independent CPU-instruction-set claim. |
+| 2026-12-09 | WIN-02G | Publish explicit provenance for upgrade-reported installation dates in module output | Release build: 0 warnings; 1173 .NET assertions and 88 Python tests passed. Usable, absent, malformed and denied install-time scope preserves the sampled source. Hosted package separate. |

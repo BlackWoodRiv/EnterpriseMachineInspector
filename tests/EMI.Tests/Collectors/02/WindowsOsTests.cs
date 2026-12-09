@@ -32,6 +32,11 @@ internal static class WindowsOsTests
         check(Find("registryReportedInstallTimeUtc") is { Value: DateTimeOffset installed, EvidenceType: "Configured" } install &&
             installed == installTime && install.Source.EndsWith(@"\InstallDate", StringComparison.Ordinal),
             "InstallDate converts to UTC with its registry provenance");
+        check(Find("registryReportedInstallTimeScope") is
+            { Value: "CurrentRegistryRecordOnly", ValueStatus: "Present", EvidenceType: "Inferred" } scope &&
+            scope.Source == Find("registryReportedInstallTimeUtc").Source,
+            "Install time scope identifies the current registry record without inferring an original installation or an upgrade");
+
         check(Find("ProductName") is { Value: "Registry product label", EvidenceType: "Configured" } &&
             Find("version").EvidenceType == "Observed", "Configured label stays separate from observed version");
         check(Find("EditionID") is { Value: null, ValueStatus: "NotAccessible" } &&
@@ -60,6 +65,18 @@ internal static class WindowsOsTests
         var zeroResult = await zero.CollectAsync(default);
         check(zeroResult.Observations.Single(item => item.Field == "registryReportedInstallTimeUtc") is
             { Value: null, ValueStatus: "Unresolved" }, "A zero install timestamp does not become 1970");
+
+        check(zeroResult.Observations.Single(item => item.Field == "registryReportedInstallTimeScope") is
+            { Value: null, ValueStatus: "Unresolved" }, "Invalid install evidence does not get a scope label");
+        foreach (bool deny in new[] { false, true })
+        {
+            var installResult = await new WindowsOsCollector(() => runtime, field =>
+                field == "InstallDate" && deny ? throw new UnauthorizedAccessException() : null).CollectAsync(default);
+            var expectedStatus = deny ? "NotAccessible" : "Missing";
+            check(installResult.Observations.Single(item => item.Field == "registryReportedInstallTimeScope")
+                is { Value: null } installScope && installScope.ValueStatus == expectedStatus,
+                "Install scope preserves absent and denied source evidence");
+        }
 
         foreach (var (build, revision, expectedBuild, expectedRevision, bucket) in
             new (object?, object?, int?, int?, string)[]

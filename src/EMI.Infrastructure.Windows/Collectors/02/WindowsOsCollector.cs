@@ -122,6 +122,13 @@ public sealed partial class WindowsOsCollector : ICollector
             observations.Add(new Observation("os", field == "InstallDate" ? "registryReportedInstallTimeUtc" : field,
                 value, $@"Registry:HKLM\{VersionKey}\{field}", DateTimeOffset.UtcNow, ValueStatus: status,
                 EvidenceType: "Configured"));
+            if (field == "InstallDate")
+            {
+                observations.Add(new Observation("os", "registryReportedInstallTimeScope",
+                    value is DateTimeOffset ? "CurrentRegistryRecordOnly" : null,
+                    $@"Registry:HKLM\{VersionKey}\{field}", runtime.ObservedAtUtc,
+                    ValueStatus: status, EvidenceType: "Inferred"));
+            }
         }
 
         string registryBuildCoverage = (registryBuildPresent, registryRevisionPresent) switch
