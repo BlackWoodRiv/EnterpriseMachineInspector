@@ -2,6 +2,11 @@ using EMI.Domain;
 
 namespace EMI.Application.Analysis;
 
+public enum StorageSampleFreshness { Missing, Fresh, Stale, Invalid }
+
+public readonly record struct StorageFreshnessAssessment(
+    StorageSampleFreshness Capacity, StorageSampleFreshness Free, StorageCapacityAssessment Health);
+
 public static class StorageObservationAssessment
 {
     private const string CapacityField = "capacity";
@@ -14,11 +19,33 @@ public static class StorageObservationAssessment
     /// </summary>
     public static StorageCapacityAssessment Assess(
         string volume, IReadOnlyList<Observation> observations, decimal warningPercent, decimal criticalPercent)
+        => AssessCore(volume, observations, warningPercent, criticalPercent, null, default).Health;
+
+    /// <summary>
+    /// Separates a missing value from an older valid value. The caller supplies the reference instant
+    /// and maximum age; a sample from the future is invalid. No health verdict uses a stale value.
+    /// </summary>
+    public static StorageFreshnessAssessment AssessFreshness(
+        string volume, IReadOnlyList<Observation> observations, decimal warningPercent, decimal criticalPercent,
+        DateTimeOffset reference, TimeSpan maximumAge)
+    {
+        if (reference == default)
+            throw new ArgumentOutOfRangeException(nameof(reference));
+        if (maximumAge < TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(maximumAge));
+        return AssessCore(volume, observations, warningPercent, criticalPercent, reference, maximumAge);
+    }
+
+    private static StorageFreshnessAssessment AssessCore(
+        string volume, IReadOnlyList<Observation> observations, decimal warningPercent, decimal criticalPercent,
+        DateTimeOffset? reference, TimeSpan maximumAge)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(volume);
         ArgumentNullException.ThrowIfNull(observations);
 
-        bool sawCapacity = false, sawFree = false, invalid = false;
+        bool sawCapacity = false, sawFree = false;
+        var capacityState = StorageSampleFreshness.Missing;
+        var freeState = StorageSampleFreshness.Missing;
         long? capacity = null, free = null;
         foreach (Observation observation in observations)
         {
@@ -27,20 +54,26 @@ public static class StorageObservationAssessment
                 continue;
 
             if (observation.Field == CapacityField)
-                ReadBytes(observation, ref sawCapacity, ref capacity);
+                ReadBytes(observation, ref sawCapacity, ref capacity, ref capacityState);
             else
-                ReadBytes(observation, ref sawFree, ref free);
+                ReadBytes(observation, ref sawFree, ref free, ref freeState);
         }
 
         var assessment = StorageCapacityHealth.Classify(capacity, free, warningPercent, criticalPercent);
-        return invalid ? new(StorageCapacityStatus.InvalidEvidence, null) : assessment;
+        if (capacityState == StorageSampleFreshness.Invalid || freeState == StorageSampleFreshness.Invalid)
+            assessment = new(StorageCapacityStatus.InvalidEvidence, null);
+        else if (assessment.Status != StorageCapacityStatus.InvalidEvidence &&
+            (capacityState == StorageSampleFreshness.Stale || freeState == StorageSampleFreshness.Stale))
+            assessment = new(StorageCapacityStatus.Unknown, null);
+        return new(capacityState, freeState, assessment);
 
-        void ReadBytes(Observation evidence, ref bool seen, ref long? bytes)
+        void ReadBytes(Observation evidence, ref bool seen, ref long? bytes, ref StorageSampleFreshness state)
         {
             if (seen || evidence.Source != DriveInfoSource || evidence.Unit != "bytes"
                 || evidence.EvidenceType != "Observed" || evidence.ObservedAtUtc == default)
             {
-                invalid = true;
+                state = StorageSampleFreshness.Invalid;
+                seen = true;
                 return;
             }
 
@@ -48,13 +81,17 @@ public static class StorageObservationAssessment
             if (evidence is { ValueStatus: "Present", Value: long count })
             {
                 bytes = count;
+                state = reference is not DateTimeOffset now ? StorageSampleFreshness.Fresh
+                    : evidence.ObservedAtUtc > now ? StorageSampleFreshness.Invalid
+                    : now - evidence.ObservedAtUtc > maximumAge ? StorageSampleFreshness.Stale
+                    : StorageSampleFreshness.Fresh;
                 return;
             }
 
             if (evidence.Value is not null
                 || evidence.ValueStatus is not ("NotAccessible" or "NotCollected" or "Missing" or "Unresolved"
                     or "Unavailable" or "AccessDenied" or "Denied" or "NotApplicable"))
-                invalid = true;
+                state = StorageSampleFreshness.Invalid;
         }
     }
 }

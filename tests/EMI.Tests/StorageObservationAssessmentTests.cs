@@ -52,5 +52,24 @@ internal static class StorageObservationAssessmentTests
             && Assess(capacity with { Value = 0L }, free with { Value = 0L }).Status ==
                 StorageCapacityStatus.InvalidEvidence,
             "Impossible byte counts stay invalid through the adapter");
+
+        StorageFreshnessAssessment Freshness(params Observation[] evidence) =>
+            StorageObservationAssessment.AssessFreshness(volume, evidence, 20, 10,
+                observedAt.AddMinutes(2), TimeSpan.FromMinutes(1));
+
+        check(Freshness(capacity) == new StorageFreshnessAssessment(StorageSampleFreshness.Stale,
+                StorageSampleFreshness.Missing, new(StorageCapacityStatus.Unknown, null)),
+            "A stale capacity measurement and missing free space remain separate");
+        var atBoundary = observedAt.AddMinutes(1);
+        check(Freshness(capacity with { ObservedAtUtc = atBoundary }, free with { ObservedAtUtc = atBoundary }) is
+            { Capacity: StorageSampleFreshness.Fresh, Free: StorageSampleFreshness.Fresh,
+                Health.Status: StorageCapacityStatus.Critical },
+            "The age boundary is inclusive and combines two valid fresh samples");
+        check(Freshness(capacity, free with { ObservedAtUtc = atBoundary }).Health is
+            { Status: StorageCapacityStatus.Unknown, FreePercent: null },
+            "A stale measurement cannot yield a health verdict even with a fresh companion");
+        check(Freshness(capacity, free with { ObservedAtUtc = observedAt.AddMinutes(3) }) is
+            { Free: StorageSampleFreshness.Invalid, Health.Status: StorageCapacityStatus.InvalidEvidence },
+            "A sample from the future is invalid and not classified as fresh");
     }
 }
