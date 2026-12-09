@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H60B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedTimeSynchronizationReport.cs, tests/EMI.Tests/Collectors/38/WindowsTimeTests.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H60B | In progress | Report scoped sampled time synchronization separately from configured mode | Criterion 38.5 and J01 continuation. Approved supplied synthetic runtime status/source/last-success with distinct configuration and coverage. No clock change, w32tm, live peers, NTP or network. |
 | DOC-J46 | Verified | Publish scoped clock-offset evidence and updated module progress | Regenerate from exact published ledger; do not claim synchronization or live peers. |
 | WIN-38I | Verified (portable criterion) | Verify scoped existing reference-clock offset report with no synchronization action | Criterion 38.6. Reuse existing supplied synthetic clock offset normalizer and verify scoped fresh/stale/denied reporting and distinction from zone offset. No system-clock alteration, NTP, w32tm, peer address or network requests. |
 | DOC-J45 | Verified | Publish complete scoped .NET module rubric and current project status | Regenerate from exact published ledger and distinguish supplied runtime footprints from Windows acceptance. |
