@@ -34,6 +34,14 @@ internal static class WindowsSoftwareTests
             Find("current-user", "readableSoftwareCount").Value is 1,
             "A denial is distinct from an empty source and does not stop independent scopes");
 
+        check(Find("machine", "registrationSampleCoverage").Value is "Partial" &&
+            Find("machine", "sampledRegistrations") is { Value: 3, Unit: "count", EvidenceType: "Inferred" } &&
+            Find("machine", "unavailableRegistrations").Value is 1 && Find("machine", "unnamedRegistrations").Value is 1 &&
+            Find("current-user", "registrationSampleCoverage").Value is "Complete" &&
+            Find("current-user", "sampledRegistrations").Value is 1 &&
+            Find("unreadable", "sampledRegistrations") is { Value: null, ValueStatus: "NotAccessible" },
+            "Registry views expose independent bounded registration counts without assuming an unreadable scope is empty");
+
         var many = new WindowsSoftwareCollector(() => true, () =>
         [
             new RegistrySource("fixture", _ => Enumerable.Range(0, WindowsSoftwareCollector.MaximumEntriesPerSource + 1)
@@ -43,6 +51,10 @@ internal static class WindowsSoftwareTests
         check(capped.Observations.Single(item => item.Field == "entryLimitReached").Value is true &&
             capped.Observations.Count(item => item.Field == "displayName") == WindowsSoftwareCollector.MaximumEntriesPerSource,
             "Software enumeration reports when its entry budget truncates results");
+        check(capped.Observations.Single(item => item.Field == "registrationSampleCoverage").Value is "Truncated" &&
+            capped.Observations.Single(item => item.Field == "sampledRegistrations").Value is int samples &&
+            samples == WindowsSoftwareCollector.MaximumEntriesPerSource,
+            "The counts describe the bounded sample, not the extra candidate used to detect truncation");
 
         var unsupported = new WindowsSoftwareCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&

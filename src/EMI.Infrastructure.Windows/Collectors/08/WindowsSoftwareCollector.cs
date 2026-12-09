@@ -38,6 +38,7 @@ public sealed class WindowsSoftwareCollector : ICollector
         {
             int scanned = 0;
             int included = 0;
+            int unavailable = 0, unnamed = 0;
             bool truncated = false;
             string sourceStatus = "Present";
             try
@@ -54,12 +55,16 @@ public sealed class WindowsSoftwareCollector : ICollector
                     var path = source.Path + "\\" + entry.Key;
                     if (entry.Status != "Present")
                     {
+                        unavailable++;
                         observations.Add(new Observation(path, "registration", null, path, DateTimeOffset.UtcNow,
                             ValueStatus: entry.Status, EvidenceType: "Configured"));
                         continue;
                     }
                     if (string.IsNullOrWhiteSpace(entry.DisplayName))
+                    {
+                        unnamed++;
                         continue;
+                    }
 
                     included++;
                     AddField(path, "displayName", entry.DisplayName);
@@ -77,6 +82,15 @@ public sealed class WindowsSoftwareCollector : ICollector
             observations.Add(new Observation(source.Path, "entryLimitReached", truncated, source.Path, now));
             observations.Add(new Observation(source.Path, "sourceReadable", sourceStatus == "Present" ? true : null,
                 source.Path, now, ValueStatus: sourceStatus));
+            bool unreadable = scanned == 0 && sourceStatus != "Present";
+            string sampleCoverage = truncated ? "Truncated" : unreadable ? sourceStatus
+                : sourceStatus != "Present" || unavailable != 0 ? "Partial" : "Complete";
+            observations.Add(new Observation(source.Path, "registrationSampleCoverage", sampleCoverage, source.Path, now,
+                EvidenceType: "Inferred"));
+            foreach (var (field, count) in new (string, int)[]
+                { ("sampledRegistrations", scanned), ("unavailableRegistrations", unavailable), ("unnamedRegistrations", unnamed) })
+                observations.Add(new Observation(source.Path, field, unreadable ? null : count, source.Path, now,
+                    "count", unreadable ? sourceStatus : "Present", EvidenceType: "Inferred"));
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
