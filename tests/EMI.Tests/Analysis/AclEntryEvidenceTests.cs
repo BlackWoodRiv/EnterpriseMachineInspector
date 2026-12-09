@@ -1,4 +1,7 @@
+using System.Text.Json;
 using EMI.Application.Analysis;
+using EMI.Domain;
+using EMI.Reporting;
 
 internal static class AclEntryEvidenceTests
 {
@@ -45,5 +48,70 @@ internal static class AclEntryEvidenceTests
             Enumerable.Repeat(explicitAllow, AclEntryEvidence.MaximumEntries + 1).ToArray())
             is { Status: AclObservationStatus.LimitExceeded, Entries.Count: 0 },
             "Oversized ACL observations return explicit limit coverage");
+        CheckPrincipalResolution(check);
+    }
+
+    private static void CheckPrincipalResolution(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), foreign = Guid.NewGuid();
+        Guid known = Guid.NewGuid(), unknown = Guid.NewGuid(), invalid = Guid.NewGuid(),
+            missing = Guid.NewGuid(), conflict = Guid.NewGuid(), unreferenced = Guid.NewGuid();
+        const string unknownSid = "S-1-5-21-729001-729002-729003-2501";
+        const string malformedSid = "S-1-5-4294967296";
+        var at = new DateTimeOffset(2026, 12, 9, 23, 30, 0, TimeSpan.FromHours(3.5));
+        AclEntry Allow(Guid principal) => new(AclEntryKind.Allow, AclInheritance.None, principal, 1);
+        var acl = AclEntryEvidence.Preserve(AclObservationStatus.Observed,
+            [Allow(known), Allow(unknown), Allow(known), Allow(invalid), Allow(missing), Allow(conflict)]);
+        AclPrincipalSidBinding[] bindings =
+        [
+            new(scope, known, "S-1-5-18"), new(scope, known, "S-1-5-18"),
+            new(scope, unknown, unknownSid), new(scope, invalid, malformedSid),
+            new(foreign, known, "S-1-5-19"), new(foreign, missing, "S-1-5-32-544"),
+            new(scope, conflict, "S-1-5-11"), new(scope, conflict, "S-1-1-0"),
+            new(scope, unreferenced, "S-1-5-20")
+        ];
+        Collection Project(Guid requestedScope, AclEntryEvidence input, IReadOnlyList<AclPrincipalSidBinding> supplied) =>
+            ApprovedAclPrincipalEvidence.Project(scope, requestedScope, input, supplied, at);
+        var report = Project(scope, acl, bindings);
+        Observation Get(Guid principal, string field) => report.Observations.Single(row =>
+            row.Entity == "acl.principal:" + principal.ToString("N") && row.Field == field);
+        check(report.Status == RunStatus.Partial &&
+            Get(known, "principalResolution").Value is "ResolvedWellKnownRole" &&
+            Get(known, "principalRole").Value is "System" &&
+            report.Observations.Count == 10 && report.Observations.All(row => row.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "Approved ACL references retain order, deduplication and UTC provenance and resolve exact well-known offline roles.");
+        check(report.Observations.Where(row => row.Field == "principalResolution").Select(row => row.Value)
+            .SequenceEqual(new object[] { "ResolvedWellKnownRole", "UnsupportedSid", "InvalidSid", "BindingMissing",
+                "AmbiguousBinding" }) &&
+            new[] { unknown, invalid, missing, conflict }.All(principal =>
+                Get(principal, "principalRole") is { Value: null, ValueStatus: "Unresolved" }),
+            "Unsupported, malformed, missing and ambiguous bindings retain distinct opaque unresolved evidence.");
+        check(Project(foreign, acl, bindings) is { ErrorCode: "AclPrincipalScopeNotApproved", Observations.Count: 0 } &&
+            Project(scope, AclEntryEvidence.Preserve(AclObservationStatus.AccessDenied), bindings)
+                is { ErrorCode: "AclPrincipalEvidenceUnavailable", Observations.Count: 0 } &&
+            Project(scope, acl, new AclPrincipalSidBinding[AclEntryEvidence.MaximumEntries + 1])
+                is { ErrorCode: "AclPrincipalLimit", Observations.Count: 0 } &&
+            Project(scope, AclEntryEvidence.Preserve(AclObservationStatus.Observed, []), bindings)
+                is { Status: RunStatus.Success, Observations.Count: 0 },
+            "Foreign, denied and oversized scopes fail closed and remain distinct from an observed empty ACL.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-acl-principal-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", at, at, report.Status,
+                [new(Guid.NewGuid(), new("25", "NTFS Permissions"), at, at, 0, report)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("UnsupportedSid", StringComparison.Ordinal) &&
+                html.Contains(unknown.ToString("N"), StringComparison.Ordinal) &&
+                new[] { unknownSid, malformedSid, "S-1-5-18", unreferenced.ToString("N"), scope.ToString("N") }
+                    .All(marker => !html.Contains(marker, StringComparison.Ordinal) &&
+                        !json.Contains(marker, StringComparison.Ordinal)),
+                "Reports keep unresolved opaque references without account names, raw SIDs, foreign or extra bindings.");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 }

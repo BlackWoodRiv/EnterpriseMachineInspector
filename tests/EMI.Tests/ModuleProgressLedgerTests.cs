@@ -197,6 +197,13 @@ internal static class ModuleProgressLedgerTests
                 item.Title.Contains("signer", StringComparison.Ordinal)) == 1,
             "Startup rubric completion retains partial Windows evidence and does not imply execution or signer trust");
 
+        var ntfs = definitions.Single(item => item.Id == "25");
+        check(ntfs.Criteria.Count(item => item.EvidenceTask == "MOD-H22") == 1 &&
+            ntfs.Criteria.Any(item => item.EvidenceTask is null && item.Title.Contains("effective-access", StringComparison.Ordinal)) &&
+            ModuleDeliveryProgress.Calculate(ntfs) is { DeliveredCriteria: 3, TotalCriteria: 4,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
+            "Scoped offline principal resolution does not verify effective access or extend hosted Windows evidence");
+
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,
             new ModuleDeliveryCriterion("Synthetic completed criterion", "FIXTURE-01")));

@@ -35,7 +35,7 @@ internal static class ModuleProgressCriteria21To40
         new("25", ModulePlatformValidation.WindowsPartial,
             new("Read owner and group for approved paths without changing ACLs", "MOD-H20"),
             new("Preserve access allow and deny entries together with explicit and inherited distinctions", "MOD-H21"),
-            new("Resolve supported SIDs and preserve unresolved identifiers explicitly"),
+            new("Resolve supported SIDs and preserve unresolved identifiers explicitly", "MOD-H22"),
             new("Calculate requested effective-access estimates with documented limitations")),
 
         new("26", ModulePlatformValidation.WindowsPartial,
