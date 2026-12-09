@@ -23,6 +23,8 @@ Checkpoint: 2026-12-09 UTC. The queue is **110 of 120 delivered** (50 of 60 in W
 
 ## Evidence already delivered, not a reason to double-count
 
+- [Hosted EMI analysis run 48318888833](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48318888833/job/148355670992) fed bounded counts and binary flags from the same disposable fixture into EMI's local configuration, declared SNI, virtual-directory and expected-log-window analyzers. Both the analyzer and the unchanged-file checks passed. This is a fixture entry point, not native product discovery or effective shared configuration.
+
 - [Hosted IIS and synthetic W3C run 48316051940](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48316051940/job/148345612567) verified the installed IIS role and read an inert, isolated applicationHost.config with a synthetic site, pool, two virtual directories, a declared SNI binding and log settings. The synthetic W3C and configuration hashes were unchanged. This no longer needs a fixture for that local scope, but it does not verify active/shared configuration, effective TLS, a native EMI provider, or application-log source discovery. The failed first run remains historical; the successful rerun compared the native enum.
 
 - [Hosted Startup boundary run 48312410688](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48312410688) verified independently approved synthetic CurrentUser and Machine scopes with no execution or contents read. The related criterion is credited.

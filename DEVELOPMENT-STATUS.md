@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-01U | Jarvis | 2026-12-09 | docs/module-completion-wave-g-open-gates.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-01U | In progress | Record hosted EMI analysis of isolated IIS and synthetic W3C observations | Exact Windows CI evidence for normalization only; no criterion credit or new source approval. |
+| DOC-01U | Verified (documentation) | Record hosted EMI analysis of isolated IIS and synthetic W3C observations | Exact Windows CI evidence for normalization only; no criterion credit or new source approval. |
 | IIS-11H | Verified locally; hosted CI pending | Verify bounded hosted IIS and synthetic W3C observations through EMI analysis | Temporary hosted Windows only; normalized counts and flags, no names/paths/messages, no native product provider or APP-16K edits. |
 | DOC-01S | Verified (documentation) | Record verified hosted IIS and W3C fixture scope without advancing the rubric | Exact Windows CI proof for isolated local configuration only; shared configuration and native log discovery remain open. |
 | IIS-11G | Scoped correction; hosted CI pending | Compare the native IIS log-format enum in the disposable fixture | Scope unchanged: owner-approved GitHub-hosted CI only; exact Windows rerun required. |
@@ -1065,3 +1064,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | IIS-11G | Compare the native IIS log-format enum in the disposable fixture | First run 48315703019 reached the isolated configuration and passed site/pool/directory/SNI assertions, then failed at the combined log-format assertion. Static diff now compares the documented native W3c enum and verifies the owned log directory independently. No assertion waived; exact Windows rerun pending. |
 | 2026-12-09 | DOC-01S | Record verified hosted IIS and W3C fixture scope without advancing the rubric | Verified exact hosted job 148345612567 and explicit success marker for 4a2dba1. Historical assertion failure retained. Queue remains 110/120 and rubric remains 114/232. |
 | 2026-12-09 | IIS-11H | Verify bounded hosted IIS and synthetic W3C observations through EMI analysis | Release build clean; 35 existing portable IIS assertions, one normalized analyzer entry-point pass and 11 rejected invalid or incomplete inputs. Hosted Windows bridge awaits exact marker. No data beyond approved counts and binary flags, no shared config or product provider. |
+| 2026-12-09 | DOC-01U | Record hosted EMI analysis of isolated IIS and synthetic W3C observations | Verified successful job 148355670992 and both marker lines for 0306f1a; no scope expansion. Counts remain 110/120 and 114/232. |
