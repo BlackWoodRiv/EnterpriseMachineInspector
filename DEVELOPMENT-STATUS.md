@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-31I | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-31I | In progress | Verify SDK architecture and major-count consistency in current Windows package | Reuse the existing registry fixture and compare SDK architecture-specific major coverage; do not infer file presence. |
+| WIN-31I | Verified statically; Windows CI pending | Verify SDK architecture and major-count consistency in current Windows package | Hosted exact result pending. Registration and major summary only; no on-disk verification. |
 | REVIEW-F21 | Verified (source review) | Audit .NET registration, runtime and installed-tool wording | Source audit complete; usable and unregistered runtimes remain a separate verification gate. |
 | WIN-28C | Verified (portable) | Distinguish false and unavailable CPUID hypervisor evidence in summary coverage | Portable fixtures verified; no further native reads or host/VM inference. |
 | REVIEW-F20 | Verified (source review) | Audit virtualization observation wording and support boundaries | Source audit complete; VM and host inventory are separate. |
@@ -832,3 +831,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REVIEW-F20 | Audit virtualization observation wording and support boundaries | Mapped independent Windows and CPUID observations and documented synthetic unavailable-vs-clear display criteria. |
 | 2026-12-09 | WIN-28C | Distinguish false and unavailable CPUID hypervisor evidence in summary coverage | Release without warnings, 1199 .NET assertions and 88 Python tests passed. Process-visible set, clear and unsupported states derive from one existing CPUID read. |
 | 2026-12-09 | REVIEW-F21 | Audit .NET registration, runtime and installed-tool wording | Mapped process runtime versus registered evidence and recorded a cross-architecture offline wording case. |
+| 2026-12-09 | WIN-31I | Verify SDK architecture and major-count consistency in current Windows package | Checked the exact additive smoke diff: per-architecture count partitions and unavailable nulls without added evidence source. |

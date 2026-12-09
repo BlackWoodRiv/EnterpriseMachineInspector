@@ -948,6 +948,49 @@ public static class EmiWindowsSmokeVolumeProbe
                 }).Count -ne 0) {
                 throw 'SDK evidence lost scope, units or installer provenance.'
             }
+            $majorRows = @($runtimeObservations | Where-Object {
+                $_.entity -like "$sdkEntity/major:*" -and $_.field -ceq 'sdkMajorRegisteredVersionCount'
+            })
+            $majorSummary = @($runtimeObservations | Where-Object {
+                $_.entity -ceq $sdkEntity -and $_.field -ceq 'sdkRegisteredMajorCount'
+            })
+            $unclassifiableSummary = @($runtimeObservations | Where-Object {
+                $_.entity -ceq $sdkEntity -and $_.field -ceq 'sdkMajorUnclassifiableVersionCount'
+            })
+            if ($majorSummary.Count -ne 1 -or $unclassifiableSummary.Count -ne 1 -or
+                @(($majorRows + $majorSummary + $unclassifiableSummary) | Where-Object {
+                    $_.source -cne $source -or $_.unit -cne 'count' -or $_.evidenceType -cne 'Inferred'
+                }).Count -ne 0) {
+                throw 'SDK major-version evidence lost architecture scope or provenance.'
+            }
+            if ($coverage[0].value -in @('Complete', 'Partial')) {
+                $majors = @{}
+                $unclassifiable = 0
+                foreach ($sdkRow in $rows) {
+                    [int]$major = 0
+                    $firstSegment = ([string]$sdkRow.value).Split('.')[0]
+                    if ([int]::TryParse($firstSegment, [System.Globalization.NumberStyles]::None,
+                        [System.Globalization.CultureInfo]::InvariantCulture, [ref]$major)) {
+                        $majors[$major] = 1 + [int]$majors[$major]
+                    } else { $unclassifiable++ }
+                }
+                if ($majorRows.Count -ne $majors.Count -or $majorSummary[0].valueStatus -cne 'Present' -or
+                    $unclassifiableSummary[0].valueStatus -cne 'Present' -or
+                    $majorSummary[0].value -ne $majors.Count -or $unclassifiableSummary[0].value -ne $unclassifiable) {
+                    throw 'SDK major-version summary did not partition the sampled declared versions.'
+                }
+                foreach ($major in $majors.Keys) {
+                    $bucket = @($majorRows | Where-Object { $_.entity -ceq "$sdkEntity/major:$major" })
+                    if ($bucket.Count -ne 1 -or $bucket[0].valueStatus -cne 'Present' -or $bucket[0].value -ne $majors[$major]) {
+                        throw 'An architecture-specific SDK major bucket did not match declared version evidence.'
+                    }
+                }
+            } elseif ($majorRows.Count -ne 0 -or $null -ne $majorSummary[0].value -or
+                $null -ne $unclassifiableSummary[0].value -or $majorSummary[0].valueStatus -cne $coverage[0].value -or
+                $unclassifiableSummary[0].valueStatus -cne $coverage[0].value) {
+                throw 'Unavailable SDK scope produced major-version counts.'
+            }
+
             $sdkKey = $sdkRegistry.OpenSubKey($sdkPath)
             if (!$sdkKey) {
                 if ($coverage[0].value -cne 'Missing' -or $count[0].valueStatus -cne 'Missing' -or
@@ -981,6 +1024,7 @@ public static class EmiWindowsSmokeVolumeProbe
             }
         }
         Write-Host "Verified SDK registry coverage on hosted Windows; installed-key scope count: $observedSdkScopes."
+        Write-Host "Verified architecture-specific SDK major coverage; readable installer scope count: $observedSdkScopes."
     }
     finally {
         $sdkRegistry.Dispose()
