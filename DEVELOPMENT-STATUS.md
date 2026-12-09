@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G50 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationDeploymentEvidence.cs, tests/EMI.Tests/Analysis/ApplicationDeploymentEvidenceTests.cs, tests/EMI.Tests/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G50 | In progress | Classify static application deployment and source evidence by technology | Classify allowlisted normalized static markers. No traversal, executable loading, runtime inference, or payloads. |
+| MOD-G50 | Verified (portable implementation) | Classify static application deployment and source evidence by technology | Portable normalized analysis verified. Discovery producers, CLI integration and live acceptance remain separate. |
 | DOC-02A | Verified (planning) | Audit remaining wave G tasks against complete module acceptance | 57 remaining rows audited. Ready capability work prioritized; gate-only rows cannot increase implementation coverage. |
 | DOC-01D | Verified (generated documentation) | Regenerate public progress from the verified storage rubric | Regenerated from exact registered rubric revision; no full Windows, IIS or release claim. |
 | MODULE-01I | Verified (rubric reconciliation) | Credit the verified fixed-volume free-space unit criterion | Exactly one criterion points to MOD-G04, with Windows scope still partial. Other storage and release gates are unchanged. |
@@ -901,3 +900,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MODULE-01I | Credit the verified fixed-volume free-space unit criterion | Release without warnings, 1215 .NET assertions, 88 Python tests. MOD-G04 implementation + exact hosted MOD-G04A run 48287402322 support one criterion, not full module or release. |
 | 2026-12-09 | DOC-01D | Regenerate public progress from the verified storage rubric | Generator and --check passed at ffba07b. Updated 97/232 (41.8%) overall and Storage 5/9 (55%) with platform validation unchanged. |
 | 2026-12-09 | DOC-02A | Audit remaining wave G tasks against complete module acceptance | Compared all 57 remaining IDs to module criteria; classified actionable implementation, partial, blocked and acceptance-only cases and set next priorities. |
+| 2026-12-09 | MOD-G50 | Classify static application deployment and source evidence by technology | Release without warnings, 1219 .NET assertions and 88 Python tests passed. Static declared markers distinguish source-only, published-only, combined, conflicting and unknown across five technologies; no artifact was opened or executed. |
