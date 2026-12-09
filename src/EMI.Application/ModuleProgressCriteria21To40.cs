@@ -63,7 +63,7 @@ internal static class ModuleProgressCriteria21To40
             new("Verify unsupported or denied engine access is explicit and no secret environment values or actions are used", "MOD-G58")),
 
         new("30", ModulePlatformValidation.NotVerified,
-            new("Inventory approved backup software and service evidence"),
+            new("Inventory approved backup software and service evidence", "MOD-H24"),
             new("Report configured backup schedules and recent observed history"),
             new("Summarize scoped backup-file metadata, age and coverage"),
             new("Preserve existing restore-test evidence separately from file presence without initiating backup or restore", "MOD-H27B")),
