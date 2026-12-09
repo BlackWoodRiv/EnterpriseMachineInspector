@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [415da0d9](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/415da0d9eb9275948618ac3c530c20e223fa37d7).
+Evidence snapshot: **2026-12-09 UTC** at [25896db0](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/25896db06d82cd599e7a18797fe6673638f8210c).
 
-**Implementation coverage: 110/232 criteria (47.4%).**
-Modules: 1 complete, 34 partial, 5 not started, out of 40.
+**Implementation coverage: 113/232 criteria (48.7%).**
+Modules: 1 complete, 36 partial, 3 not started, out of 40.
 Platform evidence: 0 full Windows, 22 scoped Windows, 13 portable fixtures, 5 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -30,7 +30,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 04 | [Storage](#module-04) | 5/9 (55%) | Partial | Scoped Windows |
 | 05 | [Windows users and groups](#module-05) | 1/5 (20%) | Partial | Scoped Windows |
 | 06 | [Network infrastructure](#module-06) | 5/8 (62%) | Partial | Scoped Windows |
-| 07 | [Windows Firewall](#module-07) | 0/5 (0%) | Not started | Not verified |
+| 07 | [Windows Firewall](#module-07) | 1/5 (20%) | Partial | Not verified |
 | 08 | [Installed software](#module-08) | 4/7 (57%) | Partial | Portable fixtures |
 | 09 | [Windows services](#module-09) | 7/9 (77%) | Partial | Scoped Windows |
 | 10 | [Processes and performance](#module-10) | 4/8 (50%) | Partial | Scoped Windows |
@@ -39,7 +39,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 13 | [Application configuration](#module-13) | 2/6 (33%) | Partial | Portable fixtures |
 | 14 | [Databases](#module-14) | 3/7 (42%) | Partial | Portable fixtures |
 | 15 | [Dependencies and packages](#module-15) | 3/6 (50%) | Partial | Portable fixtures |
-| 16 | [Application logs](#module-16) | 3/8 (37%) | Partial | Portable fixtures |
+| 16 | [Application logs](#module-16) | 4/8 (50%) | Partial | Portable fixtures |
 | 17 | [Certificates and PKI](#module-17) | 8/10 (80%) | Partial | Scoped Windows |
 | 18 | [Windows event logs](#module-18) | 0/5 (0%) | Not started | Not verified |
 | 19 | [File system](#module-19) | 4/7 (57%) | Partial | Scoped Windows |
@@ -52,7 +52,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 26 | [Drivers](#module-26) | 1/4 (25%) | Partial | Scoped Windows |
 | 27 | [Remote access](#module-27) | 2/4 (50%) | Partial | Scoped Windows |
 | 28 | [Virtualization](#module-28) | 2/4 (50%) | Partial | Scoped Windows |
-| 29 | [Containers](#module-29) | 0/4 (0%) | Not started | Not verified |
+| 29 | [Containers](#module-29) | 1/4 (25%) | Partial | Not verified |
 | 30 | [Backup](#module-30) | 0/4 (0%) | Not started | Not verified |
 | 31 | [Environment](#module-31) | 4/7 (57%) | Partial | Scoped Windows |
 | 32 | [Application health](#module-32) | 4/5 (80%) | Partial | Portable fixtures |
@@ -152,7 +152,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Open: Join rules with applicable address, port, application, service, and protocol filters.
 - Open: Distinguish local and effective stores and preserve group-policy and filter coverage gaps.
 - Open: Keep supported third-party policy evidence separate and never equate allow rules with actual exposure.
-- Open: Apply the no-modification requirement in an authorized Windows fixture.
+- Delivered (MOD-G46): Apply the no-modification requirement in an authorized Windows fixture.
 
 ### Module 08
 
@@ -258,7 +258,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (APP-16F): Distinguish empty, occupied and unobserved evidence in bounded hourly UTC buckets.
 - Open: Discover approved configured, framework-specific, and rolled log sources with provenance and consent.
 - Open: Parse supported log formats and rotation, encoding, and archival fixtures within bounds.
-- Open: Verify access-denied, locked-file, unsupported-format, and retention-gap behavior without altering sources.
+- Delivered (MOD-G54): Verify access-denied, locked-file, unsupported-format, and retention-gap behavior without altering sources.
 - Open: Correlate authorized records across applications and time windows without implying causality.
 - Open: Verify sensitive payload exclusions and authorized diagnostics outputs.
 
@@ -388,7 +388,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Open: Report the explicitly authorized local container engine version and daemon access limitations
 - Open: Inventory approved container and image identity metadata and state
 - Open: Report approved ports, mounts, resource limits or usage, and logging-driver metadata
-- Open: Verify unsupported or denied engine access is explicit and no secret environment values or actions are used
+- Delivered (MOD-G58): Verify unsupported or denied engine access is explicit and no secret environment values or actions are used
 
 ### Module 30
 

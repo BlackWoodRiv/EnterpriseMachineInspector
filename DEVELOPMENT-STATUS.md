@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-01N | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-01N | In progress | Publish the verified synthetic container boundary rubric | Regenerate from exact published MODULE-01S ledger; no hand edits or native platform promotion. |
+| DOC-01N | Verified (generated status) | Publish exact verified boundary coverage in the project rubric | Generated from exact committed ledger; no native platform promotion or full module claim. |
 | MODULE-01S | Verified (rubric reconciliation) | Credit exact verified container firewall and log boundary criteria | Only exact G58 portable negative evidence and hosted G46/G54 fixture evidence. G25 fixture verified without claiming product path integration; all user-facing platform grades unchanged. |
 | MOD-G54C | Verified (hosted Windows boundary fixture) | Create the disposable denied file with its own ACL rather than changing it | Fixture ACL installed at creation only; verify unchanged descriptor after open-only probe. Hosted proof pending. |
 | MOD-G25 | Verified (hosted fixture; product path integration open) | Validate scoped owner and group reads without changing Windows ACLs | Hosted Windows exact test pending; only owned temporary empty file, scope validation, no ACL writes or SID export/resolution. |
@@ -1041,3 +1040,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G25 | Validate scoped owner and group reads without changing Windows ACLs | Clean fixture Release build and 88 Python tests passed on Linux; exact Windows owner/group and unchanged ACL proof pending. |
 | 2026-12-09 | MOD-G54C | Create the disposable denied file with its own ACL rather than changing it | Readability restored in prior run but Windows canonical DACL did not match. This fixture eliminates post-creation ACL writes entirely; clean Release and 88 Python passed. |
 | 2026-12-09 | MODULE-01S | Credit exact verified container firewall and log boundary criteria | G46/G54/G25 hosted proof markers in exact run 48310274053; G58 portable boundary aba9ce4ebb6097e8d68e0b86f07353dec1e23b44. 1378 .NET, 88 Python, actual PTY CLI passed. |
+| 2026-12-09 | DOC-01N | Publish exact verified boundary coverage in the project rubric | Generator exact --check against ledger 25896db06d82cd599e7a18797fe6673638f8210c passed; 113/232 (48.7%) overall; Firewall 1/5, application logs 4/8 and containers 1/4. |
