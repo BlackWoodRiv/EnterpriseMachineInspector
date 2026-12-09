@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G18 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/EventRetentionWindow.cs, tests/EMI.Tests/Analysis/EventRetentionWindowTests.cs, tests/EMI.Tests/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G18 | In progress | Preserve normalized event query windows retention and denied coverage | Synthetic timestamp evidence only; no event logs read, payloads, machine changes, or scoped event-channel integration; central test runner only. |
 | MOD-G27A | Implemented (hosted verification pending) | Verify Remote Desktop local listener and untested reachability in Windows smoke | Hosted Windows exact smoke run must pass before credit; no probes, changes or address output. |
 | MOD-G27 | Verified (portable fixtures) | Distinguish configured local port listening from unverified reachability | Local passive OS snapshot only; no addresses, socket, ownership, remote reachability or WinRM claim; exact Windows listener acceptance pending. |
 | DOC-01J | Verified (generated status) | Publish canonical saved-snapshot Windows Time drift rubric evidence | Generated from exact committed ledger; portable grade and live acceptance unchanged. |
