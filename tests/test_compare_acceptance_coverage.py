@@ -55,6 +55,31 @@ class AcceptanceCoverageComparisonTests(unittest.TestCase):
             "transitions": transitions,
         })
 
+    def test_not_run_remains_distinct_in_every_supported_transition(self):
+        cases = [
+            (["NotRun"] * 5, ["Pass", "Fail", "Blocked", "NotRun", "NotRun"],
+             {("not_run", "pass"): 1, ("not_run", "fail"): 1, ("not_run", "blocked"): 1,
+              ("not_run", "not_run"): 2}),
+            (["Pass", "Fail", "Blocked", "NotRun", "NotRun"], ["NotRun"] * 5,
+             {("pass", "not_run"): 1, ("fail", "not_run"): 1, ("blocked", "not_run"): 1,
+              ("not_run", "not_run"): 2}),
+            (["NotRun"] * 5, ["NotRun"] * 5, {("not_run", "not_run"): 5}),
+        ]
+        for baseline, current, expected in cases:
+            with self.subTest(baseline=baseline, current=current):
+                result = self.cli(pair(baseline, current))
+                self.assertEqual(result.returncode, 0)
+                self.assertFalse(result.stderr)
+                data = json.loads(result.stdout)
+                matrix = data["transitions"]
+                for source in FIELDS:
+                    for target in FIELDS:
+                        self.assertEqual(matrix[source][target], expected.get((source, target), 0))
+                    self.assertEqual(sum(matrix[source].values()), data["baseline"][source])
+                    self.assertEqual(sum(matrix[other][source] for other in FIELDS), data["current"][source])
+                self.assertEqual(sum(sum(row.values()) for row in matrix.values()), 5)
+                self.assertNotIn(b"approved", result.stdout)
+
     def test_alignment_is_by_scenario_not_order_or_candidate(self):
         document = pair()
         stable = self.cli(document)
