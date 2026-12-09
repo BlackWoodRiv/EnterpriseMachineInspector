@@ -68,6 +68,42 @@ internal static class WindowsTimeTests
             edge.Observations.Single(item => item.Field == "timeZone").ValueStatus == "Present",
             "A clamped date retains the zone but does not publish an invalid local instant or offset");
 
+        var twoAm = new DateTime(1, 1, 1, 2, 0, 0, DateTimeKind.Unspecified);
+        var syntheticDstRule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
+            new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), TimeSpan.FromHours(1),
+            TimeZoneInfo.TransitionTime.CreateFixedDateRule(twoAm, 3, 8),
+            TimeZoneInfo.TransitionTime.CreateFixedDateRule(twoAm, 11, 1));
+        var dstZone = TimeZoneInfo.CreateCustomTimeZone("Fixture alternating", TimeSpan.FromHours(-5),
+            "Fixture alternating", "Fixture standard", "Fixture daylight", [syntheticDstRule]);
+
+        async Task<(DateTimeOffset Local, long Offset)> Capture(DateTimeOffset instant)
+        {
+            var sample = await new WindowsTimeCollector(new FixtureClock(dstZone, instant), (_, _) => null, () => true)
+                .CollectAsync(default);
+            var utcEvidence = sample.Observations.Single(item => item.Field == "utcTime");
+            var localEvidence = sample.Observations.Single(item => item.Field == "localTime");
+            var offsetEvidence = sample.Observations.Single(item => item.Field == "utcOffset");
+            bool coherentEvidence = utcEvidence.Value is DateTimeOffset clockUtc && clockUtc == instant &&
+                localEvidence.Value is DateTimeOffset clockLocal && clockLocal.ToUniversalTime() == instant &&
+                offsetEvidence.Value is long offsetSeconds && offsetSeconds == clockLocal.Offset.TotalSeconds &&
+                new[] { utcEvidence, localEvidence, offsetEvidence }.All(item => item.ObservedAtUtc == instant);
+            if (!coherentEvidence)
+                throw new InvalidOperationException("DST fixture produced inconsistent time or provenance.");
+            return ((DateTimeOffset)localEvidence.Value!, (long)offsetEvidence.Value!);
+        }
+        var springEdge = new DateTimeOffset(2026, 3, 8, 7, 0, 0, TimeSpan.Zero);
+        var beforeJump = await Capture(springEdge.AddTicks(-1));
+        var afterJump = await Capture(springEdge);
+        check(beforeJump.Offset == -18_000L && beforeJump.Local.Hour == 1 &&
+            afterJump.Offset == -14_400L && afterJump.Local.Hour == 3,
+            "At the spring boundary the exact UTC instant maps across the skipped local hour");
+
+        var firstFall = await Capture(new DateTimeOffset(2026, 11, 1, 5, 30, 0, TimeSpan.Zero));
+        var secondFall = await Capture(new DateTimeOffset(2026, 11, 1, 6, 30, 0, TimeSpan.Zero));
+        check(firstFall.Local.DateTime == secondFall.Local.DateTime && firstFall.Offset == -14_400L &&
+            secondFall.Offset == -18_000L && secondFall.Local.ToUniversalTime() - firstFall.Local.ToUniversalTime() ==
+                TimeSpan.FromHours(1), "Repeated fall-back wall time remains unambiguous in UTC and offset evidence");
+
         var unavailableZone = await new WindowsTimeCollector(new FixtureClock(denyZone: true), (_, _) => null,
             () => true).CollectAsync(default);
         check(unavailableZone.Observations.Single(item => item.Field == "timeZone").ValueStatus == "NotAccessible" &&
