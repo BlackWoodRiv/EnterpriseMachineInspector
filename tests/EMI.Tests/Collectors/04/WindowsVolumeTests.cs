@@ -9,6 +9,7 @@ internal static class WindowsVolumeTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedStorageTopology(check);
+        CheckApprovedVolumeMounts(check);
         const string guid = @"\\?\Volume{d58debd1-06c4-48da-8a38-089d7bcf8eca}\";
         var fixedVolume = new WindowsVolumeCollector.VolumeProbe(@"C:\", DriveType.Fixed,
             () => "NTFS", () => "", () => guid, () => 1000L, () => 400L, () => 200L);
@@ -323,6 +324,70 @@ internal static class WindowsVolumeTests
                     !html.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
                     !json.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase)),
                 "Standard reports contain layout and provenance but no approved storage identity tokens.");
+        }
+        finally { destination.Delete(recursive: true); }
+    }
+
+    private static void CheckApprovedVolumeMounts(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), volume = Guid.NewGuid(),
+            second = Guid.NewGuid(), mount = Guid.NewGuid(), other = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        const SuppliedStorageCoverage complete = SuppliedStorageCoverage.Complete;
+        var letters = new SuppliedMountCapture(scope, snapshot, volume, SuppliedMountSource.DriveLetters, now, complete);
+        var directories = letters with { Source = SuppliedMountSource.DirectoryMounts };
+        var directory = new SuppliedMountLink(scope, snapshot, volume, SuppliedMountSource.DirectoryMounts, mount);
+        var letter = directory with { Source = SuppliedMountSource.DriveLetters, Mount = other };
+        var type = new SuppliedMountedVolumeType(scope, snapshot, volume, now, complete, SuppliedMountedVolumeKind.Fixed);
+        Collection Project(SuppliedMountCapture[] captures, SuppliedMountLink[] links,
+            params SuppliedMountedVolumeType[] types) =>
+            ApprovedVolumeMountReport.Project(scope, snapshot, now, [volume], captures, links, types);
+        Observation Get(Collection report, string field) => report.Observations.Single(item => item.Field == field);
+
+        var valid = Project([letters, directories], [directory, directory, letter with { Snapshot = other }], type);
+        check(valid.Status == RunStatus.Success && Get(valid, "volumeType").Value is "Fixed" &&
+            Get(valid, "driveLetterCount").Value is 0 && Get(valid, "directoryMountCount").Value is 1 &&
+            Get(valid, "mountPattern").Value is "DirectoryMountOnly",
+            "A supplied directory-only volume requires complete independent evidence that no drive letter exists.");
+        check(Get(Project([letters, directories], [letter], type), "mountPattern").Value is "DriveLetterOnly" &&
+            Get(Project([letters, directories], [letter, directory], type), "mountPattern").Value is "DriveLetterAndDirectory" &&
+            Get(Project([letters, directories], [], type), "mountPattern").Value is "NoMountsInCompleteScope",
+            "An observed empty source differs from both mount types and from single-kind mounts.");
+        var limited = Project([letters with { Coverage = SuppliedStorageCoverage.AccessDenied }, directories], [directory], type);
+        var partial = Project([letters with { Coverage = SuppliedStorageCoverage.Partial }, directories], [directory], type);
+        check(limited.Status == RunStatus.Partial && Get(limited, "driveLetterCoverage").Value is "AccessDenied" &&
+            !limited.Observations.Any(item => item.Field == "driveLetterCount") &&
+            Get(partial, "mountPattern").Value is "MountEvidenceIncomplete",
+            "Denied or partial drive-letter evidence cannot prove a volume is directory-only.");
+        var conflicting = ApprovedVolumeMountReport.Project(scope, snapshot, now, [volume, second],
+            [letters, directories, directories with { Volume = second }], [directory, directory with { Volume = second }], [type]);
+        check(conflicting.Status == RunStatus.Partial &&
+            conflicting.Observations.Count(item => item.Field == "directoryMountCoverage" && item.Value is "Ambiguous") == 2 &&
+            Get(Project([letters, directories with { ObservedAt = now.AddMinutes(-11) }], [directory], type),
+                "mountPattern").Value is "OutsideComparisonWindow",
+            "Aliases shared by different volumes or measured outside the comparison window cannot substantiate a mount pattern.");
+        var unknownType = Project([letters, directories], [directory],
+            type with { Coverage = SuppliedStorageCoverage.Unavailable, VolumeKind = null });
+        check(unknownType.Status == RunStatus.Partial && Get(unknownType, "mountPattern").Value is "DirectoryMountOnly" &&
+            Get(unknownType, "volumeTypeCoverage").Value is "Unavailable",
+            "Unavailable volume type does not erase independently established mount evidence.");
+
+        var destination = Directory.CreateTempSubdirectory("emi-approved-volume-mount-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("04", "Storage"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, destination);
+            var validation = ReportValidator.LoadSnapshot(destination);
+            string html = File.ReadAllText(Path.Combine(destination.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(destination.FullName, "summary.json"));
+            check(validation is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("DirectoryMountOnly", StringComparison.Ordinal) &&
+                json.Contains("volumeTypeCoverage", StringComparison.Ordinal) &&
+                new[] {scope, snapshot, volume, mount, other}.All(id =>
+                    !html.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase)),
+                "Standard reports preserve mount pattern and volume type without exposing supplied identity tokens.");
         }
         finally { destination.Delete(recursive: true); }
     }
