@@ -53,7 +53,7 @@ public static class ModuleProgressCriteria01To20
                 new("Report local users and distinguish disabled, locked and unknown logon evidence."),
                 new("Resolve supported group membership by SID and preserve unresolved SIDs and nested-coverage limits.", "WIN-05B"),
                 new("Report authorized local and RDP session evidence."),
-                new("Report read-only account-policy metadata, without collecting credentials.")),
+                new("Report read-only account-policy metadata, without collecting credentials.", "WIN-05C")),
             new("06", ModulePlatformValidation.WindowsPartial,
                 new("Report passive local interface and IP configuration, preserving address families and per-adapter coverage.", "WIN-06A"),
                 new("Report IPv4 interface index, MTU, and DHCP state where supported.", "WIN-06B"),

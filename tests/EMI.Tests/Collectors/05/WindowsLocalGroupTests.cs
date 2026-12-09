@@ -6,6 +6,7 @@ using EMI.Infrastructure.Windows.Collectors;
 
 using Policy = EMI.Infrastructure.Windows.Collectors.WindowsLocalGroupCollector.LocalAccountPolicyEvidence;
 using Coverage = EMI.Infrastructure.Windows.Collectors.WindowsLocalGroupCollector.LocalAccountPolicyCoverage;
+using PolicyDurationMode = EMI.Infrastructure.Windows.Collectors.WindowsLocalGroupCollector.PolicyDurationMode;
 using UserFlags = EMI.Infrastructure.Windows.Collectors.WindowsLocalGroupCollector.LocalUserFlags;
 using UserFlagSample = EMI.Infrastructure.Windows.Collectors.WindowsLocalGroupCollector.LocalUserFlagSample;
 using UserFlagCoverage = EMI.Infrastructure.Windows.Collectors.WindowsLocalGroupCollector.LocalUserFlagCoverage;
@@ -56,6 +57,59 @@ internal static class WindowsLocalGroupTests
             PolicyField(await SamplePolicy(new(Coverage.Observed)), "configuredMinimumPasswordLength") is
                 { Value: null, ValueStatus: "Missing" },
             "Denied, unsupported and conflicting declarations cannot become an apparent password policy");
+
+        var fullPolicy = new Policy(Coverage.Observed, 6, 14, MinimumPasswordAgeSeconds: 0,
+            MaximumPasswordAge: new(PolicyDurationMode.Finite, 3600), LockoutThreshold: 5,
+            LockoutResetSeconds: 60, LockoutDuration: new(PolicyDurationMode.Finite, 120));
+        var fullReport = await SamplePolicy(fullPolicy);
+        check(PolicyField(fullReport, "configuredMinimumPasswordAge") is { Value: 0u, Unit: "seconds" } &&
+            PolicyField(fullReport, "configuredMaximumPasswordAge").Value is 3600u &&
+            PolicyField(fullReport, "configuredLockoutMode").Value is "Enabled" &&
+            PolicyField(fullReport, "configuredLockoutDuration").Value is 120u,
+            "Supplied policy reports finite password age, lockout threshold and durations independently.");
+        var unbounded = await SamplePolicy(fullPolicy with
+        {
+            MaximumPasswordAge = new(PolicyDurationMode.Unlimited),
+            LockoutDuration = new(PolicyDurationMode.UntilAdministratorUnlock)
+        });
+        check(PolicyField(unbounded, "configuredPasswordExpirationMode").Value is "Unlimited" &&
+            PolicyField(unbounded, "configuredMaximumPasswordAge") is { Value: null, ValueStatus: "NotApplicable" } &&
+            PolicyField(unbounded, "configuredLockoutDurationMode").Value is "UntilAdministratorUnlock" &&
+            PolicyField(unbounded, "configuredLockoutDuration").Value is null,
+            "No-expiration and administrator unlock are not finite zero-valued durations.");
+        var disabled = await SamplePolicy(fullPolicy with { LockoutThreshold = 0 });
+        var conflict = await SamplePolicy(fullPolicy with { MinimumPasswordAgeSeconds = 7200, LockoutResetSeconds = 240 });
+        check(PolicyField(disabled, "configuredLockoutMode").Value is "Disabled" &&
+            PolicyField(disabled, "configuredLockoutDuration").ValueStatus == "NotApplicable" &&
+            PolicyField(conflict, "configuredPasswordExpirationMode").Value is "ConflictingRange" &&
+            PolicyField(conflict, "configuredMaximumPasswordAge").Value is null &&
+            PolicyField(conflict, "configuredLockoutDurationMode").Value is "ConflictingRange" &&
+            PolicyField(conflict, "configuredLockoutResetWindow").Value is null,
+            "Disabled settings and contradictory ranges cannot be presented as finite effective policy.");
+        var invalidMode = await SamplePolicy(fullPolicy with
+            { MaximumPasswordAge = new(PolicyDurationMode.Unlimited, 60), LockoutDuration = new(PolicyDurationMode.Finite, uint.MaxValue) });
+        var deniedPolicies = await SamplePolicy(new(Coverage.AccessDenied, LockoutDuration: new(PolicyDurationMode.Finite, 120)));
+        check(PolicyField(invalidMode, "configuredPasswordExpirationMode").ValueStatus == "Unresolved" &&
+            PolicyField(invalidMode, "configuredLockoutDurationMode").ValueStatus == "Unresolved" &&
+            PolicyField(deniedPolicies, "configuredLockoutDuration") is { Value: null, ValueStatus: "Unresolved" },
+            "Sentinel-like durations, impossible mode/value pairs and denied payloads do not become policy values.");
+        var policyDir = Directory.CreateTempSubdirectory("emi-local-account-policy-");
+        try
+        {
+            var time = DateTimeOffset.UtcNow;
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", time, time, fullReport.Status,
+                [new(Guid.NewGuid(), new("05", "Users and groups"), time, time, 0, fullReport)]);
+            ReportWriter.Write(scan, policyDir);
+            var validator = ReportValidator.LoadSnapshot(policyDir);
+            string html = File.ReadAllText(Path.Combine(policyDir.FullName, "index.html"));
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("configuredLockoutDuration", StringComparison.Ordinal) &&
+                html.Contains("No account policy was queried", StringComparison.Ordinal) &&
+                fullReport.Observations.Where(row => row.Entity == "localAccountPolicy.supplied")
+                    .All(row => row is { EvidenceType: "Configured", Classification: DataClassification.Restricted }),
+                "Validated bundles render scoped synthetic policy metadata without claiming live policy access.");
+        }
+        finally { policyDir.Delete(recursive: true); }
 
         var unsupported = new WindowsLocalGroupCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported,
