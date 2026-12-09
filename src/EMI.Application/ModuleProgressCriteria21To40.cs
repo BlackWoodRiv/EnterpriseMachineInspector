@@ -30,7 +30,7 @@ internal static class ModuleProgressCriteria21To40
             new("Enumerate visible local share names and types with bounded results and coverage", "WIN-24A"),
             new("Report approved share paths and descriptions", "WIN-24C"),
             new("Report share ACLs separately from related NTFS ACL references", "MOD-H49"),
-            new("Summarize sessions or open files only in an explicitly authorized local scope without remote crawling")),
+            new("Summarize sessions or open files only in an explicitly authorized local scope without remote crawling", "WIN-24D")),
 
         new("25", ModulePlatformValidation.WindowsPartial,
             new("Read owner and group for approved paths without changing ACLs", "MOD-H20"),

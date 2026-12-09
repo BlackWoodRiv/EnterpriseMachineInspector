@@ -14,6 +14,7 @@ internal static class WindowsShareTests
         CheckScopedShareMetadata(check);
         CheckScopedShareAcl(check);
         CheckApprovedShareValues(check);
+        CheckApprovedShareActivity(check);
         var collector = new WindowsShareCollector(() => true, _ => new Snapshot(
             [new Entry("Fixture", 0), new Entry("IPC$", 0x80000003), new Entry("Future", 71)], true));
         var result = await collector.CollectAsync(default);
@@ -176,6 +177,67 @@ internal static class WindowsShareTests
                 new[] { scope, share }.All(identifier => !html.Contains(identifier.ToString("N"), StringComparison.Ordinal) &&
                     !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
                 "Standard restricted bundles render approved data safely and omit scope/share approval identifiers.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    private static void CheckApprovedShareActivity(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), share = Guid.NewGuid(), session = Guid.NewGuid(), other = Guid.NewGuid(),
+            linked = Guid.NewGuid(), unknown = Guid.NewGuid(), conflict = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.FromHours(3.5));
+        var approval = new ShareActivityApproval(scope, share, ApprovedShareActivityFields.Sessions | ApprovedShareActivityFields.OpenFiles);
+        var sessions = new ShareSessionEvidence(scope, share, now, ShareActivityCoverage.Complete, [session, session]);
+        var file = new ShareOpenFileEvidence(scope, share, now, ShareActivityCoverage.Complete,
+            [new(linked, session), new(linked, session), new(unknown, null),
+             new(conflict, session), new(conflict, other)]);
+        Collection Project(ShareActivityApproval request, ShareSessionEvidence? sessionEvidence, ShareOpenFileEvidence? fileEvidence) =>
+            ApprovedShareActivityEvidence.Project(request, sessionEvidence, fileEvidence, now);
+        Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var both = Project(approval, sessions, file);
+        check(both.Status == RunStatus.Partial && Get(both, "observedSessionCount").Value is 1 &&
+            Get(both, "observedOpenItemCount").Value is 3 && Get(both, "linkedOpenItemCount").Value is 1 &&
+            Get(both, "unresolvedOpenItemCount").Value is 1 && Get(both, "ambiguousOpenItemCount").Value is 1 &&
+            both.Observations.All(row => row.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "Approved local snapshots deduplicate opaque rows and distinguish linked, unknown and conflicting file references.");
+        var limited = Project(approval, sessions with { Coverage = ShareActivityCoverage.Truncated }, file);
+        var denied = Project(approval, sessions with { Coverage = ShareActivityCoverage.AccessDenied, OpaqueSessions = [] }, file);
+        var differentTime = Project(approval, sessions, file with { ObservedAt = now.AddTicks(-1) });
+        var empty = Project(approval, sessions with { OpaqueSessions = [] }, file with { OpenFiles = [] });
+        check(Get(limited, "observedSessionCount").Value is 1 &&
+            Get(denied, "observedSessionCount").Value is null &&
+            new[] { limited, denied, differentTime }.All(result => Get(result, "openItemAssociationCoverage").Value is "NotComparable" &&
+                Get(result, "linkedOpenItemCount").Value is null) &&
+            Get(empty, "observedSessionCount").Value is 0 && Get(empty, "observedOpenItemCount").Value is 0,
+            "Incomplete, denied and different-time evidence cannot imply file links; confirmed empty sources report zero.");
+        var onlyFile = Project(approval with { Fields = ApprovedShareActivityFields.OpenFiles }, sessions, file);
+        var foreign = Project(approval, sessions with { Scope = Guid.NewGuid() }, file);
+        var capped = Project(approval, sessions with
+            { OpaqueSessions = new Guid[ApprovedShareActivityEvidence.MaximumRecordsPerSource + 1] }, file);
+        check(onlyFile.Observations.Select(row => row.Field).SequenceEqual(new[] { "openItemCoverage", "observedOpenItemCount" }) &&
+            Get(foreign, "sessionCoverage").Value is "ScopeMismatch" && Get(foreign, "observedSessionCount").Value is null &&
+            Get(capped, "sessionCoverage").Value is "LimitExceeded" &&
+            Project(approval with { Fields = ApprovedShareActivityFields.None }, sessions, file)
+                is { ErrorCode: "ShareActivityScopeNotApproved", Observations.Count: 0 },
+            "Separate approvals omit unapproved fields and reject foreign or oversized evidence.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-share-activity-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, both.Status,
+                [new(Guid.NewGuid(), new("24", "Shared folders"), now, now, 0, both)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("ambiguousOpenItemCount", StringComparison.Ordinal) &&
+                html.Contains("no session queries", StringComparison.Ordinal) &&
+                new[] { scope, share, session, other, linked, unknown, conflict }.All(identifier =>
+                    !html.Contains(identifier.ToString("N"), StringComparison.Ordinal) &&
+                    !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
+                "Standard bundles contain scoped aggregate evidence, no share, file or session identifiers.");
         }
         finally { directory.Delete(recursive: true); }
     }

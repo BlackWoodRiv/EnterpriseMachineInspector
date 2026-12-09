@@ -207,9 +207,10 @@ internal static class ModuleProgressLedgerTests
         var shares = definitions.Single(item => item.Id == "24");
         check(shares.Criteria.Count(item => item.EvidenceTask == "MOD-H49") == 1 &&
             shares.Criteria.Count(item => item.EvidenceTask == "WIN-24C") == 1 &&
-            ModuleDeliveryProgress.Calculate(shares) is { DeliveredCriteria: 3, TotalCriteria: 4,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
-            "Approved share metadata and separate ACL evidence do not validate native share permissions or live session inventory");
+            shares.Criteria.Count(item => item.EvidenceTask == "WIN-24D") == 1 &&
+            ModuleDeliveryProgress.Calculate(shares) is { DeliveredCriteria: 4, TotalCriteria: 4,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial },
+            "Supplied share activity completes the module rubric without validating native share permissions or live session inventory");
 
         var ntfs = definitions.Single(item => item.Id == "25");
         check(ntfs.Criteria.Count(item => item.EvidenceTask == "MOD-H22") == 1 &&
