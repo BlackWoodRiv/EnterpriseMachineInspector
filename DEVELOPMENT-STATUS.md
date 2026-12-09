@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G14 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ConnectionMetadataShape.cs, tests/EMI.Tests/Analysis/DatabaseProviderCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G14 | In progress | Normalize approved provider connection metadata without values | Only typed caller-supplied field kinds; no connection-string parsing, credentials, hosts, database identifiers, files, discovery, queries or connections. |
 | MOD-G30 | Implemented (portable partial) | Separate approved backup software registration and service evidence | Only caller-supplied scoped metadata, with no live catalog/service integration, schedules, actual backup or restore validation. |
 | MOD-G17 | Implemented (portable partial) | Summarize same-certificate membership across already scoped public stores | Only already scoped certificate metadata; no added stores, private keys, trust validation or network traffic; actual additional-store acceptance remains open. |
 | MOD-G42 | Implemented (portable partial) | Report scoped runtime culture separately from machine settings | Current execution context only; no system regional settings, roles or installed framework coverage claimed. |
