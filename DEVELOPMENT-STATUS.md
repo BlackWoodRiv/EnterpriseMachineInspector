@@ -38,6 +38,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | MOD-H20 | Codex | 2026-12-09 | src/EMI.Infrastructure.Windows/Security/WindowsDirectoryBoundary.cs, src/EMI.Infrastructure.Windows/Collectors/25/WindowsFileOwnershipReader.cs, and tests/EMI.WindowsAclOwnershipSmoke/; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed outside the reserved files. |
+| MOD-H60 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/TimeSynchronizationEvidence.cs, tests/EMI.TimeEvidence.Fixtures/EMI.TimeEvidence.Fixtures.csproj, tests/EMI.TimeEvidence.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+
 
 ## Wave H module-completion queue
 
@@ -51,6 +53,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H60 | In progress | Separate observed time synchronization, peer category and last-success age | Wave J01; supplied synthetic timestamps and normalized source states only. No w32tm, resynchronization, network requests or real machine reads. |
 | WAVE-40J-PLAN | Verified | Define a prioritized forty-task owner queue without duplicate claims | Planning only; individual main reservations remain serialized and prior approvals/dependencies are unchanged. |
 | MOD-H30 | Verified (portable partial) | Reconcile bounded memory-module reports without inventing slot contents or speeds | Portable synthetic slot observations only; no native inventory, machine identifiers, or shared test runner edits. |
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
