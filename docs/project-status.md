@@ -1,10 +1,10 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [4e5ac892](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/4e5ac892ba58754fa3e39df00529a3f57c840a38).
+Evidence snapshot: **2026-12-09 UTC** at [4133ff9f](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/4133ff9f840e4bcf41a947c2d4406edf682ec836).
 
-**Implementation coverage: 118/232 criteria (50.9%).**
-Modules: 1 complete, 37 partial, 2 not started, out of 40.
-Platform evidence: 0 full Windows, 23 scoped Windows, 13 portable fixtures, 4 not verified.
+**Implementation coverage: 119/232 criteria (51.3%).**
+Modules: 1 complete, 38 partial, 1 not started, out of 40.
+Platform evidence: 0 full Windows, 23 scoped Windows, 14 portable fixtures, 3 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
 
@@ -48,7 +48,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 22 | [Security posture](#module-22) | 1/4 (25%) | Partial | Scoped Windows |
 | 23 | [Windows Update](#module-23) | 1/4 (25%) | Partial | Scoped Windows |
 | 24 | [Shared folders](#module-24) | 1/4 (25%) | Partial | Scoped Windows |
-| 25 | [NTFS permissions](#module-25) | 0/4 (0%) | Not started | Not verified |
+| 25 | [NTFS permissions](#module-25) | 1/4 (25%) | Partial | Portable fixtures |
 | 26 | [Drivers](#module-26) | 1/4 (25%) | Partial | Scoped Windows |
 | 27 | [Remote access](#module-27) | 2/4 (50%) | Partial | Scoped Windows |
 | 28 | [Virtualization](#module-28) | 2/4 (50%) | Partial | Scoped Windows |
@@ -347,10 +347,10 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 ### Module 25
 
-**NTFS permissions** · Not verified
+**NTFS permissions** · Portable fixtures
 
 - Open: Read owner and group for approved paths without changing ACLs
-- Open: Preserve access allow and deny entries together with explicit and inherited distinctions
+- Delivered (MOD-H21): Preserve access allow and deny entries together with explicit and inherited distinctions
 - Open: Resolve supported SIDs and preserve unresolved identifiers explicitly
 - Open: Calculate requested effective-access estimates with documented limitations
 

@@ -50,11 +50,10 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | MOD-H30 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MemoryModuleTopology.cs, tests/EMI.HardwareTopology.Fixtures/EMI.HardwareTopology.Fixtures.csproj, tests/EMI.HardwareTopology.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
-| DOC-02B | Codex | 2026-12-09 | docs/project-status.md and docs/module-completion-wave-h.md; shared overlap: DEVELOPMENT-STATUS.md. | Other implementation work may proceed. |
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 118/232 (50.9%). Wave H has three finished tasks (MOD-H11/H13/H37), two newly credited criteria (MOD-H13/H37), and seven partials (MOD-H02/H03/H07/H09/H12/H27/H38). The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 119/232 (51.3%). Wave H has three finished tasks (MOD-H11/H13/H37), two newly credited criteria (MOD-H13/H37), and seven partials (MOD-H02/H03/H07/H09/H12/H27/H38). The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -68,7 +67,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
-| DOC-02B | In progress | Publish the refreshed Module 25 rubric and Wave H checkpoint | Generate the evidence snapshot from the verified ledger. |
+| DOC-02B | Verified (documentation) | Publish the refreshed Module 25 rubric and Wave H checkpoint | Evidence snapshot generated and checked against the portable-verified ledger. |
 | MOD-H21 | Verified (portable modeling) | Preserve ordered allow and deny entries with explicit and inherited flags | Synthetic DACL evidence covers criterion 25.2. Native collection, SID resolution, and effective access remain open. |
 | MOD-H58 | Verified (portable partial) | Distinguish explicit policy removal from unavailable evidence in stable snapshot drift | Canonical Windows Time policy only. Equivalent complete coverage and matching field evidence required for additions or removals. |
 | DOC-01Z | Verified (documentation) | Publish the refreshed Module 02 rubric and Wave H checkpoint | Evidence snapshot generated and checked against the hosted-verified ledger. |
@@ -1145,3 +1144,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-01Z | Publish the refreshed Module 02 rubric and Wave H checkpoint | Generated status reproduced from the exact credited ledger at 4e5ac89. Module 02 is 4/7 and the project has 118/232 verified criteria. |
 | 2026-12-09 | MOD-H58 | Distinguish explicit policy removal from unavailable evidence | Release build clean, 1482 portable assertions with nine new policy checks, schema and console smoke passed. Stable keys distinguish readable absence from omitted, partial, denied, conflicting or restricted observations. Output carries keys and changes only. Other authorized policy families and criterion credit remain open. |
 | 2026-12-09 | MOD-H21 | Preserve ordered ACL entry evidence | Release clean, 1491 portable assertions with nine new ACL checks, schema and console smoke passed. Entry order, duplicates, explicit/inherited flags, unsupported slots, empty/absent/denied evidence, and bounds verified. Criterion 25.2 only, with portable platform evidence. |
+| 2026-12-09 | DOC-02B | Publish the refreshed Module 25 rubric and Wave H checkpoint | Generated status reproduced from the exact credited ledger at 4133ff9. Module 25 is 1/4 with portable evidence and the project has 119/232 verified criteria. |
