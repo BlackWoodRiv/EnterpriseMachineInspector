@@ -5,6 +5,8 @@ using Entry = EMI.Infrastructure.Windows.Collectors.WindowsServiceCollector.Serv
 using Snapshot = EMI.Infrastructure.Windows.Collectors.WindowsServiceCollector.ServiceSnapshot;
 using PackageCoverage = EMI.Infrastructure.Windows.Collectors.WindowsDriverCollector.DriverPackageCoverage;
 using PackageEvidence = EMI.Infrastructure.Windows.Collectors.WindowsDriverCollector.DriverPackageEvidence;
+using SignedObservation = EMI.Infrastructure.Windows.Collectors.WindowsDriverCollector.SignedDriverObservation;
+using SignedMetadata = EMI.Infrastructure.Windows.Collectors.WindowsDriverCollector.SignedDriverMetadata;
 
 internal static class WindowsDriverTests
 {
@@ -70,9 +72,63 @@ internal static class WindowsDriverTests
             result.Observations.All(item => !item.Field.StartsWith("driverPackage", StringComparison.Ordinal)),
             "Denied, malformed, missing and out-of-sample package metadata are not fabricated");
 
+        await CheckSignedDriverEvidenceAsync(clock, check);
         var unsupported = new WindowsDriverCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "26") is WindowsDriverCollector,
             "Module 26 is independently registered and platform-guarded");
+    }
+
+    private static async Task CheckSignedDriverEvidenceAsync(DateTimeOffset clock, Action<bool, string> check)
+    {
+        string[] names = ["Known", "Missing", "Denied", "Conflicting", "Contradictory", "Other"];
+        var records = new Snapshot(names.Select(name => new Entry(name, name, 4, 0, ServiceType: 1)).ToArray(), clock, false);
+        Task<Collection> Sample(IReadOnlyList<SignedObservation> rows) =>
+            new WindowsDriverCollector(() => true, _ => records, signedDriverEvidence: rows).CollectAsync(default);
+        var date = new DateOnly(2026, 11, 6);
+        var known = new SignedMetadata(PackageCoverage.Observed, new Version(1, 2, 3, 4),
+            "Fixture Provider", date, true, "Fixture Signer");
+        var report = await Sample([
+            new("known", known), new("KNOWN", known),
+            new("Missing", new(PackageCoverage.Observed, new Version(2, 0), ReportedSigned: true)),
+            new("Denied", new(PackageCoverage.AccessDenied)),
+            new("Conflicting", known), new("conflicting", known with { Version = new Version(3, 1) }),
+            new("Contradictory", known with { ReportedSigned = false, Provider = "invalid/path" }),
+            new("UnmatchedFixture", known with { Signer = "RAW PRIVATE LABEL" })
+        ]);
+        Observation Driver(string name, string field) =>
+            report.Observations.Single(item => item.Entity == $"driver:{name}" && item.Field == field);
+        check(Driver("Known", "signedDriverMatch") is { Value: "Matched" } &&
+            Driver("Known", "signedDriverVersion") is { Value: "1.2.3.4" } &&
+            Driver("Known", "signedDriverProvider") is { Value: "Fixture Provider" } &&
+            Equals(Driver("Known", "signedDriverDeclaredDate").Value, date) &&
+            Driver("Known", "driverReportedSigned") is { Value: true } &&
+            Driver("Known", "driverReportedSigner") is { Value: "Fixture Signer", Classification: DataClassification.Restricted },
+            "Case-insensitive matches and exact duplicate evidence retain independent signed-driver declarations");
+        check(Driver("Missing", "driverReportedSigner") is { Value: null, ValueStatus: "Missing" } &&
+            Driver("Missing", "signedDriverDeclaredDate") is { Value: null, ValueStatus: "Missing" } &&
+            Driver("Missing", "driverReportedSigned") is { Value: true } &&
+            Driver("Denied", "signedDriverProvider") is { Value: null, ValueStatus: "NotAccessible" },
+            "A declared signed flag does not supply a missing signer, date or denied provider");
+        check(Driver("Conflicting", "signedDriverMatch") is { Value: "Conflicting" } &&
+            Driver("Conflicting", "signedDriverVersion") is { Value: null, ValueStatus: "Unresolved" } &&
+            Driver("Conflicting", "state") is { Value: "Running" },
+            "Conflicting records suppress their metadata without changing independent SCM runtime evidence");
+        check(Driver("Contradictory", "driverReportedSigned") is { Value: null, ValueStatus: "Unresolved" } &&
+            Driver("Contradictory", "driverReportedSigner") is { Value: null, ValueStatus: "Unresolved" } &&
+            Driver("Contradictory", "signedDriverProvider") is { Value: null, ValueStatus: "Unresolved" } &&
+            Driver("Contradictory", "signedDriverVersion") is { Value: "1.2.3.4" },
+            "Invalid labels and contradictory signature data do not erase independently valid versions");
+        check(Driver("Other", "signedDriverMatch") is { Value: "Unmatched" } &&
+            Driver("Other", "driverReportedSigned") is { Value: null, ValueStatus: "NotCollected" } &&
+            report.Observations.All(item => item.Entity != "driver:UnmatchedFixture" && item.Value is not "RAW PRIVATE LABEL"),
+            "Unmatched records cannot contribute evidence to the sampled driver report");
+        var excessive = await Sample(Enumerable.Repeat(new SignedObservation("Known", known),
+            WindowsDriverCollector.MaximumSignedDriverRows + 1).ToArray());
+        var invalid = await Sample([new("Known", known), new("invalid/path", known)]);
+        check(excessive.Observations.Single(item => item.Field == "signedDriverSampleStatus").Value is "LimitExceeded" &&
+            invalid.Observations.Single(item => item.Field == "signedDriverSampleStatus").Value is "InvalidEvidence" &&
+            new[] { excessive, invalid }.All(result => result.Observations.All(item => item.Field != "signedDriverVersion")),
+            "Invalid and excessive inputs lose only their signed-driver evidence");
     }
 }

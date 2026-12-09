@@ -4,23 +4,26 @@ using Snapshot = EMI.Infrastructure.Windows.Collectors.WindowsServiceCollector.S
 
 namespace EMI.Infrastructure.Windows.Collectors;
 
-public sealed class WindowsDriverCollector : ICollector
+public sealed partial class WindowsDriverCollector : ICollector
 {
     private const string Source = "Service Control Manager:EnumServicesStatusExW(SERVICE_DRIVER)";
     private readonly Func<bool> isSupported;
     private readonly Func<CancellationToken, Snapshot> takeSnapshot;
     private readonly IReadOnlyDictionary<string, DriverPackageEvidence>? packageEvidence;
+    private readonly IReadOnlyList<SignedDriverObservation>? signedDriverEvidence;
 
     public WindowsDriverCollector() : this(OperatingSystem.IsWindows, WindowsServiceCollector.ReadLocalDrivers)
     {
     }
 
     internal WindowsDriverCollector(Func<bool> isSupported, Func<CancellationToken, Snapshot> takeSnapshot,
-        IReadOnlyDictionary<string, DriverPackageEvidence>? packageEvidence = null)
+        IReadOnlyDictionary<string, DriverPackageEvidence>? packageEvidence = null,
+        IReadOnlyList<SignedDriverObservation>? signedDriverEvidence = null)
     {
         this.isSupported = isSupported;
         this.takeSnapshot = takeSnapshot;
         this.packageEvidence = packageEvidence;
+        this.signedDriverEvidence = signedDriverEvidence;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("26", "Drivers");
@@ -36,6 +39,8 @@ public sealed class WindowsDriverCollector : ICollector
         {
             new("localDrivers", "observedDriverCount", snapshot.Services.Count, Source, snapshot.ObservedAtUtc, "count")
         };
+        var signed = signedDriverEvidence is null ? null :
+            IndexSignedDrivers(signedDriverEvidence, observations, snapshot.ObservedAtUtc, cancellationToken);
         int supportedTypeCount = 0;
         foreach (var driver in snapshot.Services)
         {
@@ -60,6 +65,11 @@ public sealed class WindowsDriverCollector : ICollector
                 ValueStatus: state is null ? "Unresolved" : "Present"));
             if (packageEvidence?.TryGetValue(driver.Name, out var supplied) == true && supplied is not null)
                 AddPackageEvidence(observations, entity, supplied, snapshot.ObservedAtUtc);
+            if (signed is not null)
+            {
+                signed.TryGetValue(driver.Name, out var match);
+                AddSignedDriverEvidence(observations, entity, match, snapshot.ObservedAtUtc);
+            }
         }
 
         observations.Add(new Observation("localDrivers:coverage", "sampledDriverTypesKnown",
@@ -69,9 +79,12 @@ public sealed class WindowsDriverCollector : ICollector
         observations.Add(new Observation("localDrivers:coverage", "driverSampleTruncated",
             snapshot.Truncated, Source, snapshot.ObservedAtUtc, EvidenceType: "Inferred"));
 
-        return Task.FromResult(new Collection(RunStatus.Partial, packageEvidence is null
+        string coverage = packageEvidence is null
             ? "Visible local SCM driver services. PnP devices, driver packages and binaries were not queried."
-            : "Visible SCM driver services and independently supplied package metadata. No PnP or driver binary query.",
+            : "Visible SCM driver services and independently supplied package metadata. No PnP or driver binary query.";
+        if (signedDriverEvidence is not null)
+            coverage += " Independently supplied signed-driver declaration evidence.";
+        return Task.FromResult(new Collection(RunStatus.Partial, coverage,
             observations, snapshot.Truncated ? "DriverEnumerationLimit" : null));
     }
 
@@ -94,9 +107,7 @@ public sealed class WindowsDriverCollector : ICollector
         }
 
         string? value = supplied.Provider;
-        bool validProvider = value is { Length: > 0 and <= 80 } && value == value.Trim() &&
-            value.Any(char.IsLetterOrDigit) &&
-            value.All(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '.' or ',' or '&' or '(' or ')' or '+');
+        bool validProvider = IsValidPublisherLabel(value);
         Add("driverPackageVersion", supplied.Version?.ToString(), supplied.Version is null ? "Missing" : "Present");
         Add("driverPackageProvider", validProvider ? value : null,
             validProvider ? "Present" : value is null ? "Missing" : "Unresolved");
@@ -107,6 +118,11 @@ public sealed class WindowsDriverCollector : ICollector
             output.Add(new(entity, field, fieldValue, provenance, observedAt,
                 ValueStatus: status, EvidenceType: fieldValue is null ? "NotChecked" : "Configured"));
     }
+
+    private static bool IsValidPublisherLabel(string? value) =>
+        value is { Length: > 0 and <= 80 } && value == value.Trim() &&
+        value.Any(char.IsLetterOrDigit) &&
+        value.All(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '.' or ',' or '&' or '(' or ')' or '+');
 
     internal enum DriverPackageCoverage { NotCollected, AccessDenied, Observed }
     internal sealed record DriverPackageEvidence(DriverPackageCoverage Coverage, Version? Version = null,

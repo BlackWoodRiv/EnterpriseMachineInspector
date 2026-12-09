@@ -39,7 +39,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| MOD-H50 | Codex | 2026-12-09 | module 26 collector files under src/EMI.Infrastructure.Windows/Collectors/26/ and tests/EMI.Tests/Collectors/26/WindowsDriverTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
 | MOD-H58B | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotFields.cs, tests/EMI.PolicyDrift.Fixtures/EMI.PolicyDrift.Fixtures.csproj, tests/EMI.PolicyDrift.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
@@ -70,7 +69,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
-| MOD-H50 | In progress | Normalize supplied signed-driver records and match them to the SCM sample | Wave J10; synthetic evidence only. |
+| MOD-H50 | Verified (portable partial) | Normalize supplied signed-driver records and match them to the SCM sample | Wave J10; typed synthetic matches only. Native signed-driver acquisition and criterion credit remain open. |
 | MOD-H40 | Verified (portable partial) | Parse bounded synthetic JSON and XML setting presence with ordered provenance | Wave J09; supplied JSON objects and XML appSettings only. Broader formats, source integration and criterion credit remain open. |
 | MOD-H41 | Verified (portable partial) | Normalize supplied redacted database-provider field markers | Wave J08; synthetic key markers across ten provider families. Approved source integration and criterion credit remain open. |
 | MOD-H32 | Verified (portable partial) | Normalize supplied local account disabled and lockout flag coverage | Wave J07; independent supplied flag coverage. Native user sampling and criterion credit remain open. |
@@ -1179,3 +1178,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H40 | Parse bounded synthetic JSON and XML setting presence with ordered provenance | Release clean, 1555 portable assertions including 15 new parsing checks, schema and console smoke passed. Missing, rejected, conflicting and over-limit sources retain distinct coverage and cannot erase known lower-priority declarations. Raw settings and values are excluded from results. Broader formats and criterion credit remain open. |
 | 2026-12-09 | MOD-H12B | Project event-query coverage and retention into standard report observations | Release and focused builds clean; 10 event-window checks through standard JSON and HTML, 1555 main .NET assertions, 88 Python tests and interactive console smoke passed. Preserved requested/evaluated/retained windows, accepted lower-bound count, empty-vs-denied/invalid/cancelled, and did not output opaque scope or record identities. No new native source or product collector. |
 | 2026-12-09 | DOC-J03 | Publish six verified direct-queue slices and preserve disjoint work | Verified forty unique canonical targets and six direct portable deliveries, linked NCSA, backup and event report fixtures, and moved two parallel claims to independent ready continuations. No criterion promotion. |
+| 2026-12-09 | MOD-H50 | Normalize supplied signed-driver records and match them to the SCM sample | Release clean, 1561 portable assertions including six new signed-driver checks, schema and console smoke passed. Provider, version, date, reported signature and signer retain independent coverage. Conflicting and unmatched records cannot assert metadata. Native acquisition and criterion credit remain open. |
