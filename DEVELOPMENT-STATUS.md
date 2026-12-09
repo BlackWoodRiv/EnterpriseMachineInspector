@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| APP-16A | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/DiagnosticSeveritySummary.cs`, `tests/EMI.Tests/DiagnosticSeveritySummaryTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | ANALYSIS-33A | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/EvidenceGraph.cs`, `tests/EMI.Tests/EvidenceGraphTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | ANALYSIS-40B | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/ReportCoverageReadiness.cs`, `tests/EMI.Tests/ReportCoverageReadinessTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | ANALYSIS-32B | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/RequiredServiceHealth.cs`, `tests/EMI.Tests/RequiredServiceHealthTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
@@ -145,6 +146,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-32B | In progress | Roll up explicitly required service-state evidence while preserving uncertain and duplicate evidence. | Portable fixtures only; not overall application availability |
 | ANALYSIS-40B | In progress | Adapt normalized report runs to required-module coverage evaluation while preserving partial and duplicate evidence. | Portable fixtures; no compliance certification |
 | ANALYSIS-33A | In progress | Define a bounded deterministic immutable graph for caller-supplied opaque evidence IDs. | Portable fixtures; no machine, file, network or secret collection |
+| APP-16A | In progress | Aggregate normalized diagnostic severity counters without retaining message payloads. | Synthetic severity-only fixtures; no live log or parser |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
