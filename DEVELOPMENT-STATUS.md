@@ -32,6 +32,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-31L | Jarvis | 2026-12-09 | tests/test_report_html_policy.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REPORT-31M | Jarvis | 2026-12-09 | docs/report-visual-acceptance.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | CORE-04D | Jarvis | 2026-12-09 | tests/EMI.Tests/Reporting/ModuleCoverageFormatParityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REL-04J | Jarvis | 2026-12-09 | README.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -235,6 +236,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31L | In progress | Exercise static HTML CSS and script integrity with synthetic fixture data | Offline structural checks; actual browser assertions separate |
 | REPORT-31M | In progress | Document keyboard, print and workbook acceptance scenarios | Scenario definitions only |
 | CORE-04D | In progress | Check aggregate export status taxonomy consistency across existing formats | Synthetic differential fixtures |
+| REL-04J | In progress | Add quick review guidance for HTML and workbook to the README | Links to verified formats and no false desktop acceptance |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
