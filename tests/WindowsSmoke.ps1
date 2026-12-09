@@ -565,6 +565,47 @@ public static class EmiWindowsSmokeVolumeProbe
         }
     }
 
+    $stage = 'Automatic service delay coverage'
+    $serviceObservations = $observationsByModule['09']
+    $automatic = @($serviceObservations | Where-Object {
+        $_.field -ceq 'startModeCode' -and $_.valueStatus -ceq 'Present' -and $_.value -eq 2
+    })
+    $delayByService = @{}
+    foreach ($row in @($serviceObservations | Where-Object { $_.field -ceq 'delayedAutomaticStart' })) {
+        if ($delayByService.ContainsKey($row.entity)) {
+            throw 'The SCM snapshot provided duplicate delayed-start observations for one service.'
+        }
+        $delayByService[$row.entity] = $row
+    }
+    $expectedDelayCounts = @{
+        configuredAutomaticServices = $automatic.Count
+        delayEnabled = 0
+        delayDisabled = 0
+        delayUnavailable = 0
+    }
+    foreach ($row in $automatic) {
+        $delayRow = $delayByService[$row.entity]
+        if ($null -eq $delayRow -or $delayRow.valueStatus -cne 'Present' -or $delayRow.value -isnot [bool]) {
+            $expectedDelayCounts.delayUnavailable++
+        } elseif ($delayRow.value) {
+            $expectedDelayCounts.delayEnabled++
+        } else {
+            $expectedDelayCounts.delayDisabled++
+        }
+    }
+    foreach ($field in $expectedDelayCounts.Keys) {
+        $row = @($serviceObservations | Where-Object { $_.entity -ceq 'scm:delayedStartCoverage' -and $_.field -ceq $field })
+        if ($row.Count -ne 1 -or $row[0].valueStatus -cne 'Present' -or $row[0].unit -cne 'count' -or
+            $row[0].evidenceType -cne 'Inferred' -or $row[0].value -ne $expectedDelayCounts[$field]) {
+            throw 'The aggregate automatic-start delay coverage did not match detailed hosted SCM observations.'
+        }
+    }
+    if ($automatic.Count -gt 0) {
+        Write-Host "Verified aggregate delayed-start coverage across $($automatic.Count) sampled automatic services."
+    } else {
+        Write-Host 'No automatic services were comparable on this hosted fixture; only the zero-row contract was checked.'
+    }
+
     # The scanner itself remains alive throughout its process snapshot and is always visible to itself.
     $stage = 'Process inventory'
     $scannerProcess = $observationsByModule['10'] | Where-Object {
