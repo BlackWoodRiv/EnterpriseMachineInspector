@@ -16,7 +16,7 @@ public static class ModuleProgressCriteria01To20
                 new("Document and verify normal versus elevated and service-account execution with no automatic elevation."),
                 new("Report allowed machine and account context, session, architecture, locale, and timezone."),
                 new("Show available and enabled privileges and output ACL context."),
-                new("Distinguish permission denial, unavailable platform capability, and required consent for supported collectors.")),
+                new("Distinguish permission denial, unavailable platform capability, and required consent for supported collectors.", "MOD-G41")),
             new("02", ModulePlatformValidation.WindowsPartial,
                 new("Report baseline OS identity, architecture, reported install date, and inferred boot time.", "WIN-02A"),
                 new("Report observed BIOS or UEFI boot mode without guessing an unknown mode.", "WIN-02B"),

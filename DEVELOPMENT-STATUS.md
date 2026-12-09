@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MODULE-01Q | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 | DOC-01L | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
@@ -48,7 +47,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | DOC-01L | In progress | Publish updated permission module rubric evidence | Regenerate from exact published MODULE-01Q ledger; no hand edits or platform promotion. |
-| MODULE-01Q | In progress | Credit verified permission platform and consent distinction | Only exact MOD-G41 criterion with hosted MOD-G41A proof; no broader consent workflow, access, or privilege validation credited. |
+| MODULE-01Q | Verified (rubric reconciliation) | Credit verified permission platform and consent distinction | Only exact MOD-G41 criterion with hosted MOD-G41A proof; no broader consent workflow, access, or privilege validation credited. |
 | MOD-G35 | Implemented (portable partial) | Derive bounded CPU memory and disk metrics from supplied counter windows | Normalized caller-supplied counter series only; no live Windows sampling, saturation claims or performance load. |
 | MOD-G59 | Implemented (portable partial) | Normalize supplied clock offset measurements with units and uncertainty | Normalized caller-supplied existing measurement only; Windows producer, report integration and synchronization evidence remain open. |
 | MOD-G41A | Implemented (hosted verification pending) | Verify the typed permissions command on hosted Windows | Hosted Windows exact smoke run must pass before credit; no privilege elevation, approval or scoped access. |
@@ -969,3 +968,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G41A | Verify the typed permissions command on hosted Windows | 88 Python tests passed and patch whitespace check passed; no local PowerShell runtime; exact GitHub Windows run pending. |
 | 2026-12-09 | MOD-G59 | Normalize supplied clock offset measurements with units and uncertainty | Release 0 warnings/errors; 1302 .NET assertions, 88 Python tests; sign, distinct units, uncertainty, time age, observed zero, unavailable and bounds. |
 | 2026-12-09 | MOD-G35 | Derive bounded CPU memory and disk metrics from supplied counter windows | Release 0 warnings/errors; 1307 .NET assertions, 88 Python tests; CPU busy, RAM at end, byte rates, observed zero, resetting counters, invalid sources and bounded timing. |
+| 2026-12-09 | MODULE-01Q | Credit verified permission platform and consent distinction | MOD-G41 78bd4b345574f197a2c00b3d6b8293adf0d4c61c, hosted run 48295780175 exact marker; 1308 .NET assertions, 88 Python tests. |

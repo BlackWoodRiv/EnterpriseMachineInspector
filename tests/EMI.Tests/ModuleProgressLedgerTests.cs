@@ -132,6 +132,14 @@ internal static class ModuleProgressLedgerTests
                 item.Title.Contains("WinRM", StringComparison.Ordinal)),
             "A hosted passive TCP fixture does not establish remote reachability or WinRM");
 
+        var execution = definitions.Single(item => item.Id == "01");
+        check(execution.Criteria.Count(item => item.EvidenceTask == "MOD-G41") == 1 &&
+            ModuleDeliveryProgress.Calculate(execution) is { DeliveredCriteria: 3, TotalCriteria: 6,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial } &&
+            execution.Criteria.Any(item => item.EvidenceTask is null &&
+                item.Title.Contains("service-account", StringComparison.Ordinal)),
+            "A hosted permission CLI contract does not verify broader privilege or execution-account coverage");
+
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,
             new ModuleDeliveryCriterion("Synthetic completed criterion", "FIXTURE-01")));
