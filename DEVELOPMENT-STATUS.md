@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-31B | Codex shared runtime inventory | 2026-12-09 | Module 31 collector and fixtures, Windows smoke and README. Coordinate changes to runtime evidence and shared smoke files. | Other independent collectors and reporting can proceed. |
 | REPORT-39C | Codex | 2026-12-09 | Own stable comparison field selection for OS and service configuration and existing reporting fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, report integrity and CLI can proceed. |
 
 ## Parallel implementation queue
@@ -56,7 +55,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-04A | Verified (portable) | Separate the fixed-volume collector and add volume GUID, label, free/used capacity and provenance. | Local Windows read APIs |
 | WIN-04 | Partial | Physical disks, partitions, mount-only volumes and BitLocker coverage remain pending. | Local APIs |
 | WIN-31A | Verified (portable) | Separate module 31 and add local .NET Framework 4 Full release evidence with conservative version mapping. | Local registry reads |
-| WIN-31B | In progress | Report allowlisted shared runtime versions from Windows installer registration. | Local registry reads only |
+| WIN-31B | Verified (portable and Windows CI) | Report allowlisted shared runtime versions from Windows installer registration. | Local registry reads only |
 | WIN-31 | Partial | Add SDK inventory, unregistered installations and approved environment metadata. | Route environment values through the CORE-02 policy |
 | WIN-38A | Verified (portable) | Separate module 38 and collect locally configured Windows Time mode, peers and client settings with source and coverage. | Local registry reads |
 | WIN-38 | Partial | Obtain live Windows Time synchronization source and last-sync evidence. Local and Group Policy configuration are collected separately. | Read-only Windows validation |
@@ -167,3 +166,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-24A | Added bounded, Restricted local share name and type inventory through NetShareEnum. Missing service and truncated results remain explicit. | Release build and 215 portable assertions passed. The Windows Server 2022 smoke check passed in [GitHub Actions run 48216683124](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48216683124). Share paths and ACLs remain pending. |
 | 2026-12-09 | REPORT-39B | Compare explicitly selected stable fields with scalar normalization and source, unit, evidence type and collector version checks. Missing fields are added or removed only with complete matching module coverage. | Release build passed with zero warnings, 233 portable assertions passed, and summary schema validation passed. Stable key selection, trusted snapshot loading and CLI/export integration remain pending. |
 | 2026-12-09 | CORE-02D | Added atomic cumulative charging per approval, with expiry checks, rejection audit outcomes and conservative accounting across retries. | Release build passed with zero warnings and 241 portable assertions passed, including concurrent callers. An owning scan and the live I/O adapters still need to share and enforce the budget instance. |
+| 2026-12-09 | WIN-31B | Added installer-registered shared .NET runtime versions by family, architecture and registry view, with bounded output and explicit missing and denied states. | Release build and 235 portable assertions passed. The conditional installer-registry smoke check passed in [GitHub Actions run 48217168960](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48217168960). SDKs and unregistered runtimes remain pending. |
