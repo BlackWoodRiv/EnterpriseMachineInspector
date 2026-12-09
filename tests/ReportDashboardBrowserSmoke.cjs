@@ -175,6 +175,38 @@ async function verifyLargeEvidence(page, javaScriptEnabled) {
     await detail.locator("summary").click();
 }
 
+async function verifyPrintDisclosures(page, javaScriptEnabled) {
+    const modules = page.locator(ids.detail);
+    const total = await modules.count();
+    assert.ok(total >= 2, "print fixture requires distinct opened and closed modules");
+    const opened = modules.first();
+    const closed = modules.last();
+    await opened.locator("summary").click();
+    assert.equal(await opened.locator(".module-body").isVisible(), true);
+    assert.equal(await closed.locator(".module-body").isVisible(), false);
+    const rows = await opened.locator("tbody tr").count();
+
+    if (javaScriptEnabled) {
+        await page.locator(ids.query).fill("no-print-scope-match-fixture-3701");
+        await verifyCounts(page, 0, total);
+    }
+
+    await page.emulateMedia({ media: "print" });
+    assert.equal(await modules.filter({ visible: true }).count(), total, "print shows all module headings");
+    assert.equal(await opened.getAttribute("open"), "", "printing preserves the explicitly opened disclosure");
+    assert.equal(await opened.locator(".module-body").isVisible(), true, "opened evidence is printable");
+    assert.equal(await opened.locator("tbody tr:visible").count(), rows, "all opened rows are printable");
+    assert.equal(await closed.getAttribute("open"), null, "printing never expands an untouched disclosure");
+    assert.equal(await closed.locator(".module-body").isVisible(), false, "untouched evidence is not printed");
+    await page.emulateMedia({ media: "screen" });
+
+    if (javaScriptEnabled) {
+        await verifyCounts(page, 0, total);
+        await page.locator(ids.reset).click();
+    }
+    await opened.locator("summary").click();
+}
+
 async function testContext(browser, fixture, width, javaScriptEnabled) {
     const context = await browser.newContext({
         offline: true,
@@ -219,6 +251,7 @@ async function testContext(browser, fixture, width, javaScriptEnabled) {
             await verifyNavigation(page, width);
         }
         await verifyLargeEvidence(page, javaScriptEnabled);
+        await verifyPrintDisclosures(page, javaScriptEnabled);
         assert.deepEqual(unexpectedRequests, [], "only the supplied local fixture may be requested");
         assert.deepEqual(consoleErrors, [], "browser console errors, including CSP");
         assert.deepEqual(pageErrors, [], "uncaught page exceptions");
