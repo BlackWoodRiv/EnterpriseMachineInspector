@@ -36,6 +36,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | DOC-J33 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
+| MODULE-18AC | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,6 +51,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MODULE-18AC | In progress | Credit exact synthetic event retention and denied-range coverage | Criterion 18.3/J06: existing hosted synthetic job 148431037609 plus normalized portable EventWindowReport evidence. No rerun, additional source, live Application channel or real retention scope. |
 | MODULE-18AB | Verified (criterion complete) | Credit verified hosted event filtering and structured fallback | Criterion 18.2 only. Exact already-approved hosted synthetic job 148426284072; no rerun, source mutation, product registration, live Application channel or retention claim. |
 | DOC-J33 | In progress | Publish verified additional entity comparison and unknown-removal criterion | Documentation only. Synthetic rubric proof, no live store or schema migration claim. |
 | REPORT-39S | Verified (criterion complete) | Compare public certificate membership without treating denied stores as removal | Criterion 39.6 additional entity coverage through validated portable bundles: canonical runtime scopes plus public-certificate store membership. No raw fingerprint, local store read, trust result, or on-disk installation claim. |
