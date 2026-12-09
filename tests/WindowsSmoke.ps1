@@ -359,6 +359,40 @@ public static class EmiWindowsSmokeVolumeProbe
         throw 'OS install time did not match the registry record.'
     }
 
+    $stage = 'OS runtime build and bit width'
+    # OSArchitecture is localized and indicates bit width, not the CPU instruction set.
+    # https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-operatingsystem
+    $osCim = Get-CimInstance -ClassName Win32_OperatingSystem -Property BuildNumber,OSArchitecture -ErrorAction Stop
+    $reportedVersion = $os.result.observations | Where-Object { $_.field -eq 'version' }
+    $reportedArchitecture = $os.result.observations | Where-Object { $_.field -eq 'architecture' }
+    $observedBuild = ([version]$reportedVersion.value).Build
+    [int]$cimBuild = 0
+    if ($reportedVersion.valueStatus -ne 'Present' -or
+        $reportedVersion.source -ne 'Environment.OSVersion' -or
+        -not [int]::TryParse([string]$osCim.BuildNumber, [ref]$cimBuild) -or
+        $cimBuild -le 0 -or $observedBuild -ne $cimBuild) {
+        throw 'Reported runtime build did not match local CIM operating system evidence.'
+    }
+    Write-Host 'Verified the reported runtime build against hosted CIM operating system evidence.'
+
+    $reportedWidth = switch ($reportedArchitecture.value) {
+        { $_ -in @('X64', 'Arm64') } { 64; break }
+        { $_ -in @('X86', 'Arm') } { 32; break }
+        default { 0 }
+    }
+    if ($reportedArchitecture.valueStatus -ne 'Present' -or
+        $reportedArchitecture.source -ne 'RuntimeInformation.OSArchitecture' -or $reportedWidth -eq 0) {
+        throw 'Missing or unsupported reported Windows architecture evidence.'
+    }
+    if ([string]$osCim.OSArchitecture -match '^\s*(32|64)-bit\s*$') {
+        if ($reportedWidth -ne [int]$Matches[1]) {
+            throw 'Reported Windows architecture bit width did not match CIM.'
+        }
+        Write-Host 'Verified the reported OS architecture bit width against hosted CIM evidence.'
+    } else {
+        Write-Host 'Exact OS architecture bit-width check unavailable: CIM value was not in a comparable format.'
+    }
+
     $stage = 'OS firmware boot mode'
     $firmware = $os.result.observations | Where-Object { $_.field -eq 'firmwareBootMode' }
     $nativeFirmware = (Get-ComputerInfo -Property BiosFirmwareType).BiosFirmwareType
