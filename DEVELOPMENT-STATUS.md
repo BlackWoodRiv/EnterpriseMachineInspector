@@ -28,7 +28,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-04J | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/04/WindowsVolumeCollector.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -40,7 +39,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | REPORT-31AJ | In progress | Expose coverage scope and findings availability to keyboard users | Offline synthetic dashboard with hosted Chromium regression |
-| WIN-04J | In progress | Project capacity-known and filesystem-known volume intersections | Aggregate prior results within same bounded sample; no extra lookups or expanded volume scope. |
+| WIN-04J | Verified (portable) | Project capacity-known and filesystem-known volume intersections | Portable fixtures verified; counts only, no extra volume reads. |
 | REPORT-37H | Verified (portable) | Verify worksheet typing for zero, missing, and not-collected values | Synthetic workbook with independent OOXML reader; desktop Excel remains separate |
 | REPORT-36J | Verified (portable) | Report omitted modules by input side in normalized drift coverage | Aggregate normalized metadata with no payload or module identifiers |
 | REPORT-36I | Verified (portable) | Summarize confirmed stable changes separately from uncomparable fields | Aggregate normalized report metadata only |
@@ -710,3 +709,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-36I | Summarize confirmed stable changes separately from uncomparable fields | Release build passed with zero warnings and 1140 portable assertions passed. Aggregate JSON exposes independent 64-bit totals for added, removed and modified fields and for unknown or ambiguous fields. Synthetic evidence only. |
 | 2026-12-09 | REPORT-36J | Report omitted modules by input side in normalized drift coverage | Release build passed with zero warnings and 1142 portable assertions passed. The aggregate transition output counts one-sided omissions for baseline and current, excluding entries absent on both sides. Synthetic evidence only. |
 | 2026-12-09 | REPORT-37H | Verify worksheet typing for zero, missing, and not-collected values | Release build passed with zero warnings, 1142 portable assertions passed, and the synthetic review CLI smoke passed. Independent OOXML parsing verified numeric zeros, omitted missing and NotCollected values, and literal Skipped status across both workbook modes where applicable. Desktop Excel unrun. |
+| 2026-12-09 | WIN-04J | Project capacity-known and filesystem-known volume intersections | Release build without warnings; 1143 .NET assertions and 86 Python tests passed on the reserved baseline. Four distinct buckets partition sampled fixed volumes; network candidates are excluded and existing evidence is not reread. |

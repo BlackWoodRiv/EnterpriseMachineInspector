@@ -142,6 +142,23 @@ internal static class WindowsVolumeTests
             Find("storage:fixedDriveLetters", "volumesWithoutFileSystemFlagProbe").Value is 3,
             "Aggregate counts distinguish a completed flag read, unreadable flags and absent probes exactly once per fixed volume");
 
+        int readChecks = 0;
+        var intersections = await new WindowsVolumeCollector(() => true, () =>
+        [
+            fixedVolume with { FileSystem = () => { readChecks++; return "NTFS"; }, Capacity = () => { readChecks++; return 100L; } },
+            restricted with { FileSystem = () => "NTFS", Capacity = () => 0L },
+            unavailable with { FileSystem = () => throw new UnauthorizedAccessException(), Capacity = () => 100L },
+            fixedVolume with { Path = "other", FileSystem = () => " ", Capacity = () => throw new IOException() },
+            network
+        ]).CollectAsync(default);
+        int Intersection(string field) => (int)intersections.Observations.Single(item =>
+            item.Entity == "storage:fixedDriveLetters" && item.Field == field).Value!;
+        check(new[] { "volumesWithFileSystemAndPositiveCapacity", "volumesWithFileSystemOnly",
+                "volumesWithPositiveCapacityOnly", "volumesWithoutFileSystemOrPositiveCapacity" }
+                .All(field => Intersection(field) == 1) &&
+            Intersection("fixedDriveLettersSampled") == 4 && readChecks == 2,
+            "The four storage coverage buckets partition the fixed-drive sample without repeating metadata reads");
+
         var unsupported = new WindowsVolumeCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "04") is WindowsVolumeCollector,

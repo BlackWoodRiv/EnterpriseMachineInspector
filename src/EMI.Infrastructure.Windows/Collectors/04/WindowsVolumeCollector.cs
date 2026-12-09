@@ -44,6 +44,7 @@ public sealed partial class WindowsVolumeCollector : ICollector
         var fixedCount = 0;
         var fileSystemsReported = 0;
         var capacitiesReported = 0;
+        int bothReported = 0;
         int featureReadsReported = 0, featureReadsDenied = 0, featureReadsSkipped = 0;
         foreach (var volume in sampled)
         {
@@ -52,7 +53,8 @@ public sealed partial class WindowsVolumeCollector : ICollector
                 continue;
 
             fixedCount++;
-            if (Read("fileSystem", volume.FileSystem) is string name && !string.IsNullOrWhiteSpace(name))
+            bool hasFileSystem = Read("fileSystem", volume.FileSystem) is string name && !string.IsNullOrWhiteSpace(name);
+            if (hasFileSystem)
                 fileSystemsReported++;
             Read("volumeLabel", volume.Label);
 
@@ -85,7 +87,11 @@ public sealed partial class WindowsVolumeCollector : ICollector
             Read("volumeGuidPath", volume.GuidPath, source: "GetVolumeNameForVolumeMountPointW");
             var capacity = Read("capacity", volume.Capacity, "bytes");
             if (capacity is long positiveCapacity && positiveCapacity > 0)
+            {
                 capacitiesReported++;
+                if (hasFileSystem)
+                    bothReported++;
+            }
             var free = Read("free", volume.Free, "bytes");
             Read("availableToCaller", volume.AvailableToCaller, "bytes");
 
@@ -142,6 +148,14 @@ public sealed partial class WindowsVolumeCollector : ICollector
             "System.IO.DriveInfo", summaryTime, "count", EvidenceType: "Inferred"));
         observations.Add(new Observation(CoverageEntity, "positiveCapacitiesUnavailable", fixedCount - capacitiesReported,
             "System.IO.DriveInfo", summaryTime, "count", EvidenceType: "Inferred"));
+
+        foreach (var (field, count) in new (string, int)[]
+            { ("volumesWithFileSystemAndPositiveCapacity", bothReported),
+                ("volumesWithFileSystemOnly", fileSystemsReported - bothReported),
+                ("volumesWithPositiveCapacityOnly", capacitiesReported - bothReported),
+                ("volumesWithoutFileSystemOrPositiveCapacity", fixedCount - fileSystemsReported - capacitiesReported + bothReported) })
+            observations.Add(new Observation(CoverageEntity, field, count, "System.IO.DriveInfo",
+                summaryTime, "count", EvidenceType: "Inferred"));
 
         foreach (var (field, count) in new (string, int)[]
             { ("volumesWithFileSystemFlags", featureReadsReported), ("volumesWithUnreadableFileSystemFlags", featureReadsDenied),
