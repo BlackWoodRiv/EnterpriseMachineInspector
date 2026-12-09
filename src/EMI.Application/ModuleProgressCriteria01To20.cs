@@ -171,6 +171,6 @@ public static class ModuleProgressCriteria01To20
                 new("Traverse additional authorized task folders within limits and preserve hidden or denied coverage."),
                 new("Report enabled state, supported triggers and next/last run and result evidence."),
                 new("Report allowed principal, action, settings and ownership metadata without executing tasks."),
-                new("Verify disabled and hidden tasks, and status interpretation independent of localization.")),
+                new("Verify disabled and hidden tasks, and status interpretation independent of localization.", "MOD-G57")),
         });
 }

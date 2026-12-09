@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MODULE-01R | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 | DOC-01M | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
@@ -48,11 +47,11 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | DOC-01M | In progress | Publish updated Task Scheduler and Windows timezone rubric evidence | Regenerate from exact published MODULE-01R ledger; no hand edits or platform promotion. |
-| MODULE-01R | In progress | Credit exact hosted Task Scheduler and Windows timezone evidence | Only exact MOD-G57 and MOD-G38 criteria; no task actions, time sync, new privilege or broader module acceptance. |
+| MODULE-01R | Verified (rubric reconciliation) | Credit exact hosted Task Scheduler and Windows timezone evidence | Only exact MOD-G57 and MOD-G38 criteria; no task actions, time sync, new privilege or broader module acceptance. |
 | MOD-G02 | Implemented (portable partial) | Add dated scoped Windows 11 release-health lifecycle lookup | Offline allowlist for Windows 11 24H2/25H2 General Availability only; activation, joining and full servicing enumeration remain open. |
-| CI-01B | Verified (local CLI smoke) | Fix console progress smoke regression when verified criteria change | No hard-coded percentages; verify visible counts, known evidence, no skipped tests or permissions changes. Hosted validation pending. |
-| MOD-G38 | Implemented (hosted verification pending) | Verify native Windows named-zone correspondence and daylight-saving transitions | Hosted Windows exact test must pass before credit; zones are read-only and UTC instants are supplied, not actual machine clock edits. |
-| MOD-G57 | Implemented (hosted verification pending) | Verify disabled hidden task and numeric result in disposable hosted Windows fixture | Hosted Windows exact smoke run must pass; local invocations do not register a task; disposable fixture is disabled, trigger-free and removed. |
+| CI-01B | Verified (hosted CLI smoke) | Fix console progress smoke regression when verified criteria change | No hard-coded percentages; verify visible counts, known evidence, no skipped tests or permissions changes. Hosted validation pending. |
+| MOD-G38 | Verified (Windows named-zone fixture) | Verify native Windows named-zone correspondence and daylight-saving transitions | Hosted Windows exact test must pass before credit; zones are read-only and UTC instants are supplied, not actual machine clock edits. |
+| MOD-G57 | Verified (Windows hosted fixture) | Verify disabled hidden task and numeric result in disposable hosted Windows fixture | Hosted Windows exact smoke run must pass; local invocations do not register a task; disposable fixture is disabled, trigger-free and removed. |
 | MOD-G51 | Implemented (portable partial) | Resolve scoped synthetic feature flags with explicit evidence provenance | Typed approved fixture booleans only; no real configuration, files, environment, strings, substitutions of secrets or verified native source integration. |
 | MOD-G29 | Implemented (portable partial) | Separate scoped container engine version and daemon access evidence | Only supplied normalized scopes; no actual engine discovery, daemon, containers, commands, socket or credential handling. |
 | MOD-G22 | Implemented (portable partial) | Normalize supplied defensive provider status version and signature age | Only supplied restricted fixture metadata; no actual Windows provider query, tuning, remediation, signature content or operational coverage claims. |
@@ -1007,3 +1006,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | CI-01B | Fix console progress smoke regression when verified criteria change | Reproduced hosted failure expecting 33% (2/6) after module 01 reached 50% (3/6). Actual PTY CLI smoke, clean Release, 1344 .NET assertions and 88 Python tests passed. |
 | 2026-12-09 | MOD-G38 | Verify native Windows named-zone correspondence and daylight-saving transitions | Release 0 warnings/errors, 1344 .NET and 88 Python tests passed on Linux; six named Windows zone and DST cases wired into hosted CI. |
 | 2026-12-09 | MOD-G02 | Add dated scoped Windows 11 release-health lifecycle lookup | Release 0 warnings/errors; 1347 .NET assertions, 88 Python tests; exact edition/release/build/GA matching and distinct published date boundaries. |
+| 2026-12-09 | MODULE-01R | Credit exact hosted Task Scheduler and Windows timezone evidence | MOD-G57 exact hosted marker 48303717593, MOD-G38 exact hosted marker 48304323417; CI smoke fixed and verified 48304271471; 1348 .NET, 88 Python, actual PTY CLI passed. |

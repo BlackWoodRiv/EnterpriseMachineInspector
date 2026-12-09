@@ -140,6 +140,16 @@ internal static class ModuleProgressLedgerTests
                 item.Title.Contains("service-account", StringComparison.Ordinal)),
             "A hosted permission CLI contract does not verify broader privilege or execution-account coverage");
 
+        var tasks = definitions.Single(item => item.Id == "20");
+        var time = definitions.Single(item => item.Id == "38");
+        check(tasks.Criteria.Count(item => item.EvidenceTask == "MOD-G57") == 1 &&
+            ModuleDeliveryProgress.Calculate(tasks) is { DeliveredCriteria: 2, TotalCriteria: 5,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial } &&
+            time.Criteria.Count(item => item.EvidenceTask == "MOD-G38") == 1 &&
+            ModuleDeliveryProgress.Calculate(time) is { DeliveredCriteria: 4, TotalCriteria: 6,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
+            "Exact Windows fixtures credit only the verified Task Scheduler and timezone criteria");
+
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,
             new ModuleDeliveryCriterion("Synthetic completed criterion", "FIXTURE-01")));

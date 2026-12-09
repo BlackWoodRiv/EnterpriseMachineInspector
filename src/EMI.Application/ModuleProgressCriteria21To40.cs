@@ -120,7 +120,7 @@ internal static class ModuleProgressCriteria21To40
             new("Report locally configured Windows Time mode, peers and client settings with explicit coverage", "WIN-38A"),
             new("Derive local time and offset from one UTC instant, with skipped and repeated wall-hour coverage in fixtures", "WIN-38C"),
             new("Derive daylight-saving state from the captured UTC instant and local zone rules without inferring synchronization", "WIN-38D"),
-            new("Verify local time, UTC time and timezone correspondence across supported Windows configurations"),
+            new("Verify local time, UTC time and timezone correspondence across supported Windows configurations", "MOD-G38"),
             new("Report actual synchronization status, source and last successful sync separately from configuration"),
             new("Report existing offset evidence without initiating synchronization or unapproved network requests")),
 
