@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REPORT-31G | Jarvis | 2026-12-09 | src/EMI.Reporting/CoverageWorkbookIntegrity.cs, tests/EMI.Tests/Reporting/CoverageWorkbookIntegrityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REP-03H | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs, tests/ReviewFixtureSmoke.py, docs/report-review.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
@@ -222,7 +221,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31D | Verified (portable) | Add offline module search and status filters to the HTML dashboard | Hash-authorized static script only; no external resources and no-script report remains browsable |
 | REPORT-31E | Verified locally; CI pending | Run synthetic report and Excel export smoke on hosted Windows and Linux | Tests exact verified review and XLSX syntax with protected output directories; browser and desktop Excel separate |
 | REPORT-31F | Verified (portable) | Project an explicit allowlist of eligible hardware observations for detailed export | Only exact recognized numeric hardware fields; no raw identifiers, source labels or text |
-| REPORT-31G | In progress | Validate independent workbook export integrity metadata without reading source report | Synthetic bytes; verify hash and size only, not provenance |
+| REPORT-31G | Verified (portable) | Validate independent workbook export integrity metadata without reading source report | Synthetic bytes; verify hash and size only, not provenance |
 | REPORT-31H | Verified statically; browser pending | Prove HTML dashboard responsive filter and print behavior in hosted Chromium | Synthetic offline fixtures only; hosted workflow wiring separate |
 | REPORT-31I | Verified (documentation) | Document format and privacy distinctions for packaged exports | Use actual commands and explicit pending visual acceptance |
 | REP-03H | In progress | Expose compact aggregate NDJSON through the validated review CLI | Use existing minimal projection; no artifact or schema changes |
@@ -402,3 +401,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-31H | Add portable Chromium dashboard smoke assertions | Node syntax check passed. Assertions cover the synthetic offline browser surface; hosted browser execution remains pending. |
 | 2026-12-09 | REPORT-31I | Document verified report and workbook format boundaries | Verified artifact commands and links, and Ubuntu and Windows synthetic export workflow results. |
 | 2026-12-09 | REL-04I | Link synthetic report and acceptance evidence to exact candidates | Verified three relative docs and three hosted run scopes. Different candidate SHAs are not treated as a supported release. |
+| 2026-12-09 | REPORT-31G | Validate independent workbook export integrity metadata | Eleven synthetic assertion groups passed. The validator reads only supplied bounded bytes and does not authenticate provenance. |
