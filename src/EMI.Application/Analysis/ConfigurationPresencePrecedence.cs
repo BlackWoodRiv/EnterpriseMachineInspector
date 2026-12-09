@@ -17,6 +17,10 @@ public readonly record struct ConfigurationScopeCoverage(
 public sealed record ConfigurationPresenceAssessment(
     ConfigurationPresenceResolution Resolution, IReadOnlyList<ConfigurationScopeCoverage> Scopes);
 
+/// <summary>Aggregate outcomes for caller-defined independent settings, without identities or values.</summary>
+public readonly record struct ConfigurationPresenceOutcomeCounts(
+    int Present, int Absent, int Unknown, int Ambiguous, int InvalidEvidence, bool LimitExceeded);
+
 public static class ConfigurationPresencePrecedence
 {
     public const int MaxEvidence = 128;
@@ -90,6 +94,32 @@ public static class ConfigurationPresencePrecedence
             return InvalidAssessment();
 
         return Assess(evidence.Concat(missing));
+    }
+
+    /// <summary>
+    /// Counts normalized outcomes for independent settings. Invalid evidence stays distinct from absence.
+    /// An empty list supplies no evidence; excessive input returns no partial counts.
+    /// </summary>
+    public static ConfigurationPresenceOutcomeCounts SummarizeOutcomes(
+        IReadOnlyList<ConfigurationPresenceOutcome> outcomes)
+    {
+        ArgumentNullException.ThrowIfNull(outcomes);
+        if (outcomes.Count > MaxEvidence)
+            return new(0, 0, 0, 0, 0, true);
+
+        int present = 0, absent = 0, unknown = 0, ambiguous = 0, invalid = 0;
+        foreach (var outcome in outcomes)
+        {
+            switch (outcome)
+            {
+                case ConfigurationPresenceOutcome.Present: present++; break;
+                case ConfigurationPresenceOutcome.Absent: absent++; break;
+                case ConfigurationPresenceOutcome.Unknown: unknown++; break;
+                case ConfigurationPresenceOutcome.Ambiguous: ambiguous++; break;
+                default: invalid++; break;
+            }
+        }
+        return new(present, absent, unknown, ambiguous, invalid, false);
     }
 
     private static ConfigurationPresenceAssessment InvalidAssessment() =>

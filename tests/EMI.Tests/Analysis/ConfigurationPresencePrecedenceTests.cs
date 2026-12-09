@@ -79,5 +79,30 @@ internal static class ConfigurationPresencePrecedenceTests
                     ConfigurationPresencePrecedence.MaxEvidence).ToArray()).Resolution.Outcome ==
                 ConfigurationPresenceOutcome.InvalidEvidence,
             "Materialized unknown scopes count toward the existing analysis limit");
+        ConfigurationPresenceOutcome[] outcomes =
+        [
+            ConfigurationPresenceOutcome.Present, ConfigurationPresenceOutcome.Absent,
+            ConfigurationPresenceOutcome.Unknown, ConfigurationPresenceOutcome.Ambiguous,
+            ConfigurationPresenceOutcome.InvalidEvidence, (ConfigurationPresenceOutcome)999,
+            ConfigurationPresenceOutcome.Present
+        ];
+        var totals = ConfigurationPresencePrecedence.SummarizeOutcomes(outcomes);
+        check(totals == new ConfigurationPresenceOutcomeCounts(2, 1, 1, 1, 2, false) &&
+            ConfigurationPresencePrecedence.SummarizeOutcomes(outcomes.Reverse().ToArray()) == totals,
+            "Independent setting outcomes preserve unknown, ambiguous and invalid counts without order dependence");
+        check(ConfigurationPresencePrecedence.SummarizeOutcomes([]) == default,
+            "Empty outcome evidence supplies no coverage");
+        var maximum = Enumerable.Repeat(ConfigurationPresenceOutcome.Unknown,
+            ConfigurationPresencePrecedence.MaxEvidence).ToArray();
+        check(ConfigurationPresencePrecedence.SummarizeOutcomes(maximum) ==
+            new ConfigurationPresenceOutcomeCounts(0, 0, ConfigurationPresencePrecedence.MaxEvidence, 0, 0, false) &&
+            ConfigurationPresencePrecedence.SummarizeOutcomes([.. maximum, ConfigurationPresenceOutcome.Present]) ==
+            new ConfigurationPresenceOutcomeCounts(0, 0, 0, 0, 0, true),
+            "Outcome summary bounds are inclusive and excess input produces no partial totals");
+        bool nullRejected = false;
+        try { ConfigurationPresencePrecedence.SummarizeOutcomes(null!); }
+        catch (ArgumentNullException) { nullRejected = true; }
+        check(nullRejected, "Null outcome input is not evidence of absence");
+
     }
 }

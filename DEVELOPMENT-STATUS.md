@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| APP-13D | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationPresencePrecedence.cs, tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -47,7 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-10F | Verified (portable) | Summarize process thread-count coverage | Portable fixtures verified; exact Windows thread counts pending. |
 | WIN-04H | Verified (hosted Windows) | Fix hosted fixed-drive selection assertions to validate the three declared discovery fields independently | [Hosted Windows run 48252724796](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48252724796) passed the exact check. Disposable runner only; not release acceptance. |
 | WAVE-30E | Verified (planning) | Track thirty fresh module and validation deliverables | Planning only; individually reserve and deliver wave rows. |
-| APP-13D | In progress | Integrate and verify the inherited bounded configuration outcome summary | Owner requested handoff of unfinished work; closed unmerged PR 2 at 0e85ded. Synthetic normalized data only. |
+| APP-13D | Verified (portable) | Integrate and verify Pedram's bounded configuration outcome summary | Synthetic normalized evidence only. Exact hosted CI pending; no collecting or reading configuration. |
 | WIN-03L | Verified (hosted Windows) | Cross-check processor topology counts on the hosted Windows package | [Hosted Windows run 48252724796](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48252724796) passed the exact check. Disposable runner only; not release acceptance. |
 | WIN-04G | Verified (portable) | Report fixed-volume filesystem capability evidence coverage | Release build without warnings, 1081 .NET assertions and 86 Python tests passed. Successful, denied and uncollected feature flags count once per sampled fixed volume; no new native calls. |
 | REL-04N | Verified (documentation) | Record exact Windows and portable outcomes for module development | Documentation only; no unsupported Windows editions or release acceptance asserted. |
@@ -682,3 +681,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | FS-19F | Exercised scan-local consent against native Windows directory traversal using disposable directories. Changed roots and depths were denied, a matching approval permitted metadata reads, and an exhausted allowance refused reuse. | Dedicated fixture and win-x64 package built successfully. [Windows Server 2022 native boundary smoke passed](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48256540540/job/148139588255). Protected exclusions and the operator workflow remain pending. |
 | 2026-12-09 | WIN-09J | Break down automatic-start delayed flag availability | Release build without warnings; 1099 .NET assertions and 86 Python tests passed. Counts enabled, disabled and unavailable delayed-start flags only among services known configured for automatic start. Runtime status remains independent. |
 | 2026-12-09 | WIN-10E | Summarize accessible process-handle count metadata when supported | Release build without warnings; 1101 .NET assertions and 86 Python tests passed. Aggregates the bounded local scalar process handle counts in 64 bits and reports separate denied and unresolved coverage. No handle evidence means an unavailable total, not zero. |
+| 2026-12-09 | APP-13D | Integrate and verify Pedram's bounded configuration outcome summary | Integrated the two original files authored by pedramsaharkhiz in closed unmerged PR #2, source 0e85ded. Build passed without warnings, with 1105 .NET assertions and 86 Python tests. Unknown, ambiguous and invalid evidence remain distinct from absence; over-limit input yields no partial counts, with no names or values. |
