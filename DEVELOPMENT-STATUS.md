@@ -24,10 +24,10 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 
-| APP-13D | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationPresencePrecedence.cs, tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| APP-13D | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationPresencePrecedence.cs, tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -47,7 +47,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-10F | Verified (portable) | Summarize process thread-count coverage | Portable fixtures verified; exact Windows thread counts pending. |
 | WIN-04H | Verified (hosted Windows) | Fix hosted fixed-drive selection assertions to validate the three declared discovery fields independently | [Hosted Windows run 48252724796](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48252724796) passed the exact check. Disposable runner only; not release acceptance. |
 | WAVE-30E | Verified (planning) | Track thirty fresh module and validation deliverables | Planning only; individually reserve and deliver wave rows. |
-| APP-13D | In progress | Aggregate normalized configuration precedence outcomes across bounded independent settings | Synthetic evidence only; no setting names, values or file reads |
+| APP-13D | In progress | Integrate and verify the inherited bounded configuration outcome summary | Owner requested handoff of unfinished work; closed unmerged PR 2 at 0e85ded. Synthetic normalized data only. |
 | WIN-03L | Verified (hosted Windows) | Cross-check processor topology counts on the hosted Windows package | [Hosted Windows run 48252724796](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48252724796) passed the exact check. Disposable runner only; not release acceptance. |
 | WIN-04G | Verified (portable) | Report fixed-volume filesystem capability evidence coverage | Release build without warnings, 1081 .NET assertions and 86 Python tests passed. Successful, denied and uncollected feature flags count once per sampled fixed volume; no new native calls. |
 | REL-04N | Verified (documentation) | Record exact Windows and portable outcomes for module development | Documentation only; no unsupported Windows editions or release acceptance asserted. |
