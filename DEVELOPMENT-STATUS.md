@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G46 | Jarvis | 2026-12-09 | tests/WindowsFirewallBoundarySmoke.ps1, tests/EMI.WindowsFirewallBoundarySmoke/EMI.WindowsFirewallBoundarySmoke.csproj, tests/EMI.WindowsFirewallBoundarySmoke/Program.cs, .github/workflows/ci.yml; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G46 | In progress | Verify firewall profile inspection leaves hosted Windows policy unchanged | Only read selected active profile flags on a disposable hosted CI runner, before/after comparison; no rules, endpoints, writes, probes or user-machine interaction. |
 | MOD-G54A | Implemented (hosted verification pending) | Restore exact disposable fixture denial rule after native test | Fixture ACL restoration fixed; exact hosted verdict pending, no actual user changes or source reads. |
 | MOD-G58 | Verified (portable negative fixture) | Verify synthetic container denial and unsupported boundary evidence | Only approved synthetic negative results; no daemon, command, credential, environment or endpoint access, no operational coverage claim. |
 | MOD-G54 | Implemented (hosted verification pending) | Exercise denied and locked log-access outcomes on isolated hosted Windows | Hosted Windows exact test must pass; only disposable empty fixtures, denied ACL restored; unsupported format and retention gap remain synthetic flags. |
