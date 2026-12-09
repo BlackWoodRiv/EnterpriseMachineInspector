@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| REL-04P | Jarvis | 2026-12-09 | docs/module-development-wave-f-evidence.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REL-04P | In progress | Record exact new wave validation, remaining gates and regenerate project status if rubric changes | Reconcile the 30 implementation and 30 review rows; verify gates without inflating the module rubric. |
 | REVIEW-F30 | Verified (source review) | Audit hosted evidence and release acceptance boundaries | Source audit complete; full Windows/Desktop Excel, signing and operator acceptance remain open. |
 | REVIEW-F29 | Verified (source review) | Audit module rubric arithmetic and traceability | Regeneration and independent arithmetic verified; no task count or criterion inflation. |
 | REVIEW-F28 | Verified (source review) | Audit snapshot comparison coverage and result interpretation | Source audit complete; direct wording/consumer acceptance remains separate. |
