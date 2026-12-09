@@ -23,6 +23,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | APP-12A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHostingHints.cs, tests/EMI.Tests/Analysis/ApplicationHostingHintsTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | APP-15A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PackageEvidenceCoverage.cs, tests/EMI.Tests/Analysis/PackageEvidenceCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | APP-14A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DatabaseProviderCatalog.cs, tests/EMI.Tests/Analysis/DatabaseProviderCatalogTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| IIS-11A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/IisTopologyCoverage.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -189,6 +190,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REP-03E | Verified (portable CLI) | Expose aggregate plain-text module coverage through the review CLI | Use REP-03D safe text projection after existing validation |
 | COORD-01A | Verified (coordination) | Reconcile completed Jarvis reservations restored by concurrent status edits | Keep other owners and active work; each cleared task independently confirmed |
 | APP-14A | In progress | Classify explicit database provider identifiers without parsing connection strings | Synthetic allowlisted provider labels only; no endpoints, credentials or connectivity |
+| IIS-11A | In progress | Summarize synthetic IIS site and app-pool relationship coverage by opaque IDs | Synthetic normalized labels; no IIS config reads, bindings or live inspection |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
