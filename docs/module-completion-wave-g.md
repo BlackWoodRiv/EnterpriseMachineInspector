@@ -8,6 +8,10 @@ The product target is **100% of the [master-plan rubric](../EMI-MASTER-PLAN-v1.0
 
 Before claiming an item, fetch current GitHub `main`, compare with [the first queue](module-development-wave-f.md), check [the current criterion text](project-status.md#criteria-by-module) and active ownership, then reserve one item as required by [AGENTS.md](../AGENTS.md). If work landed meanwhile, do not count it twice: record the existing evidence and replace the candidate with a distinct unresolved criterion slice. Mark concrete external prerequisites, use synthetic sanitized data where possible, and never broaden to production, credential extraction, network probing or automatic remediation. The owner receives one report per verified delivery, with commit and verification limits.
 
+## Execution order and acceptance
+
+The [remaining-task audit](module-completion-wave-g-audit.md) separates deliverable functionality, prerequisites and verification-only entries. Pick ready complete-criterion candidates first, prioritizing the first usable slice of a module when safely feasible. Do not substitute documentation or another synthetic check for a missing module capability. If a candidate cannot close its stated criterion, record the exact remainder and gate instead of assigning credit, then continue with the next ready implementation.
+
 ## Additional queue
 
 Baseline references point to the rendered project rubric at `c3dcbf2`. An “open criterion #” is its ordinal among **open** entries for that module at that baseline, not a permanent criterion identifier. Each row has a proposed exact slice and a gate; fixture-only work does not remove a live gate.
