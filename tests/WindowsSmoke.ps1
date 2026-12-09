@@ -371,6 +371,12 @@ try {
         throw 'Reported Windows edition SKU did not match the local operating system SKU.'
     }
 
+    $hypervisor = $observationsByModule['28'] | Where-Object { $_.field -eq 'hypervisorPresentReported' }
+    if ($hypervisor.value -isnot [bool] -or $hypervisor.valueStatus -ne 'Present' -or
+        $hypervisor.source -ne 'CPUID.01H:ECX[31]') {
+        throw 'The Windows x64 process did not report CPUID hypervisor presence evidence.'
+    }
+
     $stage = 'Report directory ACL'
     $acl = Get-Acl -LiteralPath $result.output
     $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User

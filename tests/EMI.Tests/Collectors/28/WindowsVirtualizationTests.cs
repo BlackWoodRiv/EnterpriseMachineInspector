@@ -11,7 +11,7 @@ internal static class WindowsVirtualizationTests
         {
             requests.Add(feature);
             return feature == WindowsVirtualizationCollector.FirmwareVirtualization;
-        });
+        }, () => unchecked((int)0x80000005));
 
         var result = await collector.CollectAsync(default);
         check(result.Status == RunStatus.Partial && requests.SequenceEqual(new uint[] { 20, 21 }),
@@ -21,7 +21,23 @@ internal static class WindowsVirtualizationTests
             fields["secondLevelAddressTranslationReported"] is { Value: false, ValueStatus: "Present" },
             "Reported feature absence remains an observed false, without inferring VM identity");
 
-        var unsupported = new WindowsVirtualizationCollector(() => false, _ => throw new InvalidOperationException());
+        check(fields["hypervisorPresentReported"] is
+            { Value: true, Source: "CPUID.01H:ECX[31]", ValueStatus: "Present" },
+            "The set CPUID hypervisor bit is reported with exact provenance");
+
+        async Task<Observation> HypervisorObservation(int? cpuid)
+        {
+            var fixture = new WindowsVirtualizationCollector(() => true, _ => false, () => cpuid);
+            return (await fixture.CollectAsync(default)).Observations.Single(item => item.Field == "hypervisorPresentReported");
+        }
+
+        check(await HypervisorObservation(0x7FFFFFFF) is { Value: false, ValueStatus: "Present" },
+            "Other CPUID bits do not imply hypervisor presence");
+        check(await HypervisorObservation(null) is { Value: null, ValueStatus: "NotSupported" },
+            "Unavailable CPUID support remains distinct from an observed clear bit");
+
+        var unsupported = new WindowsVirtualizationCollector(() => false,
+            _ => throw new InvalidOperationException(), () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "28") is WindowsVirtualizationCollector,
             "Module 28 is independently registered and platform-guarded");

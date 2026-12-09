@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-28B | Codex | 2026-12-09 | Own module 28 hypervisor-presence evidence and its fixtures. Shared overlap: README.md, tests/WindowsSmoke.ps1 and DEVELOPMENT-STATUS.md. | Other collectors and reporting can proceed. |
 | WIN-20A | Codex scheduled-task inventory | 2026-12-09 | New module 20 collector and fixtures, collector registration, fixture runner, dedicated Windows task smoke script and CI step. Existing WindowsSmoke.ps1 and README belong to WIN-28B. | Other independent collectors and reporting can proceed. |
 
 ## Parallel implementation queue
@@ -88,8 +87,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-22A | Verified (Windows CI) | Read selected UAC settings and the Secure Boot registry indicator, preserving source and uncertainty. | Local registry reads only |
 | WIN-22 | Partial | Add Defender, TPM, BitLocker, VBS and additional posture evidence. | Local security APIs and scoped policy |
 | WIN-28A | Verified (Windows CI) | Report Windows-visible CPU virtualization feature flags. | Local Windows API |
-| WIN-28B | In progress | Report the x86/x64 CPUID hypervisor-present bit as observed processor evidence. | Read-only local processor instruction |
-| WIN-28 | Partial | Hypervisor and VM inventory remain pending. | Local read APIs |
+| WIN-28B | Verified (portable) | Report the x86/x64 CPUID hypervisor-present bit as observed processor evidence. | Read-only local processor instruction |
+| WIN-28 | Partial | Hypervisor identity and VM inventory remain pending. | Local read APIs |
 | WIN-24A | Verified (portable and Windows CI) | Enumerate visible local share names and types through NetShareEnum. | No remote targets or file-content reads |
 | WIN-24 | Partial | Add share paths and scoped ACL metadata. | Local read APIs and scoped policy |
 | WIN-21A | Verified (portable and Windows CI) | Report Run and RunOnce registry entry names with explicit source coverage. | Local registry reads only |
@@ -192,3 +191,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REL-02A | Added an isolated CLI startup timing harness for the module catalog and quick-plan commands. | Five Python tests passed; end-to-end harness invocation with a fake executable produced JSON. Windows binary timings and representative scan benchmarks are not verified. |
 | 2026-12-09 | WIN-26A | Added bounded SCM driver service inventory, reusing native enumeration with the driver type filter and preserving unknown type and state codes. | Release build and 275 portable assertions passed. The Windows Server 2022 smoke check passed in [GitHub Actions run 48218378955](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48218378955). PnP and binary inventory remain pending. |
 | 2026-12-09 | REPORT-39F | Exposed read-only verified snapshot comparison with explicit same-machine confirmation, JSON output and clear failure codes. | Release build passed with zero warnings, 275 portable assertions passed, schema and CLI smoke passed, and the win-x64 package cross-published. Native Windows comparison smoke, broader module coverage and export formats remain pending. |
+| 2026-12-09 | WIN-28B | Added the x86/x64 CPUID hypervisor-present bit, with unsupported processors represented explicitly. | Release build passed with zero warnings, 278 portable assertions passed, schema and module planning passed, and the win-x64 package cross-published. Live Windows smoke remains pending. |

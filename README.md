@@ -63,7 +63,7 @@ Module `23` records selected Windows restart markers from the local registry. It
 
 Module `27` reports configured Remote Desktop denial, Network Level Authentication and port values. Local and Group Policy observations are reported separately and marked Restricted. They describe configuration only and do not establish listener state or reachability.
 
-Module `28` reports whether Windows exposes second-level address translation and firmware virtualization support. These are processor capability flags within the running Windows environment. Hypervisor identity and VM inventory are outside current coverage.
+Module `28` reports whether Windows exposes second-level address translation and firmware virtualization support. On x86 and x64 it also reports the hypervisor-present bit from CPUID as seen by the running process. Hypervisor identity, host or guest role, and VM inventory are outside current coverage.
 
 Module `31` reports shared .NET runtime versions recorded by Windows installers. The report identifies the runtime family, architecture and registry view. Unregistered installations and SDKs are outside this module's current coverage.
 

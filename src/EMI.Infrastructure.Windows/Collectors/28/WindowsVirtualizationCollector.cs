@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics.X86;
 using EMI.Abstractions;
 using EMI.Domain;
 
@@ -12,15 +13,18 @@ public sealed partial class WindowsVirtualizationCollector : ICollector
 
     private readonly Func<bool> isSupported;
     private readonly Func<uint, bool> readFeature;
+    private readonly Func<int?> readCpuidFeatures;
 
-    public WindowsVirtualizationCollector() : this(OperatingSystem.IsWindows, IsProcessorFeaturePresent)
+    public WindowsVirtualizationCollector() : this(OperatingSystem.IsWindows, IsProcessorFeaturePresent, ReadCpuidFeatures)
     {
     }
 
-    internal WindowsVirtualizationCollector(Func<bool> isSupported, Func<uint, bool> readFeature)
+    internal WindowsVirtualizationCollector(
+        Func<bool> isSupported, Func<uint, bool> readFeature, Func<int?> readCpuidFeatures)
     {
         this.isSupported = isSupported;
         this.readFeature = readFeature;
+        this.readCpuidFeatures = readCpuidFeatures;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("28", "Virtualization");
@@ -38,8 +42,17 @@ public sealed partial class WindowsVirtualizationCollector : ICollector
             Read("firmwareVirtualizationReported", FirmwareVirtualization, "PF_VIRT_FIRMWARE_ENABLED")
         };
 
+        cancellationToken.ThrowIfCancellationRequested();
+        // Microsoft Hypervisor TLFS, Feature Discovery: CPUID leaf 1 ECX bit 31.
+        // This is the view exposed to the running process, including a root partition.
+        int? cpuid = readCpuidFeatures();
+        observations.Add(new Observation("virtualization", "hypervisorPresentReported",
+            cpuid.HasValue ? (cpuid.Value & int.MinValue) != 0 : null,
+            "CPUID.01H:ECX[31]", DateTimeOffset.UtcNow,
+            ValueStatus: cpuid.HasValue ? "Present" : "NotSupported"));
+
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Processor features visible to Windows. Hypervisor identity, nested virtualization and VM inventory were not queried.",
+            "Processor features and the x86/x64 hypervisor-present bit visible to the running process. Hypervisor identity, nested virtualization and VM inventory were not queried.",
             observations));
 
         Observation Read(string field, uint feature, string nativeName)
@@ -49,6 +62,9 @@ public sealed partial class WindowsVirtualizationCollector : ICollector
                 $"IsProcessorFeaturePresent({nativeName})", DateTimeOffset.UtcNow);
         }
     }
+
+    private static int? ReadCpuidFeatures() =>
+        X86Base.IsSupported ? X86Base.CpuId(1, 0).Ecx : null;
 
     [LibraryImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
