@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [8f0bbc12](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/8f0bbc123c0cc1d84b334d5a73b571fac67a4336).
+Evidence snapshot: **2026-12-09 UTC** at [3ca20bac](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/3ca20bacd68baf8d1f54074599ccbc7130cb54f4).
 
-**Implementation coverage: 166/232 criteria (71.6%).**
-Modules: 10 complete, 30 partial, 0 not started, out of 40.
+**Implementation coverage: 167/232 criteria (72.0%).**
+Modules: 11 complete, 29 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -55,7 +55,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 29 | [Containers](#module-29) | 1/4 (25%) | Partial | Not verified |
 | 30 | [Backup](#module-30) | 4/4 (100%) | Complete | Scoped Windows |
 | 31 | [Environment](#module-31) | 4/7 (57%) | Partial | Scoped Windows |
-| 32 | [Application health](#module-32) | 4/5 (80%) | Partial | Portable fixtures |
+| 32 | [Application health](#module-32) | 5/5 (100%) | Complete | Portable fixtures |
 | 33 | [Dependency graph](#module-33) | 4/4 (100%) | Complete | Portable fixtures |
 | 34 | [Vulnerabilities](#module-34) | 4/4 (100%) | Complete | Portable fixtures |
 | 35 | [System health](#module-35) | 6/6 (100%) | Complete | Portable fixtures |
@@ -419,7 +419,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (ANALYSIS-32B): Aggregate supplied expected service states without confusing uncertain evidence with application availability
 - Delivered (ANALYSIS-32C): Summarize supplied typed application component outcomes with unknown readiness kept explicit
 - Delivered (MOD-G32): Derive site, pool, service and process health from normalized application evidence
-- Open: Correlate error trends and support specifically authorized health checks with timeout and no automatic credentials
+- Delivered (APP-32E): Correlate error trends and support specifically authorized health checks with timeout and no automatic credentials
 
 ### Module 33
 
