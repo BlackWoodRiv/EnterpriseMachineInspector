@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| APP-13H | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ScopedConfigurationReport.cs, tests/EMI.ScopedConfigurationReport.Fixtures/EMI.ScopedConfigurationReport.Fixtures.csproj, tests/EMI.ScopedConfigurationReport.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| APP-13H | In progress | Verify explicitly approved sanitized configuration reports across JSON and XML fixtures | Criterion 13.6 for currently supported JSON and inert XML appSettings, synthetic bytes only. Denied export does not parse input. Export only approved opaque references, source priority and presence status; no name, value, external source, file access or production fixture. |
+| APP-13H | Verified (criterion complete) | Verify explicitly approved sanitized configuration reports across JSON and XML fixtures | Criterion 13.6 for currently supported JSON and inert XML appSettings, synthetic bytes only. Denied export does not parse input. Export only approved opaque references, source priority and presence status; no name, value, external source, file access or production fixture. |
 | DOC-J17 | Verified | Publish the verified static application fixture matrix criterion | Documentation only. No live discovery, Windows execution, general obfuscation detection or direct queue slot increase. |
 | APP-12K | Verified (criterion complete) | Verify publish-only and symbol-renamed application fixture matrix | Criterion 12.5 fixture acceptance only. Build benign source variants with known private symbol rename, inspect owned normal/single-file SDK outputs, unavailable evidence and report limitations. No general obfuscation detector or execution of the target files. |
 | APP-12J | Verified (portable partial) | Make owned single-file publish acceptance reproducible for Linux and Windows targets | Criterion 12.5 supplemental fixture only. Default offline restore against the installed SDK; optional caller-supplied local official host pack. Never execute, inspect external artifacts, or claim Windows runtime verification. |
@@ -1259,3 +1258,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-12J | Make owned single-file publish acceptance reproducible for Linux and Windows targets | Python syntax check and 10 focused checks for each linux-x64 and win-x64 with SDK 10.0.404. Windows binaries were cross-published from the official 10.0.15 host pack and only inspected, not run. Network restore disabled in fixture script. Independently verified obscured metadata fixture remains open; 12.5 not credited. |
 | 2026-12-09 | APP-12K | Verify publish-only and symbol-renamed application fixture matrix | Fourteen focused checks per linux-x64 and win-x64 with SDK 10.0.404, plus 1610 .NET, 88 Python and console smoke. Confirmed publish-only vs unobserved, real SDK single-file files, a deliberately renamed private metadata symbol and unavailable inputs. No general obfuscation recognition, execution on Windows or verified live discovery. |
 | 2026-12-09 | DOC-J17 | Publish the verified static application fixture matrix criterion | Generated exact ledger snapshot and passed generator check. 136/232 (58.6%); module 12 has 4 of 5 criteria, no Windows runtime or real discovery claims. |
+| 2026-12-09 | APP-13H | Verify explicitly approved sanitized configuration reports across JSON and XML fixtures | Seven focused scoped JSON/XML export checks, 1610 .NET, 88 Python and console smoke; valid restricted HTML and JSON include only opaque references and resolution coverage, never keys or values. Missing/expired/mismatched export approval yields no data. Remaining format and real-provider criteria are not promoted. |

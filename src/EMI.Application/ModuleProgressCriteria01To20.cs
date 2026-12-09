@@ -116,7 +116,7 @@ public static class ModuleProgressCriteria01To20
                 new("Identify supported configuration sources within authorized roots and preserve source ownership."),
                 new("Parse approved formats with bounded safe handling and preserve provenance and override chains."),
                 new("Distinguish configured, inferred, verified and unavailable values with limited resolution of substitutions."),
-                new("Verify sensitive-value exclusion and authorized export behavior across fixtures.")),
+                new("Verify sensitive-value exclusion and authorized export behavior across fixtures.", "APP-13H")),
             new("14", ModulePlatformValidation.PortableFixtures,
                 new("Classify explicit normalized provider identifiers without claiming a deployed or reachable engine.", "APP-14A"),
                 new("Summarize supported, unknown and absent provider hints without returning raw identifiers.", "APP-14B"),
