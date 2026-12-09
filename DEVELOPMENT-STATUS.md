@@ -35,10 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-
-
-
-
+| MOD-H59B | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/37/WindowsLicenseCollector.cs, tests/EMI.Tests/Collectors/37/WindowsLicenseTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -53,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H59B | In progress | Enforce restricted report classification for supplied activation and licensing metadata | Wave J08; supplied synthetic enum coverage only. No product keys, entitlement claims, native licensing reads or network. |
 | MOD-H58B | Verified (portable partial) | Compare canonical firewall policy flags without exposing configuration values | Wave J07; supplied synthetic configured firewall flags only. No live firewall, rules, policy writes, or raw values. |
 | DOC-J03 | Verified | Publish six verified direct-queue slices and preserve disjoint work | Documentation only; preserve Codex work, do not claim portable slices as whole criteria. |
 | MOD-H12B | Verified (portable partial) | Project event-query coverage and retention into standard report observations | Wave J06; supplied synthetic bounded read results only. No channel names, raw records, real channels, or native reconfiguration. |
