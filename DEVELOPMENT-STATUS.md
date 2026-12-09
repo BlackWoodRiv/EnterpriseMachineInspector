@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G46 | Jarvis | 2026-12-09 | tests/WindowsFirewallBoundarySmoke.ps1, tests/EMI.WindowsFirewallBoundarySmoke/EMI.WindowsFirewallBoundarySmoke.csproj, tests/EMI.WindowsFirewallBoundarySmoke/Program.cs, .github/workflows/ci.yml; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G46 | In progress | Verify firewall profile inspection leaves hosted Windows policy unchanged | Only read selected active profile flags on a disposable hosted CI runner, before/after comparison; no rules, endpoints, writes, probes or user-machine interaction. |
+| MOD-G46 | Implemented (hosted verification pending) | Verify firewall profile inspection leaves hosted Windows policy unchanged | Hosted Windows exact test must pass; only approved active profile flags, no rules or policy changes, acceptance of full module still open. |
 | MOD-G54A | Implemented (hosted verification pending) | Restore exact disposable fixture denial rule after native test | Fixture ACL restoration fixed; exact hosted verdict pending, no actual user changes or source reads. |
 | MOD-G58 | Verified (portable negative fixture) | Verify synthetic container denial and unsupported boundary evidence | Only approved synthetic negative results; no daemon, command, credential, environment or endpoint access, no operational coverage claim. |
 | MOD-G54 | Implemented (hosted verification pending) | Exercise denied and locked log-access outcomes on isolated hosted Windows | Hosted Windows exact test must pass; only disposable empty fixtures, denied ACL restored; unsupported format and retention gap remain synthetic flags. |
@@ -1031,3 +1030,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G54 | Exercise denied and locked log-access outcomes on isolated hosted Windows | Clean Release fixture build and 88 Python tests passed on Linux; native hosted proof pending. No real log files or data read. |
 | 2026-12-09 | MOD-G58 | Verify synthetic container denial and unsupported boundary evidence | Release 0 warnings/errors; 1377 .NET assertions, 88 Python tests; independent denied and unsupported states, explicit null version and a constrained JSON-only shape. |
 | 2026-12-09 | MOD-G54A | Restore exact disposable fixture denial rule after native test | First Windows run reached exact ACL cleanup and failed. Fix removes only the added rule, verifies original DACL and readability. Clean Release and 88 Python passed. |
+| 2026-12-09 | MOD-G46 | Verify firewall profile inspection leaves hosted Windows policy unchanged | Clean Release fixture build and 88 Python tests passed on Linux; read-only hosted before/after profile check pending. |

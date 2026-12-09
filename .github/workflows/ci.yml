@@ -46,6 +46,9 @@ jobs:
         run: ./tests/WindowsComparisonSmoke.ps1 -Executable ./artifacts/win-x64/emi.exe
       - name: Verify disposable Windows log access boundaries
         run: dotnet run --project tests/EMI.WindowsLogBoundarySmoke -c Release
+      - name: Verify passive Windows firewall profile boundary
+        shell: pwsh
+        run: ./tests/WindowsFirewallBoundarySmoke.ps1
       - name: Verify native Windows directory boundaries
         shell: pwsh
         run: ./tests/WindowsDirectoryBoundarySmoke.ps1
