@@ -35,12 +35,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-J56 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 180/232 (77.6%). Wave H has thirty-two finished tasks, sixty-five newly credited criteria, and eleven partials. Modules 05, 21, 24, 25, 30, 31 and 38 are rubric-complete with scoped Windows evidence; modules 32, 33, 34, 35, 36 and 40 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records twenty-two completed criteria and six portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 181/232 (78.0%). Wave H has thirty-two finished tasks, sixty-six newly credited criteria, and eleven partials. Modules 05, 21, 24, 25, 30, 31 and 38 are rubric-complete with scoped Windows evidence; modules 32, 33, 34, 35, 36 and 40 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records twenty-two completed criteria and six portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-J56 | In progress | Publish distinct software architecture coverage | Use exactly published ledger and distinguish supplied source evidence from broader native software discovery. |
+| DOC-J56 | Verified (generated from exact published ledger) | Publish distinct software architecture coverage | Use exactly published ledger and distinguish supplied source evidence from broader native software discovery. |
 | WIN-08H | Verified (portable supplied software source fixtures) | Separate supplied package identity, application architecture, and non-registry runtime evidence | W70-22 / 08.5: approved synthetic package references with independent manifest, registry and runtime-layout coverage. No host paths, live collection, installation, or runtime execution. |
 | DOC-J55 | Verified (generated from exact published ledger) | Publish module 07 rubric completion and scoped Windows evidence | Use exactly published ledger and distinguish portable third-party fixtures and generic Windows smoke from native vendor validation. |
 | WIN-07E | Verified (portable normalized third-party policy fixture) | Separate supplied third-party firewall policy from Windows and exposure evidence | W70-20 / 07.4: exercise only an explicitly supported normalized fixture schema. No live vendor source, host configuration, network, actual enforcement, or endpoint inference. |
@@ -1445,3 +1444,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-07E | Separate supplied third-party firewall policy from Windows and exposure evidence | W70-20 / 07.4: supplied normalized adapter v1, independent per-provider gaps, no Windows or network exposure inference. Release clean; 1759 .NET assertions, 88 Python tests and console smoke passed. Live vendor integration not verified. |
 | 2026-12-09 | DOC-J55 | Publish module 07 rubric completion and scoped Windows evidence | Exact WIN-07E commit 57042aa0a9004d8ea37dd32e44d01d2c32439f31; 180/232 criteria, 14 rubric-complete, 26 partial, 52 remaining. Prior WIN-07D hosted generic Windows smoke job 148700805627 passed, not native firewall verification. |
 | 2026-12-09 | WIN-08H | Separate supplied package identity, application architecture, and non-registry runtime evidence | W70-22 / 08.5: exact supplied package reference, independently scoped manifest architecture, registry declaration, and non-registry runtime layout. Release clean; 1764 .NET assertions, 88 Python tests and console smoke passed. Native package discovery and broader Windows permissions remain open. |
+| 2026-12-09 | DOC-J56 | Publish distinct software architecture coverage | Exact WIN-08H commit c916b743574799e4bc1b246faa166dec5fe5d530; 181/232 criteria, 14 rubric-complete, 26 partial, 51 remaining. Architecture projection tested with fixtures; native discovery remains separate. |

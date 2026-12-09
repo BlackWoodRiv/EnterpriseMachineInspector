@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [57042aa0](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/57042aa0a9004d8ea37dd32e44d01d2c32439f31).
+Evidence snapshot: **2026-12-09 UTC** at [c916b743](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c916b743574799e4bc1b246faa166dec5fe5d530).
 
-**Implementation coverage: 180/232 criteria (77.6%).**
+**Implementation coverage: 181/232 criteria (78.0%).**
 Modules: 14 complete, 26 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -31,7 +31,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 05 | [Windows users and groups](#module-05) | 5/5 (100%) | Complete | Scoped Windows |
 | 06 | [Network infrastructure](#module-06) | 5/8 (62%) | Partial | Scoped Windows |
 | 07 | [Windows Firewall](#module-07) | 5/5 (100%) | Complete | Scoped Windows |
-| 08 | [Installed software](#module-08) | 4/7 (57%) | Partial | Portable fixtures |
+| 08 | [Installed software](#module-08) | 5/7 (71%) | Partial | Portable fixtures |
 | 09 | [Windows services](#module-09) | 8/9 (88%) | Partial | Scoped Windows |
 | 10 | [Processes and performance](#module-10) | 6/8 (75%) | Partial | Scoped Windows |
 | 11 | [IIS infrastructure](#module-11) | 4/7 (57%) | Partial | Portable fixtures |
@@ -162,7 +162,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-08C): Report bounded registration date declarations without asserting a first-install date.
 - Delivered (WIN-08E): Distinguish blank, valid and unavailable uninstall-registry date declarations by view.
 - Open: Add supported MSIX/AppX, Windows feature and approved portable-application inventory.
-- Open: Distinguish application and runtime architectures, package identities, and non-registry runtime coverage.
+- Delivered (WIN-08H): Distinguish application and runtime architectures, package identities, and non-registry runtime coverage.
 - Delivered (MOD-G47): Preserve unresolved duplicates and unavailable installation dates without asserting that installed software is running.
 - Open: Verify broader read-only sources, provenance and permissions in Windows acceptance fixtures.
 
