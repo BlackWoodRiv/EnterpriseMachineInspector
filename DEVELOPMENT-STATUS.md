@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| REVIEW-F13 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REVIEW-F13 | In progress | Audit configuration presence reporting and privacy labels | Review synthetic presence-only metadata; no raw values, credentials or live configuration reads. |
+| REVIEW-F13 | Verified (source review) | Audit configuration presence reporting and privacy labels | Source audit complete; consumer labeling and synthetic rendering unrun. |
 | WIN-17L | Verified (portable) | Distinguish invalid validity intervals from unavailable duration on synthetic certificate metadata | Portable fixtures verified; no further certificate reads, trust checks or private keys. |
 | REVIEW-F12 | Verified (source review) | Audit disposable IIS fixture readiness and read-only coverage | Source audit complete; live coverage remains gated on a disposable IIS fixture. |
 | WIN-10G | Verified statically; Windows CI pending | Cross-check process thread-count types and aggregate coverage on hosted Windows | Hosted exact result pending. Snapshot consistency only, not a second timing sample. |
@@ -800,3 +799,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-10G | Cross-check process thread-count types and aggregate coverage on hosted Windows | Checked the exact additive smoke diff. Tests numeric, unavailable and scanner-self thread evidence plus aggregate counts. |
 | 2026-12-09 | REVIEW-F12 | Audit disposable IIS fixture readiness and read-only coverage | Mapped synthetic IIS evidence and recorded discriminating live fixture prerequisites without touching a server. |
 | 2026-12-09 | WIN-17L | Distinguish invalid validity intervals from unavailable duration on synthetic certificate metadata | Release without warnings, 1186 .NET assertions and 88 Python tests passed. Coherent date intervals produce seconds, inverted dates retain unresolved duration, and unavailable stores do not fabricate per-certificate evidence. |
+| 2026-12-09 | REVIEW-F13 | Audit configuration presence reporting and privacy labels | Mapped presence-only API, unknown and exceeded semantics, and report labeling boundaries without reading configuration values. |
