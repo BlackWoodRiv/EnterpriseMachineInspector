@@ -117,6 +117,18 @@ internal static class WindowsCertificateTests
             result.Coverage.Contains("Certificate trust was not evaluated.", StringComparison.Ordinal),
             "Basic Constraints observations report only declaration, never certificate trust");
 
+        foreach (var storeName in new[] { "My", "CertificateAuthority", "Root" })
+        {
+            check(Find(machine + storeName, "chainTrustEvaluation") is
+                { Value: null, ValueStatus: "NotCollected", EvidenceType: "Configured" } &&
+                Find(machine + storeName, "revocationEvaluation") is
+                { Value: null, ValueStatus: "NotCollected", Source: "EMI offline public-certificate inventory policy" },
+                "Offline chain trust and revocation are explicitly not evaluated regardless of store accessibility");
+        }
+        check(result.Coverage.Contains("Revocation was not checked.", StringComparison.Ordinal) &&
+            result.Observations.Any(item => item.Field == "timeValidity" && item.Value is string),
+            "Time validity is observable without implying chain trust or revocation status");
+
         var onlyEndEntity = new X509Extension("2.5.29.19", [0x30, 0x00], critical: false);
         var leafFixture = cert with
         {

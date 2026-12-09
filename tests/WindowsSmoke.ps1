@@ -769,6 +769,19 @@ public static class EmiWindowsSmokeVolumeProbe
     }
     Write-Host "Verified thread-count evidence across $processCount hosted process snapshot rows."
 
+    $stage = 'Offline certificate trust scope'
+    foreach ($field in @('chainTrustEvaluation', 'revocationEvaluation')) {
+        $scope = @($observationsByModule['17'] | Where-Object {
+            $_.entity -ceq 'X509Store:LocalMachine/Root' -and $_.field -ceq $field
+        })
+        if ($scope.Count -ne 1 -or $scope[0].valueStatus -cne 'NotCollected' -or
+            $null -ne $scope[0].value -or $scope[0].evidenceType -cne 'Configured' -or
+            $scope[0].source -cne 'EMI offline public-certificate inventory policy') {
+            throw 'The Windows package did not report unchecked trust and revocation separately from expiry.'
+        }
+    }
+    Write-Host 'Verified explicit unchecked chain trust and revocation in the hosted offline report.'
+
     $stage = 'Certificate inventory'
     $rootFingerprints = $observationsByModule['17'] | Where-Object {
         $_.field -eq 'sha256' -and $_.entity -like 'X509Store:LocalMachine/Root/*' -and

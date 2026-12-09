@@ -43,6 +43,11 @@ public sealed class WindowsCertificateCollector : ICollector
             cancellationToken.ThrowIfCancellationRequested();
             string source = $"X509Store:LocalMachine/{name}";
             var observedAt = clock.GetUtcNow();
+            const string offlineScope = "EMI offline public-certificate inventory policy";
+            observations.Add(new Observation(source, "chainTrustEvaluation", null, offlineScope, observedAt,
+                ValueStatus: "NotCollected", EvidenceType: "Configured"));
+            observations.Add(new Observation(source, "revocationEvaluation", null, offlineScope, observedAt,
+                ValueStatus: "NotCollected", EvidenceType: "Configured"));
             StoreSnapshot snapshot;
             try
             {
@@ -172,7 +177,7 @@ public sealed class WindowsCertificateCollector : ICollector
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Public fingerprints, validity dates, algorithm identifiers and declared key usage and basic constraints from selected machine stores. Certificate trust was not evaluated.",
+            "Public fingerprints, validity dates, algorithm identifiers and declared key usage and basic constraints from selected machine stores. Certificate trust was not evaluated. Revocation was not checked.",
             observations, truncated ? "CertificateInventoryLimit" : null));
     }
 

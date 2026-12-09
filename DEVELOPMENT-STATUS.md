@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G55 | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/17/WindowsCertificateCollector.cs, tests/EMI.Tests/Collectors/17/WindowsCertificateTests.cs, tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G55 | In progress | Expose unchecked certificate trust and revocation separately from expiry | Emit explicit offline scope on existing public stores and verify only the known hosted fixture. No chain building, private key or network access. |
+| MOD-G55 | Verified (portable implementation) | Expose unchecked certificate trust and revocation separately from expiry | Portable fixtures pass. Exact hosted scope check pending; no trust, revocation or key access. |
 | MOD-G47 | Verified (portable implementation) | Report unresolved cross-view software registration candidates without merging installations | Portable fixtures verified; no further registry reads, no merge or running-installation claim. |
 | MOD-G50 | Verified (portable implementation) | Classify static application deployment and source evidence by technology | Portable normalized analysis verified. Discovery producers, CLI integration and live acceptance remain separate. |
 | DOC-02A | Verified (planning) | Audit remaining wave G tasks against complete module acceptance | 57 remaining rows audited. Ready capability work prioritized; gate-only rows cannot increase implementation coverage. |
@@ -905,3 +904,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-02A | Audit remaining wave G tasks against complete module acceptance | Compared all 57 remaining IDs to module criteria; classified actionable implementation, partial, blocked and acceptance-only cases and set next priorities. |
 | 2026-12-09 | MOD-G50 | Classify static application deployment and source evidence by technology | Release without warnings, 1219 .NET assertions and 88 Python tests passed. Static declared markers distinguish source-only, published-only, combined, conflicting and unknown across five technologies; no artifact was opened or executed. |
 | 2026-12-09 | MOD-G47 | Report unresolved cross-view software registration candidates without merging installations | Release without warnings, 1221 .NET assertions and 88 Python tests passed. Cross-view candidate counts preserve all independent registrations, unmeasured views and missing declared dates. |
+| 2026-12-09 | MOD-G55 | Expose unchecked certificate trust and revocation separately from expiry | Release without warnings, 1225 .NET assertions and 88 Python tests passed. Offline output separates time validity from explicit unchecked trust and revocation, with an added Windows smoke assertion. |
