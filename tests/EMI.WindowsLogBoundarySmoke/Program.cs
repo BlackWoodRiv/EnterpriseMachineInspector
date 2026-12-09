@@ -30,10 +30,12 @@ static void VerifyTemporaryBoundaries()
 
         var deniedFile = new FileInfo(denied);
         var original = deniedFile.GetAccessControl(AccessControlSections.Access);
+        string originalDacl = original.GetSecurityDescriptorSddlForm(AccessControlSections.Access);
         var modified = deniedFile.GetAccessControl(AccessControlSections.Access);
         using var identity = WindowsIdentity.GetCurrent();
         var user = identity.User ?? throw new InvalidOperationException("No Windows identity for disposable fixture.");
-        modified.AddAccessRule(new FileSystemAccessRule(user, FileSystemRights.ReadData, AccessControlType.Deny));
+        var denial = new FileSystemAccessRule(user, FileSystemRights.ReadData, AccessControlType.Deny);
+        modified.AddAccessRule(denial);
         deniedFile.SetAccessControl(modified);
         try
         {
@@ -41,10 +43,16 @@ static void VerifyTemporaryBoundaries()
         }
         finally
         {
-            deniedFile.SetAccessControl(original);
+            // Persist an explicit mutation of the committed ACL; persisting the untouched
+            // original FileSecurity instance does not mark its access rules as modified.
+            var restoration = deniedFile.GetAccessControl(AccessControlSections.Access);
+            restoration.RemoveAccessRuleSpecific(denial);
+            deniedFile.SetAccessControl(restoration);
         }
 
-        if (ObserveOpenOnly(denied) != LogAccessAttempt.Readable)
+        if (deniedFile.GetAccessControl(AccessControlSections.Access)
+                .GetSecurityDescriptorSddlForm(AccessControlSections.Access) != originalDacl ||
+            ObserveOpenOnly(denied) != LogAccessAttempt.Readable)
             throw new InvalidOperationException("Disposable fixture permissions were not restored.");
         var safeAccess = ObserveOpenOnly(readable);
         if (safeAccess != LogAccessAttempt.Readable)
