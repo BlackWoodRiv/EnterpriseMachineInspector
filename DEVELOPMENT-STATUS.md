@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-01P | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-01P | In progress | Publish the exact Startup scope evidence in project status | Regenerate from exact published MODULE-01T ledger; no hand edits or broader platform promotion. |
+| DOC-01P | Verified (generated status) | Publish the exact Startup scope evidence in project status | Generated from exact committed ledger; no additional Startup criterion or Windows grade change. |
 | MODULE-01T | Verified (rubric reconciliation) | Credit exact approved Startup fixture provenance and scope | Only exact MOD-G21 hosted scope fixture; signer, metadata correlations and broader Windows platform grade unchanged. |
 | MOD-G24 | Implemented (portable partial) | Preserve per-share synthetic path and description approval boundaries | Only supplied field-presence and separate approvals. Actual share provider and path/description reporting on approved native fixture remain open. |
 | MOD-G21 | Verified (hosted approved Startup fixture) | Scope read-only Startup metadata to separately approved fixture roots | Hosted Windows exact test pending; authorized aggregate immediate metadata only, no reading names/content outside scoped root, no execution or default integration. |
@@ -1051,3 +1050,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G21 | Scope read-only Startup metadata to separately approved fixture roots | Clean fixture Release build and 88 Python tests passed on Linux; exact Windows independent scope, consent denial and no contents/execution proof pending. |
 | 2026-12-09 | MOD-G24 | Preserve per-share synthetic path and description approval boundaries | Release 0 warnings/errors; 1381 .NET assertions, 88 Python tests; independent field approval, distinct absence vs denial and no cross-scope leakage. |
 | 2026-12-09 | MODULE-01T | Credit exact approved Startup fixture provenance and scope | MOD-G21 48312410688 exact hosted proof; 1382 .NET, 88 Python and PTY smoke passed. |
+| 2026-12-09 | DOC-01P | Publish the exact Startup scope evidence in project status | Generator exact --check against ledger 34ebdcc68847a0437dd3d129124d25da915bc86b passed; 114/232 (49.1%) overall; Startup 2/4, scoped Windows. |

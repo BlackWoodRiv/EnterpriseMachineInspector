@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [25896db0](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/25896db06d82cd599e7a18797fe6673638f8210c).
+Evidence snapshot: **2026-12-09 UTC** at [34ebdcc6](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/34ebdcc68847a0437dd3d129124d25da915bc86b).
 
-**Implementation coverage: 113/232 criteria (48.7%).**
+**Implementation coverage: 114/232 criteria (49.1%).**
 Modules: 1 complete, 36 partial, 3 not started, out of 40.
 Platform evidence: 0 full Windows, 22 scoped Windows, 13 portable fixtures, 5 not verified.
 
@@ -44,7 +44,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 18 | [Windows event logs](#module-18) | 0/5 (0%) | Not started | Not verified |
 | 19 | [File system](#module-19) | 4/7 (57%) | Partial | Scoped Windows |
 | 20 | [Scheduled tasks](#module-20) | 2/5 (40%) | Partial | Scoped Windows |
-| 21 | [Startup](#module-21) | 1/4 (25%) | Partial | Scoped Windows |
+| 21 | [Startup](#module-21) | 2/4 (50%) | Partial | Scoped Windows |
 | 22 | [Security posture](#module-22) | 1/4 (25%) | Partial | Scoped Windows |
 | 23 | [Windows Update](#module-23) | 1/4 (25%) | Partial | Scoped Windows |
 | 24 | [Shared folders](#module-24) | 1/4 (25%) | Partial | Scoped Windows |
@@ -314,7 +314,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 **Startup** · Scoped Windows
 
 - Delivered (WIN-21A): Inventory names under machine and current-user Run and RunOnce registry keys with scope and access coverage
-- Open: Inventory explicitly approved Startup folders and distinguish per-user from machine entries
+- Delivered (MOD-G21): Inventory explicitly approved Startup folders and distinguish per-user from machine entries
 - Open: Associate startup entries with relevant approved applications, services and scheduled tasks
 - Open: Provide approved signer and version metadata with source provenance without executing entries
 
