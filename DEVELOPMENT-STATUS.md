@@ -18,18 +18,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REL-05C1 | Jarvis | 2026-12-09 | tests/test_export_candidate_components.py; no other owned implementation paths | Independent work outside those paths can proceed |
-| APP-16C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticSeverityTrend.cs, tests/EMI.Tests/Analysis/DiagnosticSeverityTrendTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REL-05D | Jarvis | 2026-12-09 | tools/verify_candidate_evidence.py, tests/test_verify_candidate_evidence.py; no other owned implementation paths | Independent work outside those paths can proceed |
-| ANALYSIS-35E | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MemoryHealthSummary.cs, tests/EMI.Tests/Analysis/MemoryHealthSummaryTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REPORT-05B | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotCadence.cs, tests/EMI.Tests/Reporting/SnapshotCadenceTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REL-04E | Jarvis | 2026-12-09 | docs/candidate-evidence-index.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | APP-12A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHostingHints.cs, tests/EMI.Tests/Analysis/ApplicationHostingHintsTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | APP-15A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PackageEvidenceCoverage.cs, tests/EMI.Tests/Analysis/PackageEvidenceCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-05E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDailyCoverage.cs, tests/EMI.Tests/Reporting/SnapshotDailyCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REP-03E | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs, docs/report-review.md; no other owned implementation paths | Independent work outside those paths can proceed |
-| COORD-01A | Jarvis | 2026-12-09 | DEVELOPMENT-STATUS.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -194,7 +187,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | APP-15A | In progress | Summarize bounded normalized package evidence coverage by declared relationship | Synthetic dependency evidence; no file feeds or package execution |
 | REPORT-05E | In progress | Summarize daily snapshot coverage in an explicit bounded UTC interval | Synthetic dates only; no times or IDs exposed |
 | REP-03E | In progress | Expose aggregate plain-text module coverage through the review CLI | Use REP-03D safe text projection after existing validation |
-| COORD-01A | In progress | Reconcile completed Jarvis reservations restored by concurrent status edits | Keep other owners and active work; each cleared task independently confirmed |
+| COORD-01A | Verified (coordination) | Reconcile completed Jarvis reservations restored by concurrent status edits | Keep other owners and active work; each cleared task independently confirmed |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
@@ -332,3 +325,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-05D | Evaluate supplied snapshot timestamp coverage inside an explicit window | Eight new synthetic fixture checks passed. UTC half-open range, missing evidence and limits are explicit. |
 | 2026-12-09 | REP-03D | Render deterministic plain-text module coverage | Eight new portable fixture checks passed. Output only contains module IDs and execution statuses; CLI not yet wired. |
 | 2026-12-09 | REL-04F | Document signature evidence and candidate component comparison | Validated local tool option names and evidence claims against released helpers. Real signing, acceptance, and release remain separate. |
+| 2026-12-09 | COORD-01A | Cleared 6 stale reservations for completed Jarvis tasks | Independently verified their delivery commits are reachable. No active reservation of any other owner and no verified task row was removed. |
