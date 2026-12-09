@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| QA-W70-62B | Jarvis | 2026-12-09 | tools/validate_wave70_criteria.py, tests/test_validate_wave70_criteria.py, docs/remaining-criteria-wave-70.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| QA-W70-62B | In progress | Make Wave 70 criterion and evidence reconciliation reproducible | Use repository text only; require one-to-one mapping, stable rubric text and tracked evidence; this check does not award implementation credit or platform validation. |
 | DOC-J57 | Verified (generated from exact published ledger) | Publish distinct local listener and declared firewall association coverage | Use exactly published ledger and distinguish supplied observations or declarations from verified reachability. |
 | WIN-27B | Verified (portable supplied listener-policy fixtures) | Correlate approved supplied local listener and firewall declarations without exposure inference | W70-53 / 27.2: exact opaque associations in an approved synthetic snapshot window only. No listener enumeration, remote check, port or endpoint output, configuration change or reachability inference. |
 | DOC-J56 | Verified (generated from exact published ledger) | Publish distinct software architecture coverage | Use exactly published ledger and distinguish supplied source evidence from broader native software discovery. |
