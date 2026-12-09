@@ -565,6 +565,56 @@ public static class EmiWindowsSmokeVolumeProbe
         }
     }
 
+    $stage = 'Observed service PID coverage'
+    # Windows defines PID validity by observed runtime state, not configured start mode.
+    # https://learn.microsoft.com/windows/win32/api/winsvc/nf-winsvc-queryservicestatusex
+    $pidObservations = $observationsByModule['09']
+    $pidRows = @{}
+    foreach ($row in @($pidObservations | Where-Object { $_.field -ceq 'processId' })) {
+        if ($pidRows.ContainsKey($row.entity)) {
+            throw 'The SCM snapshot provided duplicate process ID observations for one service.'
+        }
+        $pidRows[$row.entity] = $row
+    }
+    $expectedPidCounts = @{
+        processIdReported = 0
+        processIdExpectedButMissing = 0
+        processIdNotApplicable = 0
+        processIdStateUncertain = 0
+    }
+    $stateRows = @($pidObservations | Where-Object { $_.field -ceq 'stateCode' })
+    foreach ($state in $stateRows) {
+        $servicePid = $pidRows[$state.entity]
+        if ($null -eq $servicePid) { throw 'A sampled service did not have a PID evidence row.' }
+        if ($state.value -in @(4, 5, 6, 7)) {
+            if ($servicePid.valueStatus -ceq 'Present' -and [long]$servicePid.value -gt 0) {
+                $expectedPidCounts.processIdReported++
+            } elseif ($servicePid.valueStatus -ceq 'Unresolved' -and $null -eq $servicePid.value) {
+                $expectedPidCounts.processIdExpectedButMissing++
+            } else {
+                throw 'Expected PID evidence did not match the observed service state.'
+            }
+        } elseif ($state.value -eq 1) {
+            if ($servicePid.valueStatus -cne 'NotApplicable' -or $null -ne $servicePid.value) {
+                throw 'A stopped service exposed an inapplicable PID as valid.'
+            }
+            $expectedPidCounts.processIdNotApplicable++
+        } else {
+            if ($servicePid.valueStatus -cne 'Unresolved' -or $null -ne $servicePid.value) {
+                throw 'An uncertain service state exposed a PID as valid.'
+            }
+            $expectedPidCounts.processIdStateUncertain++
+        }
+    }
+    foreach ($field in $expectedPidCounts.Keys) {
+        $row = @($pidObservations | Where-Object { $_.entity -ceq 'scm:coverage' -and $_.field -ceq $field })
+        if ($row.Count -ne 1 -or $row[0].valueStatus -cne 'Present' -or $row[0].unit -cne 'count' -or
+            $row[0].evidenceType -cne 'Inferred' -or $row[0].value -ne $expectedPidCounts[$field]) {
+            throw 'The aggregate PID coverage did not match detailed hosted SCM observations.'
+        }
+    }
+    Write-Host "Verified PID coverage against $($stateRows.Count) hosted service observation rows."
+
     $stage = 'Automatic service delay coverage'
     $serviceObservations = $observationsByModule['09']
     $automatic = @($serviceObservations | Where-Object {
