@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G58 | Jarvis | 2026-12-09 | tests/EMI.Tests/Analysis/LocalContainerEngineEvidenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G58 | In progress | Verify synthetic container denial and unsupported boundary evidence | Only typed offline fixtures in tests; no daemon, commands, environment access, credentials, endpoints or container state changes. |
 | MOD-G54 | Implemented (hosted verification pending) | Exercise denied and locked log-access outcomes on isolated hosted Windows | Hosted Windows exact test must pass; only disposable empty fixtures, denied ACL restored; unsupported format and retention gap remain synthetic flags. |
 | MOD-G23 | Implemented (portable partial) | Distinguish supplied installed update inventory and observed update history | Only supplied matching fixture scopes; no actual update, history, remote, servicing or catalog queries. |
 | MOD-G34 | Implemented (portable partial) | Validate offline synthetic advisory range boundaries conservatively | Only supplied synthetic defensive comparisons; no real dataset integration, endpoints, targets or scanning; unsupported versions remain uncertain. |
