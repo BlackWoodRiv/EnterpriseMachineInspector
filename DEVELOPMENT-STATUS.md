@@ -19,6 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | WIN-20A | Codex scheduled-task inventory | 2026-12-09 | New module 20 collector and fixtures, collector registration, fixture runner, dedicated Windows task smoke script and CI step. Existing WindowsSmoke.ps1 and README belong to WIN-28B. | Other independent collectors and reporting can proceed. |
+| CORE-02F | Codex | 2026-12-09 | Own Windows local file-scope path parsing and synthetic consent fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, fixture runner, CI and Windows smoke can proceed. |
 
 ## Parallel implementation queue
 
@@ -34,6 +35,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-02C | Verified (portable) | Record a sanitized, structured audit decision for evaluated scoped operations. | CORE-02B and synthetic fixtures |
 | CORE-02D | Verified (portable) | Account for cumulative scoped-operation limits per approval before I/O, including competing requests. | CORE-02B, CORE-02C and synthetic fixtures |
 | CORE-02E | Verified (portable) | Route exact-scope requests to one cumulative approval budget owned by a scan. | CORE-02D and synthetic fixtures |
+| CORE-02F | In progress | Build canonical Windows drive-path resource identifiers beneath approved roots, rejecting traversal and ambiguous Win32 path forms. | CORE-02E and synthetic paths |
 | CORE-02 | Ready | Add capability results, consent and audit contracts, scoped adapter enforcement and path boundary tests. | Live scoped features depend on this |
 | CORE-03A | Verified (portable) | Apply a cooperative deadline per collector, distinguish user cancellation from deadline expiry and preserve sequential isolation. | Synthetic fixtures |
 | CORE-03 | Partial | Add isolated hard timeouts for unresponsive synchronous native calls and remaining scheduler budgets. | CORE-03A baseline |
