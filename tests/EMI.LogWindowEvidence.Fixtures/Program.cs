@@ -40,3 +40,4 @@ Check(ExpectedLogWindowCoverage.Summarize(keys,
 Check(!JsonSerializer.Serialize(result).Contains(keys[1].ToString(), StringComparison.Ordinal),
     "Only aggregate evidence is returned.");
 Console.WriteLine("Expected application log window fixture: 7 checks passed.");
+SegmentCases.Run(Check);

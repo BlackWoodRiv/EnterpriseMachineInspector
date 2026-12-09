@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H07 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/BoundedLogSegmentSummary.cs, tests/EMI.LogWindowEvidence.Fixtures/Program.cs, tests/EMI.LogWindowEvidence.Fixtures/SegmentCases.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H07 | In progress | Count bounded synthetic W3C and JSONL log segments without retaining payloads | Portable synthetic parser slice for 16.5; no log discovery, filesystem reads, archived formats, real payloads, or APP-16K edits. |
+| MOD-H07 | Implemented (portable partial) | Count bounded synthetic W3C and JSONL log segments without retaining payloads | Portable synthetic parser slice for 16.5; no log discovery, filesystem reads, archived formats, real payloads, or APP-16K edits. |
 | WAVE-60H-PLAN | Verified (planning and documentation) | Create a 60-task module completion queue tied to the open rubric and refresh the README | Planning only, no task completion, elevation, live reads, or release claim; preserve prior ownership and nine Wave G gates. |
 | WIN-18E | Verified (portable partial) | Bound an injected Windows Event Log read by record budget, filter scope and cancellation | Injected synthetic cursor only; no native channel registration, data access, or full criterion credit. |
 | WIN-18D | Verified (hosted Windows fixture) | Verify structured metadata survives a simulated formatter error on the native synthetic Event Log record | [Windows job 148379815230](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48325629998/job/148379815230) verified all markers. Real message formatting and live channels were not used. |
@@ -1089,3 +1088,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-18D | Verify structured metadata survives a simulated formatter error on the native synthetic Event Log record | Checked YAML and runner scope; warning-free solution and probe Release builds, 1393 portable .NET assertions, both probe modes and six rejected projection invocations. Native synthetic record with injected format failure awaits exact Windows marker. No real message rendered or product collector. |
 | 2026-12-09 | WIN-18E | Bound an injected Windows Event Log read by record budget, filter scope and cancellation | Warning-free Release, 1407 .NET assertions, 88 Python tests and interactive console smoke passed. Budget never reads ahead, cancellation is propagated with cursor disposal, and out-of-scope records do not reach formatting. WIN-18D exact Windows evidence reconciled. Native cursor and authorized product wiring pending. |
 | 2026-12-09 | WAVE-60H-PLAN | Create a 60-task module completion queue tied to the open rubric and refresh the README | Validated 60 sequential IDs, 60 distinct published open targets across 39 unfinished modules, acyclic dependencies, 33/12/13/2 split, and README link. No change to 111/120 delivered or 115/232 criteria. |
+| 2026-12-09 | MOD-H07 | Count bounded synthetic W3C and JSONL log segments without retaining payloads | Release and focused fixture build clean; 9 new W3C/JSONL checks, 7 existing log-window checks, 1407 .NET assertions, 88 Python tests and interactive console smoke passed. UTF-8/rotation, raw line/byte/row caps and no retained payload verified. Archive, additional formats and approved native source integration remain open; no criterion credit. |
