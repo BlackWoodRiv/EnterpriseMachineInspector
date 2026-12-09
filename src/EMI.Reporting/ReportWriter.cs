@@ -80,6 +80,15 @@ public static class ReportWriter
         .kv div,.stats div{padding:.68rem .78rem;border:1px solid var(--line);background:#f5f8fc;border-radius:.45rem;min-width:0}
         dt{font-size:.84rem;font-weight:650;color:var(--muted)} dd{margin:0;font-weight:650}
         .stats dd{font-size:1.27rem;font-variant-numeric:tabular-nums}
+        .module-filters{margin:.5rem 0 1rem}
+        .filter-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.6rem;align-items:end}
+        .filter-fields label{display:grid;gap:.24rem;color:var(--text);font-weight:650;min-width:0}
+        .filter-fields input,.filter-fields select,.filter-fields button{font:inherit;color:var(--text);background:var(--surface);border:1px solid #71869b;border-radius:.42rem;padding:.38rem .55rem;min-height:44px;min-width:0}
+        .filter-fields button{cursor:pointer;justify-self:start}
+        .filter-fields button:hover{background:#e8f1fb}
+        .filter-fields :focus-visible{outline:3px solid #0065ac;outline-offset:3px}
+        .filter-feedback{margin:.65rem 0 0;color:var(--muted)}
+        @media screen{.filter-excluded{display:none!important}}
         .module-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.5rem;list-style:none;margin:0;padding:0}
         .module-index a{display:flex;align-items:center;justify-content:space-between;gap:.45rem;min-height:44px;padding:.5rem .65rem;background:#f5f8fc;border:1px solid var(--line);border-radius:.45rem}
         .module-index a:hover{background:#e8f1fb}
@@ -113,6 +122,49 @@ public static class ReportWriter
         }
         """;
 
+    private const string DashboardScript = """
+        (() => {
+          "use strict";
+          const panel = document.getElementById("module-filters");
+          if (!panel) return;
+          const query = document.getElementById("module-query");
+          const status = document.getElementById("module-status");
+          const reset = document.getElementById("module-reset");
+          const feedback = document.getElementById("module-feedback");
+          const normalize = value => value.normalize("NFKC").toLowerCase().trim().replace(/\s+/gu, " ");
+          const modules = Array.from(document.querySelectorAll(".module-index li")).map(item => {
+            const link = item.querySelector("a");
+            const label = item.querySelector(".module-label");
+            return {
+              item, detail: document.getElementById(link.hash.slice(1)),
+              label: normalize(label.textContent), status: item.dataset.status
+            };
+          });
+          function update() {
+            const needle = normalize(query.value.slice(0, 160));
+            let count = 0;
+            for (const module of modules) {
+              const show = module.label.includes(needle) && (!status.value || module.status === status.value);
+              module.item.classList.toggle("filter-excluded", !show);
+              module.detail.classList.toggle("filter-excluded", !show);
+              if (show) count++;
+            }
+            feedback.textContent = count + " of " + modules.length + " modules shown." +
+              (count === 0 ? " Try changing or clearing the filters." : "");
+          }
+          query.addEventListener("input", update);
+          status.addEventListener("change", update);
+          reset.addEventListener("click", () => {
+            query.value = "";
+            status.value = "";
+            update();
+            query.focus();
+          });
+          update();
+          panel.hidden = false;
+        })();
+        """;
+
     private static string RenderHtml(ScanReport report, string classification)
     {
         static string Html(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
@@ -125,13 +177,16 @@ public static class ReportWriter
         // Browsers normalize CRLF before hashing inline stylesheet text. Hash the exact LF bytes
         // emitted below instead of allowing any inline CSS. Nothing in the style block is dynamic.
         var css = DashboardStyles.Replace("\r\n", "\n", StringComparison.Ordinal);
+        var script = DashboardScript.Replace("\r\n", "\n", StringComparison.Ordinal);
         string cssHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(css)));
+        string scriptHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(script)));
         var page = new StringBuilder("""
             <!doctype html>
             <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-
             """);
-        page.Append(cssHash).Append("'\"><title>Enterprise Machine Inspector</title><style>")
+        page.Append(cssHash).Append("'; script-src 'sha256-").Append(scriptHash)
+            .Append("'\"><title>Enterprise Machine Inspector</title><style>")
             .Append(css).Append("""
             </style></head><body>
             <a class="skip-link" href="#report-main">Skip to report overview</a>
@@ -170,11 +225,24 @@ public static class ReportWriter
             page.Append("<p>No module results were recorded.</p>");
         else
         {
-            page.Append("<ul class=\"module-index\">");
+            page.Append("""
+                <div id="module-filters" class="module-filters" hidden>
+                <div class="filter-fields">
+                <label for="module-query">Search module ID or title<input id="module-query" type="search" maxlength="160" autocomplete="off"></label>
+                <label for="module-status">Execution status<select id="module-status"><option value="">All statuses</option>
+                """);
+            foreach (var status in Enum.GetValues<RunStatus>())
+                page.Append("<option value=\"").Append(status).Append("\">").Append(status).Append("</option>");
+            page.Append("""
+                </select></label><button id="module-reset" type="button">Clear filters</button>
+                </div><p id="module-feedback" class="filter-feedback" role="status" aria-live="polite" aria-atomic="true"></p></div>
+                <ul class="module-index">
+                """);
             for (int i = 0; i < report.Runs.Count; i++)
             {
                 var run = report.Runs[i];
-                page.Append("<li><a href=\"#").Append(Anchor(i)).Append("\"><span>")
+                page.Append("<li data-status=\"").Append(run.Result.Status).Append("\"><a href=\"#")
+                    .Append(Anchor(i)).Append("\"><span class=\"module-label\">")
                     .Append(Bidi(run.Collector.Id)).Append(" · ").Append(Bidi(run.Collector.Name))
                     .Append("</span>").Append(Status(run.Result.Status)).Append("</a></li>");
             }
@@ -186,7 +254,7 @@ public static class ReportWriter
         if (report.Runs.Count == 0)
             page.Append("<p>No observation detail is available.</p>");
         else
-            page.Append("<p class=\"eyeline screen-only\">Expand or collapse any module. For a full printout, leave modules open. You can scroll wide evidence tables horizontally.</p>");
+            page.Append("<p class=\"eyeline screen-only\">Expand or collapse any module. Printing ignores filters; leave modules open for full observation detail. You can scroll wide evidence tables horizontally.</p>");
 
         for (int i = 0; i < report.Runs.Count; i++)
         {
@@ -229,7 +297,7 @@ public static class ReportWriter
         return page.Append("""
             </section><p class="jump"><a href="#module-navigation">Back to module navigation</a></p></main>
             <footer><div class="wrap">EMI offline report · Handle this bundle according to its classification.</div></footer>
-            </body></html>
-            """).ToString();
+            <script>
+            """).Append(script).Append("</script></body></html>").ToString();
     }
 }

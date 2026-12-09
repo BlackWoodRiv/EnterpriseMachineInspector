@@ -49,7 +49,7 @@ internal static class ReportDashboardTests
                     html.Contains($"id=\"module-{i}\" open><summary>")),
                 "Dashboard: keyboard skip and native module navigation targets");
             check(html.Contains("<bdi dir=\"auto\">") && html.Contains("Example ") &&
-                html.Contains("&lt;script&gt;") && !html.Contains(hostile) && !html.Contains("<script", StringComparison.OrdinalIgnoreCase),
+                html.Contains("&lt;script&gt;") && !html.Contains(hostile),
                 "Dashboard: untrusted mixed-direction content is isolated and escaped, never executable");
             check(html.Contains("<caption>Recorded observations</caption>") && html.Contains("<th scope=\"col\">Value</th>") &&
                 html.Contains("tabindex=\"0\" role=\"region\"") && html.Contains("NotAccessible") &&
