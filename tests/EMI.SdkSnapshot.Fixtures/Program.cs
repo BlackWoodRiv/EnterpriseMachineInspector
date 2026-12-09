@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using EMI.Domain;
 using EMI.Reporting;
@@ -121,4 +122,61 @@ try
         !json.Contains("Registry:HKLM", StringComparison.Ordinal), "Runtime changes round-trip with only canonical identities.");
 }
 finally { runtimeFolder.Delete(recursive: true); }
-Console.WriteLine($"SDK and shared-runtime snapshot deltas: {checks} checks passed.");
+
+var oldFingerprint = new string('A', 64);
+var unchangedFingerprint = new string('B', 64);
+var newFingerprint = new string('C', 64);
+
+ScanReport Store(string store, bool? readable, string[] certificates, bool? capped = false, int? count = null, int? unreadable = null)
+{
+    string source = "X509Store:LocalMachine/" + store;
+    Observation Row(string entity, string field, object? value, string? unit = null) =>
+        new(entity, field, value, source, now, unit, value is null ? "NotAccessible" : "Present");
+    var rows = new List<Observation>
+    {
+        Row(source, "storeReadable", readable), Row(source, "entryLimitReached", capped),
+        Row(source, "readableCertificateCount", count ?? certificates.Length, "count")
+    };
+    if (unreadable.HasValue)
+        rows.Add(Row(source, "unreadableCertificateCount", unreadable, "count"));
+    rows.AddRange(certificates.Select(digest => Row(source + "/" + digest, "sha256", digest)));
+    return before with { ScanId = Guid.NewGuid(), Runs =
+        [new(Guid.NewGuid(), new("17", "Certificates"), now, now, 0,
+            new(RunStatus.Partial, "Selected public store declarations", rows))] };
+}
+
+SnapshotFieldChange Membership(ScanReport baseline, ScanReport current, string fingerprint) =>
+    State(baseline, current, Convert.ToHexStringLower(SHA256.HashData(Convert.FromHexString(fingerprint))));
+
+var certificatesBefore = Store("My", true, [oldFingerprint, unchangedFingerprint]);
+var certificatesAfter = Store("My", true, [unchangedFingerprint.ToLowerInvariant(), newFingerprint]);
+Check(Membership(certificatesBefore, certificatesAfter, oldFingerprint) == SnapshotFieldChange.Removed &&
+    Membership(certificatesBefore, certificatesAfter, unchangedFingerprint) == SnapshotFieldChange.Unchanged &&
+    Membership(certificatesBefore, certificatesAfter, newFingerprint) == SnapshotFieldChange.Added,
+    "Same fully bounded public store distinguishes removals, additions and unchanged membership.");
+Check(Membership(certificatesBefore, Store("My", null, []), oldFingerprint) == SnapshotFieldChange.Unknown &&
+    Membership(certificatesBefore, Store("My", true, [], unreadable: 1), oldFingerprint) == SnapshotFieldChange.Unknown &&
+    Membership(certificatesBefore, Store("My", true, [], capped: true), oldFingerprint) == SnapshotFieldChange.Unknown &&
+    Membership(certificatesBefore, Store("My", true, [], count: 2), oldFingerprint) == SnapshotFieldChange.Unknown,
+    "Denied, incomplete, capped and count-mismatched enumeration cannot establish public certificate removal.");
+Check(Membership(certificatesBefore, Store("Root", true, []), oldFingerprint) == SnapshotFieldChange.Unknown &&
+    Membership(certificatesBefore, Store("My", true, [oldFingerprint, oldFingerprint]), oldFingerprint) ==
+        SnapshotFieldChange.Ambiguous, "Another store and duplicate identity cannot be mistaken for removal.");
+
+var certificateFolder = Directory.CreateTempSubdirectory("emi-cert-membership-comparison-");
+try
+{
+    var a = certificateFolder.CreateSubdirectory("baseline");
+    var b = certificateFolder.CreateSubdirectory("current");
+    ReportWriter.Write(certificatesBefore, a);
+    ReportWriter.Write(certificatesAfter, b);
+    var result = SnapshotBundles.Compare(a, b, true);
+    string json = JsonSerializer.Serialize(result, ReportWriter.Json);
+    Check(result.Code == "Eligible" &&
+        result.Changes?.Fields.Any(delta => delta is { Change: SnapshotFieldChange.Removed, Key.Field: "storeMembership" }) == true &&
+        new[] { oldFingerprint, unchangedFingerprint, newFingerprint, "X509Store:LocalMachine" }.All(secret =>
+            !json.Contains(secret, StringComparison.OrdinalIgnoreCase)),
+        "Bundle deltas preserve scoped membership without forwarding raw fingerprints or sources.");
+}
+finally { certificateFolder.Delete(recursive: true); }
+Console.WriteLine($"SDK, runtime and certificate snapshot deltas: {checks} checks passed.");

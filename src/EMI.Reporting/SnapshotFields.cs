@@ -33,7 +33,10 @@ public static class SnapshotFields
         if (comparison.Compatibility != SnapshotCompatibilityResult.Eligible)
             return comparison;
         var sdk = SnapshotSdkRegistrationDeltas.CompareCompatible(baseline, current);
-        return sdk.Count == 0 ? comparison : comparison with { Fields = comparison.Fields.Concat(sdk).ToArray() };
+        var certificates = SnapshotCertificateMembershipDeltas.CompareCompatible(baseline, current);
+        return sdk.Count + certificates.Count == 0 ? comparison :
+            comparison with { Fields = comparison.Fields.Concat(sdk).Concat(certificates).ToArray() };
+
     }
 
     private static IEnumerable<SnapshotFieldKey> SelectStableKeys(ScanReport report) =>

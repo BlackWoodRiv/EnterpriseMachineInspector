@@ -130,7 +130,7 @@ internal static class ModuleProgressCriteria21To40
             new("Compare verified stable OS and service configuration evidence with classification and failure attribution", "REPORT-39E"),
             new("Expose verified comparison JSON through a read-only command", "REPORT-39F"),
             new("Support approved schema migration with explicit compatibility boundaries"),
-            new("Match additional supported entities and export deltas while distinguishing unknown from removed evidence")),
+            new("Match additional supported entities and export deltas while distinguishing unknown from removed evidence", "REPORT-39S")),
 
         new("40", ModulePlatformValidation.PortableFixtures,
             new("Evaluate an explicit required-module coverage rule without interpreting unavailable evidence as compliant", "ANALYSIS-40A"),
