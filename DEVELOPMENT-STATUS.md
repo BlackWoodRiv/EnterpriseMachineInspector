@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REP-03H | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs, tests/ReviewFixtureSmoke.py, docs/report-review.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -224,7 +223,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31G | Verified (portable) | Validate independent workbook export integrity metadata without reading source report | Synthetic bytes; verify hash and size only, not provenance |
 | REPORT-31H | Verified statically; browser pending | Prove HTML dashboard responsive filter and print behavior in hosted Chromium | Synthetic offline fixtures only; hosted workflow wiring separate |
 | REPORT-31I | Verified (documentation) | Document format and privacy distinctions for packaged exports | Use actual commands and explicit pending visual acceptance |
-| REP-03H | In progress | Expose compact aggregate NDJSON through the validated review CLI | Use existing minimal projection; no artifact or schema changes |
+| REP-03H | Verified (portable CLI) | Expose compact aggregate NDJSON through the validated review CLI | Use existing minimal projection; no artifact or schema changes |
 | REL-04I | Verified (documentation) | Check the candidate reference across synthetic acceptance and workbook smoke results | Release evidence only, not approval |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
@@ -402,3 +401,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-31I | Document verified report and workbook format boundaries | Verified artifact commands and links, and Ubuntu and Windows synthetic export workflow results. |
 | 2026-12-09 | REL-04I | Link synthetic report and acceptance evidence to exact candidates | Verified three relative docs and three hosted run scopes. Different candidate SHAs are not treated as a supported release. |
 | 2026-12-09 | REPORT-31G | Validate independent workbook export integrity metadata | Eleven synthetic assertion groups passed. The validator reads only supplied bounded bytes and does not authenticate provenance. |
+| 2026-12-09 | REP-03H | Expose compact aggregate NDJSON through the validated review CLI | Synthetic command tests cover deterministic records, observation privacy and fail-closed routing; no existing workbook changes. |

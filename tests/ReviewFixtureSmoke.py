@@ -53,13 +53,19 @@ def run_smoke(dotnet, emi, summary_bytes):
             f"{module_id}      {status}\n" for module_id, status in coverage_rows(document)
         )
 
+    def expected_ndjson(document):
+        return "".join(
+            json.dumps({"moduleId": module_id, "status": status}, separators=(",", ":")) + "\n"
+            for module_id, status in coverage_rows(document)
+        ).encode("ascii")
+
     expected_csv = [["module_id", "status"]] + [list(row) for row in coverage_rows(summary)]
     require(bool(summary["runs"]) and summary["status"] == "Partial",
             "The supplied synthetic summary should exercise partial coverage")
 
-    def review(*args):
+    def review(*args, raw=False):
         return subprocess.run([dotnet, str(emi), "review", *map(str, args)],
-                              capture_output=True, text=True, timeout=30, check=False)
+                              capture_output=True, text=not raw, timeout=30, check=False)
 
     with tempfile.TemporaryDirectory(prefix="emi-review-smoke-") as raw_root:
         root = Path(raw_root).resolve()
@@ -98,6 +104,11 @@ def run_smoke(dotnet, emi, summary_bytes):
         require(exported_text.returncode == 0 and not exported_text.stderr and
                 exported_text.stdout == expected_text(shuffled),
                 "Text must emit only the aligned heading and sorted module ID and status rows")
+
+        exported_ndjson = review("--report", shuffled_path, "--format", "coverage-ndjson", raw=True)
+        require(exported_ndjson.returncode == 0 and not exported_ndjson.stderr and
+                exported_ndjson.stdout == expected_ndjson(shuffled),
+                "NDJSON must emit only sorted module ID and status records with exact LF terminators")
 
         capacity = deepcopy(summary)
         capacity_directory = root / "synthetic-capacity-private-directory"
@@ -142,7 +153,7 @@ def run_smoke(dotnet, emi, summary_bytes):
             require(rejected.returncode == 4 and not rejected.stderr and
                     json.loads(rejected.stdout) == {"code": code},
                     f"JSON must fail closed with {code}")
-            for format_name in ("coverage-csv", "coverage-text"):
+            for format_name in ("coverage-csv", "coverage-text", "coverage-ndjson"):
                 rejected_export = review("--report", directory, "--format", format_name)
                 require(rejected_export.returncode == 4 and not rejected_export.stdout and
                         json.loads(rejected_export.stderr) == {"code": code},
@@ -184,6 +195,12 @@ def run_smoke(dotnet, emi, summary_bytes):
         require(restricted_text.returncode == 0 and not restricted_text.stderr and
                 restricted_text.stdout == expected_text(restricted),
                 "Restricted evidence must not add metadata or values to the text projection")
+
+        restricted_ndjson = review("--report", restricted_path, "--format", "coverage-ndjson", raw=True)
+        require(restricted_ndjson.returncode == 0 and not restricted_ndjson.stderr and
+                restricted_ndjson.stdout == expected_ndjson(restricted) and
+                all(marker.encode() not in restricted_ndjson.stdout for marker in hidden),
+                "Restricted evidence must not add metadata or values to the NDJSON projection")
 
         tampered = root / "same-size-tampered"
         write_bundle(tampered, summary, summary_bytes)
@@ -232,7 +249,8 @@ def run_smoke(dotnet, emi, summary_bytes):
                 sorted(xlsx_parent.iterdir()) == [xlsx_directory],
                 "Invalid source must not publish files or return workbook output")
         require(review("--report", good, "--format", "coverage-xlsx").returncode == 2 and
-                review("--report", good, "--output", xlsx_parent).returncode == 2,
+                review("--report", good, "--output", xlsx_parent).returncode == 2 and
+                review("--report", good, "--format", "coverage-ndjson", "--output", xlsx_parent).returncode == 2,
                 "XLSX alone requires a separate explicit output directory")
 
         for args in ((), ("--report",), ("--format", "json"), ("--report", good, "--format", "xml"),
@@ -250,7 +268,7 @@ def main():
         summary = source.read(16 * 1024 * 1024 + 1)
     require(0 < len(summary) <= 16 * 1024 * 1024, "Expected a bounded synthetic summary")
     run_smoke(args.dotnet, args.emi.resolve(strict=True), summary)
-    print("Review fixture smoke passed: aggregate JSON, minimal CSV/text/XLSX, capacity assessment, classification, validated rejection, tamper and invalid arguments.")
+    print("Review fixture smoke passed: aggregate JSON, minimal CSV/text/NDJSON/XLSX, capacity assessment, classification, validated rejection, tamper and invalid arguments.")
 
 
 if __name__ == "__main__":
