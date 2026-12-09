@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-J16 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J16 | In progress | Publish static application identity and runtime criterion | Documentation only. No live application discovery, runtime check or direct queue slot increase. |
 | APP-12H | Verified (criterion complete) | Report scoped application identity, image architecture, hosting and declared runtime | Criterion 12.4. Explicit typed normalized input and owned synthetic PE bytes only; no target execution, file discovery, runtime activity claim, live application paths or configuration values. |
 | DOC-J15 | Verified | Publish static application deployment classification criterion | Documentation only. No live application discovery, runtime check or direct queue slot increase. |
 | APP-12G | Verified (criterion complete) | Report supported source and published application technologies from static evidence | Criterion 12.3 only. Synthetic normalized static claims across eight technology families. No discovery, execution, or runtime inference. |
