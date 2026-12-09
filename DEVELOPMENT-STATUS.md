@@ -24,6 +24,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | ANALYSIS-35E | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MemoryHealthSummary.cs, tests/EMI.Tests/Analysis/MemoryHealthSummaryTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-05B | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotCadence.cs, tests/EMI.Tests/Reporting/SnapshotCadenceTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04E | Jarvis | 2026-12-09 | docs/candidate-evidence-index.md; no other owned implementation paths | Independent work outside those paths can proceed |
+| REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -183,6 +184,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-05D | Verified (portable) | Evaluate coverage of supplied snapshot times against an explicit review window | Synthetic timestamps; no scan or storage |
 | REP-03D | Verified (portable) | Export safe deterministic text coverage from already normalized report statuses | Synthetic report data; no observation or machine information |
 | REL-04F | Verified (documentation) | Document signature and component evidence distinctions and candidate comparison procedures | Documentation; no signing or owner acceptance |
+| REL-06B | In progress | Validate a candidate acceptance record with explicit scenario results | Synthetic metadata only; no promotion or signing |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
