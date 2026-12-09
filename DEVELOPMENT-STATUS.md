@@ -36,7 +36,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | DOC-J33 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
-| MODULE-18AB | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -51,7 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MODULE-18AB | In progress | Credit verified hosted event filtering and structured fallback | Criterion 18.2 only. Exact already-approved hosted synthetic job 148426284072; no rerun, source mutation, product registration, live Application channel or retention claim. |
+| MODULE-18AB | Verified (criterion complete) | Credit verified hosted event filtering and structured fallback | Criterion 18.2 only. Exact already-approved hosted synthetic job 148426284072; no rerun, source mutation, product registration, live Application channel or retention claim. |
 | DOC-J33 | In progress | Publish verified additional entity comparison and unknown-removal criterion | Documentation only. Synthetic rubric proof, no live store or schema migration claim. |
 | REPORT-39S | Verified (criterion complete) | Compare public certificate membership without treating denied stores as removal | Criterion 39.6 additional entity coverage through validated portable bundles: canonical runtime scopes plus public-certificate store membership. No raw fingerprint, local store read, trust result, or on-disk installation claim. |
 | DOC-J32 | Verified | Publish verified offline local certificate binding criterion | Documentation only. Synthetic rubric proof, no live certificate, private key or Windows promotion. |
@@ -1333,3 +1332,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-17C | Verify scoped local certificate binding evidence without private-key access | Five new offline binding association checks (12 focused total); 1626 .NET assertions, 88 Python checks and console smoke. Correct store-scoped no-match, unknown/denied/partial/foreign states and positively associated public reference without exporting certificate keys or identifiers. No Windows/native binding, trust, TLS or private-key operation. |
 | 2026-12-09 | DOC-J32 | Publish verified offline local certificate binding criterion | Generated exact ledger snapshot and passed generator check. 148/232 (63.8%); module 17 has 9 of 10, new proof offline only. |
 | 2026-12-09 | REPORT-39S | Compare public certificate membership without treating denied stores as removal | Fourteen entity delta checks (four new certificate checks); 1626 .NET assertions, 88 Python checks and console smoke. Validated existing compare path preserves SDK/runtime/certificate scope and distinguishes additions/removals/unknown/ambiguity, using derived fingerprint-free identity. No store reads, trust checks, schema migration or Windows execution claimed. |
+| 2026-12-09 | MODULE-18AB | Credit verified hosted event filtering and structured fallback | Successful [hosted Windows job 148426284072](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) at 75ba95bfa3cc972e13e7ec592fa343bc1c7c8389 produced native query, bounded cursor and structured fallback success markers; relevant code/fixture diff to main is empty. 1626 .NET assertions, 88 Python checks and console smoke. No Application channel, product registration, or retention claim. |
