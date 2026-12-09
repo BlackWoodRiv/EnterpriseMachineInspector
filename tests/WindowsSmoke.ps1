@@ -953,6 +953,31 @@ public static class EmiWindowsSmokeVolumeProbe
         throw 'Remote Desktop configured port did not match its registry source.'
     }
 
+    $stage = 'Remote Desktop local listener and untested reachability'
+    $localListener = $remoteAccess | Where-Object { $_.entity -eq 'rdp.local' -and $_.field -eq 'configuredPortTcpListening' }
+    $reachability = $remoteAccess | Where-Object { $_.entity -eq 'rdp.local' -and $_.field -eq 'remoteReachability' }
+    if (@($localListener).Count -ne 1 -or $localListener.evidenceType -ne 'Observed' -or
+        $localListener.classification -ne 'Restricted' -or
+        @($reachability).Count -ne 1 -or $reachability.valueStatus -ne 'NotVerified' -or
+        $reachability.evidenceType -ne 'NotChecked' -or $null -ne $reachability.value) {
+        throw 'Remote access did not separate observed local listening from untested remote reachability.'
+    }
+    if ($expectedPort -is [int] -and $expectedPort -ge 1 -and $expectedPort -le 65535) {
+        if ($localListener.valueStatus -ne 'Present' -or $localListener.value -isnot [bool]) {
+            throw 'The Windows fixture did not produce the expected passive TCP snapshot.'
+        }
+        # A local table read only: do not open a socket or reveal endpoint addresses in test output.
+        $tcpSnapshot = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
+        $hasListener = @($tcpSnapshot | Where-Object { $_.Port -eq $expectedPort }).Count -gt 0
+        if ($localListener.value -ne $hasListener) {
+            throw 'Remote Desktop local listening did not match the passive TCP table in this fixture.'
+        }
+    }
+    elseif ($localListener.valueStatus -ne 'Unresolved' -or $null -ne $localListener.value) {
+        throw 'An unavailable configured port must not imply a failed or successful local listener.'
+    }
+    Write-Host 'Remote Desktop local listener and untested reachability verified.'
+
     $stage = 'Processor virtualization capabilities'
     foreach ($field in @('secondLevelAddressTranslationReported', 'firmwareVirtualizationReported')) {
         $feature = $observationsByModule['28'] | Where-Object { $_.field -eq $field }
