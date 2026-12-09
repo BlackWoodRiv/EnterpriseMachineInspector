@@ -25,7 +25,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-36E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDriftPriority.cs, tests/EMI.Tests/Reporting/SnapshotDriftPriorityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| WIN-38B | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/38/WindowsTimeCollector.cs, tests/EMI.Tests/Collectors/38/WindowsTimeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -36,7 +35,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-38B | In progress | Validate local offset against one captured UTC instant | Deterministic TimeProvider fixtures only; preserve independent UTC and configured registry evidence |
+| WIN-38B | Verified (portable) | Validate local offset against one captured UTC instant | Portable tests passed; no assertion of effective synchronization |
 | WIN-04B | Verified (portable) | Bound fixed-drive coverage and preserve partial inventory | Portable fixtures passed; hosted Windows remains separate |
 | WIN-17F | Verified statically; Windows CI pending | Verify declared certificate Basic Constraints in hosted Windows smoke | Disposable hosted Windows public metadata only; hosted runtime pending |
 | CORE-01 | Verified (portable) | Centralize trusted registration and derive availability from registered collectors. Validate duplicate/unknown IDs, maintain deterministic scan order and add one integration point for each provider. | Existing contract |
@@ -485,3 +484,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-09E2 | Compare service hosting with observed SCM status, not configuration | Windows 48233255694 mismatched the registry comparison; fixture now compares the actual observed SCM status for the fixed local EventLog service, preserving unresolved evidence. Hosted Windows rerun pending. |
 | 2026-12-09 | WIN-17F | Verify declared certificate Basic Constraints in hosted Windows smoke | Cross-checked exact field names, typed CA/path length, absent length and provenance against module 17; existing hosted Windows package smoke will exercise an independent platform decoder. No local Windows execution. |
 | 2026-12-09 | WIN-04B | Bound fixed-drive coverage and preserve partial inventory | Release build passed without warnings; 963 assertions passed, covering zero candidates, partial enumeration denial, the 26-candidate limit, no metadata on lookahead and cancellation. Windows runtime pending. |
+| 2026-12-09 | WIN-38B | Validate local offset against one captured UTC instant | Release build without warnings and 966 assertions passed; checked a fractional-hour zone, clamped instant and unavailable zone without discarding UTC or configured settings. |

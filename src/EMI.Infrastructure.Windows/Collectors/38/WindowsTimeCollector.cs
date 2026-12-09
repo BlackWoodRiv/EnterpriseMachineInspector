@@ -37,13 +37,30 @@ public sealed class WindowsTimeCollector : ICollector
         if (!isSupported())
             return Task.FromResult(new Collection(RunStatus.NotSupported, "Live collection requires Windows.", []));
 
-        var local = clock.GetLocalNow();
+        var utc = clock.GetUtcNow().ToUniversalTime();
+        TimeZoneInfo? zone = null;
+        DateTimeOffset? local = null;
+        string zoneStatus = "Present";
+        try
+        {
+            zone = clock.LocalTimeZone;
+            var converted = TimeZoneInfo.ConvertTime(utc, zone);
+            // Conversion can clamp at the supported date boundaries. A clamped value is not the same instant.
+            if (converted.ToUniversalTime() == utc && converted.Offset == zone.GetUtcOffset(utc))
+                local = converted;
+        }
+        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException or SecurityException)
+        {
+            zoneStatus = ex is SecurityException ? "NotAccessible" : "Unresolved";
+        }
+        var localStatus = local.HasValue ? "Present" : zoneStatus == "Present" ? "Unresolved" : zoneStatus;
         var observations = new List<Observation>
         {
-            new("clock", "localTime", local, "TimeProvider.GetLocalNow", local.ToUniversalTime()),
-            new("clock", "utcTime", local.ToUniversalTime(), "TimeProvider.GetLocalNow.ToUniversalTime", local.ToUniversalTime()),
-            new("clock", "timeZone", clock.LocalTimeZone.Id, "TimeProvider.LocalTimeZone.Id", local.ToUniversalTime()),
-            new("clock", "utcOffset", (long)local.Offset.TotalSeconds, "DateTimeOffset.Offset", local.ToUniversalTime(), "seconds")
+            new("clock", "localTime", local, "TimeZoneInfo.ConvertTime", utc, ValueStatus: localStatus),
+            new("clock", "utcTime", utc, "TimeProvider.GetUtcNow", utc),
+            new("clock", "timeZone", zone?.Id, "TimeProvider.LocalTimeZone.Id", utc, ValueStatus: zoneStatus),
+            new("clock", "utcOffset", local is DateTimeOffset localValue ? (long)localValue.Offset.TotalSeconds : null,
+                "DateTimeOffset.Offset", utc, "seconds", localStatus)
         };
 
         // Keep policy and service settings separate. Registry values do not prove which peer is in use.

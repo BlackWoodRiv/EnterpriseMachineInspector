@@ -51,6 +51,31 @@ internal static class WindowsTimeTests
         check(WindowsInventory.CreateCollectors().Single(item => item.Descriptor.Id == "38") is WindowsTimeCollector,
             "The Windows registry uses the independent time collector");
 
+        var nonHour = TimeZoneInfo.CreateCustomTimeZone("Fixture+05:45", TimeSpan.FromMinutes(345), "Fixture", "Fixture");
+        var coherent = await new WindowsTimeCollector(new FixtureClock(nonHour), (_, _) => null, () => true)
+            .CollectAsync(default);
+        var coherentClock = coherent.Observations.Where(item => item.Entity == "clock").ToArray();
+        check(coherentClock.Select(item => item.ObservedAtUtc).Distinct().Count() == 1 &&
+            coherentClock.Single(item => item.Field == "utcOffset").Value is 20700L &&
+            coherentClock.Single(item => item.Field == "localTime").Value is DateTimeOffset positiveLocal &&
+            positiveLocal.ToUniversalTime() == coherentClock.Single(item => item.Field == "utcTime").ObservedAtUtc,
+            "Fractional-hour offset and local time share one UTC instant");
+
+        var edge = await new WindowsTimeCollector(new FixtureClock(nonHour, DateTimeOffset.MaxValue),
+            (_, _) => null, () => true).CollectAsync(default);
+        check(edge.Observations.Single(item => item.Field == "localTime") is { Value: null, ValueStatus: "Unresolved" } &&
+            edge.Observations.Single(item => item.Field == "utcOffset") is { Value: null, ValueStatus: "Unresolved" } &&
+            edge.Observations.Single(item => item.Field == "timeZone").ValueStatus == "Present",
+            "A clamped date retains the zone but does not publish an invalid local instant or offset");
+
+        var unavailableZone = await new WindowsTimeCollector(new FixtureClock(denyZone: true), (_, _) => null,
+            () => true).CollectAsync(default);
+        check(unavailableZone.Observations.Single(item => item.Field == "timeZone").ValueStatus == "NotAccessible" &&
+            unavailableZone.Observations.Single(item => item.Field == "utcOffset").Value is null &&
+            unavailableZone.Observations.Single(item => item.Field == "utcTime").Value is DateTimeOffset &&
+            unavailableZone.Observations.Count(item => item.EvidenceType == "Configured") == 7,
+            "Time zone access failure preserves UTC and independent registry observations");
+
         var unsupported = new WindowsTimeCollector(new FixtureClock(), (_, _) =>
             throw new InvalidOperationException("Unsupported collectors must not read settings."), () => false);
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported,
@@ -75,11 +100,13 @@ internal static class WindowsTimeTests
         }
     }
 
-    private sealed class FixtureClock : TimeProvider
+    private sealed class FixtureClock(TimeZoneInfo? zone = null, DateTimeOffset? instant = null, bool denyZone = false)
+        : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => new(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => instant ?? new(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
 
-        public override TimeZoneInfo LocalTimeZone { get; } =
-            TimeZoneInfo.CreateCustomTimeZone("Fixture", TimeSpan.FromHours(-4), "Fixture", "Fixture");
+        public override TimeZoneInfo LocalTimeZone => denyZone
+            ? throw new System.Security.SecurityException("fixture")
+            : zone ?? TimeZoneInfo.CreateCustomTimeZone("Fixture", TimeSpan.FromHours(-4), "Fixture", "Fixture");
     }
 }
