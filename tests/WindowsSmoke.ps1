@@ -381,6 +381,41 @@ public static class EmiWindowsSmokeVolumeProbe
     }
     Write-Host 'Verified four system-volume filesystem capability flags on hosted Windows.'
 
+    $stage = 'System volume free-space projections'
+    $rawFree = @($systemVolume | Where-Object { $_.field -ceq 'free' })
+    $rawCapacity = @($systemVolume | Where-Object { $_.field -ceq 'capacity' })
+    $freeGiB = @($systemVolume | Where-Object { $_.field -ceq 'freeGiB' })
+    $freePercent = @($systemVolume | Where-Object { $_.field -ceq 'freePercent' })
+    $projectionSource = 'DriveInfo.TotalSize and DriveInfo.TotalFreeSpace'
+    if ($rawFree.Count -ne 1 -or $rawCapacity.Count -ne 1 -or
+        $freeGiB.Count -ne 1 -or $freePercent.Count -ne 1 -or $rawFree[0].unit -cne 'bytes' -or
+        $rawCapacity[0].unit -cne 'bytes' -or $freeGiB[0].unit -cne 'GiB' -or
+        $freePercent[0].unit -cne 'percent' -or $freeGiB[0].source -cne $projectionSource -or
+        $freePercent[0].source -cne $projectionSource -or $freeGiB[0].evidenceType -cne 'Inferred' -or
+        $freePercent[0].evidenceType -cne 'Inferred') {
+        throw 'Fixed-volume free-space projections did not preserve units and source.'
+    }
+    # Compare against the same sample: another read can change free space while the runner is active.
+    if ($rawFree[0].valueStatus -ceq 'Present' -and $rawCapacity[0].valueStatus -ceq 'Present' -and
+        [long]$rawCapacity[0].value -gt 0 -and [long]$rawFree[0].value -ge 0 -and
+        [long]$rawFree[0].value -le [long]$rawCapacity[0].value) {
+        $expectedGiB = [double]$rawFree[0].value / 1073741824d
+        $expectedPercent = 100d * ([double]$rawFree[0].value / [double]$rawCapacity[0].value)
+        if ($freeGiB[0].valueStatus -cne 'Present' -or $freePercent[0].valueStatus -cne 'Present' -or
+            $null -eq $freeGiB[0].value -or $null -eq $freePercent[0].value -or
+            [Math]::Abs([double]$freeGiB[0].value - $expectedGiB) -gt 0.00000001 -or
+            [Math]::Abs([double]$freePercent[0].value - $expectedPercent) -gt 0.00000001) {
+            throw 'Fixed-volume free-space projections did not agree with the reported source sample.'
+        }
+        Write-Host 'Verified hosted system-volume free bytes, GiB and percentage from one coherent sample.'
+    } else {
+        if ($null -ne $freeGiB[0].value -or $null -ne $freePercent[0].value -or
+            $freeGiB[0].valueStatus -cne 'Unresolved' -or $freePercent[0].valueStatus -cne 'Unresolved') {
+            throw 'An unavailable or conflicting fixed-volume sample produced free-space projections.'
+        }
+        Write-Host 'System-volume free-space formula not checked: source sample was unavailable or inconsistent.'
+    }
+
     $stage = 'Fixed system volume allocation unit'
     # Win32_Volume exposes allocation size for formatted NTFS volumes; request just BlockSize on this runner.
     # https://learn.microsoft.com/en-us/previous-versions/windows/desktop/legacy/aa394515(v=vs.85)

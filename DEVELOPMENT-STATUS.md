@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G04A | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G04A | In progress | Verify fixed-volume free-space unit conversion on hosted Windows | Compare projections to the existing system-volume snapshot; no independent dynamic free-space re-query. |
+| MOD-G04A | Verified statically; Windows CI pending | Verify fixed-volume free-space unit conversion on hosted Windows | Hosted exact result pending. Test covers snapshot arithmetic and explicit unavailable results only. |
 | MOD-G12 | Verified (portable) | Deduplicate approved normalized application roots and preserve distinct application placements | Portable synthetic normalization only; live approved root discovery remains unrun. |
 | MOD-G04 | Verified (portable) | Report fixed-volume free GiB and percentage for coherent capacity pairs | Portable fixtures verified; isolated Windows source and full module acceptance separate. |
 | REL-04P | Verified (wave evidence closure) | Record exact new wave validation, remaining gates and regenerate project status if rubric changes | All 60 wave F rows reconciled; exact verified hosted scopes and still-open full release gates retained. |
@@ -891,3 +890,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REL-04P | Record exact new wave validation, remaining gates and regenerate project status if rubric changes | Reconciled 29 earlier implementation/verification rows, this closure and all 30 source review rows. Linked exact hosted results without changing the product rubric. |
 | 2026-12-09 | MOD-G04 | Report fixed-volume free GiB and percentage for coherent capacity pairs | Release without warnings, 1204 .NET assertions and 88 Python tests passed. Derived free GiB/percentage retain missing and contradictory samples, plus real 0% and 100%. No additional native reads. |
 | 2026-12-09 | MOD-G12 | Deduplicate approved normalized application roots and preserve distinct application placements | Release without warnings, 1210 .NET assertions and 88 Python tests passed. Approved root/application pairs deduplicate, distinct placements persist, unobserved, invalid, and out-of-scope cases remain separate. |
+| 2026-12-09 | MOD-G04A | Verify fixed-volume free-space unit conversion on hosted Windows | Checked the exact additive test diff, source and units. Existing Windows source scans and setup remain unchanged. |
