@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-02F | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-02F | In progress | Add scoped hosted assertion for OS build and machine architecture | Use local hosted build and OS bit-width evidence, not CPU ISA from the CIM label. |
 | WIN-02E | Verified (portable) | Distinguish matching, differing and unavailable registry/runtime build evidence | Portable fixtures verified; exact Windows comparison tracked separately. |
 | WAVE-30F | Verified (planning) | Track thirty fresh module and report development tasks | Planning only; reserve one implementation at a time. |
 | WIN-04L | Verified statically; Windows CI pending | Verify fixed system-volume allocation geometry against CIM | Hosted exact result pending. Unavailable CIM evidence is explicit, never interpreted as an exact pass. |
