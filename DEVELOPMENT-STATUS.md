@@ -25,7 +25,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-13D | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationPresencePrecedence.cs, tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
-| WIN-04H-EVIDENCE | Jarvis | 2026-12-09 | DEVELOPMENT-STATUS.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -36,12 +35,12 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-04H-EVIDENCE | In progress | Record confirmed fixed-drive and processor smoke results | Status-only; scope limited to exact hosted run 48252724796. |
+| WIN-04H-EVIDENCE | Verified (documentation) | Record confirmed fixed-drive and processor smoke results | Status-only; scope limited to exact hosted run 48252724796. |
 | WIN-10F | Verified (portable) | Summarize process thread-count coverage | Portable fixtures verified; exact Windows thread counts pending. |
-| WIN-04H | Verified statically; Windows CI pending | Fix hosted fixed-drive selection assertions to validate the three declared discovery fields independently | Hosted Windows CI pending; original provenance, types and exact count checks kept for all three discovery observations. |
+| WIN-04H | Verified (hosted Windows) | Fix hosted fixed-drive selection assertions to validate the three declared discovery fields independently | [Hosted Windows run 48252724796](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48252724796) passed the exact check. Disposable runner only; not release acceptance. |
 | WAVE-30E | Verified (planning) | Track thirty fresh module and validation deliverables | Planning only; individually reserve and deliver wave rows. |
 | APP-13D | In progress | Aggregate normalized configuration precedence outcomes across bounded independent settings | Synthetic evidence only; no setting names, values or file reads |
-| WIN-03L | Verified statically; Windows CI pending | Cross-check processor topology counts on the hosted Windows package | Hosted runtime pending; exact sampled runner only. |
+| WIN-03L | Verified (hosted Windows) | Cross-check processor topology counts on the hosted Windows package | [Hosted Windows run 48252724796](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48252724796) passed the exact check. Disposable runner only; not release acceptance. |
 | WIN-04G | Verified (portable) | Report fixed-volume filesystem capability evidence coverage | Release build without warnings, 1081 .NET assertions and 86 Python tests passed. Successful, denied and uncollected feature flags count once per sampled fixed volume; no new native calls. |
 | REL-04N | Verified (documentation) | Record exact Windows and portable outcomes for module development | Documentation only; no unsupported Windows editions or release acceptance asserted. |
 | MODULE-01G | Verified (portable) | Record narrow module advancement from verified implementation slices | Release build without warnings, 1080 assertions and console keyboard/redirected smoke passed. Added ten exact verified subfeatures while preserving wider criteria and platform evidence. |
@@ -664,3 +663,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WAVE-30E | Track thirty fresh module and validation deliverables | Compared thirty unique IDs against the status ledger; listed scoped acceptance and dependencies. Not counted toward delivery. |
 | 2026-12-09 | WIN-04H | Fix hosted fixed-drive selection assertions to validate the three declared discovery fields independently | Run 48252212082 passed exact CPU topology and created a usable report, then failed at this assertion. Reviewed the exact diff against the drive observations: newer capability fields share the discovery entity but carry native provenance. Restrict only the provenance gate to its declared scope. Hosted rerun must confirm. |
 | 2026-12-09 | WIN-10F | Summarize process thread-count coverage | Release build without warnings; 1087 .NET assertions and 86 Python tests passed. Reports per-process thread counts and sample coverage only; handles, thread IDs and stacks are not emitted. Windows runtime is separate. |
+| 2026-12-09 | WIN-04H-EVIDENCE | Record confirmed fixed-drive and processor smoke results | Both CI jobs and exact fixed-drive and CPU topology stages passed in hosted run 48252724796. Follow-up bookkeeping, not a separate wave deliverable. |
