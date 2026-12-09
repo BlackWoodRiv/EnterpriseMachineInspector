@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
@@ -54,6 +55,30 @@ internal static class WindowsScheduledTaskTests
         check(Find(@"TaskScheduler:LocalMachine/\", "folderEvidenceCoverage") is
             { Value: "Truncated", EvidenceType: "Inferred", Classification: DataClassification.Restricted },
             "A bounded folder retains explicit coverage and restricted classification");
+
+        var resultCollector = await new WindowsScheduledTaskCollector(() => true, _ =>
+        [
+            new Folder("results", [
+                new Entry("never", true, 3, WindowsScheduledTaskCollector.ReadLastResult(() => "267011")),
+                new Entry("zero", true, 3, WindowsScheduledTaskCollector.ReadLastResult(() => 0)),
+                new Entry("denied", true, 3, WindowsScheduledTaskCollector.ReadLastResult(() =>
+                    throw new COMException("private fixture", unchecked((int)0x80070005)))),
+                new Entry("invalid", true, 3, WindowsScheduledTaskCollector.ReadLastResult(() => "private text"))
+            ], "Present")
+        ]).CollectAsync(default);
+        Observation LastField(string entity, string field) => resultCollector.Observations.Single(item =>
+            item.Entity == $"task:{entity}" && item.Field == field);
+
+        check(LastField("never", "lastTaskResultCode") is { Value: 267011u, ValueStatus: "Present" } &&
+            LastField("never", "lastTaskResultKind") is { Value: "TaskHasNotRun", EvidenceType: "Inferred" } &&
+            LastField("zero", "lastTaskResultKind").Value is "ReportedCode" &&
+            LastField("zero", "lastTaskResultCode").Value is 0u,
+            "The scheduler never-run sentinel and an opaque reported zero result remain distinct");
+        check(LastField("denied", "lastTaskResultCode") is { Value: null, ValueStatus: "NotAccessible" } &&
+            LastField("invalid", "lastTaskResultCode") is { Value: null, ValueStatus: "Unresolved" } &&
+            Find(@"task:\Fixture", "lastTaskResultCode") is { Value: null, ValueStatus: "NotCollected" } &&
+            WindowsScheduledTaskCollector.ReadLastResult(() => unchecked((int)0x80070005)).Code == 0x80070005u,
+            "Denied, malformed, missing and signed result values are preserved without copying messages");
 
         var unsupported = new WindowsScheduledTaskCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&

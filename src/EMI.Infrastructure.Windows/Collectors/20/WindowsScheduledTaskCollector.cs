@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using EMI.Abstractions;
@@ -9,6 +10,8 @@ public sealed class WindowsScheduledTaskCollector : ICollector
 {
     internal const int MaximumTasksPerFolder = 128;
     private const int IncludeHiddenTasks = 1;
+    // Microsoft Task Scheduler success constants: SCHED_S_TASK_HAS_NOT_RUN.
+    private const uint TaskHasNotRun = 0x00041303;
     private static readonly string[] SelectedFolders = [@"\", @"\Microsoft\Windows\Defrag", @"\Microsoft\Windows\Time Synchronization"];
 
     private readonly Func<bool> isSupported;
@@ -73,6 +76,20 @@ public sealed class WindowsScheduledTaskCollector : ICollector
                 Add(entity, "enabled", task.Enabled, "Present");
                 Add(entity, "stateCode", task.State, "Present");
                 Add(entity, "state", state, state is null ? "Unresolved" : "Present");
+                var lastResult = task.LastResult ?? new LastResultEvidence(null, "NotCollected");
+                uint? lastCode = lastResult.Status == "Present" ? lastResult.Code : null;
+                string resultStatus = lastCode.HasValue ? "Present" :
+                    lastResult.Status == "Present" ? "Unresolved" : lastResult.Status;
+                string resultSource = $"{source}; IRegisteredTask.LastTaskResult";
+                observations.Add(new(entity, "lastTaskResultCode", lastCode, resultSource, observedAt,
+                    ValueStatus: resultStatus, Classification: DataClassification.Restricted));
+                observations.Add(new(entity, "lastTaskResultKind", lastCode switch
+                    {
+                        TaskHasNotRun => "TaskHasNotRun",
+                        not null => "ReportedCode",
+                        _ => null
+                    }, resultSource, observedAt, ValueStatus: resultStatus, EvidenceType: "Inferred",
+                    Classification: DataClassification.Restricted));
             }
 
             void Add(string entity, string field, object? value, string status, string? unit = null) =>
@@ -136,7 +153,8 @@ public sealed class WindowsScheduledTaskCollector : ICollector
                 {
                     task = ((dynamic)tasks!)[index];
                     dynamic entry = task!;
-                    rows.Add(new TaskEntry((string)entry.Path, (bool)entry.Enabled, (int)entry.State));
+                    rows.Add(new TaskEntry((string)entry.Path, (bool)entry.Enabled, (int)entry.State,
+                        ReadLastResult(() => (object?)entry.LastTaskResult)));
                 }
                 catch (COMException)
                 {
@@ -161,6 +179,37 @@ public sealed class WindowsScheduledTaskCollector : ICollector
         }
     }
 
+    internal static LastResultEvidence ReadLastResult(Func<object?> read)
+    {
+        try
+        {
+            uint? code = read() switch
+            {
+                int signed => unchecked((uint)signed),
+                uint unsigned => unsigned,
+                string text when text.Length <= 11 &&
+                    uint.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out uint number) => number,
+                string text when text.Length <= 11 &&
+                    int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int number) =>
+                    unchecked((uint)number),
+                _ => null
+            };
+            return new(code, code.HasValue ? "Present" : "Unresolved");
+        }
+        catch (COMException ex)
+        {
+            return new(null, FailureStatus(ex.ErrorCode));
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return new(null, "NotAccessible");
+        }
+        catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+        {
+            return new(null, "Unresolved");
+        }
+    }
+
     private static string FailureStatus(int error) => unchecked((uint)error) switch
     {
         0x80070002 or 0x80070003 => "Missing",
@@ -175,7 +224,8 @@ public sealed class WindowsScheduledTaskCollector : ICollector
             Marshal.ReleaseComObject(value);
     }
 
-    internal sealed record TaskEntry(string Path, bool Enabled, int State);
+    internal sealed record LastResultEvidence(uint? Code, string Status);
+    internal sealed record TaskEntry(string Path, bool Enabled, int State, LastResultEvidence? LastResult = null);
     internal sealed record FolderSnapshot(string Path, IReadOnlyList<TaskEntry> Entries, string Status,
         bool Limited = false, int Failures = 0);
 }
