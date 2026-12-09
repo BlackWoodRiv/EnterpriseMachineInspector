@@ -50,6 +50,17 @@ internal static class SnapshotCoverageTransitionsTests
             { ComparedModules: 0, BaselineOnly: 0, CurrentOnly: 1, Counts: [{ Baseline: null, Current: RunStatus.AccessDenied }] },
             "Coverage transitions: empty inputs or one-sided denial never invent complete coverage");
 
+        var asymmetric = SnapshotCoverageTransitions.TrySummarize(
+            [Run("01", RunStatus.Skipped), Run("02", RunStatus.Failed), Run("03", RunStatus.Partial)],
+            [Run("03", RunStatus.Failed), Run("04", RunStatus.AccessDenied)]);
+        using var omissions = JsonDocument.Parse(JsonSerializer.Serialize(asymmetric));
+        check(omissions.RootElement.GetProperty("OmittedFromBaseline").GetInt32() == 1 &&
+            omissions.RootElement.GetProperty("OmittedFromCurrent").GetInt32() == 2 &&
+            !omissions.RootElement.GetRawText().Contains(sentinel, StringComparison.Ordinal),
+            "Input-side omission counts exclude modules absent on both sides and contain no source evidence");
+        check(SnapshotCoverageTransitions.TrySummarize([], []) is { OmittedFromBaseline: 0, OmittedFromCurrent: 0 },
+            "Two empty inputs supply no one-sided omissions");
+
         var duplicate = Run("01", RunStatus.Success);
         check(SnapshotCoverageTransitions.TrySummarize([duplicate, duplicate], current) is null &&
             SnapshotCoverageTransitions.TrySummarize(baseline, [duplicate, duplicate]) is null,

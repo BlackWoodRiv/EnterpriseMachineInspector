@@ -7,7 +7,14 @@ namespace EMI.Reporting;
 public sealed record SnapshotCoverageTransitionCount(RunStatus? Baseline, RunStatus? Current, int Count);
 
 public sealed record SnapshotCoverageTransitionSummary(
-    int ComparedModules, int BaselineOnly, int CurrentOnly, IReadOnlyList<SnapshotCoverageTransitionCount> Counts);
+    int ComparedModules, int BaselineOnly, int CurrentOnly, IReadOnlyList<SnapshotCoverageTransitionCount> Counts)
+{
+    /// <summary>Modules recorded only in the current input and omitted from the baseline.</summary>
+    public int OmittedFromBaseline => CurrentOnly;
+
+    /// <summary>Modules recorded only in the baseline input and omitted from the current input.</summary>
+    public int OmittedFromCurrent => BaselineOnly;
+}
 
 public enum ModuleCoverageSignal
 {
