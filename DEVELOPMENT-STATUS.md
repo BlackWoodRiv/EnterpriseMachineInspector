@@ -18,7 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-03D | Codex processor counts | 2026-12-09 | Own module 03 collector and fixtures. Shared overlap: tests/WindowsSmoke.ps1 and DEVELOPMENT-STATUS.md. | Other collectors and release tools can proceed. |
+| WIN-03D | Codex processor counts | 2026-12-09 | Own module 03 collector and fixtures. Shared overlap: tests/WindowsSmoke.ps1, README.md and DEVELOPMENT-STATUS.md. | Other collectors and release tools can proceed. |
 | FS-19A | Codex | 2026-12-09 | Own fixture-backed traversal policy for module 19 with depth, entry and reparse boundaries. Shared overlap: DEVELOPMENT-STATUS.md. Reuse an existing fixture entry point or coordinate runner changes. | Live collector registration, CI and Windows smoke can proceed. |
 
 ## Parallel implementation queue
