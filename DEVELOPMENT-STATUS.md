@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| REL-06E | Jarvis | 2026-12-09 | tests/test_compare_acceptance_coverage.py; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REL-06E | In progress | Check overlooked NotRun transitions in acceptance coverage | Synthetic bounded candidate records only; no release approval or assertion of real UAT |
 | REL-05H | Verified (synthetic CLI) | Summarize candidate component evidence without exposing package lists | All 83 Python tests passed. Counts-only CLI reports package and version-entry totals and changes without names, versions, or paths; invalid evidence still fails without stdout. |
 | APP-12C | Verified (portable) | Separate corroborated and contradictory normalized hosting hints | Release build without warnings and 996 assertions passed. Repeated same-channel claims are deduplicated and competing declarations remain contradictory even with corroboration. |
 | REPORT-37D | Verified statically; hosted Chromium pending | Verify focused keyboard jump and return across forty modules | Release build without warnings and 993 assertions passed; generated HTML verified with 40 module disclosures, CSP policy and Node syntax. Hosted browser will verify the last-module jump, explicit opening, Tab return and focus continuity. |
