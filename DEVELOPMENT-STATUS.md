@@ -32,6 +32,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | MODULE-01A | Jarvis | 2026-12-09 | src/EMI.Application/ModuleDeliveryProgress.cs, tests/EMI.Tests/ModuleDeliveryProgressTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | MODULE-01B | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs; no other owned implementation paths | Independent work outside those paths can proceed |
 | MODULE-01C | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria21To40.cs; no other owned implementation paths | Independent work outside those paths can proceed |
+| REL-06D | Jarvis | 2026-12-09 | tools/compare_acceptance_coverage.py, tests/test_compare_acceptance_coverage.py; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -247,6 +248,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MODULE-01A | In progress | Define evidence-based implementation percentages independently of Windows validation | Bounded criterion model, no manual percent bump |
 | MODULE-01B | In progress | Baseline explicit acceptance criteria and delivered evidence for modules 01 through 20 | Use Master Plan and verified-development evidence, never infer completion |
 | MODULE-01C | In progress | Baseline explicit acceptance criteria and delivered evidence for modules 21 through 40 | Use Master Plan and verified-development evidence; keep Windows separate |
+| REL-06D | In progress | Compare sanitized UAT coverage between two validated records | No candidate equivalence/signing judgments, synthetic only |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
