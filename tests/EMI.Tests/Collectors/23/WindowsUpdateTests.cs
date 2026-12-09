@@ -37,6 +37,19 @@ internal static class WindowsUpdateTests
         check(Find(absent, "anyCheckedMarkerPresent") is { Value: false, ValueStatus: "Present" },
             "An all-negative result is only reported when every marker was checked");
 
+        check(Find(result, "markersKnownPresent") is { Value: 0, Unit: "count", EvidenceType: "Inferred" } &&
+            Find(result, "markersKnownAbsent").Value is 2 && Find(result, "markersUnavailable").Value is 1 &&
+            Find(mixedResult, "markersKnownPresent").Value is 1 && Find(mixedResult, "markersKnownAbsent").Value is 1 &&
+            Find(mixedResult, "markersUnavailable").Value is 1 &&
+            Find(absent, "markersKnownAbsent").Value is 3 && Find(absent, "markersUnavailable").Value is 0,
+            "Restart-marker coverage partitions known presence, known absence and unreadable sources");
+        var denied = await new WindowsUpdateCollector(() => true, _ => throw new UnauthorizedAccessException())
+            .CollectAsync(default);
+        check(Find(denied, "markersUnavailable").Value is 3 &&
+            Find(denied, "markersKnownAbsent").Value is 0 &&
+            Find(denied, "anyCheckedMarkerPresent") is { Value: null, ValueStatus: "Unresolved" },
+            "An entirely unreadable sample is not interpreted as an all-negative result");
+
         var unsupported = new WindowsUpdateCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "23") is WindowsUpdateCollector,

@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-23B | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/23/WindowsUpdateCollector.cs, tests/EMI.Tests/Collectors/23/WindowsUpdateTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-23B | In progress | Preserve unknown versus absent reboot marker status when one local source is denied | Aggregate known-present, known-absent and unavailable marker evidence without reading registry values or inferring reboot need. |
+| WIN-23B | Verified (portable) | Preserve unknown versus absent reboot marker status when one local source is denied | Portable fixtures verified; no further source values or definitive reboot claims. |
 | REVIEW-F16 | Verified (source review) | Audit Task Scheduler report labels and scope limitations | Source audit complete; specific HTML display acceptance remains unrun. |
 | WIN-21B | Verified (portable) | Distinguish empty and inaccessible local startup declaration views using fixtures | Portable fixtures verified; no further sources or registry value content. |
 | REVIEW-F15 | Verified (source review) | Audit synthetic application-log analysis fixture coverage | Source audit complete; production ingestion and retention claims remain outside this task. |
@@ -814,3 +813,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REVIEW-F15 | Audit synthetic application-log analysis fixture coverage | Mapped synthetic timestamp and severity contracts, noting zero versus unknown and limits of historical claims. |
 | 2026-12-09 | WIN-21B | Distinguish empty and inaccessible local startup declaration views using fixtures | Release without warnings, 1190 .NET assertions and 88 Python tests passed. User and machine scope coverage distinguishes populated, empty, missing, denied and truncated samples. |
 | 2026-12-09 | REVIEW-F16 | Audit Task Scheduler report labels and scope limitations | Mapped bounded folder counts and distinct configured/observed states, with a specific offline labeling case. |
+| 2026-12-09 | WIN-23B | Preserve unknown versus absent reboot marker status when one local source is denied | Release without warnings, 1192 .NET assertions and 88 Python tests passed. Known present, known absent and unavailable markers use distinct counts and retain existing summary semantics. |

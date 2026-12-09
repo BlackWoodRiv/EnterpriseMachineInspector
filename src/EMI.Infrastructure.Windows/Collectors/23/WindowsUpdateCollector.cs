@@ -36,8 +36,7 @@ public sealed class WindowsUpdateCollector : ICollector
             return Task.FromResult(new Collection(RunStatus.NotSupported, "Live collection requires Windows.", []));
 
         var observations = new List<Observation>();
-        bool anyPresent = false;
-        bool incomplete = false;
+        int knownPresent = 0, knownAbsent = 0, unavailable = 0;
         foreach (var marker in Markers)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -46,12 +45,13 @@ public sealed class WindowsUpdateCollector : ICollector
             try
             {
                 present = exists(marker);
-                anyPresent |= present.Value;
+                if (present.Value) knownPresent++;
+                else knownAbsent++;
                 status = "Present";
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException)
             {
-                incomplete = true;
+                unavailable++;
                 status = "NotAccessible";
             }
 
@@ -63,9 +63,16 @@ public sealed class WindowsUpdateCollector : ICollector
                 ValueStatus: status));
         }
 
-        bool? anyMarker = anyPresent ? true : incomplete ? null : false;
+        const string coverageSource = "Presence of the registry markers observed by this collector";
+        var summaryTime = DateTimeOffset.UtcNow;
+        foreach (var (field, count) in new (string, int)[]
+            { ("markersKnownPresent", knownPresent), ("markersKnownAbsent", knownAbsent), ("markersUnavailable", unavailable) })
+            observations.Add(new Observation("restart:coverage", field, count, coverageSource, summaryTime, "count",
+                EvidenceType: "Inferred"));
+
+        bool? anyMarker = knownPresent > 0 ? true : unavailable > 0 ? null : false;
         observations.Add(new Observation("restart", "anyCheckedMarkerPresent", anyMarker,
-            "Presence of the registry markers observed by this collector", DateTimeOffset.UtcNow,
+            coverageSource, summaryTime,
             ValueStatus: anyMarker.HasValue ? "Present" : "Unresolved", EvidenceType: "Inferred"));
 
         return Task.FromResult(new Collection(RunStatus.Partial,
