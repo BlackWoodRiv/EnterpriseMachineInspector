@@ -49,6 +49,8 @@ jobs:
       - name: Verify passive Windows firewall profile boundary
         shell: pwsh
         run: ./tests/WindowsFirewallBoundarySmoke.ps1
+      - name: Verify disposable owner and group metadata
+        run: dotnet run --project tests/EMI.WindowsAclOwnershipSmoke -c Release
       - name: Verify native Windows directory boundaries
         shell: pwsh
         run: ./tests/WindowsDirectoryBoundarySmoke.ps1

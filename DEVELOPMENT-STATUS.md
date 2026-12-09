@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G25 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ScopedOwnershipEvidence.cs, tests/EMI.WindowsAclOwnershipSmoke/EMI.WindowsAclOwnershipSmoke.csproj, tests/EMI.WindowsAclOwnershipSmoke/Program.cs, .github/workflows/ci.yml; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G25 | In progress | Validate scoped owner and group reads without changing Windows ACLs | Only a self-created empty hosted Windows fixture with explicit temporary scope; no owner/group identifiers emitted, no real paths, ACL writes or SID resolution. |
+| MOD-G25 | Implemented (hosted verification pending) | Validate scoped owner and group reads without changing Windows ACLs | Hosted Windows exact test pending; only owned temporary empty file, scope validation, no ACL writes or SID export/resolution. |
 | MOD-G54B | Implemented (hosted verification pending) | Reapply the original disposable fixture DACL descriptor | Fixture ACL exact original descriptor applies explicitly; hosted proof pending. No real log ACLs or user machine tested. |
 | MOD-G46 | Implemented (hosted verification pending) | Verify firewall profile inspection leaves hosted Windows policy unchanged | Hosted Windows exact test must pass; only approved active profile flags, no rules or policy changes, acceptance of full module still open. |
 | MOD-G54A | Implemented (hosted verification pending) | Restore exact disposable fixture denial rule after native test | Fixture ACL restoration fixed; exact hosted verdict pending, no actual user changes or source reads. |
@@ -1035,3 +1034,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G54A | Restore exact disposable fixture denial rule after native test | First Windows run reached exact ACL cleanup and failed. Fix removes only the added rule, verifies original DACL and readability. Clean Release and 88 Python passed. |
 | 2026-12-09 | MOD-G46 | Verify firewall profile inspection leaves hosted Windows policy unchanged | Clean Release fixture build and 88 Python tests passed on Linux; read-only hosted before/after profile check pending. |
 | 2026-12-09 | MOD-G54B | Reapply the original disposable fixture DACL descriptor | First two hosted attempts found fixture cleanup failure. Reapply saved access section, independently check readability and matching descriptor. Clean Release and 88 Python passed. |
+| 2026-12-09 | MOD-G25 | Validate scoped owner and group reads without changing Windows ACLs | Clean fixture Release build and 88 Python tests passed on Linux; exact Windows owner/group and unchanged ACL proof pending. |
