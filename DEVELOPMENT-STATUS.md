@@ -32,6 +32,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-31H | Jarvis | 2026-12-09 | tests/ReportDashboardBrowserSmoke.cjs; no other owned implementation paths | Independent work outside those paths can proceed |
 | REPORT-31I | Jarvis | 2026-12-09 | docs/report-export-matrix.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REP-03H | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs, tests/ReviewFixtureSmoke.py, docs/report-review.md; no other owned implementation paths | Independent work outside those paths can proceed |
+| REL-04I | Jarvis | 2026-12-09 | docs/release-report-evidence.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -229,6 +230,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31H | In progress | Prove HTML dashboard responsive filter and print behavior in hosted Chromium | Synthetic offline fixtures only; hosted workflow wiring separate |
 | REPORT-31I | In progress | Document format and privacy distinctions for packaged exports | Use actual commands and explicit pending visual acceptance |
 | REP-03H | In progress | Expose compact aggregate NDJSON through the validated review CLI | Use existing minimal projection; no artifact or schema changes |
+| REL-04I | In progress | Check the candidate reference across synthetic acceptance and workbook smoke results | Release evidence only, not approval |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
