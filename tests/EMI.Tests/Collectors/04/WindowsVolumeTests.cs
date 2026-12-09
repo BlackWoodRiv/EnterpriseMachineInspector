@@ -135,6 +135,13 @@ internal static class WindowsVolumeTests
             Find(fixedVolume.Path, "fileSystemSupportsFileCompression") is { Value: null, ValueStatus: "NotCollected" },
             "File-system capability bits distinguish present, explicit false, unreadable, and uncollected without accessing files");
 
+        check(capabilityFixture.Observations.Single(item => item.Field == "volumesWithFileSystemFlags") is
+                { Value: 1, Unit: "count", EvidenceType: "Inferred" } &&
+            capabilityFixture.Observations.Single(item => item.Field == "volumesWithUnreadableFileSystemFlags").Value is 1 &&
+            capabilityFixture.Observations.Single(item => item.Field == "volumesWithoutFileSystemFlagProbe").Value is 0 &&
+            Find("storage:fixedDriveLetters", "volumesWithoutFileSystemFlagProbe").Value is 3,
+            "Aggregate counts distinguish a completed flag read, unreadable flags and absent probes exactly once per fixed volume");
+
         var unsupported = new WindowsVolumeCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "04") is WindowsVolumeCollector,

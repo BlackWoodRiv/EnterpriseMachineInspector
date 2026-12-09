@@ -25,7 +25,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-14E | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/DatabaseProviderCoverage.cs, tests/EMI.Tests/Analysis/DatabaseProviderCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
-| WIN-04G | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/04/WindowsVolumeCollector.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs, docs/module-development-wave.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -36,7 +35,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-04G | In progress | Report fixed-volume filesystem capability evidence coverage | Counts from existing local feature flags only; independent wave replacement while APP-14E remains with its existing owner |
+| WIN-04G | Verified (portable) | Report fixed-volume filesystem capability evidence coverage | Release build without warnings, 1081 .NET assertions and 86 Python tests passed. Successful, denied and uncollected feature flags count once per sampled fixed volume; no new native calls. |
 | REL-04N | Verified (documentation) | Record exact Windows and portable outcomes for module development | Documentation only; no unsupported Windows editions or release acceptance asserted. |
 | MODULE-01G | Verified (portable) | Record narrow module advancement from verified implementation slices | Release build without warnings, 1080 assertions and console keyboard/redirected smoke passed. Added ten exact verified subfeatures while preserving wider criteria and platform evidence. |
 | REPORT-36H | Verified (portable) | Show per-module execution coverage transitions and remaining comparability gates | Release build without warnings and 1079 assertions passed. Checked ordered fixed module IDs, one-sided omission, gained or lost success, incomplete and unchanged states, and atomic rejection of bad input. |
@@ -652,3 +651,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-36H | Show per-module execution coverage transitions and remaining comparability gates |  |
 | 2026-12-09 | MODULE-01G | Record narrow module advancement from verified implementation slices |  |
 | 2026-12-09 | REL-04N | Record exact Windows and portable outcomes for module development | Rechecked six exact Windows and portable job results and recorded separate validated and unrun module scopes plus the console and release limitations. |
+| 2026-12-09 | WIN-04G | Report fixed-volume filesystem capability evidence coverage |  |

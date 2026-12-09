@@ -44,6 +44,7 @@ public sealed partial class WindowsVolumeCollector : ICollector
         var fixedCount = 0;
         var fileSystemsReported = 0;
         var capacitiesReported = 0;
+        int featureReadsReported = 0, featureReadsDenied = 0, featureReadsSkipped = 0;
         foreach (var volume in sampled)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -70,6 +71,12 @@ public sealed partial class WindowsVolumeCollector : ICollector
                     // Failure is not evidence that the file-system capability is absent.
                 }
                 capabilitiesStatus = fileSystemFlags.HasValue ? "Present" : "NotAccessible";
+            }
+            switch (capabilitiesStatus)
+            {
+                case "Present": featureReadsReported++; break;
+                case "NotAccessible": featureReadsDenied++; break;
+                default: featureReadsSkipped++; break;
             }
             foreach (var (field, flag) in FileSystemCapabilities)
                 observations.Add(new Observation(volume.Path, field,
@@ -135,6 +142,12 @@ public sealed partial class WindowsVolumeCollector : ICollector
             "System.IO.DriveInfo", summaryTime, "count", EvidenceType: "Inferred"));
         observations.Add(new Observation(CoverageEntity, "positiveCapacitiesUnavailable", fixedCount - capacitiesReported,
             "System.IO.DriveInfo", summaryTime, "count", EvidenceType: "Inferred"));
+
+        foreach (var (field, count) in new (string, int)[]
+            { ("volumesWithFileSystemFlags", featureReadsReported), ("volumesWithUnreadableFileSystemFlags", featureReadsDenied),
+                ("volumesWithoutFileSystemFlagProbe", featureReadsSkipped) })
+            observations.Add(new Observation(CoverageEntity, field, count, "GetVolumeInformationW.lpFileSystemFlags",
+                summaryTime, "count", EvidenceType: "Inferred"));
 
         return Task.FromResult(new Collection(RunStatus.Partial,
             "Fixed drive letters only. Physical disks, partitions and mount-only volumes are pending.", observations));

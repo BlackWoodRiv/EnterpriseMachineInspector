@@ -32,11 +32,13 @@ completion. The separate planning commit does not count.
 | 23 | ANALYSIS-35L | Summarize hardware evidence quality from exact reported units and availability | Normalized read-only hardware records, no new collection |
 | 24 | ANALYSIS-35M | Surface once-per-volume local storage timing/context coverage in normalized health view | Synthetic inputs, not production paths |
 | 25 | APP-12E | Distinguish candidate deployment type hints from contradictory runtime declarations | Normalized synthetic declarations only |
-| 26 | APP-14E | Summarize declared provider/version metadata presence without connectivity assertions | Synthetic values only; no connection strings, queries or connections |
+| 26 | WIN-04G | Summarize fixed-volume feature flag coverage separately from each individual feature | Existing local filesystem flag evidence only; no new native calls |
 | 27 | APP-16I | Report explicitly observed diagnostic coverage intervals without claiming historical completeness | Synthetic aggregate counters only, no logs |
 | 28 | REPORT-36H | Show which collector coverage transitions affect comparability at module level | Only normalized module status pairs; no machine identifiers |
 | 29 | MODULE-01G | Record acceptance criteria for newly delivered exact module capability slices | Use verified deliveries only; leave broader criteria and runtime gaps visible |
 | 30 | REL-04N | Record the Windows and portable verification results for module additions | No changes to signing, deployment or platform support claims |
+
+The initially selected APP-14E was under independent ownership when WIN-04G replaced row 26. APP-14E stays in development status and is not counted in this wave; its reservation was not changed.
 
 Use [development status](../DEVELOPMENT-STATUS.md) to reserve a ready task,
 identify overlap, and record exact fixture or applicable hosted Windows
