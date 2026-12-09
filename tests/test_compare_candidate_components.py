@@ -86,6 +86,28 @@ class CandidateComponentDriftTests(unittest.TestCase):
         self.assertEqual(rejected.returncode, 2)
         self.assertFalse(rejected.stdout)
 
+    def test_counts_only_invariant_under_reordering_and_relationship_edits(self):
+        packages = [
+            pkg("multi.synthetic", "1.0.0"), pkg("multi.synthetic", "2.0.0"),
+            pkg("case.synthetic", "3.0.0"),
+        ]
+        self.write_inventory(self.baseline, packages, "1.1.0")
+        self.write_inventory(self.current, packages, "1.2.0")
+        unchanged = self.cli("--counts-only")
+        self.assertEqual(unchanged.returncode, 0)
+        data = json.loads(unchanged.stdout)
+        self.assertEqual((data["unchanged_version_sets"], data["baseline_version_entries"],
+                          data["current_version_entries"], data["changed_version_sets"]), (2, 3, 3, 0))
+        changed_relationships = [
+            {**component, "relationships": ["transitive"]} for component in reversed(packages)
+        ]
+        self.write_inventory(self.baseline, list(reversed(packages)), "1.1.0")
+        self.write_inventory(self.current, changed_relationships, "2.0.0")
+        reordered = self.cli("--counts-only")
+        self.assertEqual(reordered.returncode, 0)
+        self.assertEqual(reordered.stdout, unchanged.stdout)
+        self.assertFalse(reordered.stderr)
+
     def test_identical_version_sets_ignore_relationship_only_changes(self):
         self.write_inventory(self.baseline, [pkg("same.package", "1.0.0", ["direct"])])
         self.write_inventory(self.current, [pkg("same.package", "1.0.0", ["transitive"])], "0.1.1")
