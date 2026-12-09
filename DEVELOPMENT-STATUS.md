@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| WIN-03G | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/03/WindowsHardwareCollector.cs, tests/EMI.Tests/Collectors/03/WindowsHardwareTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-03G | In progress | Report native allocation granularity independently of memory page size | Read-only local OS field only; portable fixtures and hosted package baseline separate from exact native field acceptance |
 | REP-03J | Verified (synthetic CLI) | Check coverage parity across report exports at sparse and empty boundaries | Python review CLI smoke passed; all four output modes agree on the sparse coverage and reject an empty bundle without inventing coverage. |
 | REPORT-31AH | Verified statically; Windows CI pending | Verify opt-in workbook export leaves source report identity unchanged on Windows | Hosted runtime pending; Desktop Excel is not part of this test. |
 | REL-06F | Verified (synthetic CLI) | Reject independently valid UAT records when a candidate binding is crossed | All 86 Python tests passed. Verified that accepted outcomes never override differing source or artifact identities, even when the other digest is shared. |
