@@ -1,10 +1,10 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [f0a8a8dd](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/f0a8a8dddf4e8a5d5b4adfb035b6c9af94100243).
+Evidence snapshot: **2026-12-09 UTC** at [dfdd9b1d](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/dfdd9b1dd02bf14b78efefb9ddd4ccbfe7fc4238).
 
-**Implementation coverage: 129/232 criteria (55.6%).**
-Modules: 3 complete, 37 partial, 0 not started, out of 40.
-Platform evidence: 0 full Windows, 24 scoped Windows, 13 portable fixtures, 3 not verified.
+**Implementation coverage: 131/232 criteria (56.5%).**
+Modules: 4 complete, 36 partial, 0 not started, out of 40.
+Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
 
@@ -30,7 +30,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 04 | [Storage](#module-04) | 5/9 (55%) | Partial | Scoped Windows |
 | 05 | [Windows users and groups](#module-05) | 1/5 (20%) | Partial | Scoped Windows |
 | 06 | [Network infrastructure](#module-06) | 5/8 (62%) | Partial | Scoped Windows |
-| 07 | [Windows Firewall](#module-07) | 1/5 (20%) | Partial | Not verified |
+| 07 | [Windows Firewall](#module-07) | 2/5 (40%) | Partial | Scoped Windows |
 | 08 | [Installed software](#module-08) | 4/7 (57%) | Partial | Portable fixtures |
 | 09 | [Windows services](#module-09) | 7/9 (77%) | Partial | Scoped Windows |
 | 10 | [Processes and performance](#module-10) | 5/8 (62%) | Partial | Scoped Windows |
@@ -53,7 +53,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 27 | [Remote access](#module-27) | 2/4 (50%) | Partial | Scoped Windows |
 | 28 | [Virtualization](#module-28) | 2/4 (50%) | Partial | Scoped Windows |
 | 29 | [Containers](#module-29) | 1/4 (25%) | Partial | Not verified |
-| 30 | [Backup](#module-30) | 3/4 (75%) | Partial | Not verified |
+| 30 | [Backup](#module-30) | 4/4 (100%) | Complete | Scoped Windows |
 | 31 | [Environment](#module-31) | 4/7 (57%) | Partial | Scoped Windows |
 | 32 | [Application health](#module-32) | 4/5 (80%) | Partial | Portable fixtures |
 | 33 | [Dependency graph](#module-33) | 2/4 (50%) | Partial | Portable fixtures |
@@ -146,9 +146,9 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 ### Module 07
 
-**Windows Firewall** · Not verified
+**Windows Firewall** · Scoped Windows
 
-- Open: Report effective Domain, Private, and Public firewall profiles and their policy provenance.
+- Delivered (MOD-H34): Report effective Domain, Private, and Public firewall profiles and their policy provenance.
 - Open: Join rules with applicable address, port, application, service, and protocol filters.
 - Open: Distinguish local and effective stores and preserve group-policy and filter coverage gaps.
 - Open: Keep supported third-party policy evidence separate and never equate allow rules with actual exposure.
@@ -392,11 +392,11 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 ### Module 30
 
-**Backup** · Not verified
+**Backup** · Scoped Windows
 
 - Delivered (MOD-H24): Inventory approved backup software and service evidence
 - Delivered (MOD-H25C): Report configured backup schedules and recent observed history
-- Open: Summarize scoped backup-file metadata, age and coverage
+- Delivered (MOD-H26B): Summarize scoped backup-file metadata, age and coverage
 - Delivered (MOD-H27B): Preserve existing restore-test evidence separately from file presence without initiating backup or restore
 
 ### Module 31
