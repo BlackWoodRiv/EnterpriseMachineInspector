@@ -6,7 +6,7 @@ using Microsoft.Win32;
 
 namespace EMI.Infrastructure.Windows.Collectors;
 
-public sealed class WindowsOsCollector : ICollector
+public sealed partial class WindowsOsCollector : ICollector
 {
     internal const string VersionKey = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
     private static readonly string[] RegistryFields =
@@ -34,10 +34,25 @@ public sealed class WindowsOsCollector : ICollector
         if (runtime is null)
             return Task.FromResult(new Collection(RunStatus.NotSupported, "Live collection requires Windows.", []));
 
+        var firmwareMode = runtime.FirmwareType switch
+        {
+            1 => "BIOS",
+            2 => "UEFI",
+            _ => null
+        };
+        string firmwareStatus = runtime.FirmwareType switch
+        {
+            null => "NotAccessible",
+            1 or 2 => "Present",
+            _ => "Unresolved"
+        };
+
         var observations = new List<Observation>
         {
             new("os", "version", runtime.Version.ToString(), "Environment.OSVersion", runtime.ObservedAtUtc),
             new("os", "architecture", runtime.Architecture.ToString(), "RuntimeInformation.OSArchitecture", runtime.ObservedAtUtc),
+            new("os", "firmwareBootMode", firmwareMode, "GetFirmwareType", runtime.ObservedAtUtc,
+                ValueStatus: firmwareStatus),
             new("os", "uptime", runtime.UptimeMilliseconds, "Environment.TickCount64", runtime.ObservedAtUtc, "milliseconds"),
             // Wall-clock adjustments and Windows startup behavior can affect this estimate.
             new("os", "estimatedBootTimeUtc", runtime.ObservedAtUtc.AddMilliseconds(-runtime.UptimeMilliseconds),
@@ -75,7 +90,7 @@ public sealed class WindowsOsCollector : ICollector
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "OS version, architecture, estimated boot time and selected registry metadata. The installer record may reflect an upgrade.",
+            "OS version, architecture, firmware boot mode, estimated boot time and selected registry metadata. The installer record may reflect an upgrade.",
             observations));
     }
 
@@ -86,7 +101,7 @@ public sealed class WindowsOsCollector : ICollector
 
         var now = DateTimeOffset.UtcNow;
         return new RuntimeSnapshot(Environment.OSVersion.Version, RuntimeInformation.OSArchitecture,
-            Environment.TickCount64, now);
+            Environment.TickCount64, now, GetFirmwareType(out uint firmwareType) ? firmwareType : null);
     }
 
     private static object? ReadRegistry(string field)
@@ -98,6 +113,11 @@ public sealed class WindowsOsCollector : ICollector
         return key?.GetValue(field, defaultValue: null, RegistryValueOptions.DoNotExpandEnvironmentNames);
     }
 
+    // Winbase.h GetFirmwareType reports the firmware mode Windows booted with.
+    [LibraryImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetFirmwareType(out uint firmwareType);
+
     internal sealed record RuntimeSnapshot(
-        Version Version, Architecture Architecture, long UptimeMilliseconds, DateTimeOffset ObservedAtUtc);
+        Version Version, Architecture Architecture, long UptimeMilliseconds, DateTimeOffset ObservedAtUtc, uint? FirmwareType);
 }

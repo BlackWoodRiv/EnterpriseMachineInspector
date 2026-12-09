@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-02B | Codex | 2026-12-09 | Own module 02 firmware reporting and fixtures. Shared overlap: README.md, tests/WindowsSmoke.ps1 and DEVELOPMENT-STATUS.md. | Other collectors and portable reporting can proceed. |
 | WIN-10B | Codex process CPU task | 2026-12-09 | Module 10 collector and its fixtures. README and Windows smoke are owned by WIN-02B and are outside this reservation. | Reporting, policy and other collectors can proceed. |
 
 ## Parallel implementation queue
@@ -45,8 +44,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-01B | Verified (Windows CI) | Add read-only capability observations for a fixed registry key, SCM enumeration access and the machine root store. | Local read APIs |
 | WIN-01 | Partial | Add remaining scoped capability probes and effective privilege details. | CORE-02 and Windows permission matrix |
 | WIN-02A | Verified (portable) | Separate OS inventory and add recorded install time and inferred boot time. Preserve version, edition and architecture evidence. | Local APIs |
-| WIN-02B | In progress | Report the currently running Windows firmware boot mode through GetFirmwareType. | Read-only Windows API |
-| WIN-02 | Partial | Boot mode, lifecycle, activation, features and security posture remain pending. | Local APIs |
+| WIN-02B | Verified (portable) | Report the currently running Windows firmware boot mode through GetFirmwareType. | Read-only Windows API |
+| WIN-02 | Partial | Lifecycle, activation, features and security posture remain pending. | Local APIs |
 | WIN-03A | Verified (portable) | Separate hardware inventory and add selected system, board and BIOS metadata with source and coverage. | Local APIs |
 | WIN-03B | Verified (Windows CI) | Read processor 0 model and vendor labels from the Windows hardware registry. | Local read APIs |
 | WIN-03C | Verified (Windows CI) | Report installed physical RAM separately from OS-usable RAM. | Local Windows API |
@@ -146,3 +145,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | CORE-02B | Added a single-request consent evaluator bound to the exact scan, module, operation, resource, time window and budget unit. | Release build passed with zero warnings and 174 portable assertions passed, alongside schema and CLI menu smoke checks. Trusted approval sources, audit, cumulative limits, resource canonicalization and live enforcement remain in CORE-02. |
 | 2026-12-09 | WIN-06B | Added IPv4 interface index, MTU and DHCP state as Restricted local evidence. IPv4 absence and access failure remain distinct. | Release build and 157 portable assertions passed. The Windows Server 2022 smoke check passed in [GitHub Actions run 48215520396](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48215520396). IPv6 link properties, routes and endpoint ownership remain pending. |
 | 2026-12-09 | REPORT-39A | Added an in-memory compatibility check for snapshot schema, independently confirmed machine identity and matching planned scope. | Release build passed with zero warnings and 184 portable assertions passed. Validated input loading, observed-coverage assessment, field deltas and CLI integration remain pending. |
+| 2026-12-09 | WIN-02B | Added observed BIOS or UEFI boot mode with explicit unreadable and unresolved states. | Release build passed with zero warnings, 190 portable assertions passed, schema and module planning checks passed, and the win-x64 package cross-published. Live Windows smoke remains pending. |

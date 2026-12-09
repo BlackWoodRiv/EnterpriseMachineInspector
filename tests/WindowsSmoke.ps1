@@ -116,6 +116,16 @@ try {
         throw 'OS install time did not match the registry record.'
     }
 
+    $stage = 'OS firmware boot mode'
+    $firmware = $os.result.observations | Where-Object { $_.field -eq 'firmwareBootMode' }
+    $nativeFirmware = (Get-ComputerInfo -Property BiosFirmwareType).BiosFirmwareType
+    if ($firmware.source -ne 'GetFirmwareType' -or
+        $firmware.valueStatus -ne 'Present' -or
+        $firmware.value -notin @('BIOS', 'UEFI') -or
+        ($nativeFirmware -in @('BIOS', 'UEFI') -and $firmware.value -ne $nativeFirmware)) {
+        throw 'Reported firmware boot mode did not match the Windows firmware evidence.'
+    }
+
     $stage = 'Windows Time registry evidence'
     $time = $report.runs | Where-Object { $_.collector.id -eq '38' }
     $registry = $time.result.observations | Where-Object { $_.entity -eq 'windowsTime.local' }

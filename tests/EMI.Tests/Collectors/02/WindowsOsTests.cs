@@ -10,7 +10,7 @@ internal static class WindowsOsTests
         var now = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
         var installTime = now.AddDays(-30);
         var runtime = new WindowsOsCollector.RuntimeSnapshot(new Version(10, 0, 26100), Architecture.X64,
-            345_678, now);
+            345_678, now, 2);
         var collector = new WindowsOsCollector(() => runtime, field => field switch
         {
             "ProductName" => "Registry product label",
@@ -37,6 +37,24 @@ internal static class WindowsOsTests
         check(Find("EditionID") is { Value: null, ValueStatus: "NotAccessible" } &&
             Find("DisplayVersion") is { Value: null, ValueStatus: "Missing" } &&
             Find("UBR") is { Value: null, ValueStatus: "Unresolved" }, "Registry failure states remain distinct");
+
+        check(Find("firmwareBootMode") is { Value: "UEFI", Source: "GetFirmwareType", ValueStatus: "Present" },
+            "UEFI boot mode preserves its native source");
+
+        foreach (var (native, mode, status) in new (uint?, string?, string)[]
+        {
+            (1, "BIOS", "Present"),
+            (null, null, "NotAccessible"),
+            (0, null, "Unresolved"),
+            (99, null, "Unresolved")
+        })
+        {
+            var firmware = new WindowsOsCollector(() => runtime with { FirmwareType = native }, _ => null);
+            var firmwareResult = await firmware.CollectAsync(default);
+            var observation = firmwareResult.Observations.Single(item => item.Field == "firmwareBootMode");
+            check(Equals(observation.Value, mode) && observation.ValueStatus == status,
+                $"Firmware type {native?.ToString() ?? "unreadable"} maps to {status}");
+        }
 
         var zero = new WindowsOsCollector(() => runtime, _ => 0);
         var zeroResult = await zero.CollectAsync(default);
