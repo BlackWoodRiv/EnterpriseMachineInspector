@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| REVIEW-F12 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REVIEW-F12 | In progress | Audit disposable IIS fixture readiness and read-only coverage | Review synthetic fixture and readiness only; no installation, activation or live network access. |
+| REVIEW-F12 | Verified (source review) | Audit disposable IIS fixture readiness and read-only coverage | Source audit complete; live coverage remains gated on a disposable IIS fixture. |
 | WIN-10G | Verified statically; Windows CI pending | Cross-check process thread-count types and aggregate coverage on hosted Windows | Hosted exact result pending. Snapshot consistency only, not a second timing sample. |
 | REVIEW-F11 | Verified (source review) | Audit public certificate evidence wording and trust boundaries | Source audit complete; explicit report-only scope and fixture acceptance are proposed. |
 | REVIEW-F10 | Verified (source review) | Audit process report navigation and accessible evidence labels | Source audit complete; browser acceptance for proposed row labeling remains unrun. |
@@ -796,3 +795,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REVIEW-F10 | Audit process report navigation and accessible evidence labels | Mapped offline process row controls and identified missing metric row-header association; recorded a synthetic navigation case. |
 | 2026-12-09 | REVIEW-F11 | Audit public certificate evidence wording and trust boundaries | Mapped sampled time validity versus unevaluated trust, with a specific offline acceptance check. |
 | 2026-12-09 | WIN-10G | Cross-check process thread-count types and aggregate coverage on hosted Windows | Checked the exact additive smoke diff. Tests numeric, unavailable and scanner-self thread evidence plus aggregate counts. |
+| 2026-12-09 | REVIEW-F12 | Audit disposable IIS fixture readiness and read-only coverage | Mapped synthetic IIS evidence and recorded discriminating live fixture prerequisites without touching a server. |
