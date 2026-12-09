@@ -1,3 +1,5 @@
+using SdkView = EMI.Infrastructure.Windows.Collectors.WindowsRuntimeCollector.SdkRegistryView;
+using SdkArchitecture = EMI.Infrastructure.Windows.Collectors.WindowsRuntimeCollector.SdkRegistryArchitecture;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
@@ -69,6 +71,25 @@ internal static class WindowsRuntimeTests
             { Coverage: "Truncated", VersionLabels.Count: 0 },
             "Registry candidate limits include duplicates and do not publish partial labels on overflow");
 
+        var scopedSdk = WindowsRuntimeCollector.AssessSdkRegistrationScopes([
+            new(SdkArchitecture.Arm64, SdkView.Installer32, [("10.0.100", 1)]),
+            new(SdkArchitecture.X86, SdkView.Installer32, null),
+            new(SdkArchitecture.X64, SdkView.Installer32, [("10.0.100", 1)])
+        ])!;
+        check(scopedSdk.Select(scope => scope.Architecture).SequenceEqual(
+                [SdkArchitecture.X86, SdkArchitecture.X64, SdkArchitecture.Arm64]) &&
+            scopedSdk[0].Registration.Coverage == "Missing" &&
+            scopedSdk.Skip(1).All(scope => scope.View == SdkView.Installer32 &&
+                scope.Registration.VersionLabels.SequenceEqual(["10.0.100"])),
+            "A 32-bit installer registry view is independent of the declared SDK architecture; versions don't merge across scopes");
+        check(WindowsRuntimeCollector.AssessSdkRegistrationScopes([
+                new(SdkArchitecture.X64, SdkView.Installer32, []),
+                new(SdkArchitecture.X64, SdkView.Installer32, [])]) is null &&
+            WindowsRuntimeCollector.AssessSdkRegistrationScopes([
+                new(SdkArchitecture.Arm64, SdkView.Native64, [])]) is null &&
+            WindowsRuntimeCollector.AssessSdkRegistrationScopes([
+                new((SdkArchitecture)99, SdkView.Installer32, [])]) is null,
+            "Duplicate architectures, unsupported views and unrecognized scopes fail without partial results");
         var unsupported = new WindowsRuntimeCollector(() => false, () =>
             throw new InvalidOperationException("Unsupported platforms must not read the registry."),
             (_, _) => throw new InvalidOperationException(), true);

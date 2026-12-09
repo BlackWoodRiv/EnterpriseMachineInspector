@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| WIN-31D | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/31/WindowsRuntimeCollector.cs, tests/EMI.Tests/Collectors/31/WindowsRuntimeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-31D | In progress | Validate architecture and registry-view scopes in SDK registration fixtures | Typed synthetic Windows installer evidence only; no live registry reads, directory discovery or installation claim |
+| WIN-31D | Verified (portable) | Validate architecture and registry-view scopes in SDK registration fixtures | Release build without warnings and 1026 assertions passed. Checked supported architecture scopes without cross-merging version labels, stable view, missing sources and atomic rejection of wrong or duplicated scopes. |
 | WIN-17G | Verified (portable) | Verify declared non-CA and missing constraints remain distinct in certificate export | Release build without warnings and 1024 assertions passed. Actual observation JSON preserves declared false, missing null and an absent path length independently. |
 | WIN-03G | Verified (portable) | Report native allocation granularity independently of memory page size | Release build without warnings and 1022 assertions passed. Positive allocation granularity is separate from page size; zero is unresolved, and unrelated hardware fields remain independent. |
 | REP-03J | Verified (synthetic CLI) | Check coverage parity across report exports at sparse and empty boundaries | Python review CLI smoke passed; all four output modes agree on the sparse coverage and reject an empty bundle without inventing coverage. |
@@ -576,3 +575,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REP-03J | Check coverage parity across report exports at sparse and empty boundaries |  |
 | 2026-12-09 | WIN-03G | Report native allocation granularity independently of memory page size |  |
 | 2026-12-09 | WIN-17G | Verify declared non-CA and missing constraints remain distinct in certificate export |  |
+| 2026-12-09 | WIN-31D | Validate architecture and registry-view scopes in SDK registration fixtures |  |

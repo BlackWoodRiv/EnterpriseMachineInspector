@@ -178,6 +178,36 @@ public sealed class WindowsRuntimeCollector : ICollector
 
     internal sealed record SdkRegistrationAssessment(string Coverage, IReadOnlyList<string> VersionLabels);
 
+    internal enum SdkRegistryArchitecture { X86, X64, Arm64 }
+    internal enum SdkRegistryView { Installer32, Native64 }
+
+    internal sealed record SdkRegistrationScopeFixture(SdkRegistryArchitecture Architecture, SdkRegistryView View,
+        IReadOnlyList<(string? Version, object? Value)>? Rows);
+
+    internal sealed record SdkScopedAssessment(SdkRegistryArchitecture Architecture, SdkRegistryView View,
+        SdkRegistrationAssessment Registration);
+
+    // The documented SDK installer registry component is 32-bit even when the SDK architecture
+    // is x64 or arm64. This synthetic contract cannot prove that the declared SDK exists on disk.
+    internal static IReadOnlyList<SdkScopedAssessment>? AssessSdkRegistrationScopes(
+        IReadOnlyList<SdkRegistrationScopeFixture?> scopes)
+    {
+        ArgumentNullException.ThrowIfNull(scopes);
+        if (scopes.Count > Enum.GetValues<SdkRegistryArchitecture>().Length)
+            return null;
+
+        var byArchitecture = new Dictionary<SdkRegistryArchitecture, SdkScopedAssessment>();
+        foreach (var scope in scopes)
+        {
+            if (scope is null || !Enum.IsDefined(scope.Architecture) || scope.View != SdkRegistryView.Installer32 ||
+                byArchitecture.ContainsKey(scope.Architecture))
+                return null;
+            byArchitecture.Add(scope.Architecture,
+                new(scope.Architecture, scope.View, AssessSdkRegistrationFixture(scope.Rows)));
+        }
+        return Array.AsReadOnly(byArchitecture.Values.OrderBy(scope => scope.Architecture).ToArray());
+    }
+
     private static readonly Regex VersionName = new(
         @"\A[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?\z",
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
