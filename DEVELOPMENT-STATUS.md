@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-05C | Jarvis | 2026-12-09 | Own `tools/export_candidate_components.py`, `tests/test_export_candidate_components.py`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | REPORT-36D | Jarvis | 2026-12-09 | Own `src/EMI.Reporting/SnapshotDriftByModule.cs`, `tests/EMI.Tests/SnapshotDriftByModuleTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | ANALYSIS-40B | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/ReportCoverageReadiness.cs`, `tests/EMI.Tests/ReportCoverageReadinessTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
-| ANALYSIS-32B | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/RequiredServiceHealth.cs`, `tests/EMI.Tests/RequiredServiceHealthTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 
 ## Parallel implementation queue
 
@@ -143,7 +142,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-05B1 | Verified locally; CI pending | Make the dependency inventory test compare logical stderr lines on both platforms. | Hosted Windows and Linux Python suite |
 | REL-05A1 | Verified locally; CI pending | Separate Windows path snapshot identity from opened-handle stability in checksum verification. | Synthetic regression, hosted Python checks |
 | ANALYSIS-35B | Verified (portable) | Convert normalized module 04 total and free capacity evidence into a conservative disk-capacity assessment. | Portable fixtures only; no new native collection |
-| ANALYSIS-32B | In progress | Roll up explicitly required service-state evidence while preserving uncertain and duplicate evidence. | Portable fixtures only; not overall application availability |
+| ANALYSIS-32B | Verified (portable) | Roll up explicitly required service-state evidence while preserving uncertain and duplicate evidence. | Portable fixtures only; not overall application availability |
 | ANALYSIS-40B | In progress | Adapt normalized report runs to required-module coverage evaluation while preserving partial and duplicate evidence. | Portable fixtures; no compliance certification |
 | ANALYSIS-33A | Verified (portable) | Define a bounded deterministic immutable graph for caller-supplied opaque evidence IDs. | Portable fixtures; no machine, file, network or secret collection |
 | APP-16A | Verified (portable) | Aggregate normalized diagnostic severity counters without retaining message payloads. | Synthetic severity-only fixtures; no live log or parser |
@@ -257,3 +256,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | CORE-03B | Calculate bounded collector time allowance | Eight new synthetic assertions passed in .NET Release; calculation only, no scheduler wiring or native timeouts. |
 | 2026-12-09 | ANALYSIS-33A | Model bounded in-memory evidence graph | Ten fixture assertions passed under .NET 10 warnings-as-errors; no live discovery or topology collection. |
 | 2026-12-09 | APP-16A | Summarize normalized diagnostic severities | Nine severity-only fixture assertions passed; no raw log ingestion or operating-system diagnostics. |
+| 2026-12-09 | ANALYSIS-32B | Summarize explicitly required service readiness | Eleven new synthetic assertions passed in .NET Release; aggregate output only, no live or overall application readiness claim. |
