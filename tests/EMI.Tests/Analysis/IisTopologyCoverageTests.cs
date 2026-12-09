@@ -8,6 +8,7 @@ internal static class IisTopologyCoverageTests
     internal static void Run(Action<bool, string> check)
     {
         CheckApprovedFixture(check);
+        CheckApprovedLocalConfiguration(check);
         var a = Guid.Parse("cd703100-6fc1-4677-9023-ec8d18560001");
         var b = Guid.Parse("cd703100-6fc1-4677-9023-ec8d18560002");
         var c = Guid.Parse("cd703100-6fc1-4677-9023-ec8d18560003");
@@ -113,6 +114,67 @@ internal static class IisTopologyCoverageTests
                     "127.0.0.1:49153", "/assets", scope.ToString("N") }.All(marker =>
                         !html.Contains(marker, StringComparison.Ordinal) && !json.Contains(marker, StringComparison.Ordinal)),
                 "Standard bundles contain supplied IIS topology counts but no source paths, site or pool names, addresses, or raw XML.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    private static void CheckApprovedLocalConfiguration(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), server = Guid.NewGuid(), other = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        var role = new SuppliedIisObservation<IisInstallationEvidence>(scope, snapshot, server, now, IisInstallationEvidence.Installed);
+        var declared = new SuppliedIisObservation<IisConfigurationSource>(scope, snapshot, server, now.AddMinutes(-1), IisConfigurationSource.Local);
+        var effective = new SuppliedIisObservation<SuppliedIisEffectiveRead>(scope, snapshot, server, now,
+            new(IisConfigurationRead.Readable, IisConfigurationSource.Local));
+        Collection Project(SuppliedIisObservation<IisInstallationEvidence>? installation,
+            SuppliedIisObservation<IisConfigurationSource>? declaration, SuppliedIisObservation<SuppliedIisEffectiveRead>? read) =>
+            ApprovedIisConfigurationReport.Project(scope, snapshot, server, now, installation, declaration, read);
+        Observation Get(Collection report, string field) => report.Observations.Single(item => item.Field == field);
+
+        var valid = Project(role, declared, effective);
+        check(valid.Status == RunStatus.Success &&
+            Get(valid, "roleEvidence") is { Value: "Installed", EvidenceType: "Observed" } &&
+            Get(valid, "declaredConfigurationSource") is { Value: "Local", EvidenceType: "Configured" } &&
+            Get(valid, "localEffectiveReadEvidence") is { Value: "Readable", EvidenceType: "Observed" } &&
+            Get(valid, "configurationEvidenceOutcome").Value is "EffectiveLocal",
+            "A declared local source agrees only with independently supplied effective-read and installed role evidence.");
+        var limited = Project(role, declared, effective with { Evidence = new(IisConfigurationRead.AccessDenied, IisConfigurationSource.Unknown) });
+        check(limited.Status == RunStatus.Partial &&
+            Get(limited, "roleEvidence").Value is "Installed" &&
+            Get(limited, "declaredConfigurationSource").Value is "Local" &&
+            Get(limited, "configurationEvidenceOutcome").Value is "AccessDenied" &&
+            limited.Observations.All(item => item.Field != "observedEffectiveSource"),
+            "A local declaration and installed role do not fill a denied effective read.");
+        var shared = Project(role, declared, effective with { Evidence = new(IisConfigurationRead.Readable, IisConfigurationSource.Shared) });
+        var foreign = Project(role, declared, effective with { ServerReference = other });
+        check(shared.Status == RunStatus.Partial &&
+            Get(shared, "configurationEvidenceOutcome").Value is "SharedEffectiveConfigurationOutOfScope" &&
+            shared.Observations.All(item => item.Field != "observedEffectiveSource") &&
+            Get(foreign, "configurationEvidenceOutcome").Value is "IncompatibleEvidence",
+            "Shared and foreign observations cannot become local effective configuration.");
+        check(Get(Project(null, declared, effective), "configurationEvidenceOutcome").Value is "LocalEffectiveReadWithUnconfirmedRole" &&
+            Get(Project(role, declared, effective with { ObservedAt = now.AddMinutes(-20) }),
+                "configurationEvidenceOutcome").Value is "OutsideComparisonWindow" &&
+            Get(Project(role with { Evidence = IisInstallationEvidence.NotInstalled }, declared, effective),
+                "configurationEvidenceOutcome").Value is "Conflicting",
+            "Missing role, stale observations and contradictions retain distinct outcomes.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-iis-configuration-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("11", "IIS"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("configurationEvidenceOutcome", StringComparison.Ordinal) &&
+                html.Contains("No configuration file access", StringComparison.Ordinal) &&
+                new[] {scope, snapshot, server, other}.All(id =>
+                    !html.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase)),
+                "Standard bundles show local configuration coverage but no approved scope or server identifiers.");
         }
         finally { directory.Delete(recursive: true); }
     }
