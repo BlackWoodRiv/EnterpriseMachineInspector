@@ -26,7 +26,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-13D | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationPresencePrecedence.cs, tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
-| FS-19E | Codex | 2026-12-09 | Own the metadata authorization contract, scan-owner implementation, Windows adapter gate and existing consent fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
 
 ## Parallel implementation queue
 
@@ -214,7 +213,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | FS-19A | Verified (portable fixtures) | Exercise bounded scoped traversal with synthetic entries, refusing reparse descent and recording incomplete coverage. | Synthetic traversal fixtures; live I/O stays gated by CORE-02 |
 | FS-19B | Verified (Windows CI) | Enumerate immediate metadata entries in bounded batches from verified directory handles. | CORE-02G and disposable Windows fixtures |
 | FS-19C | Verified (Windows CI) | Walk directory metadata beneath a pinned root via parent-relative handle opens and a shared traversal budget. | FS-19A, FS-19B and disposable Windows fixtures |
-| FS-19E | In progress | Require matching scan consent for an exact root, depth and entry budget before opening a metadata traversal scope. | CORE-02E, FS-19C and synthetic authorization fixtures |
+| FS-19E | Verified (portable fixtures) | Require matching scan consent for an exact root, depth and entry budget before opening a metadata traversal scope. | CORE-02E, FS-19C and synthetic authorization fixtures |
 | FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
 | ANALYSIS-32, ANALYSIS-33, ANALYSIS-34, ANALYSIS-35, ANALYSIS-40 | Ready for fixtures | App health, evidence graph, offline advisory matching, system health and versioned compliance rules. | Use synthetic normalized observations first; live correlation depends only on relevant producers |
 | ANALYSIS-33B | Verified (portable) | Add typed relationship claims with plan-defined confidence limits, scoped validation times and explicit ambiguous or unresolved status. | Portable fixtures; no live correlation or graph persistence |
@@ -672,3 +671,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-08D | Add aggregate coverage of publisher and version metadata per uninstall view | Release build without warnings; 1089 .NET assertions and 86 Python tests passed. Counts usable publisher/version metadata among named readable registrations per bounded view; a denied view reports unavailable rather than zero. No new registry reads. |
 | 2026-12-09 | WIN-04I | Compare declared filesystem capability bits against an independent Windows native query in hosted smoke | Reviewed an independently invoked documented native call and verified that only its four Boolean observations are compared by exact source and name. The test only queries the disposable system volume, does not output root or labels and retains all previous tests. Hosted runtime pending. |
 | 2026-12-09 | WIN-09I | Summarize service runtime states lacking usable process IDs | Release build without warnings; 1091 .NET assertions and 86 Python tests passed. Counts reported, expected but missing, not applicable and uncertain PIDs in the existing snapshot; no new native calls or PID fields. |
+| 2026-12-09 | FS-19E | Enforced exact normalized root, depth and cumulative entry allowance at the Windows metadata adapter before opening the directory. | Integrated Release build passed with zero warnings and 1098 portable assertions. Schema and CLI smoke passed. Native consent smoke, protected exclusions, trusted consent intake and operator workflow remain pending. The broader module progress criterion remains open. |

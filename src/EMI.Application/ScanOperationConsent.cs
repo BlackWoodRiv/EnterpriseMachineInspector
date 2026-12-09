@@ -1,3 +1,4 @@
+using EMI.Abstractions;
 using EMI.Domain;
 
 namespace EMI.Application;
@@ -6,7 +7,7 @@ namespace EMI.Application;
 /// Owns the cumulative budgets for a single scan. Construct this once from trusted
 /// approvals before starting scoped I/O, then share it with the scan's adapters.
 /// </summary>
-public sealed class ScanOperationConsent
+public sealed class ScanOperationConsent : IScopedOperationAuthorizer
 {
     private readonly Guid scanId;
     private readonly TimeProvider clock;
