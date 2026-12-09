@@ -25,6 +25,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-14E | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/DatabaseProviderCoverage.cs, tests/EMI.Tests/Analysis/DatabaseProviderCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| APP-16I | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticTimeWindow.cs, tests/EMI.Tests/DiagnosticTimeWindowTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -35,6 +36,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-16I | In progress | Summarize explicitly observed diagnostic intervals and gaps | Caller-supplied synthetic intervals only; no logs, payloads, or assertion of historical completeness |
 | APP-12E | Verified (portable) | Distinguish deployment declarations from contradictory runtime hints | Release build without warnings and 1074 assertions passed. Mismatching, missing, agreeing and ambiguous deployment/runtime hints remain separate; package hints never stand in for deployment evidence. |
 | ANALYSIS-35M | Verified (portable) | Summarize storage timing and evidence quality across supplied volume assessments | Release build without warnings and 1072 assertions passed. Case aliases count as one volume; timing statuses and overlapping stale/missing/invalid gaps remain distinct; no volume identities enter the result. |
 | ANALYSIS-35L | Verified (portable) | Summarize memory evidence quality without exposing hardware values | Portable normalized inputs only; no real machine assessment. |
