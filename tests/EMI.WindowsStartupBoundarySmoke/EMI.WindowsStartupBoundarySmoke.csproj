@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/EMI.Application/EMI.Application.csproj" />
+    <ProjectReference Include="../../src/EMI.Infrastructure.Windows/EMI.Infrastructure.Windows.csproj" />
+  </ItemGroup>
+</Project>

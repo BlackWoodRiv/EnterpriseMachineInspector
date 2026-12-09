@@ -51,6 +51,8 @@ jobs:
         run: ./tests/WindowsFirewallBoundarySmoke.ps1
       - name: Verify disposable owner and group metadata
         run: dotnet run --project tests/EMI.WindowsAclOwnershipSmoke -c Release
+      - name: Verify disposable Startup metadata authorization
+        run: dotnet run --project tests/EMI.WindowsStartupBoundarySmoke -c Release
       - name: Verify native Windows directory boundaries
         shell: pwsh
         run: ./tests/WindowsDirectoryBoundarySmoke.ps1
