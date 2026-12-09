@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [bc5629b1](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/bc5629b1bb44adde6d37feafff503947e2a99b81).
+Evidence snapshot: **2026-12-09 UTC** at [c6708472](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c67084721faf0f6818fd51e86c4f115dab54d937).
 
-**Implementation coverage: 164/232 criteria (70.7%).**
+**Implementation coverage: 165/232 criteria (71.1%).**
 Modules: 10 complete, 30 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -46,7 +46,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 20 | [Scheduled tasks](#module-20) | 2/5 (40%) | Partial | Scoped Windows |
 | 21 | [Startup](#module-21) | 4/4 (100%) | Complete | Scoped Windows |
 | 22 | [Security posture](#module-22) | 1/4 (25%) | Partial | Scoped Windows |
-| 23 | [Windows Update](#module-23) | 1/4 (25%) | Partial | Scoped Windows |
+| 23 | [Windows Update](#module-23) | 2/4 (50%) | Partial | Scoped Windows |
 | 24 | [Shared folders](#module-24) | 4/4 (100%) | Complete | Scoped Windows |
 | 25 | [NTFS permissions](#module-25) | 4/4 (100%) | Complete | Scoped Windows |
 | 26 | [Drivers](#module-26) | 1/4 (25%) | Partial | Scoped Windows |
@@ -334,7 +334,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-23A): Report selected Windows restart-marker presence by source without starting an update operation
 - Open: Inventory installed updates and KB identifiers separately from update history
 - Open: Report update-source policy and last observed success or failure
-- Open: Report operating-system servicing support status from supported evidence
+- Delivered (WIN-23C): Report operating-system servicing support status from supported evidence
 
 ### Module 24
 
