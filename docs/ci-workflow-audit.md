@@ -1,6 +1,6 @@
 # GitHub Actions workflow audit
 
-Observed 2026-12-09 UTC, after the [module validation wave](module-validation-wave.md). The audit covers the four active Actions workflows and all **75** exposed workflow runs with conclusion `failure` at collection time, across push and pull-request events, not canceled or skipped runs. Grouping by actual failing job and log signature avoids treating inherited failures as new defects.
+Observed 2026-12-09 UTC, after the [module validation wave](module-validation-wave.md). The historical failure audit covers the four development workflows selected for that snapshot and all **75** exposed workflow runs with conclusion `failure` at collection time, across push and pull-request events, not canceled or skipped runs. Grouping by actual failing job and log signature avoids treating inherited failures as new defects.
 
 | Workflow | Failed runs in audit | Latest completed applicable main run checked |
 | --- | ---: | --- |
@@ -10,6 +10,22 @@ Observed 2026-12-09 UTC, after the [module validation wave](module-validation-wa
 | EMI report review checks | 0 | [48266872612](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48266872612): Windows and Linux review fixtures passed |
 
 A docs-only commit does not trigger every path-filtered workflow; the successful runs in the table are the applicable run for each workflow, not necessarily the same SHA.
+
+## Exact development evidence at 22:28 UTC
+
+These are checked jobs for named development commits on 2026-12-09, not a result for the latest artifact or an approved release candidate. The historical failure counts above are unchanged.
+
+| Verified job | Exact source | Tested scope and limits |
+| --- | --- | --- |
+| [Portable checks](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48420037402/job/148718475096) | [APP-11D](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/b83071b631d68ef35c69a37f4cbd330b98ff8878) | Portable suite and synthetic IIS topology/runtime and aggregate log evidence; no native IIS or log discovery. |
+| [Windows smoke](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48420037402/job/148718474428) | Same APP-11D development commit | Generic hosted Windows Server 2022 win-x64 package; native IIS fixture was not part of this job. |
+| [Offline Chromium](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48420037526/job/148718474709) | Same APP-11D development commit | Offline synthetic dashboard; no live application or desktop Excel. |
+| [Windows report review](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48420037464/job/148718474744) and [Linux report review](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48420037464/job/148718475434) | Same APP-11D development commit | Report review fixtures on both runners; not operator acceptance. |
+| [Windows release tools](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48418477323/job/148712938062) and [Linux release tools](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48418477323/job/148712937419) | [QA-W70-67B](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/7a23b5769e608b808da1aae16bda9a0d3701cfab) | Synthetic tooling checks on a different commit; no trusted candidate, signing, or publishing. |
+
+The separate restricted IIS, Event Log, and backup workflows are not generic Windows smoke. Their [bounded historical results](module-completion-wave-g-open-gates.md#evidence-already-delivered-not-a-reason-to-double-count) do not carry forward to a different commit or authorize a new run.
+
+**Not verified for any final candidate here:** a fresh candidate hash and provenance record, broader Windows editions/privileges, ARM64 runtime, desktop Excel, and formal acceptance. Track them separately in the [release checklist](release-verification.md#current-development-evidence). See [wave prerequisites](remaining-criteria-wave-70.md) for what still blocks module criteria.
 
 ## Failure groups and verified dispositions
 

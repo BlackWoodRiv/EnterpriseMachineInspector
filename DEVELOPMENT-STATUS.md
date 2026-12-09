@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| QA-W70-68B | Jarvis | 2026-12-09 | docs/ci-workflow-audit.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| QA-W70-68B | In progress | Record the exact hosted development evidence and unrun candidate matrix | W70-68: compare verified exact job IDs and path-filtered scope, preserve older failure audit. No rerun of scoped workflows, publication, candidate or criterion promotion. |
+| QA-W70-68B | Verified (exact development CI evidence) | Record the exact hosted development evidence and unrun candidate matrix | W70-68: compare verified exact job IDs and path-filtered scope, preserve older failure audit. No rerun of scoped workflows, publication, candidate or criterion promotion. |
 | QA-W70-62C | Verified (portable prerequisite audit) | Expose the exact tasks and prerequisites for the remaining module criteria | Use repository text and verified rubric only. Distinguish documented prerequisites from authorization or release readiness; no criterion credit. |
 | APP-11D | Implemented (portable partial; APP-16K dependency remains) | Prepare exact synthetic IIS topology runtime and log-window correlation | W70-31 / 11.7 preparation only; requires APP-16K before native integration credit. Approved normalized topology, worker observation and aggregate log evidence only; no payloads, native reads, endpoints, or foreign files. |
 | APP-11C | Implemented (portable partial; native gate open) | Report independent supplied IIS role and local effective-configuration coverage | W70-29 / 11.3 preparation only: normalized synthetic role, declaration, and local effective-read evidence in standard reports; no shared configuration, filesystem, native IIS access or implementation credit. |
@@ -1469,3 +1468,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-11C | Report independent supplied IIS role and local effective-configuration coverage | Standard bundle separates independently supplied role, declared source and local effective-read evidence, denial and time/scope gaps. Shared evidence is out of scope. Clean Release, 1785 .NET assertions, 94 Python tests, console smoke and Wave 70 audit. No native provider, real host or rubric credit. |
 | 2026-12-09 | APP-11D | Prepare exact synthetic IIS topology runtime and log-window correlation | W70-31 / 11.7 preparation only: exact supplied topology, independent worker observation and full aggregate log window with separate gaps, no causal or health claim. Release clean, 1790 .NET assertions, 94 Python tests, menu/console smoke and Wave 70 audit. No native or criterion claim. |
 | 2026-12-09 | QA-W70-62C | Expose the exact tasks and prerequisites for the remaining module criteria | --remaining shows exact 49 open criteria and documented prerequisites: 26 scoped Windows, nine external prerequisites, four representative hardware, ten other approval, decision, dependency or Windows cases. Eight audit unit tests, 96 Python in total, 1790 .NET assertions, console smoke and clean Release. No criterion or platform credit. |
+| 2026-12-09 | QA-W70-68B | Record the exact hosted development evidence and unrun candidate matrix | Exact APP-11D hosted Windows smoke 148718474428, portable 148718475096, Chromium 148718474709 and both report review jobs passed; QA-W70-67B release tools 148712937419 and 148712938062 passed. Historical failures preserved; native IIS, candidate matrix and sign-off not implied. Read-only Wave 70 audit and 96 Python tests passed. |
