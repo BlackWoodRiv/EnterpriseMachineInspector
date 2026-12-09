@@ -25,6 +25,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-13D | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationPresencePrecedence.cs, tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| WIN-08D | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/08/WindowsSoftwareCollector.cs, tests/EMI.Tests/Collectors/08/WindowsSoftwareTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -35,6 +36,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-08D | In progress | Add aggregate coverage of publisher and version metadata per uninstall view | Aggregate only the already sampled named registrations; portable fixtures first. |
 | WIN-04H-EVIDENCE | Verified (documentation) | Record confirmed fixed-drive and processor smoke results | Status-only; scope limited to exact hosted run 48252724796. |
 | WIN-10F | Verified (portable) | Summarize process thread-count coverage | Portable fixtures verified; exact Windows thread counts pending. |
 | WIN-04H | Verified (hosted Windows) | Fix hosted fixed-drive selection assertions to validate the three declared discovery fields independently | [Hosted Windows run 48252724796](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48252724796) passed the exact check. Disposable runner only; not release acceptance. |
