@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| APP-13C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationPresencePrecedence.cs, tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-13C | In progress | Distinguish unexamined expected configuration scopes from known absence | Synthetic normalized priority/tri-state evidence; no keys, paths or values |
 | REPORT-31AC | Verified statically; hosted Chromium pending | Measure dashboard text and control contrast in hosted Chromium | Node syntax and selector coverage checked. Added computed solid sRGB measurements against 4.5:1 text and 3:1 control borders under light preference, dark preference (same deliberate light palette) and print. |
 | WAVE-30C | Verified (planning) | Track the new 30 report and release-evidence tasks | Tracking-only; verify each wave row independently |
 | REPORT-31AB | Verified (documentation) | Reconcile report acceptance with hosted results and remaining gates | Documentation only; desktop Excel, contrast review and wider release gates stay open |
