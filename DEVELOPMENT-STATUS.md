@@ -35,7 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H58C | Jarvis | 2026-12-09 | src/EMI.Reporting/AuthorizedPolicyDriftReport.cs, tests/EMI.AuthorizedPolicyDrift.Fixtures/EMI.AuthorizedPolicyDrift.Fixtures.csproj, tests/EMI.AuthorizedPolicyDrift.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| MOD-H58C | Jarvis | 2026-12-09 | src/EMI.Reporting/AuthorizedPolicyDriftReport.cs, tests/EMI.AuthorizedPolicyDrift.Fixtures/EMI.AuthorizedPolicyDrift.Fixtures.csproj, tests/EMI.AuthorizedPolicyDrift.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
