@@ -1,3 +1,6 @@
+using EMI.Reporting;
+using System.Text.Json;
+using System.Text;
 using EMI.Application.Analysis;
 using SdkView = EMI.Infrastructure.Windows.Collectors.WindowsRuntimeCollector.SdkRegistryView;
 using SdkArchitecture = EMI.Infrastructure.Windows.Collectors.WindowsRuntimeCollector.SdkRegistryArchitecture;
@@ -9,6 +12,7 @@ internal static class WindowsRuntimeTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckApprovedRuntimeConfig(check);
         CheckIndependentToolchainSources(check);
         static Task<Collection> Scan(Func<object?> read) =>
             new WindowsRuntimeCollector(() => true, read, (_, _) => null, false).CollectAsync(default);
@@ -196,4 +200,61 @@ internal static class WindowsRuntimeTests
         check(rejectedOtherScope, "Evidence without the matching explicit scope cannot be reconciled");
     }
 
+    private static void CheckApprovedRuntimeConfig(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), app = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.FromHours(3.5));
+        const string fixture = """
+            {"runtimeOptions":{"rollForward":"LatestMinor","applyPatches":false,
+            "frameworks":[{"name":"Microsoft.NETCore.App","version":"10.0.1"},
+                          {"name":"Microsoft.AspNetCore.App","version":"10.0.1"}],
+            "configProperties":{"EMI_PRIVATE_KEY_NAME":"EMI_PRIVATE_PAYLOAD"},
+            "additionalProbingPaths":["EMI_PRIVATE_PATH"]}}
+            """;
+        Collection Project(string input, Guid? suppliedApplication = null) =>
+            ApprovedApplicationRuntimeOverrides.Project(scope, app,
+                new(scope, suppliedApplication ?? app, now, Encoding.UTF8.GetBytes(input)));
+        Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var valid = Project(fixture);
+        check(valid.Status == RunStatus.Success &&
+            Get(valid, "declaredRollForward").Value is "LatestMinor" && Get(valid, "declaredApplyPatches").Value is false &&
+            valid.Observations.Count(row => row is { Field: "declaredFrameworkVersion", Value: "10.0.1" }) == 2 &&
+            valid.Observations.All(row => row.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "Approved runtimeconfig maps only known runtime override declarations and preserves UTC evidence.");
+        var unrecognized = Project("""{"runtimeOptions":{"rollForward":"custom-mode","framework":{"name":"EMI_PRIVATE_FRAMEWORK","version":"10.0.1"}}}""");
+        var conflicting = Project("""{"runtimeOptions":{"frameworks":[{"name":"Microsoft.NETCore.App","version":"10.0.1"},{"name":"Microsoft.NETCore.App","version":"10.0.2"}]}}""");
+        var absent = Project("""{"runtimeOptions":{"configProperties":{"EMI_PRIVATE_KEY_NAME":"EMI_PRIVATE_PAYLOAD"}}}""");
+        check(unrecognized.Status == RunStatus.Partial && Get(unrecognized, "declaredRollForward").ValueStatus == "Unresolved" &&
+            Get(unrecognized, "unsupportedFrameworkDeclarationCount").Value is 1 &&
+            Get(conflicting, "conflictingFrameworkDeclarationCount").Value is 1 &&
+            Get(conflicting, "declaredFrameworkVersion").Value is null &&
+            Get(absent, "declaredRollForward").ValueStatus == "NotCollected",
+            "Unsupported, contradictory and undeclared runtime values remain distinct rather than inheriting defaults.");
+        check(Project("""{"runtimeOptions":{"rollForward":"Minor","rollForward":"Major"}}""") is
+                { ErrorCode: "RuntimeConfigAmbiguousOrUnsupported", Observations.Count: 0 } &&
+            Project(fixture, Guid.NewGuid()) is { ErrorCode: "RuntimeConfigScopeNotApproved", Observations.Count: 0 } &&
+            Project(new string(' ', ApprovedApplicationRuntimeOverrides.MaximumConfigBytes + 1)) is
+                { ErrorCode: "RuntimeConfigLimitExceeded", Observations.Count: 0 } &&
+            Project("{") is { ErrorCode: "RuntimeConfigMalformed", Observations.Count: 0 },
+            "Foreign, duplicated, oversized and malformed declarations fail closed before reporting override fields.");
+        var directory = Directory.CreateTempSubdirectory("emi-approved-runtime-overrides-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("31", ".NET Runtime"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("declaredRollForward", StringComparison.Ordinal) &&
+                html.Contains("effective host decision", StringComparison.Ordinal) &&
+                new[] { "EMI_PRIVATE_KEY_NAME", "EMI_PRIVATE_PAYLOAD", "EMI_PRIVATE_PATH",
+                    scope.ToString("N"), app.ToString("N") }.All(marker => !html.Contains(marker, StringComparison.Ordinal) &&
+                        !json.Contains(marker, StringComparison.Ordinal)),
+                "Standard reports omit arbitrary keys, payloads, paths and approval identifiers.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
 }

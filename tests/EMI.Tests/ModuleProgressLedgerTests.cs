@@ -214,6 +214,11 @@ internal static class ModuleProgressLedgerTests
                 item.Title.Contains("signer", StringComparison.Ordinal)) == 1,
             "Startup rubric completion retains partial Windows evidence and does not imply execution or signer trust");
 
+        check(sdk.Criteria.Count(item => item.EvidenceTask == "APP-31J") == 1 &&
+            ModuleDeliveryProgress.Calculate(sdk) is { DeliveredCriteria: 5, TotalCriteria: 7,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
+            "Scoped application-specific runtime declarations do not establish on-disk SDKs or effective host state");
+
         var update = definitions.Single(item => item.Id == "23");
         check(update.Criteria.Count(item => item.EvidenceTask == "WIN-23C") == 1 &&
             update.Criteria.Count(item => item.EvidenceTask == "WIN-23D") == 1 &&
