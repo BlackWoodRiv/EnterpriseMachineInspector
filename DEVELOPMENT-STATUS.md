@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| APP-15A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PackageEvidenceCoverage.cs, tests/EMI.Tests/Analysis/PackageEvidenceCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-05E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDailyCoverage.cs, tests/EMI.Tests/Reporting/SnapshotDailyCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REP-03E | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs, docs/report-review.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
@@ -182,7 +181,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-04F | Verified (documentation) | Document signature and component evidence distinctions and candidate comparison procedures | Documentation; no signing or owner acceptance |
 | REL-06B | Verified (synthetic CLI) | Validate a candidate acceptance record with explicit scenario results | Synthetic metadata only; no promotion or signing |
 | APP-12A | Verified (portable) | Infer bounded application hosting hints from normalized metadata signals | Synthetic normalized flag evidence; no discovery, secrets or file reads |
-| APP-15A | In progress | Summarize bounded normalized package evidence coverage by declared relationship | Synthetic dependency evidence; no file feeds or package execution |
+| APP-15A | Verified (portable) | Summarize bounded normalized package evidence coverage by declared relationship | Synthetic dependency evidence; no file feeds or package execution |
 | REPORT-05E | In progress | Summarize daily snapshot coverage in an explicit bounded UTC interval | Synthetic dates only; no times or IDs exposed |
 | REP-03E | In progress | Expose aggregate plain-text module coverage through the review CLI | Use REP-03D safe text projection after existing validation |
 | COORD-01A | Verified (coordination) | Reconcile completed Jarvis reservations restored by concurrent status edits | Keep other owners and active work; each cleared task independently confirmed |
@@ -326,3 +325,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | COORD-01A | Cleared 6 stale reservations for completed Jarvis tasks | Independently verified their delivery commits are reachable. No active reservation of any other owner and no verified task row was removed. |
 | 2026-12-09 | REL-06B | Validate a candidate acceptance record with explicit scenario results | Six new synthetic CLI tests passed; the output counts outcomes without approval or identity claim. |
 | 2026-12-09 | APP-12A | Infer bounded application hosting hints from normalized metadata signals | Nine synthetic assertions passed. Contradictions, absence and unknown are distinct; no discovery or path reads. |
+| 2026-12-09 | APP-15A | Summarize package evidence coverage by declared relationship | Nine synthetic assertions passed. Only opaque canonical identities are used internally, and no package identifiers or versions are returned. |
