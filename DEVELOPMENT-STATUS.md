@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-17K | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/17/WindowsCertificateCollector.cs, tests/EMI.Tests/Collectors/17/WindowsCertificateTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-17K | In progress | Summarize observable public certificate version coverage | Report only fixed public X.509 version buckets for existing bounded samples; no trust inference. |
 | WIN-17J | Verified (portable) | Summarize public certificate validity-window duration bands | Portable fixtures verified; counts only, no extra certificates, keys, or trust. |
 | WIN-03N | Verified (portable) | Add typed coverage for physical versus OS-usable RAM comparisons | Portable fixtures verified; no further native reads or unexplained hardware attribution. |
 | REPORT-36I1 | Verified (portable CLI); Windows CI pending | Preserve the public summary-only comparison field contract | Original hosted Windows allowlist remains unchanged; exact push CI pending. |
