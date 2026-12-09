@@ -1,3 +1,4 @@
+using EMI.Application.Analysis;
 using System.Runtime.InteropServices;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
@@ -153,6 +154,8 @@ internal static class WindowsOsTests
             Find("resourceCulture") is { Value: null, ValueStatus: "NotCollected" },
             "Invariant culture, invalid tags and a missing current-context observation are distinct");
 
+        CheckPublishedLifecycle(check);
+
         var unsupported = new WindowsOsCollector(() => null, _ =>
             throw new InvalidOperationException("Unsupported platforms must not read the registry."));
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
@@ -177,4 +180,30 @@ internal static class WindowsOsTests
             check(reads == 1, "Cancellation prevents further OS registry reads");
         }
     }
+    private static void CheckPublishedLifecycle(Action<bool, string> check)
+    {
+        const WindowsClientChannel ga = WindowsClientChannel.GeneralAvailability;
+        const WindowsClientEditionFamily home = WindowsClientEditionFamily.HomeOrPro;
+        const WindowsClientEditionFamily enterprise = WindowsClientEditionFamily.EnterpriseOrEducation;
+        var end = new DateOnly(2026, 10, 13);
+        var homeOnEnd = WindowsClientLifecycle.AssessWindows11("24H2", 26100, home, ga, end);
+        var homeAfter = WindowsClientLifecycle.AssessWindows11("24H2", 26100, home, ga, end.AddDays(1));
+        var enterpriseAfter = WindowsClientLifecycle.AssessWindows11("24H2", 26100, enterprise, ga, end.AddDays(1));
+        check(homeOnEnd.State == PublishedServicingState.WithinPublishedWindow &&
+            homeAfter.State == PublishedServicingState.PastPublishedEnd &&
+            enterpriseAfter.State == PublishedServicingState.WithinPublishedWindow &&
+            enterpriseAfter.EndOfUpdates == new DateOnly(2027, 10, 12),
+            "The same observed release can have different published servicing dates by approved edition family");
+        var prior = WindowsClientLifecycle.AssessWindows11("25H2", 26200, enterprise, ga, new(2025, 9, 29));
+        check(prior.State == PublishedServicingState.BeforeAvailability &&
+            prior.AvailableFrom == new DateOnly(2025, 9, 30) &&
+            prior.EndOfUpdates == new DateOnly(2028, 10, 10) && prior.SourceRevision == new DateOnly(2026, 9, 29),
+            "Availability, end of updates and the offline source revision remain explicit");
+        check(WindowsClientLifecycle.AssessWindows11("24H2", 26100, enterprise,
+                WindowsClientChannel.LongTermServicing, end).State == PublishedServicingState.Unknown &&
+            WindowsClientLifecycle.AssessWindows11("24H2", 26200, home, ga, end).State == PublishedServicingState.Unknown &&
+            WindowsClientLifecycle.AssessWindows11("25H2", 26200, null, ga, end).State == PublishedServicingState.Unknown,
+            "An unverified edition, conflicting build or different servicing channel cannot inherit a lifecycle date");
+    }
+
 }
