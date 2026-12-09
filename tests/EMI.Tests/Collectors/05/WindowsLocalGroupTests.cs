@@ -1,6 +1,9 @@
 using EMI.Domain;
 using EMI.Infrastructure.Windows.Collectors;
 
+using Policy = EMI.Infrastructure.Windows.Collectors.WindowsLocalGroupCollector.LocalAccountPolicyEvidence;
+using Coverage = EMI.Infrastructure.Windows.Collectors.WindowsLocalGroupCollector.LocalAccountPolicyCoverage;
+
 internal static class WindowsLocalGroupTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
@@ -22,6 +25,28 @@ internal static class WindowsLocalGroupTests
         var deniedResult = await denied.CollectAsync(default);
         check(deniedResult.Observations is [{ Value: null, ValueStatus: "NotAccessible" }],
             "Denied local group enumeration does not report an empty group database");
+
+        static async Task<Collection> SamplePolicy(Policy policy) =>
+            await new WindowsLocalGroupCollector(() => true,
+                _ => new WindowsLocalGroupCollector.GroupSnapshot([], "NotAccessible"), policy).CollectAsync(default);
+        static Observation PolicyField(Collection sampled, string field) =>
+            sampled.Observations.Single(item => item.Entity == "localAccountPolicy.supplied" && item.Field == field);
+
+        var configured = await SamplePolicy(new(Coverage.Observed, 0, 14));
+        check(PolicyField(configured, "configuredPasswordHistoryEntries") is
+                { Value: 0u, ValueStatus: "Present", Unit: "count", Classification: DataClassification.Restricted } &&
+            PolicyField(configured, "configuredMinimumPasswordLength") is { Value: 14u, Unit: "characters" } &&
+            configured.Observations.Single(item => item.Field == "observedGroupCount").ValueStatus == "NotAccessible",
+            "A declared zero history and a denied group sample are separate from typed local policy evidence");
+        check(PolicyField(await SamplePolicy(new(Coverage.AccessDenied)), "configuredPasswordHistoryEntries") is
+                { Value: null, ValueStatus: "NotAccessible" } &&
+            PolicyField(await SamplePolicy(new(Coverage.Unsupported)), "configuredMinimumPasswordLength") is
+                { Value: null, ValueStatus: "NotSupported" } &&
+            PolicyField(await SamplePolicy(new(Coverage.AccessDenied, 6)), "configuredPasswordHistoryEntries") is
+                { Value: null, ValueStatus: "Unresolved" } &&
+            PolicyField(await SamplePolicy(new(Coverage.Observed)), "configuredMinimumPasswordLength") is
+                { Value: null, ValueStatus: "Missing" },
+            "Denied, unsupported and conflicting declarations cannot become an apparent password policy");
 
         var unsupported = new WindowsLocalGroupCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported,

@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G05 | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/05/WindowsLocalGroupCollector.cs, tests/EMI.Tests/Collectors/05/WindowsLocalGroupTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G05 | In progress | Normalize approved supplied local account-policy metadata | Typed synthetic policy parameters only with restricted output; no credential/account access, policy modification, domain queries or native policy discovery. |
+| MOD-G05 | Implemented (portable partial) | Normalize approved supplied local account-policy metadata | Only supplied restricted fixture metadata; no native policy discovery, domain operations, adjustments, account/credential extraction or strength claims. |
 | MOD-G08 | Implemented (portable partial) | Summarize bounded offline MSIX package declarations | Only supplied Windows 10 foundation-schema manifest bytes, no actual installed application, package extraction/execution or identity fields retained. |
 | MOD-G07 | Implemented (portable partial) | Preserve supplied firewall profile scope and effective-policy provenance | Only aggregate fixture coverage; no actual firewall reads or changes, rule exposure or effective decision from declared local policy. |
 | MOD-G06 | Implemented (portable partial) | Summarize bounded supplied passive route coverage without destinations | Only typed supplied scope; no actual adapters, routes or neighbors queried, no addresses or reachability inference. |
@@ -1017,3 +1016,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G06 | Summarize bounded supplied passive route coverage without destinations | Release 0 warnings/errors; 1355 .NET assertions, 88 Python tests; default/specific families, observed zero, ambiguity and denied scope stay distinct. |
 | 2026-12-09 | MOD-G07 | Preserve supplied firewall profile scope and effective-policy provenance | Release 0 warnings/errors; 1358 .NET assertions, 88 Python tests; independent profile/source counts, missing and contradictory evidence, bounded input. |
 | 2026-12-09 | MOD-G08 | Summarize bounded offline MSIX package declarations | Release 0 warnings/errors; 1362 .NET assertions, 88 Python tests; bounded quad versions, declaration counts, identity exclusion, malformed/oversize input and prohibited DTD. |
+| 2026-12-09 | MOD-G05 | Normalize approved supplied local account-policy metadata | Release 0 warnings/errors; 1364 .NET assertions, 88 Python tests; typed policy counts with observed zero, denied, unsupported and conflicting evidence. |
