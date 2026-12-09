@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| REL-04P | Jarvis | 2026-12-09 | docs/module-development-wave-f-evidence.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REL-04P | In progress | Record exact new wave validation, remaining gates and regenerate project status if rubric changes | Reconcile the 30 implementation and 30 review rows; verify gates without inflating the module rubric. |
+| REL-04P | Verified (wave evidence closure) | Record exact new wave validation, remaining gates and regenerate project status if rubric changes | All 60 wave F rows reconciled; exact verified hosted scopes and still-open full release gates retained. |
 | REVIEW-F30 | Verified (source review) | Audit hosted evidence and release acceptance boundaries | Source audit complete; full Windows/Desktop Excel, signing and operator acceptance remain open. |
 | REVIEW-F29 | Verified (source review) | Audit module rubric arithmetic and traceability | Regeneration and independent arithmetic verified; no task count or criterion inflation. |
 | REVIEW-F28 | Verified (source review) | Audit snapshot comparison coverage and result interpretation | Source audit complete; direct wording/consumer acceptance remains separate. |
@@ -885,3 +884,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REVIEW-F28 | Audit snapshot comparison coverage and result interpretation | Mapped compare eligibility and distinction between unchanged comparable fields and absent or uncertain evidence. |
 | 2026-12-09 | REVIEW-F29 | Audit module rubric arithmetic and traceability | Rebuilt exact status content and independently summed all 40 rows, 96 of 232 and per-module truncation. |
 | 2026-12-09 | REVIEW-F30 | Audit hosted evidence and release acceptance boundaries | Mapped exact hosted scopes and still-open release prerequisites; no release or candidate promotion. |
+| 2026-12-09 | REL-04P | Record exact new wave validation, remaining gates and regenerate project status if rubric changes | Reconciled 29 earlier implementation/verification rows, this closure and all 30 source review rows. Linked exact hosted results without changing the product rubric. |
