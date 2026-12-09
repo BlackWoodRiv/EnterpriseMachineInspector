@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-06J | Jarvis | 2026-12-09 | tests/EMI.Tests/Collectors/06/WindowsNetworkTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-06J | In progress | Test unknown prefix coverage independently of absent IPv6 addresses | Portable fixture distinguishes unknown IPv6 prefix from no sampled IPv6 unicast. |
+| WIN-06J | Verified (portable) | Test unknown prefix coverage independently of absent IPv6 addresses | Portable fixture verified; no runtime or network change. |
 | WIN-06I | Verified (portable) | Expose bounded count of known interface prefix lengths by family | Portable fixtures verified; no network I/O or expanded sampling. |
 | REVIEW-F04 | Verified (source review) | Audit missing hardware evidence wording and report behavior | Source audit complete; renderer change and Chromium acceptance remain separate. |
 | WIN-03O | Verified statically; Windows CI pending | Count processors represented by legacy runtime cache cross-check coverage | Hosted exact result pending. Aggregate fixture coverage only; no per-processor or mask output. |
@@ -768,3 +767,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-03O | Count processors represented by legacy runtime cache cross-check coverage | Checked the documented single-group mask layout and unique-bit aggregation; actual Windows verification pending. |
 | 2026-12-09 | REVIEW-F04 | Audit missing hardware evidence wording and report behavior | Found generic HTML unit suffix on missing hardware statuses; documented display-only fix and offline acceptance cases. |
 | 2026-12-09 | WIN-06I | Expose bounded count of known interface prefix lengths by family | Release build: 0 warnings; 1179 .NET assertions and 88 Python tests passed. Prefix counts are bounded, family-specific, and based only on previously sampled local unicast records. |
+| 2026-12-09 | WIN-06J | Test unknown prefix coverage independently of absent IPv6 addresses | Release build: 0 warnings; 1181 .NET assertions and 88 Python tests passed. Explicitly covers unknown IPv6 prefix versus absent IPv6 unicast. |

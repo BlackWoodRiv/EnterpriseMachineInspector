@@ -95,6 +95,26 @@ internal static class WindowsNetworkTests
             is WindowsNetworkCollector.MaximumAddressesPerAdapter,
             "The prefix summary covers the same bounded address sample as the emitted rows");
 
+        foreach (bool hasIpv6Unicast in new[] { false, true })
+        {
+            var ipv6Coverage = await new WindowsNetworkCollector(() => true, () =>
+            [
+                adapter with
+                {
+                    ReadAddresses = () => hasIpv6Unicast
+                        ? [new Address("unicast", IPAddress.Parse("2001:db8::5"), -1)]
+                        : [new Address("dns", IPAddress.Parse("2001:db8::53"))]
+                }
+            ]).CollectAsync(default);
+            Observation ReadPrefixCoverage(string field) =>
+                ipv6Coverage.Observations.Single(item => item.Entity == "network:coverage" && item.Field == field);
+            int expected = hasIpv6Unicast ? 1 : 0;
+            check(Equals(ReadPrefixCoverage("sampledIpv6UnicastAddresses").Value, expected) &&
+                ReadPrefixCoverage("sampledIpv6UnicastWithKnownPrefix").Value is 0 &&
+                Equals(ReadPrefixCoverage("adaptersWithObservedIpv6Unicast").Value, expected),
+                "A sampled IPv6 unicast with unknown prefix is not equivalent to observing no IPv6 unicast");
+        }
+
         var stateCases = new WindowsNetworkCollector(() => true, () =>
         [
             adapter with { Id = "missing-link", Status = OperationalStatus.NotPresent },
