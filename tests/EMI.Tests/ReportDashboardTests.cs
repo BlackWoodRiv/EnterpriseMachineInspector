@@ -1,0 +1,86 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using EMI.Domain;
+using EMI.Reporting;
+
+internal static class ReportDashboardTests
+{
+    internal static void Run(Action<bool, string> check)
+    {
+        var time = new DateTimeOffset(2026, 12, 9, 8, 15, 0, TimeSpan.FromHours(2));
+        var hostile = "<script>alert(1)</script>";
+        var mixedText = "گزارش نمونه / Example " + new string('x', 180);
+        var runs = new[]
+        {
+            Run("01", "System overview", new(RunStatus.Success, "Three observed fixture values.",
+            [
+                new("host", "Mixed label", mixedText, "System fixture", time,
+                    Classification: DataClassification.Restricted),
+                new("host", "Escaping", hostile, "Synthetic fixture", time),
+                new("host", "Count", 100L, "Synthetic fixture", time, "bytes")
+            ])),
+            Run("02", "Application fixture", new(RunStatus.Partial, "One source is unavailable.",
+            [
+                new("application", "Version", null, "Synthetic fixture", time, ValueStatus: "NotAccessible")
+            ])),
+            Run("03", "Restricted input", new(RunStatus.AccessDenied, "Read permission missing.", [], "FixtureDenied")),
+            Run("04", "Pending module", new(RunStatus.NotSupported, "No collector installed.", []))
+        };
+        var report = new ScanReport("0.1.0", "test", Guid.NewGuid(), "fixture-machine", "Fixture / نمونه",
+            time, time, RunStatus.Partial, runs);
+        var directory = Directory.CreateTempSubdirectory("emi-dashboard-");
+        var empty = Directory.CreateTempSubdirectory("emi-dashboard-empty-");
+        try
+        {
+            ReportWriter.Write(report, directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            check(html.Contains("Classification: Restricted") &&
+                html.Contains("<dt>Recorded modules</dt><dd>4</dd>") &&
+                html.Contains("<dt>Success</dt><dd>1</dd>") &&
+                html.Contains("<dt>Partial</dt><dd>1</dd>") &&
+                html.Contains("<dt>AccessDenied</dt><dd>1</dd>") &&
+                html.Contains("<dt>NotSupported</dt><dd>1</dd>") &&
+                html.Contains("<dt>Failed</dt><dd>0</dd>"), "Dashboard: canonical classification and status counts");
+            check(html.Contains("class=\"skip-link\" href=\"#report-main\"") &&
+                html.Contains("<main id=\"report-main\"") && html.Contains("aria-labelledby=\"navigation-heading\"") &&
+                Enumerable.Range(1, runs.Length).All(i => html.Contains($"href=\"#module-{i}\"") &&
+                    html.Contains($"id=\"module-{i}\" open><summary>")),
+                "Dashboard: keyboard skip and native module navigation targets");
+            check(html.Contains("<bdi dir=\"auto\">") && html.Contains("Example ") &&
+                html.Contains("&lt;script&gt;") && !html.Contains(hostile) && !html.Contains("<script", StringComparison.OrdinalIgnoreCase),
+                "Dashboard: untrusted mixed-direction content is isolated and escaped, never executable");
+            check(html.Contains("<caption>Recorded observations</caption>") && html.Contains("<th scope=\"col\">Value</th>") &&
+                html.Contains("tabindex=\"0\" role=\"region\"") && html.Contains("NotAccessible") &&
+                html.Contains("FixtureDenied") && html.Contains("2026-12-09T06:15:00.0000000"),
+                "Dashboard: observations show provenance, UTC, and unavailable evidence explicitly");
+            var style = Regex.Match(html, "<style>(?<body>.*?)</style>", RegexOptions.Singleline);
+            string cssHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(style.Groups["body"].Value)));
+            check(style.Success && html.Contains("default-src 'none'; base-uri 'none'; form-action 'none'") &&
+                html.Contains($"style-src 'sha256-{cssHash}'") && !html.Contains("unsafe-inline") &&
+                style.Groups["body"].Value.Contains("@media print"), "Dashboard: offline hashed stylesheet and print declarations");
+            using var json = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(directory.FullName, "summary.json")));
+            using var manifest = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(directory.FullName, "manifest.json")));
+            check(json.RootElement.GetProperty("runs")[0].GetProperty("result").GetProperty("observations")[0]
+                .GetProperty("value").GetString() == mixedText &&
+                manifest.RootElement.GetProperty("artifacts").GetArrayLength() == 2 &&
+                manifest.RootElement.GetProperty("classification").GetString() == "Restricted" &&
+                ReportValidator.Validate(directory).Valid, "Dashboard: canonical JSON, hashes, and classification are preserved");
+
+            ReportWriter.Write(report with { Runs = [] }, empty);
+            string emptyHtml = File.ReadAllText(Path.Combine(empty.FullName, "index.html"));
+            check(emptyHtml.Contains("Classification: Internal") && emptyHtml.Contains("No module results were recorded.") &&
+                emptyHtml.Contains("No observation detail is available.") && !emptyHtml.Contains("<details"),
+                "Dashboard: empty report is explicit and has no false module rows");
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+            empty.Delete(recursive: true);
+        }
+
+        CollectorRun Run(string id, string name, Collection collection) =>
+            new(Guid.NewGuid(), new(id, name), time, time, 0, collection);
+    }
+}

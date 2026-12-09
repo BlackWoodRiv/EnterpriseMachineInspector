@@ -57,42 +57,179 @@ public static class ReportWriter
         File.Move(temporary, Path.Combine(directory.FullName, name));
     }
 
+    private const string DashboardStyles = """
+        :root{color-scheme:light;--surface:#fff;--background:#eef3f8;--text:#102338;--muted:#486077;--line:#c8d6e4;--accent:#004f94}
+        *{box-sizing:border-box}
+        body{margin:0;color:var(--text);background:var(--background);font:1rem/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+        a{color:var(--accent);text-underline-offset:.18em}
+        a:focus-visible,summary:focus-visible,.table-scroll:focus-visible{outline:3px solid #0065ac;outline-offset:3px;border-radius:.22rem}
+        main:focus{outline:none}
+        .wrap{width:min(100% - 2rem,75rem);margin-inline:auto}
+        .skip-link{position:absolute;inset:auto auto auto 1rem;transform:translateY(-120%);padding:.55rem .85rem;color:var(--accent);background:white;z-index:1}
+        .skip-link:focus{transform:translateY(.5rem)}
+        .hero{background:#102e48;color:#f2f7fc;padding:clamp(1.7rem,5vw,3.8rem) 0}
+        .eyebrow{margin:0 0 .4rem;color:#b9daf7;font-size:.81rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase}
+        h1{font-size:clamp(1.85rem,5vw,3.1rem);line-height:1.13;margin:0 0 .75rem;letter-spacing:-.03em}
+        h2{font-size:clamp(1.3rem,3vw,1.65rem);line-height:1.2;margin:0 0 .65rem}
+        .hero p:last-child{margin-bottom:0}
+        .classification{display:inline-block;margin:1rem 0 0;padding:.24rem .7rem;border-radius:.4rem;background:#fff0d4;color:#62420a;font-weight:700}
+        main{padding-block:1.2rem 2rem}
+        .panel{background:var(--surface);border:1px solid var(--line);border-radius:.85rem;padding:clamp(.85rem,3vw,1.6rem);margin-bottom:1.1rem}
+        .eyeline{color:var(--muted);margin:0 0 .85rem}
+        .kv,.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr));gap:.55rem;margin:.9rem 0}
+        .kv div,.stats div{padding:.68rem .78rem;border:1px solid var(--line);background:#f5f8fc;border-radius:.45rem;min-width:0}
+        dt{font-size:.84rem;font-weight:650;color:var(--muted)} dd{margin:0;font-weight:650}
+        .stats dd{font-size:1.27rem;font-variant-numeric:tabular-nums}
+        .module-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.5rem;list-style:none;margin:0;padding:0}
+        .module-index a{display:flex;align-items:center;justify-content:space-between;gap:.45rem;min-height:44px;padding:.5rem .65rem;background:#f5f8fc;border:1px solid var(--line);border-radius:.45rem}
+        .module-index a:hover{background:#e8f1fb}
+        .badge{display:inline-block;max-width:100%;padding:.08rem .43rem;border:1px solid #aebed0;border-radius:.28rem;background:#eef3f8;color:#233c54;font-size:.8rem;font-weight:700;text-decoration:none}
+        .status-Success{background:#e2f5eb;color:#174e38;border-color:#95b9a7}
+        .status-Partial{background:#fff1d2;color:#684707;border-color:#c3a265}
+        .status-Failed,.status-AccessDenied{background:#fae8e8;color:#762d2d;border-color:#d6a1a1}
+        .module{background:var(--surface);border:1px solid var(--line);border-radius:.65rem;margin:.7rem 0;padding:.05rem .85rem .65rem;scroll-margin:1rem}
+        .module:target{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+        summary{cursor:pointer;min-height:44px;padding:.55rem .25rem;font-weight:700}
+        summary .badge{margin-inline-start:.35rem}
+        .module-body{padding:.15rem .15rem .45rem}
+        .module-body p{margin:.45rem 0}
+        .meta{display:block;color:var(--muted);font-size:.86rem}
+        .table-scroll{overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:.42rem;margin-top:.7rem}
+        table{width:100%;min-width:34rem;table-layout:fixed;border-collapse:collapse}
+        caption{text-align:start;padding:.55rem .65rem;font-weight:650;background:#e9f1f8}
+        th,td{padding:.5rem .62rem;text-align:start;vertical-align:top;border-bottom:1px solid var(--line)}
+        th{font-weight:650;background:#f0f5fa}
+        tbody tr:last-child td{border-bottom:0}
+        tbody tr:nth-child(even){background:#f8fafc}
+        footer{border-top:1px solid var(--line);color:var(--muted);padding:1rem 0 1.5rem}
+        @media(max-width:38rem){.wrap{width:calc(100% - 1rem)}.module{padding-inline:.55rem}.table-scroll{margin-inline:0}}
+        @media print{
+          :root{--surface:white;--background:white;--text:black;--muted:#272727;--line:#999;--accent:#164268}
+          body{font-size:9pt}.wrap{width:100%;margin:0}.hero{background:white;color:black;padding:.25rem 0}.eyebrow{color:black}
+          h1{font-size:21pt}h2{font-size:13pt;break-after:avoid}
+          .skip-link,.jump,.screen-only{display:none}.panel,.module{border-radius:0;padding:.35rem;margin:.35rem 0}
+          .table-scroll{overflow:visible}.module table{min-width:0}.module thead{display:table-header-group}
+          tr,summary,.stats div,.kv div{break-inside:avoid}
+        }
+        """;
+
     private static string RenderHtml(ScanReport report, string classification)
     {
         static string Html(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
+        static string Bidi(string? value) => "<bdi dir=\"auto\">" + Html(value) + "</bdi>";
+        static string Utc(DateTimeOffset value) => value.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
+        static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+        static string Status(RunStatus status) => "<span class=\"badge status-" + status + "\">" + status + "</span>";
+        static string Anchor(int index) => "module-" + Number(index + 1);
+
+        // Browsers normalize CRLF before hashing inline stylesheet text. Hash the exact LF bytes
+        // emitted below instead of allowing any inline CSS. Nothing in the style block is dynamic.
+        var css = DashboardStyles.Replace("\r\n", "\n", StringComparison.Ordinal);
+        string cssHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(css)));
         var page = new StringBuilder("""
             <!doctype html>
-            <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-            <title>Enterprise Machine Inspector</title>
-            <style>
-            body{font:1rem system-ui,sans-serif;max-width:76rem;margin:auto;padding:2rem;color:#17233a;background:#f8fafc}
-            h2{margin-bottom:.4rem} details{border-top:1px solid #9cadc4;padding:.8rem 0} summary{cursor:pointer}
-            table{width:100%;border-collapse:collapse;overflow-wrap:anywhere} td,th{padding:.4rem;text-align:left;border-bottom:1px solid #ccd5e2}
-            .table{overflow:auto}
-            </style></head><body><main><h1>Enterprise Machine Inspector</h1>
+            <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-
             """);
-        page.Append("<p>Profile ").Append(Html(report.Profile)).Append(" · ").Append(report.Status)
-            .Append(" · ").Append(report.CompletedAtUtc.ToString("O", CultureInfo.InvariantCulture)).Append("</p>");
-        page.Append("<p>Classification: ").Append(Html(classification)).Append("</p>");
-        foreach (var run in report.Runs)
+        page.Append(cssHash).Append("'\"><title>Enterprise Machine Inspector</title><style>")
+            .Append(css).Append("""
+            </style></head><body>
+            <a class="skip-link" href="#report-main">Skip to report overview</a>
+            <header class="hero"><div class="wrap"><p class="eyebrow">EMI · Offline inventory</p>
+            <h1>Enterprise Machine Inspector</h1>
+            <p>Review the scan outcome, module coverage and available evidence.</p>
+            <p class="classification">
+            """).Append("Classification: ").Append(Html(classification)).Append("""
+            </p></div></header>
+            <main id="report-main" class="wrap" tabindex="-1">
+            <section class="panel" aria-labelledby="overview-heading">
+            <h2 id="overview-heading">Scan overview</h2><dl class="kv"><div><dt>Scan status</dt><dd>
+            """).Append(Status(report.Status)).Append("</dd></div><div><dt>Profile</dt><dd>")
+            .Append(Bidi(report.Profile)).Append("</dd></div><div><dt>Completed (UTC)</dt><dd><time>")
+            .Append(Utc(report.CompletedAtUtc)).Append("""
+            </time></dd></div></dl><h3>Module coverage</h3>
+            <p class="eyeline">Counts describe recorded execution. Modules absent from this report are not counted.</p>
+            <dl class="stats">
+            """);
+
+        var counts = report.Runs.CountBy(run => run.Result.Status).ToDictionary();
+        page.Append("<div><dt>Recorded modules</dt><dd>").Append(Number(report.Runs.Count)).Append("</dd></div>");
+        foreach (var status in Enum.GetValues<RunStatus>())
+            page.Append("<div><dt>").Append(status).Append("</dt><dd>")
+                .Append(Number(counts.GetValueOrDefault(status))).Append("</dd></div>");
+        page.Append("""
+            </dl></section>
+            <section class="panel" aria-labelledby="evidence-heading">
+            <h2 id="evidence-heading">Reading this evidence</h2>
+            <p class="eyeline">Execution statuses are not findings or severity ratings. Missing, denied and unsupported evidence do not imply a healthy system. This view does not evaluate compliance.</p>
+            </section>
+            <nav id="module-navigation" class="panel jump" aria-labelledby="navigation-heading">
+            <h2 id="navigation-heading">Jump to a module</h2>
+            """);
+        if (report.Runs.Count == 0)
+            page.Append("<p>No module results were recorded.</p>");
+        else
         {
-            page.Append("<details><summary>").Append(Html(run.Collector.Id)).Append(" · ")
-                .Append(Html(run.Collector.Name)).Append(" · ").Append(run.Result.Status)
-                .Append("</summary><p>").Append(Html(run.Result.Coverage)).Append("</p>");
-            if (run.Result.Observations.Count > 0)
+            page.Append("<ul class=\"module-index\">");
+            for (int i = 0; i < report.Runs.Count; i++)
             {
-                page.Append("<div class=\"table\"><table><thead><tr><th>Entity</th><th>Field</th><th>Value</th><th>Source</th></tr></thead><tbody>");
+                var run = report.Runs[i];
+                page.Append("<li><a href=\"#").Append(Anchor(i)).Append("\"><span>")
+                    .Append(Bidi(run.Collector.Id)).Append(" · ").Append(Bidi(run.Collector.Name))
+                    .Append("</span>").Append(Status(run.Result.Status)).Append("</a></li>");
+            }
+            page.Append("</ul>");
+        }
+        page.Append("""
+            </nav><section aria-labelledby="module-heading"><h2 id="module-heading">Module details</h2>
+            """);
+        if (report.Runs.Count == 0)
+            page.Append("<p>No observation detail is available.</p>");
+        else
+            page.Append("<p class=\"eyeline screen-only\">Expand or collapse any module. For a full printout, leave modules open. You can scroll wide evidence tables horizontally.</p>");
+
+        for (int i = 0; i < report.Runs.Count; i++)
+        {
+            var run = report.Runs[i];
+            page.Append("<details class=\"module\" id=\"").Append(Anchor(i)).Append("\" open><summary>")
+                .Append(Bidi(run.Collector.Id)).Append(" · ").Append(Bidi(run.Collector.Name))
+                .Append(Status(run.Result.Status)).Append("</summary><div class=\"module-body\"><p><strong>Coverage:</strong> ")
+                .Append(Bidi(run.Result.Coverage)).Append("</p><p class=\"meta\">Collector version: ")
+                .Append(Bidi(run.Collector.Version)).Append("</p>");
+            if (run.Result.ErrorCode is { } error)
+                page.Append("<p class=\"meta\">Result code: ").Append(Bidi(error)).Append("</p>");
+            if (run.Result.Observations.Count == 0)
+                page.Append("<p class=\"eyeline\">No observations recorded for this module.</p>");
+            else
+            {
+                page.Append("<div class=\"table-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Evidence for module ")
+                    .Append(Html(run.Collector.Id)).Append("""
+                    \"><table><caption>Recorded observations</caption><thead><tr><th scope="col">Entity</th><th scope="col">Field</th><th scope="col">Value</th><th scope="col">Source and provenance</th></tr></thead><tbody>
+                    """);
                 foreach (var observation in run.Result.Observations)
-                    page.Append("<tr><td>").Append(Html(observation.Entity)).Append("</td><td>")
-                        .Append(Html(observation.Field)).Append("</td><td>")
-                        .Append(Html(observation.Value is null ? observation.ValueStatus :
-                            Convert.ToString(observation.Value, CultureInfo.InvariantCulture))).Append(' ')
-                        .Append(Html(observation.Unit)).Append("</td><td>").Append(Html(observation.Source)).Append("</td></tr>");
+                {
+                    page.Append("<tr><td>").Append(Bidi(observation.Entity)).Append("</td><td>")
+                        .Append(Bidi(observation.Field)).Append("</td><td>")
+                        .Append(Bidi(observation.Value is null ? observation.ValueStatus :
+                            Convert.ToString(observation.Value, CultureInfo.InvariantCulture)));
+                    if (!string.IsNullOrEmpty(observation.Unit))
+                        page.Append(" ").Append(Bidi(observation.Unit));
+                    if (observation.Value is not null && observation.ValueStatus != "Present")
+                        page.Append("<span class=\"meta\">").Append(Bidi(observation.ValueStatus)).Append("</span>");
+                    page.Append("</td><td>").Append(Bidi(observation.Source))
+                        .Append("<span class=\"meta\">").Append(Bidi(observation.EvidenceType))
+                        .Append(" · ").Append(Bidi(observation.Confidence)).Append(" · ")
+                        .Append(Bidi(observation.Classification)).Append("</span><time class=\"meta\">")
+                        .Append(Utc(observation.ObservedAtUtc)).Append("</time></td></tr>");
+                }
                 page.Append("</tbody></table></div>");
             }
-            page.Append("</details>");
+            page.Append("</div></details>");
         }
-        return page.Append("</main></body></html>").ToString();
+        return page.Append("""
+            </section><p class="jump"><a href="#module-navigation">Back to module navigation</a></p></main>
+            <footer><div class="wrap">EMI offline report · Handle this bundle according to its classification.</div></footer>
+            </body></html>
+            """).ToString();
     }
 }
