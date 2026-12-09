@@ -86,6 +86,34 @@ internal static class ScopedConfigurationParsingTests
             "Duplicate INI key paths and sections are not silently resolved.");
         check(!JsonSerializer.Serialize(overlayFormats).Contains("CANARY", StringComparison.Ordinal),
             "New formats also omit raw names and values.");
+        ConfigurationArtifact Scalars(ConfigurationArtifactFormat format, string content) =>
+            new(20, format, Encoding.UTF8.GetBytes(content));
+        var toml = Scalars(ConfigurationArtifactFormat.TomlScalarSettings, "[Group]\nprivate-secret = \"TOML-CANARY\"");
+        var yaml = Scalars(ConfigurationArtifactFormat.YamlMappingSettings, "Group:\n  private-secret: YAML-CANARY");
+        var properties = Scalars(ConfigurationArtifactFormat.PropertiesSettings, "Other=PROPERTIES-CANARY");
+        var env = Scalars(ConfigurationArtifactFormat.EnvDeclarations, "Other=ENV-CANARY");
+        check(new[] { toml, yaml }.All(a => Inspect(baseline, a).Settings[0].Precedence.Resolution.DecisivePriority == 20) &&
+            new[] { properties, env }.All(a => Inspect(baseline, a).Settings[1].Precedence.Resolution.DecisivePriority == 20),
+            "Approved scalar TOML, block-mapping YAML, properties and environment declarations resolve across priorities.");
+        foreach (var bad in new[]
+        {
+            Scalars(ConfigurationArtifactFormat.TomlScalarSettings, "[[Group]]\nprivate-secret = 1"),
+            Scalars(ConfigurationArtifactFormat.TomlScalarSettings, "[Group]\nprivate-secret = ["),
+            Scalars(ConfigurationArtifactFormat.YamlMappingSettings, "Group:\n  private-secret: &anchor hidden"),
+            Scalars(ConfigurationArtifactFormat.YamlMappingSettings, "Group:\n   private-secret: value"),
+            Scalars(ConfigurationArtifactFormat.PropertiesSettings, "Other:unsupported"),
+            Scalars(ConfigurationArtifactFormat.EnvDeclarations, "export Other=unsupported")
+        })
+            check(Inspect(baseline, bad).Sources[0].Status == ConfigurationArtifactStatus.UnsupportedSyntax &&
+                Inspect(baseline, bad).Settings[0].Precedence.Resolution.Outcome == ConfigurationPresenceOutcome.Unknown,
+                "Non-subset grammar remains explicitly unsupported, not observed absence.");
+        check(Inspect(baseline, Scalars(ConfigurationArtifactFormat.EnvDeclarations,
+                "Other=${SYNTHETIC-CANARY}")).Sources[0].Status == ConfigurationArtifactStatus.ExternalReference &&
+            Inspect(baseline, Scalars(ConfigurationArtifactFormat.YamlMappingSettings,
+                "Group:\n  private-secret: value\n  PRIVATE-SECRET: second")).Sources[0].Status ==
+                ConfigurationArtifactStatus.Ambiguous &&
+            !JsonSerializer.Serialize(Inspect(baseline, yaml)).Contains("CANARY", StringComparison.Ordinal),
+            "Substitutions are not expanded, duplicates stay ambiguous and no payload is exported.");
         string excessive = "{" + string.Join(',', Enumerable.Range(0, ScopedConfigurationParsing.MaximumDeclarations + 1)
             .Select(i => $"\"a{i}\":null")) + "}";
         check(Inspect(baseline, Json(20, excessive)).Sources[0].Status == ConfigurationArtifactStatus.LimitExceeded,

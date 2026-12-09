@@ -6,8 +6,8 @@ using System.Xml.Linq;
 
 namespace EMI.Application.Analysis;
 
-public enum ConfigurationArtifactFormat { JsonSettings, XmlAppSettings, JsoncSettings, IniSettings }
-public enum ConfigurationArtifactStatus { Observed, Missing, Unavailable, Malformed, Ambiguous, ExternalReference, LimitExceeded }
+public enum ConfigurationArtifactFormat { JsonSettings, XmlAppSettings, JsoncSettings, IniSettings, TomlScalarSettings, YamlMappingSettings, PropertiesSettings, EnvDeclarations }
+public enum ConfigurationArtifactStatus { Observed, Missing, Unavailable, Malformed, Ambiguous, ExternalReference, LimitExceeded, UnsupportedSyntax }
 
 public sealed record ConfigurationSettingSelection(Guid Reference, string SettingPath);
 public sealed record ConfigurationArtifact(int Priority, ConfigurationArtifactFormat Format, ReadOnlyMemory<byte>? Bytes,
@@ -98,6 +98,10 @@ public static class ScopedConfigurationParsing
                     return new(ConfigurationArtifactStatus.Malformed);
                 if (artifact.Format == ConfigurationArtifactFormat.IniSettings)
                     ReadIni(bytes, paths);
+                else if (artifact.Format is ConfigurationArtifactFormat.TomlScalarSettings or
+                    ConfigurationArtifactFormat.YamlMappingSettings or ConfigurationArtifactFormat.PropertiesSettings or
+                    ConfigurationArtifactFormat.EnvDeclarations)
+                    ReadScalarDeclarations(bytes, paths, artifact.Format);
                 else
                 {
                     bool allowComments = artifact.Format == ConfigurationArtifactFormat.JsoncSettings;
@@ -194,6 +198,129 @@ public static class ScopedConfigurationParsing
             if (!paths.Add(path))
                 throw new InvalidArtifact(ConfigurationArtifactStatus.Ambiguous);
         }
+    }
+
+    // Supported subsets are intentionally small: YAML block mappings, simple TOML tables,
+    // and single-line properties/.env assignments. Unsupported syntax never establishes absence.
+    private static void ReadScalarDeclarations(ReadOnlyMemory<byte> bytes, HashSet<string> paths,
+        ConfigurationArtifactFormat format)
+    {
+        using var reader = new StringReader(Encoding.UTF8.GetString(bytes.Span));
+        bool yaml = format == ConfigurationArtifactFormat.YamlMappingSettings;
+        bool toml = format == ConfigurationArtifactFormat.TomlScalarSettings;
+        bool env = format == ConfigurationArtifactFormat.EnvDeclarations;
+        var yamlParents = new List<string>();
+        var declarations = new HashSet<string>(SettingComparer);
+        var tables = new HashSet<string>(SettingComparer);
+        string table = "";
+        while (reader.ReadLine() is { } raw)
+        {
+            string line = raw.Trim();
+            if (line.Length == 0 || line[0] == '#' || (format == ConfigurationArtifactFormat.PropertiesSettings && line[0] == '!'))
+                continue;
+            if (line[0] is '@' or '!' or '%' || line.Contains("${", StringComparison.Ordinal) || line.Contains('`'))
+                throw new InvalidArtifact(ConfigurationArtifactStatus.ExternalReference);
+            if (raw.Any(char.IsControl))
+                throw new InvalidArtifact(ConfigurationArtifactStatus.UnsupportedSyntax);
+
+            if (toml && line[0] == '[')
+            {
+                if (line[^1] != ']' || line.StartsWith("[[", StringComparison.Ordinal))
+                    throw new InvalidArtifact(ConfigurationArtifactStatus.UnsupportedSyntax);
+                string[] segments = line[1..^1].Split('.');
+                if (segments.Length >= MaximumDepth || segments.Any(segment => !ValidSegment(segment)))
+                    throw new InvalidArtifact(ConfigurationArtifactStatus.UnsupportedSyntax);
+                table = string.Join(':', segments);
+                if (table.Length > 128 || tables.Count == MaximumDeclarations)
+                    throw new InvalidArtifact(ConfigurationArtifactStatus.LimitExceeded);
+                if (!tables.Add(table) || paths.Any(path => OverlappingPath(path, table) && path.Length <= table.Length))
+                    throw new InvalidArtifact(ConfigurationArtifactStatus.Ambiguous);
+                continue;
+            }
+
+            int delimiter = line.IndexOf(yaml ? ':' : '=');
+            if (delimiter <= 0)
+                throw new InvalidArtifact(ConfigurationArtifactStatus.UnsupportedSyntax);
+            string key = line[..delimiter].Trim();
+            string value = line[(delimiter + 1)..].Trim();
+            if (!ValidSegment(key) || (env && !ValidEnvironmentKey(key)) ||
+                (yaml && delimiter + 1 < line.Length && line[delimiter + 1] != ' '))
+                throw new InvalidArtifact(ConfigurationArtifactStatus.UnsupportedSyntax);
+            if (key.Equals("include", StringComparison.OrdinalIgnoreCase) || key.StartsWith('$'))
+                throw new InvalidArtifact(ConfigurationArtifactStatus.ExternalReference);
+
+            string path;
+            if (yaml)
+            {
+                int indent = raw.Length - raw.TrimStart(' ').Length;
+                int depth = indent / 2;
+                if (indent % 2 != 0 || depth >= MaximumDepth || depth > yamlParents.Count)
+                    throw new InvalidArtifact(ConfigurationArtifactStatus.UnsupportedSyntax);
+                yamlParents.RemoveRange(depth, yamlParents.Count - depth);
+                path = string.Join(':', yamlParents.Append(key));
+                if (value.Length == 0)
+                    yamlParents.Add(key);
+            }
+            else
+                path = table.Length == 0 ? key : table + ":" + key;
+
+            if (path.Length > 128 || declarations.Count == MaximumDeclarations)
+                throw new InvalidArtifact(ConfigurationArtifactStatus.LimitExceeded);
+            if (!declarations.Add(path))
+                throw new InvalidArtifact(ConfigurationArtifactStatus.Ambiguous);
+            if (yaml && value.Length == 0)
+                continue;
+            if (!IsSupportedScalar(value, toml, yaml))
+                throw new InvalidArtifact(ConfigurationArtifactStatus.UnsupportedSyntax);
+            if (toml && (tables.Contains(path) || paths.Any(other => OverlappingPath(path, other))))
+                throw new InvalidArtifact(ConfigurationArtifactStatus.Ambiguous);
+            paths.Add(path);
+        }
+        // A YAML mapping without an examined child is not positive evidence of a known empty scope.
+        if (yaml && declarations.Any(path => !paths.Contains(path) &&
+            !paths.Any(leaf => leaf.Length > path.Length && OverlappingPath(leaf, path))))
+            throw new InvalidArtifact(ConfigurationArtifactStatus.UnsupportedSyntax);
+    }
+
+    private static bool OverlappingPath(string left, string right) =>
+        left.Equals(right, StringComparison.OrdinalIgnoreCase) ||
+        left.StartsWith(right + ":", StringComparison.OrdinalIgnoreCase) ||
+        right.StartsWith(left + ":", StringComparison.OrdinalIgnoreCase);
+
+    private static bool ValidEnvironmentKey(string key) =>
+        (char.IsAsciiLetter(key[0]) || key[0] == '_') &&
+        key.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
+
+    private static bool IsSupportedScalar(string value, bool toml, bool yaml)
+    {
+        if (value.Length == 0)
+            return !toml && !yaml;
+        if (value[0] is (char)34 or (char)39)
+        {
+            int end = value.IndexOf(value[0], 1);
+            return end == value.Length - 1 && !value.Contains((char)92);
+        }
+        if (toml)
+        {
+            if (value is "true" or "false")
+                return true;
+            var digits = value.AsSpan();
+            if (digits[0] is '+' or '-')
+                digits = digits[1..];
+            int separator = digits.IndexOf('.');
+            var whole = separator < 0 ? digits : digits[..separator];
+            return !whole.IsEmpty && (whole.Length == 1 || whole[0] != '0') && IsAsciiDigits(whole) &&
+                (separator < 0 || !digits[(separator + 1)..].IsEmpty && IsAsciiDigits(digits[(separator + 1)..]));
+        }
+        return value.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.' or ':' or '/' or ' ');
+    }
+
+    private static bool IsAsciiDigits(ReadOnlySpan<char> digits)
+    {
+        foreach (char character in digits)
+            if (!char.IsAsciiDigit(character))
+                return false;
+        return true;
     }
 
     private static void ReadXml(ReadOnlyMemory<byte> bytes, HashSet<string> paths)

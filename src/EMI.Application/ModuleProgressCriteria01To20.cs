@@ -114,7 +114,7 @@ public static class ModuleProgressCriteria01To20
                 new("Resolve synthetic configuration presence and precedence evidence without reading names or values.", "APP-13A"),
                 new("Aggregate bounded normalized configuration outcomes without using setting names, values, or files.", "APP-13D"),
                 new("Identify supported configuration sources within authorized roots and preserve source ownership."),
-                new("Parse approved formats with bounded safe handling and preserve provenance and override chains."),
+                new("Parse approved formats with bounded safe handling and preserve provenance and override chains.", "APP-13L"),
                 new("Distinguish configured, inferred, verified and unavailable values with limited resolution of substitutions.", "APP-13I"),
                 new("Verify sensitive-value exclusion and authorized export behavior across fixtures.", "APP-13H")),
             new("14", ModulePlatformValidation.PortableFixtures,

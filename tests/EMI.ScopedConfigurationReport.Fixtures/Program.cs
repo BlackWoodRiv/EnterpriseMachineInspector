@@ -181,4 +181,13 @@ try
         "Authorized opaque ownership evidence survives HTML and JSON; unapproved and ambiguous identifiers do not.");
 }
 finally { ownershipFolder.Delete(recursive: true); }
+var yamlArtifact = new ConfigurationArtifact(2, Format.YamlMappingSettings,
+    Encoding.UTF8.GetBytes("SyntheticKey: yaml-fixture-canary"));
+var yamlConsent = approval with
+    { Sources = [new(1, Format.JsonSettings), new(2, Format.YamlMappingSettings)] };
+var yamlReport = Make(yamlConsent, json, yamlArtifact);
+Check(Field(yamlReport, "resolutionPriority").Value is 2 &&
+    Field(yamlReport, "scopePresence.2").Value is "ObservedPresent" &&
+    !JsonSerializer.Serialize(yamlReport, ReportWriter.Json).Contains("yaml-fixture-canary", StringComparison.Ordinal),
+    "A newly approved format appears in the ordered report chain without source content.");
 Console.WriteLine($"Scoped configuration report: {checks} checks passed.");
