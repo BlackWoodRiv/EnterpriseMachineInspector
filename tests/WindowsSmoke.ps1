@@ -288,8 +288,10 @@ try {
         $_.field -eq 'sha256' -and $_.entity -like 'X509Store:LocalMachine/Root/*' -and
         $_.value -match '^[A-Fa-f0-9]{64}$'
     }
-    $rootCertificate = Get-ChildItem Cert:\LocalMachine\Root | Select-Object -First 1
-    if (!$rootCertificate) { throw 'The Windows smoke fixture requires a local-machine root certificate.' }
+    $rootCertificate = Get-ChildItem Cert:\LocalMachine\Root | Where-Object {
+        @($_.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.19' }).Count -eq 1
+    } | Select-Object -First 1
+    if (!$rootCertificate) { throw 'The Windows smoke fixture requires a local-machine root certificate with Basic Constraints.' }
     try {
         $rootFingerprint = $rootCertificate.GetCertHashString([System.Security.Cryptography.HashAlgorithmName]::SHA256)
         $rootEntry = $observationsByModule['17'] | Where-Object {
@@ -305,6 +307,30 @@ try {
         if ($rootFingerprints.value -notcontains $rootFingerprint) {
             throw 'Certificate inventory did not match the Windows root store.'
         }
+
+        $extension = $rootCertificate.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.19' }
+        $decoded = [System.Security.Cryptography.X509Certificates.X509BasicConstraintsExtension]::new()
+        $decoded.CopyFrom($extension)
+        $constraintSource = 'X509Store:LocalMachine/Root; X.509 Basic Constraints (2.5.29.19)'
+        $ca = @($rootEntry | Where-Object { $_.field -eq 'basicConstraintsCa' })
+        $pathLength = @($rootEntry | Where-Object { $_.field -eq 'basicConstraintsPathLength' })
+        if ($ca.Count -ne 1 -or $pathLength.Count -ne 1 -or $ca[0].valueStatus -cne 'Present' -or
+            $ca[0].source -cne $constraintSource -or $pathLength[0].source -cne $constraintSource -or
+            $ca[0].value -isnot [bool] -or $ca[0].value -ne $decoded.CertificateAuthority -or
+            $pathLength[0].unit -cne 'count') {
+            throw 'Certificate Basic Constraints flags or provenance did not match the Windows root store.'
+        }
+        if ($decoded.HasPathLengthConstraint) {
+            if ($pathLength[0].valueStatus -cne 'Present' -or
+                ($pathLength[0].value -isnot [int] -and $pathLength[0].value -isnot [long]) -or
+                $pathLength[0].value -ne $decoded.PathLengthConstraint) {
+                throw 'Declared certificate path length did not match the Windows root store.'
+            }
+        }
+        elseif ($pathLength[0].valueStatus -cne 'Missing' -or $null -ne $pathLength[0].value) {
+            throw 'An absent certificate path length must remain missing.'
+        }
+        Write-Host 'Verified declared certificate Basic Constraints against the Windows root store.'
     }
     finally {
         $rootCertificate.Dispose()
