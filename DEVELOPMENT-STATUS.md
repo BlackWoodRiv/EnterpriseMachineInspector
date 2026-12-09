@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| APP-16L | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ExpectedLogWindowCoverage.cs, tests/EMI.LogWindowEvidence.Fixtures/EMI.LogWindowEvidence.Fixtures.csproj, tests/EMI.LogWindowEvidence.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| APP-16L | In progress | Summarize bounded expected log windows without treating unavailable evidence as empty | Independent synthetic expected-window aggregation; do not touch the Dot-owned APP-16K manifest or fixture files. |
+| APP-16L | Verified (portable fixture) | Summarize bounded expected log windows without treating unavailable evidence as empty | Synthetic evidence only; APP-16K files unchanged and live log access unverified. |
 | IIS-11E | Verified (portable fixture) | Separate IIS pool auto-start from sampled worker evidence | Synthetic portable fixtures cover independent configured and observed states. Live IIS remains unverified. |
 | DOC-11A | Verified (planning) | Record direct IIS and application-log development handoff | Handoff recorded; targeted prior fixture evidence preserved. Live IIS and log verification remain gated. |
 | REPORT-37I | Verified (portable Office round-trip) | Verify workbook round-trip for numeric levels and unit labels with synthetic data | LibreOffice headless and independent reader verified on synthetic CLI export. Microsoft Excel not tested. |
@@ -873,3 +872,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-37I | Verify workbook round-trip for numeric levels and unit labels with synthetic data | Release without warnings, 1200 .NET assertions, 88 Python tests and LibreOffice/openpyxl round-trip passed; original export bytes unchanged. |
 | 2026-12-09 | DOC-11A | Record direct IIS and application-log development handoff | Checked existing commits and independently verified fixture results, preserved APP-16K ownership, and listed distinct IIS and log work. |
 | 2026-12-09 | IIS-11E | Separate IIS pool auto-start from sampled worker evidence | Release without warnings, 1200 .NET assertions, 88 Python tests and 35 IIS fixture checks passed. Eight new synthetic pool/worker checks; no native IIS or process queries. |
+| 2026-12-09 | APP-16L | Summarize bounded expected log windows without treating unavailable evidence as empty | Release without warnings, 1200 .NET assertions, 88 Python tests, 16 prior access fixtures and 7 new expected-window checks passed. No source paths, raw messages, native reads, or APP-16K file edits. |
