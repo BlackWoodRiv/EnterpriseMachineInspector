@@ -34,7 +34,7 @@ public sealed class WindowsProcessCollector : ICollector
         var snapshot = takeSnapshot(cancellationToken);
         var observations = new List<Observation>();
         int workingReported = 0, workingDenied = 0, workingUnresolved = 0, workingZero = 0;
-        int cpuReported = 0, cpuDenied = 0, cpuUnresolved = 0;
+        int cpuReported = 0, cpuDenied = 0, cpuUnresolved = 0, cpuObservedZero = 0;
         int threadsReported = 0, threadsDenied = 0, threadsUnresolved = 0;
         const string handleSource = "Process.HandleCount";
         int handlesReported = 0, handlesDenied = 0, handlesUnresolved = 0;
@@ -72,7 +72,10 @@ public sealed class WindowsProcessCollector : ICollector
                 : processorTime.Status == "NotAccessible" ? "NotAccessible" : "Unresolved";
             switch (cpuStatus)
             {
-                case "Present": cpuReported++; break;
+                case "Present":
+                    cpuReported++;
+                    if (processorTime.Value == 0) cpuObservedZero++;
+                    break;
                 case "NotAccessible": cpuDenied++; break;
                 default: cpuUnresolved++; break;
             }
@@ -112,6 +115,7 @@ public sealed class WindowsProcessCollector : ICollector
         AddCoverageCount("totalProcessorTimeReported", cpuReported, "Process.TotalProcessorTime");
         AddCoverageCount("totalProcessorTimeDenied", cpuDenied, "Process.TotalProcessorTime");
         AddCoverageCount("totalProcessorTimeUnresolved", cpuUnresolved, "Process.TotalProcessorTime");
+        AddCoverageCount("totalProcessorTimeReportedZero", cpuObservedZero, "Process.TotalProcessorTime");
         AddCoverageCount("threadCountReported", threadsReported, "Process.Threads.Count");
         AddCoverageCount("threadCountDenied", threadsDenied, "Process.Threads.Count");
         AddCoverageCount("threadCountUnresolved", threadsUnresolved, "Process.Threads.Count");

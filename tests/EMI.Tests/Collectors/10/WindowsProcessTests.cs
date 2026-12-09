@@ -65,6 +65,10 @@ internal static class WindowsProcessTests
         int CpuCount(string field) => (int)cpuCoverage.Observations.Single(item =>
             item.Entity == "process:coverage" && item.Field == field).Value!;
         var durations = cpuCoverage.Observations.Where(item => item.Field == "totalProcessorTime").ToArray();
+        check(CpuCount("totalProcessorTimeReportedZero") == 1 &&
+            Find("process:coverage", "totalProcessorTimeReportedZero") is
+                { Value: 0, Source: "Process.TotalProcessorTime", Unit: "count", EvidenceType: "Inferred" },
+            "An actually observed zero contributes to the same-sample subset without converting unavailable time into zero");
         check(CpuCount("totalProcessorTimeReported") == 1 && CpuCount("totalProcessorTimeDenied") == 1 &&
             CpuCount("totalProcessorTimeUnresolved") == 3 &&
             durations.Count(item => item.Value is 0d && item.ValueStatus == "Present") == 1,

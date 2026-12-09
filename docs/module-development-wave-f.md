@@ -20,7 +20,7 @@ Baseline: [`30152d1`](https://github.com/BlackWoodRiv/EnterpriseMachineInspector
 | 12 | WIN-09K | Verify service delayed-start field against the hosted SCM for comparable rows | Exact headed Windows CI evidence or explicit unavailable result |
 | 13 | WIN-09L | Verify missing PID coverage separately from stopped service state | Portable focused fixtures and unchanged public contract where applicable |
 | 14 | WIN-10G | Cross-check process thread-count types and aggregate coverage on hosted Windows | Exact headed Windows CI evidence or explicit unavailable result |
-| 15 | WIN-10H | Detect invalid negative process timing fixture inputs without fabricating totals | Portable focused fixtures and unchanged public contract where applicable |
+| 15 | WIN-10H | Distinguish observed zero accumulated CPU time from unmeasured samples (negative-value fixtures were already covered) | Portable focused fixtures and unchanged public contract where applicable |
 | 16 | WIN-17L | Distinguish invalid validity intervals from unavailable duration on synthetic certificate metadata | Portable focused fixtures and unchanged public contract where applicable |
 | 17 | WIN-17M | Verify public certificate version and duration coverage against disposable fixture evidence | Portable focused fixtures and unchanged public contract where applicable |
 | 18 | WIN-20B | Preserve per-folder availability when another fixed local task folder is absent | Portable focused fixtures and unchanged public contract where applicable |

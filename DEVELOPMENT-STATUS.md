@@ -32,7 +32,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| WIN-10H | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/10/WindowsProcessCollector.cs, tests/EMI.Tests/Collectors/10/WindowsProcessTests.cs, docs/module-development-wave-f.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | APP-16K | In progress | P11 / MOD-G16: classify configured, framework and rolled log sources with explicit per-source consent | Synthetic opaque manifest only; no source discovery or data reads. |
-| WIN-10H | In progress | Distinguish observed zero accumulated CPU time from unmeasured samples | Replace already-covered negative-fixture slice with observed-zero evidence; no new native calls or utilization inference. |
+| WIN-10H | Verified (portable) | Distinguish observed zero accumulated CPU time from unmeasured samples | Portable fixtures verified; no further native reads and no utilization inference. |
 | REVIEW-F25 | Verified (source review) | Audit offline report integrity and behavior checklist | Source audit complete; composite offline operator acceptance not yet run. |
 | REPORT-31AL | Verified statically; Chromium CI pending | Verify visible focus and module details remain closed during offline initial render | JavaScript syntax verified. Exact hosted Chromium acceptance pending. |
 | IIS-11D | Verified (portable fixture) | P08 / MOD-G11 and MOD-G49: distinguish synthetic installation, effective shared configuration and HTTPS SNI claim evidence | No real IIS, binding target, certificate or Windows acceptance. |
@@ -862,3 +861,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-31AL | Verify visible focus and module details remain closed during offline initial render | Checked script syntax and added distinct first-render closed-section and on-screen styled focus conditions using the existing fixture. |
 | 2026-12-09 | REVIEW-F25 | Audit offline report integrity and behavior checklist | Mapped independent offline rendering, no-JS fallback and file-integrity guarantees without accessing a user report. |
 | 2026-12-09 | IIS-11D | Distinguish installation, declared/effective source and HTTPS SNI flag evidence | Release build clean; 1199 portable assertions and 27 dedicated IIS fixture checks passed. CLI module 11 plan and scan dry-run confirmed NotSupported; no IIS installation, binding operation, service traffic, certificate or Windows acceptance. |
+| 2026-12-09 | WIN-10H | Distinguish observed zero accumulated CPU time from unmeasured samples | Release without warnings, 1200 .NET assertions and 88 Python tests passed. An observed zero is a subset of reported cumulative CPU values; denied and invalid values are excluded. Superseded wave scope documented without counting the old negative-value fixture twice. |
