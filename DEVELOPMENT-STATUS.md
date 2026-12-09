@@ -25,6 +25,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-14E | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/DatabaseProviderCoverage.cs, tests/EMI.Tests/Analysis/DatabaseProviderCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| REPORT-36H | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotCoverageTransitions.cs, tests/EMI.Tests/Reporting/SnapshotCoverageTransitionsTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -35,6 +36,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-36H | In progress | Show per-module execution coverage transitions and remaining comparability gates | Fixed catalog IDs and normalized states only; no field values, machine identifiers or relaxation of stable comparison |
 | APP-16I | Verified (portable) | Summarize explicitly observed diagnostic intervals and gaps | Release build without warnings and 1077 assertions passed. Overlapping and adjacent intervals are clipped and merged by UTC instant, with explicit uncovered gaps and bounded-input validation. |
 | APP-12E | Verified (portable) | Distinguish deployment declarations from contradictory runtime hints | Release build without warnings and 1074 assertions passed. Mismatching, missing, agreeing and ambiguous deployment/runtime hints remain separate; package hints never stand in for deployment evidence. |
 | ANALYSIS-35M | Verified (portable) | Summarize storage timing and evidence quality across supplied volume assessments | Release build without warnings and 1072 assertions passed. Case aliases count as one volume; timing statuses and overlapping stale/missing/invalid gaps remain distinct; no volume identities enter the result. |
