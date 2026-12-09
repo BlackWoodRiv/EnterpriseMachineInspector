@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G54B | Jarvis | 2026-12-09 | tests/EMI.WindowsLogBoundarySmoke/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G54B | In progress | Reapply the original disposable fixture DACL descriptor | Only the owned temporary Windows fixture. Restore its exact access section from the pre-change descriptor; no changes to any real log or user ACL. |
+| MOD-G54B | Implemented (hosted verification pending) | Reapply the original disposable fixture DACL descriptor | Fixture ACL exact original descriptor applies explicitly; hosted proof pending. No real log ACLs or user machine tested. |
 | MOD-G46 | Implemented (hosted verification pending) | Verify firewall profile inspection leaves hosted Windows policy unchanged | Hosted Windows exact test must pass; only approved active profile flags, no rules or policy changes, acceptance of full module still open. |
 | MOD-G54A | Implemented (hosted verification pending) | Restore exact disposable fixture denial rule after native test | Fixture ACL restoration fixed; exact hosted verdict pending, no actual user changes or source reads. |
 | MOD-G58 | Verified (portable negative fixture) | Verify synthetic container denial and unsupported boundary evidence | Only approved synthetic negative results; no daemon, command, credential, environment or endpoint access, no operational coverage claim. |
@@ -1033,3 +1032,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G58 | Verify synthetic container denial and unsupported boundary evidence | Release 0 warnings/errors; 1377 .NET assertions, 88 Python tests; independent denied and unsupported states, explicit null version and a constrained JSON-only shape. |
 | 2026-12-09 | MOD-G54A | Restore exact disposable fixture denial rule after native test | First Windows run reached exact ACL cleanup and failed. Fix removes only the added rule, verifies original DACL and readability. Clean Release and 88 Python passed. |
 | 2026-12-09 | MOD-G46 | Verify firewall profile inspection leaves hosted Windows policy unchanged | Clean Release fixture build and 88 Python tests passed on Linux; read-only hosted before/after profile check pending. |
+| 2026-12-09 | MOD-G54B | Reapply the original disposable fixture DACL descriptor | First two hosted attempts found fixture cleanup failure. Reapply saved access section, independently check readability and matching descriptor. Clean Release and 88 Python passed. |

@@ -43,17 +43,18 @@ static void VerifyTemporaryBoundaries()
         }
         finally
         {
-            // Persist an explicit mutation of the committed ACL; persisting the untouched
-            // original FileSecurity instance does not mark its access rules as modified.
-            var restoration = deniedFile.GetAccessControl(AccessControlSections.Access);
-            restoration.RemoveAccessRuleSpecific(denial);
+            // The persisted deny ACE can be canonicalized by NTFS. Reapply the original
+            // access section explicitly instead of assuming the added rule can be matched.
+            var restoration = new FileSecurity();
+            restoration.SetSecurityDescriptorSddlForm(originalDacl, AccessControlSections.Access);
             deniedFile.SetAccessControl(restoration);
         }
 
+        if (ObserveOpenOnly(denied) != LogAccessAttempt.Readable)
+            throw new InvalidOperationException("The restored disposable fixture was not readable.");
         if (deniedFile.GetAccessControl(AccessControlSections.Access)
-                .GetSecurityDescriptorSddlForm(AccessControlSections.Access) != originalDacl ||
-            ObserveOpenOnly(denied) != LogAccessAttempt.Readable)
-            throw new InvalidOperationException("Disposable fixture permissions were not restored.");
+                .GetSecurityDescriptorSddlForm(AccessControlSections.Access) != originalDacl)
+            throw new InvalidOperationException("The restored disposable fixture did not match its original access descriptor.");
         var safeAccess = ObserveOpenOnly(readable);
         if (safeAccess != LogAccessAttempt.Readable)
             throw new InvalidOperationException("The empty local fixture must be readable.");
