@@ -1,0 +1,14 @@
+# IIS and application-log handoff
+
+The maintainer is taking these two lanes back into direct development. Continue to follow [repository rules](../AGENTS.md) and [active reservations](../DEVELOPMENT-STATUS.md#active-reservations). Work done before this handoff is preserved. These tasks map to existing module criteria or to independent verification steps; this document does not expand the previously committed 120-task count and must not credit a single criterion twice.
+
+| Priority | Task | Acceptance and ownership |
+| --- | --- | --- |
+| 1 | IIS-11C and IIS-11D handoff verification | Keep their published source. The targeted IIS fixture projects passed 9 virtual-directory and 18 configuration/SNI checks in a second Release run. This does not read or confirm real IIS. |
+| 2 | APP-16J handoff verification | Keep its published source. The targeted log access fixture passed 16 checks in a second Release run. No live log or file-lock acceptance. |
+| 3 | IIS-11E: normalized pool and worker state | Develop independent synthetic source and tests that distinguish configured pool state and sampled worker evidence. Preserve unknown, ambiguous and no-observation cases. Do not query or start IIS. |
+| 4 | APP-16K: resolve existing Dot reservation | Check upstream for a verified delivery or arrange an explicit handoff before editing its files. If still reserved, work on APP-16L, not over the existing owner. |
+| 5 | APP-16L: independent bounded source-window verification | Normalize caller-supplied synthetic source observations; distinguish observed empty result, unsupported input and an unobserved, denied or locked window without reading messages or expanding paths. Integrate with published APP-16J/K only when its input contract is verified and ownership is clear. |
+| 6 | IIS and log hosted acceptance | Needs a separately approved disposable IIS fixture with known state, and sanitized authorized synthetic log files with lock and permission cases. No inspection or mutation of production, no server activation, no payload export, no release claim while the prerequisites are missing. |
+
+Exact bases: [IIS-11C](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/ee1102fc4dc6ee09fb9a69992b79cd0bff4b5ccc), [IIS-11D](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/4f730ce06148f1a256cfde2552701326d5604ceb), [APP-16J](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/e57f2f5f63d9d1fc836e5d686ac6e05e95b47798), and [APP-16K reservation](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/9a25d3209baf81ae370a7b3ba4e292ccdd2752e8). Fresh main takes precedence over this snapshot. Any new fully evidenced criterion must be assessed against the [master plan](../EMI-MASTER-PLAN-v1.0.0.md) before updating the [published rubric](project-status.md).
