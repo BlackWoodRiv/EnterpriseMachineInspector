@@ -539,6 +539,40 @@ try {
         throw 'Integrity CLI rejected the intact report.'
     }
 
+    $stage = 'Verify source identity after opt-in workbook export'
+    $sourceArtifacts = @('manifest.json', 'checksums.sha256') + @($manifest.artifacts | ForEach-Object { $_.path })
+    $sourceHashes = @{}
+    foreach ($artifactName in $sourceArtifacts) {
+        $sourceHashes[$artifactName] = (Get-FileHash -LiteralPath (Join-Path $result.output $artifactName) -Algorithm SHA256).Hash
+    }
+    $exportParent = New-Item -ItemType Directory -Path (Join-Path $root.FullName 'smoke-workbook-exports')
+    $export = & $Executable review --report $result.output --format coverage-hardware-xlsx --output $exportParent.FullName
+    if ($LASTEXITCODE -ne 0) { throw 'Opt-in hardware workbook export failed.' }
+    $exportData = $export | ConvertFrom-Json
+    if ($exportData.code -cne 'Exported' -or $exportData.classification -cne 'Restricted' -or
+        [System.IO.Directory]::GetParent($exportData.output).FullName -ne $exportParent.FullName) {
+        throw 'Workbook export scope or classification was not preserved.'
+    }
+    $checkedExport = & $Executable validate-workbook --export $exportData.output
+    if ($LASTEXITCODE -ne 0) { throw 'Workbook export failed integrity validation.' }
+    $checkedExportData = $checkedExport | ConvertFrom-Json
+    if (!$checkedExportData.valid -or $checkedExportData.classification -cne 'Restricted') {
+        throw 'Workbook validation lost source classification.'
+    }
+    $reopenedManifest = Get-Content -LiteralPath (Join-Path $result.output 'manifest.json') -Raw | ConvertFrom-Json
+    $reopenedReport = Get-Content -LiteralPath (Join-Path $result.output 'summary.json') -Raw | ConvertFrom-Json
+    if (!$manifest.scanId -or $manifest.scanId -cne $report.scanId -or
+        $reopenedManifest.scanId -cne $manifest.scanId -or $reopenedReport.scanId -cne $report.scanId) {
+        throw 'Opt-in workbook export must not alter source report identity.'
+    }
+    foreach ($artifactName in $sourceArtifacts) {
+        $afterHash = (Get-FileHash -LiteralPath (Join-Path $result.output $artifactName) -Algorithm SHA256).Hash
+        if ($sourceHashes[$artifactName] -cne $afterHash) {
+            throw 'Opt-in workbook export must not rewrite source report artifacts or sidecars.'
+        }
+    }
+    Write-Host 'Verified source report identity and artifact bytes after opt-in workbook export.'
+
     $stage = 'Reject changed report'
     Add-Content -LiteralPath (Join-Path $result.output 'index.html') -Value 'Windows smoke integrity fixture'
     $rejected = & $Executable validate --report $result.output
