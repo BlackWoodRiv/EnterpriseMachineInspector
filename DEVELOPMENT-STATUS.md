@@ -35,6 +35,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| REVIEW-F26 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
+
 
 ## Parallel implementation queue
 
@@ -44,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REVIEW-F26 | In progress | Audit workbook typing and spreadsheet interoperability limits | Review existing synthetic workbook contracts; do not claim Desktop Excel acceptance. |
 | APP-16K | In progress | P11 / MOD-G16: classify configured, framework and rolled log sources with explicit per-source consent | Synthetic opaque manifest only; no source discovery or data reads. |
 | WIN-10H | Verified (portable) | Distinguish observed zero accumulated CPU time from unmeasured samples | Portable fixtures verified; no further native reads and no utilization inference. |
 | REVIEW-F25 | Verified (source review) | Audit offline report integrity and behavior checklist | Source audit complete; composite offline operator acceptance not yet run. |
