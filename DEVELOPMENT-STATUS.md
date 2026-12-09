@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H55B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationEvidenceCorrelation.cs, tests/EMI.Tests/EvidenceRelationshipTests.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H55B | In progress | Integrate normalized application host process and configuration relationships into reports | Criterion 33.3: explicitly supplied one normalized synthetic snapshot. Restricted opaque references only; no file/process/registry reads, endpoints, raw settings or activity inference. |
+| MOD-H55B | Verified (portable partial) | Integrate normalized application host process and configuration relationships into reports | Wave J29; normalized synthetic report integration only. Actual H35/H39/H40 producer integration remains open. No live reads, raw settings, or inferred live activity. |
 | MOD-G59B | Verified (portable partial) | Project recorded clock offset into offline report observations | Criterion 38.6 portable integration slice. Existing typed samples only; no native queries, network, sync changes or identifiers. |
 | DOC-J13 | Verified | Publish entitlement criterion and refreshed project coverage | Documentation only. Preserve Wave J08 activation gap and scoped Windows designation. |
 | MOD-H59C | Verified (criterion complete) | Present supplied Windows license entitlement and its visible expiry separately | Criterion 37.3: explicitly supplied synthetic typed evidence only. No product keys, identifiers, native license queries, network or legal compliance conclusions. |
@@ -1239,3 +1238,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H59C | Present supplied Windows license entitlement and its visible expiry separately | Release 0 warnings/errors, 1581 .NET assertions including seven new entitlement checks plus expanded standard JSON/HTML proof, 88 Python checks and console smoke. No native entitlement or activation read. Module 37.2 remains open. |
 | 2026-12-09 | DOC-J13 | Publish entitlement criterion and refreshed project coverage | Generated exact ledger snapshot and passed generator check. 133/232 (57.3%); module 37 has 2 of 3 criteria, the activation gap remains. |
 | 2026-12-09 | MOD-G59B | Project recorded clock offset into offline report observations | Release 0 warnings/errors, 1590 .NET assertions (nine new), 88 Python checks and console smoke. Validated JSON/HTML distinguish observed zero, stale sample, denial, unavailable and cancellation. The native producer is still open; module 38.6 not credited. |
+| 2026-12-09 | MOD-H55B | Integrate normalized application host process and configuration relationships into reports | Release 0 warnings/errors, 1598 .NET assertions (eight new), 88 Python checks and console smoke. Validated restricted JSON/HTML preserve ambiguous, missing and scoped inferred links without emitting ambiguous candidate identifiers. No rubric increase: actual normalized producer integration remains open. |

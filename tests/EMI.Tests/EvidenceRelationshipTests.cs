@@ -1,4 +1,6 @@
 using EMI.Application.Analysis;
+using EMI.Domain;
+using EMI.Reporting;
 
 internal static class EvidenceRelationshipTests
 {
@@ -8,6 +10,7 @@ internal static class EvidenceRelationshipTests
     public static void Run(Action<bool, string> check)
     {
         CheckApplicationCorrelation(check);
+        CheckApplicationReport(check);
 
         var configured = Claim("site-a", "pool-1", RelationshipKind.UsesConfigured, RelationshipConfidence.High);
         var observed = Claim("pool-1", "endpoint-1", RelationshipKind.ObservedConnectionTo,
@@ -155,6 +158,71 @@ internal static class EvidenceRelationshipTests
         CheckRejected(() => ApplicationEvidenceCorrelation.Correlate(
             [app], Enumerable.Repeat(candidate, ApplicationEvidenceCorrelation.MaxCandidates + 1)),
             check, "oversized application candidate evidence, even when duplicated");
+    }
+
+    private static void CheckApplicationReport(Action<bool, string> check)
+    {
+        var app = new ApplicationEvidenceReferences("app-id", "app-evidence", "host-key", "process-key", "config-key");
+        var host = new ApplicationEvidenceCandidate(ApplicationEvidenceRole.Host, "host-key", "host-id", "host-evidence");
+        var process = new ApplicationEvidenceCandidate(ApplicationEvidenceRole.Process, "process-key", "proc-id", "proc-evidence");
+        var config = new ApplicationEvidenceCandidate(ApplicationEvidenceRole.Configuration, "config-key", "config-id", "config-evidence");
+        static Observation Field(Collection result, ApplicationEvidenceRole role, string name) =>
+            result.Observations.Single(item => item.Entity.EndsWith('/' + role.ToString(), StringComparison.Ordinal) &&
+                item.Field == name);
+
+        var normal = ApplicationEvidenceCorrelation.Project([app], [config, host, process],
+            First.ToOffset(TimeSpan.FromHours(2)));
+        check(normal.Status == RunStatus.Success && normal.Observations.Count == 15 &&
+            Field(normal, ApplicationEvidenceRole.Host, "inferredTargetId").Value is "host-id" &&
+            Field(normal, ApplicationEvidenceRole.Process, "inferredTargetId").Value is "proc-id" &&
+            Field(normal, ApplicationEvidenceRole.Configuration, "inferredTargetId").Value is "config-id",
+            "Distinct normalized host, process and configuration producer references are joined into the report");
+        check(normal.Observations.All(item => item is { Classification: DataClassification.Restricted,
+            EvidenceType: "Inferred", Confidence: "Low" } && item.ObservedAtUtc == First &&
+            item.ObservedAtUtc.Offset == TimeSpan.Zero) &&
+            Field(normal, ApplicationEvidenceRole.Host, "applicationEvidenceId").Value is "app-evidence" &&
+            Field(normal, ApplicationEvidenceRole.Host, "targetEvidenceIds").Value is IReadOnlyList<string> ids &&
+            ids.SequenceEqual(["host-evidence"]),
+            "Opaque source evidence is retained with UTC context and cannot masquerade as verified activity");
+
+        var ambiguous = ApplicationEvidenceCorrelation.Project([app with { ConfigurationKey = null }],
+            [host, host with { TargetId = "ambiguous-ID", EvidenceId = "ambiguous-evidence" }], First);
+        check(ambiguous.Status == RunStatus.Partial &&
+            Field(ambiguous, ApplicationEvidenceRole.Host, "correlationState").Value is "Ambiguous" &&
+            Field(ambiguous, ApplicationEvidenceRole.Host, "candidateCount").Value is 2 &&
+            Field(ambiguous, ApplicationEvidenceRole.Host, "inferredTargetId").Value is null &&
+            Field(ambiguous, ApplicationEvidenceRole.Process, "correlationState").Value is "Unresolved" &&
+            Field(ambiguous, ApplicationEvidenceRole.Configuration, "correlationState").Value is "MissingReference",
+            "Missing reference, missing producer and ambiguous evidence are distinct");
+        var self = ApplicationEvidenceCorrelation.Project([app], [host with { TargetId = "app-id" }], First);
+        check(Field(self, ApplicationEvidenceRole.Host, "correlationState").Value is "InvalidSelfReference" &&
+            Field(self, ApplicationEvidenceRole.Host, "inferredTargetId").Value is null,
+            "Self references are not treated as relationships");
+        var bounded = ApplicationEvidenceCorrelation.Project([app], new[] {process, config}.Concat(
+            Enumerable.Range(0, EvidenceRelationshipSet.MaxEvidenceIds + 1)
+                .Select(index => host with { EvidenceId = $"evidence-{index:D3}" })), First);
+        check(bounded.Status == RunStatus.Partial &&
+            Field(bounded, ApplicationEvidenceRole.Host, "targetEvidenceIds") is
+                { Value: IReadOnlyList<string> boundedIds, ValueStatus: "Truncated" } &&
+            boundedIds.Count == EvidenceRelationshipSet.MaxEvidenceIds, "Export limits provenance independently");
+        check(ApplicationEvidenceCorrelation.Project([], [host], First).Status == RunStatus.Skipped,
+            "No links are invented for an empty application scope");
+        CheckRejected(() => ApplicationEvidenceCorrelation.Project([app], [host], default), check, "an unknown snapshot time");
+        var snapshot = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", First, First,
+            RunStatus.Partial, [new(Guid.NewGuid(), new("33", "Dependency graph"), First, First, 0, ambiguous)]);
+        var directory = Directory.CreateTempSubdirectory("emi-application-correlation-");
+        try
+        {
+            ReportWriter.Write(snapshot, directory);
+            var bundle = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = System.Text.Json.JsonSerializer.Serialize(bundle.Report, ReportWriter.Json);
+            check(bundle is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("Ambiguous", StringComparison.Ordinal) && json.Contains("Ambiguous", StringComparison.Ordinal) &&
+                !html.Contains("ambiguous-ID", StringComparison.Ordinal) && !json.Contains("ambiguous-evidence", StringComparison.Ordinal),
+                "Ambiguous identifiers never leak into standard validated JSON or HTML");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 
     private static void CheckRejected(Action action, Action<bool, string> check, string input)

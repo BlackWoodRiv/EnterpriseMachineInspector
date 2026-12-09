@@ -1,3 +1,5 @@
+using EMI.Domain;
+
 namespace EMI.Application.Analysis;
 
 public enum ApplicationEvidenceRole { Host, Process, Configuration }
@@ -85,6 +87,50 @@ public static class ApplicationEvidenceCorrelation
             }
         }
         return links.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Projects joins from one explicitly selected normalized snapshot. An inferred association is not a
+    /// verified runtime relationship. Ambiguous candidates are counted but never selected or serialized.
+    /// </summary>
+    public static Collection Project(IEnumerable<ApplicationEvidenceReferences> applications,
+        IEnumerable<ApplicationEvidenceCandidate> candidates, DateTimeOffset snapshotAt)
+    {
+        if (snapshotAt == default)
+            throw new ArgumentOutOfRangeException(nameof(snapshotAt));
+
+        var links = Correlate(applications, candidates);
+        const string coverage = "Normalized snapshot correlations only; not validation of live relationships.";
+        if (links.Count == 0)
+            return new(RunStatus.Skipped, coverage, []);
+        const string source = "Scoped application evidence reference join";
+        var at = snapshotAt.ToUniversalTime();
+        bool complete = true;
+        var rows = new List<Observation>(links.Count * 5);
+        foreach (var link in links)
+        {
+            var match = link.State == ApplicationEvidenceLinkState.Correlated ? link.Matches.Single() : null;
+            bool selfReference = match?.TargetId == link.ApplicationId;
+            if (selfReference)
+                match = null;
+            string state = selfReference ? "InvalidSelfReference" : link.State.ToString();
+            bool limited = match?.EvidenceIds.Count > EvidenceRelationshipSet.MaxEvidenceIds;
+            complete &= match is not null && !limited;
+            string entity = $"applicationCorrelation/{link.ApplicationId}/{link.Role}";
+            Add("correlationState", state, "Present");
+            Add("applicationEvidenceId", link.ApplicationEvidenceId, "Present");
+            Add("candidateCount", link.Matches.Count, "Present", "count");
+            Add("inferredTargetId", match?.TargetId, match is null ? "Unresolved" : "Present");
+            Add("targetEvidenceIds", match is null ? null : Array.AsReadOnly(
+                match.EvidenceIds.Take(EvidenceRelationshipSet.MaxEvidenceIds).ToArray()),
+                match is null ? "Unresolved" : limited ? "Truncated" : "Present");
+
+            void Add(string field, object? value, string status, string? unit = null) =>
+                rows.Add(new(entity, field, value, source, at, unit, status, "Inferred", "Low",
+                    DataClassification.Restricted));
+        }
+
+        return new(complete ? RunStatus.Success : RunStatus.Partial, coverage, rows.AsReadOnly());
     }
 
     private static bool ValidOptionalId(string? value) => value is null || ValidId(value);
