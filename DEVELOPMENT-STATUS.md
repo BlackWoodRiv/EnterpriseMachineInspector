@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-10B | Codex process CPU task | 2026-12-09 | Module 10 collector and its fixtures. README and Windows smoke are owned by WIN-02B and are outside this reservation. | Reporting, policy and other collectors can proceed. |
 | WIN-17C | Codex | 2026-12-09 | Own module 17 key usage metadata and fixtures. Shared overlap: README.md and DEVELOPMENT-STATUS.md. | Other collectors and Windows smoke can proceed. |
 
 ## Parallel implementation queue
@@ -68,7 +67,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-06 | Partial | Add route, endpoint and additional network metadata after interface inventory. | Local read APIs only |
 | WIN-05, WIN-07 | Ready | Separate collectors for users/groups and firewall policy. | Read-only APIs; no network sweep or active probing |
 | WIN-10A | Verified (portable) | Add bounded, read-only local process identity and memory snapshots. | Local process APIs |
-| WIN-10B | In progress | Add cumulative process CPU time with explicit availability and units. | Local process APIs |
+| WIN-10B | Verified (portable and Windows scan regression) | Add cumulative process CPU time with explicit availability and units. | Local process APIs |
 | WIN-10 | Partial | Add timed CPU sampling, process I/O and endpoint correlation. | WIN-10A and authorization for active diagnostics |
 | WIN-17A | Verified (portable) | Read selected LocalMachine certificate stores and report public fingerprints and validity metadata. | Local read APIs |
 | WIN-17B | Verified (Windows CI) | Report public-key and signature algorithm OIDs without key export or trust evaluation. | Local certificate stores |
@@ -148,3 +147,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-06B | Added IPv4 interface index, MTU and DHCP state as Restricted local evidence. IPv4 absence and access failure remain distinct. | Release build and 157 portable assertions passed. The Windows Server 2022 smoke check passed in [GitHub Actions run 48215520396](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48215520396). IPv6 link properties, routes and endpoint ownership remain pending. |
 | 2026-12-09 | REPORT-39A | Added an in-memory compatibility check for snapshot schema, independently confirmed machine identity and matching planned scope. | Release build passed with zero warnings and 184 portable assertions passed. Validated input loading, observed-coverage assessment, field deltas and CLI integration remain pending. |
 | 2026-12-09 | WIN-02B | Added observed BIOS or UEFI boot mode with explicit unreadable and unresolved states. | Release build passed with zero warnings, 190 portable assertions passed, schema and module planning checks passed, and the win-x64 package cross-published. Live Windows smoke remains pending. |
+| 2026-12-09 | WIN-10B | Added cumulative process CPU time in milliseconds with an independent availability status. | Release build and 185 portable assertions passed. The Windows scan regression passed in [GitHub Actions run 48215942435](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48215942435). The new field's numeric result was checked with fixtures; direct Windows comparison and timed utilization remain pending. |
