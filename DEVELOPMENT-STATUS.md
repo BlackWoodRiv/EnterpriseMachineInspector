@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| REPORT-31AG | Jarvis | 2026-12-09 | tests/ReportDashboardBrowserSmoke.cjs, tests/EMI.Tests/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-31AG | In progress | Verify mixed-direction long evidence in the mobile dashboard | Synthetic Persian/Latin text only; use actual responsive browser and no network/user report data |
 | REPORT-31AD | Verified statically; hosted Chromium pending | Separate execution coverage and findings availability in report navigation | Release build with 1010 assertions and offline CSP/escape policy passed. New native section navigation distinguishes recorded execution coverage from findings the report did not evaluate. |
 | WIN-09F | Verified (portable) | Verify unresolved service hosting across bounded flag combinations | Release build without warnings and 1009 assertions passed. All 512 low flag combinations and selected high bits preserve the eight allowed host shapes; a valid running PID remains independent of unknown host flags. |
 | REPORT-39K | Verified (portable) | Reject a valid comparison bundle with a different machine identity | Release build without warnings and 1007 assertions passed. The separately verified bundle with a different machine identifier is rejected even with explicit confirmation; rejection retains no identifier, fields or changes. |
