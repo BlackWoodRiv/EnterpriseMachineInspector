@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [9b06be80](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/9b06be806dffbec564d909b162ea3df66ee8c5e2).
+Evidence snapshot: **2026-12-09 UTC** at [6eec8390](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/6eec8390cc032988acba8de2c0ab8dce97f43aca).
 
-**Implementation coverage: 146/232 criteria (62.9%).**
-Modules: 5 complete, 35 partial, 0 not started, out of 40.
+**Implementation coverage: 147/232 criteria (63.4%).**
+Modules: 6 complete, 34 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -56,7 +56,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 30 | [Backup](#module-30) | 4/4 (100%) | Complete | Scoped Windows |
 | 31 | [Environment](#module-31) | 4/7 (57%) | Partial | Scoped Windows |
 | 32 | [Application health](#module-32) | 4/5 (80%) | Partial | Portable fixtures |
-| 33 | [Dependency graph](#module-33) | 3/4 (75%) | Partial | Portable fixtures |
+| 33 | [Dependency graph](#module-33) | 4/4 (100%) | Complete | Portable fixtures |
 | 34 | [Vulnerabilities](#module-34) | 4/4 (100%) | Complete | Portable fixtures |
 | 35 | [System health](#module-35) | 6/6 (100%) | Complete | Portable fixtures |
 | 36 | [Configuration drift](#module-36) | 5/5 (100%) | Complete | Portable fixtures |
@@ -427,7 +427,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 - Delivered (ANALYSIS-33A): Build a bounded deterministic immutable graph from caller-supplied opaque evidence identities
 - Delivered (ANALYSIS-33B): Represent supplied relationship confidence, scope, validation time and ambiguous or unresolved outcomes
-- Open: Correlate application, host, process and configuration evidence from normalized producers
+- Delivered (MOD-H55D): Correlate application, host, process and configuration evidence from normalized producers
 - Delivered (APP-33C): Correlate database, package, certificate and diagnostic relationships while preserving their provenance
 
 ### Module 34

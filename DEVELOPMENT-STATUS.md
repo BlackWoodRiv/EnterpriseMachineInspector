@@ -35,12 +35,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-J31 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 146/232 (62.9%). Wave H has nineteen finished tasks, thirty-one newly credited criteria, and twenty partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records eleven completed criteria and thirteen portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 147/232 (63.4%). Wave H has twenty finished tasks, thirty-two newly credited criteria, and nineteen partials. Module 30 is rubric-complete with scoped Windows evidence; modules 33, 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records twelve completed criteria and twelve portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-J31 | In progress | Publish the complete dependency graph module rubric | Documentation only. Module 33 rubric complete on portable fixtures, no live or full Windows claim. |
+| DOC-J31 | Verified | Publish the complete dependency graph module rubric | Documentation only. Module 33 rubric complete on portable fixtures, no live or full Windows claim. |
 | MOD-H55D | Verified (criterion complete) | Connect normalized application, IIS, process and configuration producers to correlation | Criterion 33.3/J29 synthetic normalized reports from existing producers (modules 12, 11, 10 and 13). Caller binds exact opaque scope/references; no live root/provider reads, process control, inferred causation or active IIS. |
 | DOC-J30 | Verified | Record verified synthetic certificate-store associations | Documentation only. No criterion increase or Windows evidence claim. |
 | MOD-H44 | Verified (portable partial) | Preserve distinct public certificate-store associations in portable scoped evidence | J14 / 17.8 portable partial. Explicit synthetic approved store tokens and opaque test certificate keys only; no real store, private key, trust checks, activation, or native coverage. |
@@ -1323,3 +1322,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H44 | Preserve distinct public certificate-store associations in portable scoped evidence | Seven portable synthetic store association checks, 1626 .NET assertions, 88 Python checks and console smoke. Restricted validated JSON/HTML preserve distinct opaque memberships, scoped denial and ambiguities; no native store inventory or criterion 17.8 credit. |
 | 2026-12-09 | DOC-J30 | Record verified synthetic certificate-store associations | Reconciled direct queue after MOD-H44. Unchanged rubric 146/232 (62.9%); 11 criteria, 13 direct partials, 16 undelivered. |
 | 2026-12-09 | MOD-H55D | Connect normalized application, IIS, process and configuration producers to correlation | Six targeted module actual-producer synthetic integrations, 1626 .NET assertions, 88 Python checks and console smoke. Accepted canonical portable outputs from application, IIS, process counters and settings; rejects foreign scope, stale/missing and ambiguous evidence. Validated restricted JSON/HTML, no live discovery or Windows claim. Module 33 rubric complete at PortableFixtures. |
+| 2026-12-09 | DOC-J31 | Publish the complete dependency graph module rubric | Generated exact ledger snapshot and passed generator check. 147/232 (63.4%); 6 complete/34 partial. Module 33 has four of four, portable only, J29 complete. |
