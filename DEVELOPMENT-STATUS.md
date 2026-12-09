@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| REVIEW-F07 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REVIEW-F07 | In progress | Audit IPv4 and IPv6 local prefix coverage semantics | Review offline four-counter semantics; no active network queries. |
 | WIN-08G | Verified (portable) | Test wrong-type uninstall metadata without treating it as empty | Portable fixtures verified; no further registry reads and no invalid values emitted. |
 | REVIEW-F06 | Verified (source review) | Audit hosted Windows-smoke diagnostic status and stage reporting | Source audit complete; deliberate stage-failure fixture remains a follow-up. |
 | WAVE-60G | Verified (planning) | Queue sixty additional module completion tasks after wave F | Planning only; implementation starts after the initial sixty are resolved. |
