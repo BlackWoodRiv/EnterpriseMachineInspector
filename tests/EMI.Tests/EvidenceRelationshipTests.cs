@@ -7,6 +7,8 @@ internal static class EvidenceRelationshipTests
 
     public static void Run(Action<bool, string> check)
     {
+        CheckApplicationCorrelation(check);
+
         var configured = Claim("site-a", "pool-1", RelationshipKind.UsesConfigured, RelationshipConfidence.High);
         var observed = Claim("pool-1", "endpoint-1", RelationshipKind.ObservedConnectionTo,
             RelationshipConfidence.Verified, validated: First.AddMinutes(30));
@@ -99,6 +101,61 @@ internal static class EvidenceRelationshipTests
         DateTimeOffset? validated = null) =>
         new(from, to, kind, confidence, status, evidence ?? ["evidence-1"], source,
             first ?? First, last ?? Last, validated);
+
+    private static void CheckApplicationCorrelation(Action<bool, string> check)
+    {
+        ApplicationEvidenceReferences[] apps = [
+            new("app-b", "app-obs-b", null, "shared", "config"),
+            new("app-a", "app-obs-a", "shared", "absent", null)
+        ];
+        ApplicationEvidenceCandidate[] candidates = [
+            new(ApplicationEvidenceRole.Configuration, "config", "config-target", "config-obs"),
+            new(ApplicationEvidenceRole.Process, "shared", "process-z", "process-obs-z"),
+            new(ApplicationEvidenceRole.Host, "shared", "host-a", "host-obs-b"),
+            new(ApplicationEvidenceRole.Process, "shared", "process-a", "process-obs-a"),
+            new(ApplicationEvidenceRole.Host, "shared", "host-a", "host-obs-a"),
+            new(ApplicationEvidenceRole.Host, "shared", "host-a", "host-obs-a")
+        ];
+        var links = ApplicationEvidenceCorrelation.Correlate(apps, candidates);
+        check(links.Count == 6 && links.Select(link => link.ApplicationId)
+            .SequenceEqual(["app-a", "app-a", "app-a", "app-b", "app-b", "app-b"]) &&
+            links[0] is { Role: ApplicationEvidenceRole.Host, State: ApplicationEvidenceLinkState.Correlated,
+                ApplicationEvidenceId: "app-obs-a" } &&
+            links[0].Matches.Single().EvidenceIds.SequenceEqual(["host-obs-a", "host-obs-b"]),
+            "Only same-role candidates join, with stable application order and distinct source evidence");
+
+        check(links[1] is { State: ApplicationEvidenceLinkState.Unresolved, Matches.Count: 0 } &&
+            links[2] is { State: ApplicationEvidenceLinkState.MissingReference, Matches.Count: 0 } &&
+            links[3] is { State: ApplicationEvidenceLinkState.MissingReference } &&
+            links[4] is { State: ApplicationEvidenceLinkState.Ambiguous } &&
+            links[4].Matches.Select(match => match.TargetId).SequenceEqual(["process-a", "process-z"]) &&
+            links[5] is { State: ApplicationEvidenceLinkState.Correlated } &&
+            links[5].Matches.Single().TargetId == "config-target",
+            "Missing references stay distinct from unmatched and ambiguous references; configuration is joined by role");
+
+        var reversed = ApplicationEvidenceCorrelation.Correlate(apps.Reverse(), candidates.Reverse());
+        check(System.Text.Json.JsonSerializer.Serialize(links) == System.Text.Json.JsonSerializer.Serialize(reversed),
+            "Application evidence correlation is deterministic under input reordering");
+
+        var app = apps[0];
+        var candidate = candidates[0];
+        candidates[0] = candidate with { EvidenceId = "changed" };
+        check(links[5].Matches.Single().EvidenceIds.Single() == "config-obs" &&
+            ApplicationEvidenceCorrelation.Correlate([], candidates).Count == 0,
+            "Correlation does not retain mutable input or invent links for absent applications");
+
+        CheckRejected(() => ApplicationEvidenceCorrelation.Correlate([app, app], candidates),
+            check, "duplicate application identity in a snapshot");
+        CheckRejected(() => ApplicationEvidenceCorrelation.Correlate(
+            [app with { ConfigurationKey = @"C:\private.txt" }], candidates),
+            check, "a non-opaque configuration token");
+        CheckRejected(() => ApplicationEvidenceCorrelation.Correlate(
+            [app], [candidate with { Role = (ApplicationEvidenceRole)99 }]),
+            check, "an undefined application producer role");
+        CheckRejected(() => ApplicationEvidenceCorrelation.Correlate(
+            [app], Enumerable.Repeat(candidate, ApplicationEvidenceCorrelation.MaxCandidates + 1)),
+            check, "oversized application candidate evidence, even when duplicated");
+    }
 
     private static void CheckRejected(Action action, Action<bool, string> check, string input)
     {
