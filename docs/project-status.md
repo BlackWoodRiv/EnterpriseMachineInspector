@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [b1df7f9d](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/b1df7f9d931102fd549899a19bfaaaa3cd572bc1).
+Evidence snapshot: **2026-12-09 UTC** at [431f1ebb](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/431f1ebbbf15050ffa7849b6772eefda9a797e58).
 
-**Implementation coverage: 135/232 criteria (58.2%).**
+**Implementation coverage: 136/232 criteria (58.6%).**
 Modules: 5 complete, 35 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -35,7 +35,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 09 | [Windows services](#module-09) | 7/9 (77%) | Partial | Scoped Windows |
 | 10 | [Processes and performance](#module-10) | 5/8 (62%) | Partial | Scoped Windows |
 | 11 | [IIS infrastructure](#module-11) | 2/7 (28%) | Partial | Portable fixtures |
-| 12 | [Application discovery](#module-12) | 3/5 (60%) | Partial | Portable fixtures |
+| 12 | [Application discovery](#module-12) | 4/5 (80%) | Partial | Portable fixtures |
 | 13 | [Application configuration](#module-13) | 2/6 (33%) | Partial | Portable fixtures |
 | 14 | [Databases](#module-14) | 3/7 (42%) | Partial | Portable fixtures |
 | 15 | [Dependencies and packages](#module-15) | 4/6 (66%) | Partial | Portable fixtures |
@@ -213,7 +213,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Open: Discover and deduplicate only approved application roots and preserve multiple applications in one root.
 - Delivered (APP-12G): Classify supported published or source-present technologies using static deployment evidence.
 - Delivered (APP-12H): Report supported application identity, architecture, hosting and runtime metadata without loading executable code.
-- Open: Verify publish-only, single-file, obfuscated and unavailable evidence cases in target fixtures.
+- Delivered (APP-12K): Verify publish-only, single-file, obfuscated and unavailable evidence cases in target fixtures.
 
 ### Module 13
 
