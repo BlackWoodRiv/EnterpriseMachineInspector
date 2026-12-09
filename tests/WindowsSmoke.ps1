@@ -190,6 +190,43 @@ try {
     }
     Write-Host 'Verified fixed-drive coverage and counts on the hosted Windows runner.'
 
+    $stage = 'System volume filesystem capability flags'
+    # Query the same disposable root independently; omit label, serial and filesystem-name buffers.
+    # https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-getvolumeinformationw
+    Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+public static class EmiWindowsSmokeVolumeProbe
+{
+    [DllImport("kernel32.dll", EntryPoint = "GetVolumeInformationW", ExactSpelling = true,
+        CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ReadFlags(string root, System.IntPtr volumeName, uint volumeNameLength,
+        System.IntPtr serialNumber, System.IntPtr maxComponentLength, out uint flags,
+        System.IntPtr fileSystemName, uint fileSystemNameLength);
+}
+'@
+    [uint32]$fileSystemFlags = 0
+    if (![EmiWindowsSmokeVolumeProbe]::ReadFlags("$env:SystemDrive\", [IntPtr]::Zero, 0,
+            [IntPtr]::Zero, [IntPtr]::Zero, [ref]$fileSystemFlags, [IntPtr]::Zero, 0)) {
+        throw 'The independent hosted system-volume flags query failed.'
+    }
+    $requiredFileSystemFlags = @{
+        fileSystemPreservesNameCase = 0x02
+        fileSystemSupportsUnicodeNames = 0x04
+        fileSystemSupportsFileCompression = 0x10
+        fileSystemSupportsSparseFiles = 0x40
+    }
+    foreach ($field in $requiredFileSystemFlags.Keys) {
+        $item = @($systemVolume | Where-Object { $_.field -ceq $field })
+        $expectedFlag = ($fileSystemFlags -band $requiredFileSystemFlags[$field]) -ne 0
+        if ($item.Count -ne 1 -or $item[0].valueStatus -cne 'Present' -or
+            $item[0].value -isnot [bool] -or $item[0].value -ne $expectedFlag -or
+            $item[0].source -cne 'GetVolumeInformationW.lpFileSystemFlags') {
+            throw ('Reported system-volume capability did not match the hosted native flag: ' + $field)
+        }
+    }
+    Write-Host 'Verified four system-volume filesystem capability flags on hosted Windows.'
+
     $stage = 'OS registry evidence'
     $os = $report.runs | Where-Object { $_.collector.id -eq '02' }
     $boot = $os.result.observations | Where-Object { $_.field -eq 'estimatedBootTimeUtc' }
