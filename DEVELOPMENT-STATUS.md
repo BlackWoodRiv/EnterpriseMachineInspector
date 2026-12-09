@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| WIN-04Q | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedVolumeMountReport.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-04Q | In progress | Report supplied mounted-volume coverage without inferring absent roots | W70-12 / 04.6 preparation: approved opaque synthetic volume and mount references, independent coverage of drive letters, directory mounts and volume kinds. No Windows volume enumeration, filesystem, paths, or rubric credit. |
 | WIN-04P | Implemented (portable topology projection; native gate open) | Project supplied disk partition and volume associations with bounded extents | W70-11 / 04.5 preparation: normalized synthetic disk, volume and partition references and extent provenance; no storage I/O, mount paths, native Windows claims, or rubric credit. |
 | WIN-26C | Implemented (portable PnP association; representative hardware gate open) | Project approved PnP device-class and driver association evidence | W70-50 / 26.2 preparation: normalized synthetic opaque device/driver references, exact observed coverage and approved device classes; no native PnP, device paths, identifiers in reports, or rubric credit. |
 | APP-11F | Implemented (portable scan bridge; default native provider remains open) | Connect supplied IIS configuration evidence to explicitly scoped scan orchestration | W70-29 preparation: portable injected normalized provider only, explicit expiry and exact evidence scope, never auto-register or read files or OS. No second CI attempt or rubric promotion. |
