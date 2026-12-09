@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G48 | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/09/WindowsServiceCollector.cs, tests/EMI.Tests/Collectors/09/WindowsServiceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G48 | In progress | Preserve explicit scoped service-origin provenance without name inference | Only typed supplied declarations; no path/registry expansion, service control changes, privilege changes, or system/trust inference. |
 | MOD-G14 | Implemented (portable partial) | Normalize approved provider connection metadata without values | Presence-only scoped fixture categories; no raw connection parsing or live provider verification. |
 | MOD-G30 | Implemented (portable partial) | Separate approved backup software registration and service evidence | Only caller-supplied scoped metadata, with no live catalog/service integration, schedules, actual backup or restore validation. |
 | MOD-G17 | Implemented (portable partial) | Summarize same-certificate membership across already scoped public stores | Only already scoped certificate metadata; no added stores, private keys, trust validation or network traffic; actual additional-store acceptance remains open. |
