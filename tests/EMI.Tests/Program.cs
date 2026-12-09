@@ -139,6 +139,7 @@ SnapshotCadencePolicyTests.Run(Check);
 VulnerabilityAdvisoryMatcherTests.Run(Check);
 DiagnosticSeverityRateTests.Run(Check);
 CapacityEvidenceFreshnessTests.Run(Check);
+SnapshotWindowCoverageTests.Run(Check);
 var resultWriter = emitFixture ? Console.Error : Console.Out;
 resultWriter.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
 if (emitFixture)
