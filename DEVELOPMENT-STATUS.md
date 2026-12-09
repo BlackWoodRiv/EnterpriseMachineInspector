@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-01D | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-01D | In progress | Regenerate public progress from the verified storage rubric | Rebuild from the exact published ledger revision; do not broaden module or platform acceptance. |
 | MODULE-01I | Verified (rubric reconciliation) | Credit the verified fixed-volume free-space unit criterion | Exactly one criterion points to MOD-G04, with Windows scope still partial. Other storage and release gates are unchanged. |
 | MOD-G13 | Verified (portable) | Summarize approved configuration-source ownership and ambiguous claims | Portable synthetic ownership only; no approval inference, source discovery or raw configuration reads. |
 | MOD-G04A | Verified statically; Windows CI pending | Verify fixed-volume free-space unit conversion on hosted Windows | Hosted exact result pending. Test covers snapshot arithmetic and explicit unavailable results only. |
