@@ -36,5 +36,16 @@ internal static class SnapshotCadenceTests
         check(SnapshotCadence.Summarize(Enumerable.Repeat<DateTimeOffset?>(null, SnapshotCadence.MaximumEntries + 1)) is
             { State: SnapshotCadenceState.LimitExceeded, ObservedCount: 0, MissingCount: 0, MedianObservedInterval: null },
             "Missing entries count against the budget without disclosing partial statistics");
+
+        check(SnapshotCadence.Summarize([start.AddTicks(1), start, start.ToOffset(TimeSpan.FromHours(2)), null, start])
+            is { ObservedCount: 4, MissingCount: 1, UniqueTimestampCount: 2, DuplicateTimestampCount: 2 },
+            "Exact UTC duplicates are counted separately from unique instants and missing entries");
+        check(SnapshotCadence.Summarize([start, start, start]) is
+            { UniqueTimestampCount: 1, DuplicateTimestampCount: 2 },
+            "An entirely repeated instant contributes one unique timestamp");
+        check(SnapshotCadence.Summarize([null]) is { UniqueTimestampCount: 0, DuplicateTimestampCount: 0 } &&
+            SnapshotCadence.Summarize(Enumerable.Repeat<DateTimeOffset?>(start, SnapshotCadence.MaximumEntries + 1))
+            is { UniqueTimestampCount: 0, DuplicateTimestampCount: 0, State: SnapshotCadenceState.LimitExceeded },
+            "Missing and rejected inputs expose no timestamp counts");
     }
 }

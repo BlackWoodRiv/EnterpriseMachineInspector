@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-05H | Codex | 2026-12-09 | src/EMI.Reporting/SnapshotCadence.cs, tests/EMI.Tests/Reporting/SnapshotCadenceTests.cs. Shared overlap: DEVELOPMENT-STATUS.md. | Independent work outside these paths can proceed. |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -40,7 +39,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | WIN-38G | In progress | Distinguish missing, unknown, and configured Windows Time modes | Only classify already read registry declarations; no peer lookup or live sync claims. |
-| REPORT-05H | In progress | Separate duplicate timestamps from unique snapshot coverage | Bounded caller-supplied timestamps and synthetic fixtures |
+| REPORT-05H | Verified (portable) | Separate duplicate timestamps from unique snapshot coverage | Bounded caller-supplied timestamps and synthetic fixtures |
 | WIN-38F | Verified (portable) | Report local UTC offset in minutes as typed evidence | Portable fixtures verified; no additional reads or Windows synchronization claims. |
 | REPORT-05G | Verified (portable) | Compute the longest uncovered span in a bounded snapshot review window | Caller-supplied normalized timestamps and synthetic fixtures only. |
 | WIN-02D | Verified (portable) | Separate OS build revision availability from major build evidence | Portable fixtures verified; registry evidence is independent from observed runtime version. |
@@ -700,3 +699,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-02D | Separate OS build revision availability from major build evidence | Release build without warnings; 1118 .NET assertions and 86 Python tests passed. Numeric build and registry revision availability are distinguished; zero revision is retained and malformed/overflow build labels are not interpreted. Existing raw labels and runtime observations are preserved. |
 | 2026-12-09 | REPORT-05G | Return the longest uncovered duration in a bounded review window from caller-supplied UTC coverage intervals. | Release build passed with zero warnings and 1126 portable assertions passed, including eight new synthetic checks. Validates bounds, clips intervals, and handles empty, overlapping, adjacent and fully covered inputs. Pure in-memory calculation with no live Windows verification or report output changes. |
 | 2026-12-09 | WIN-38F | Report local UTC offset in minutes as typed evidence | Release build without warnings; 1127 .NET assertions and 86 Python tests passed. Adds signed UTC offset in minutes from the original captured instant, preserves seconds and fractional-hour offsets, and retains denial and unresolved states. |
+| 2026-12-09 | REPORT-05H | Separate duplicate timestamps from unique snapshot coverage | Release build passed with zero warnings and 1130 portable assertions passed, including three synthetic checks for exact UTC duplicates, missing evidence and limits. Runtime counts only; serialized cadence and existing interval semantics are preserved. |

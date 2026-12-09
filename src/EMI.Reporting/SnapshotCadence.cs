@@ -21,6 +21,14 @@ public sealed record SnapshotCadence(
 {
     public const int MaximumEntries = 512;
 
+    /// <summary>Number of observed entries beyond the first at each exact UTC instant.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int DuplicateTimestampCount => EqualInstantIntervals;
+
+    /// <summary>Number of distinct observed UTC instants, excluding missing timestamps.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int UniqueTimestampCount => ObservedCount - DuplicateTimestampCount;
+
     /// <summary>
     /// Orders at most 512 supplied timestamps by UTC instant. A null is missing evidence;
     /// gaps are between adjacent known timestamps and may span unobserved snapshots.
