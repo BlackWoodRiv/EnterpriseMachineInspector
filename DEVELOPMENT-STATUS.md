@@ -38,6 +38,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | MOD-H37 | Codex | 2026-12-09 | src/EMI.Application/Analysis/ProcessSamplingWindow.cs, tests/EMI.Tests/Analysis/ProcessSamplingWindowTests.cs and module 10 criterion in src/EMI.Application/ModuleProgressCriteria01To20.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, tests and modules may proceed. |
+| MOD-H12 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/EventRetentionWindow.cs, tests/EMI.Tests/Analysis/EventRetentionWindowTests.cs, tests/EMI.EventQueryProbe/DisposableEventCursorCases.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+
 
 ## Wave H module-completion queue
 
@@ -51,6 +53,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H12 | In progress | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
 | MOD-H37 | In progress | Verify bounded monotonic process sampling and preserve PID reuse and short-lived process evidence | Injected snapshot source and clock; cancellation and timeout fixtures. |
 | DOC-01X | Verified | Record verified Windows event cursor evidence and the Wave H checkpoint | Documentation only; no rubric, platform grade, README/Wiki links or product code changes. |
 | MOD-H27 | Verified (portable partial) | Preserve recorded restore tests independently from backup-file presence | Synthetic supplied restore records and opaque source keys only; no file scan, engine access, backup or restore. |
