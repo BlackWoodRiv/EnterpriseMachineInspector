@@ -4,7 +4,7 @@ Enterprise Machine Inspector (EMI) is a .NET 10 console tool for **read-only inv
 
 **This is an alpha development build, not a release candidate.** The catalog describes 40 planned modules; a catalog entry does not guarantee a live collector or complete coverage. Start with the [current project status](docs/project-status.md), which lists the implementation percentage, delivered and open criteria, and applicable platform evidence for every module.
 
-[Master Plan](EMI-MASTER-PLAN-v1.0.0.md) · [Task and ownership ledger](DEVELOPMENT-STATUS.md) · [Report guide](docs/report-review.md) · [Export formats](docs/report-export-matrix.md) · [CI and quality evidence](docs/ci-workflow-audit.md)
+[Master Plan](EMI-MASTER-PLAN-v1.0.0.md) · [Task and ownership ledger](DEVELOPMENT-STATUS.md) · [Report guide](docs/report-review.md) · [Export formats](docs/report-export-matrix.md) · [CI and quality evidence](docs/ci-workflow-audit.md) · [Wiki](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/wiki)
 
 ## Quick start on Windows x64
 
@@ -57,6 +57,8 @@ For all 40 modules, exact evidence, and work still open, see [Project status](do
 The export parent must already exist. Workbook export writes a separate private folder and leaves its source bundle unchanged. Confirm both inputs describe the same machine before using `compare`; a matching machine-derived ID alone is insufficient. Integrity checks detect changed files but do not authenticate the report's author. See the [export matrix](docs/report-export-matrix.md) for what each format includes and what remains unverified.
 
 ## Security and quality
+
+See the [security policy](SECURITY.md) for private vulnerability reporting and the [Security & Quality setup](docs/security-and-quality.md) for verified repository controls.
 
 - Scan and share only systems and reports you are authorized to handle. Local configuration and identifiers may be sensitive, even when the scan is read-only. Retain the report's classification when copying or exporting it.
 - A scan does not perform remediation, remote network probing, certificate revocation checks, or credential collection. Scope-specific reads require their own permission boundaries; don't infer that a profile name gives authorization.
