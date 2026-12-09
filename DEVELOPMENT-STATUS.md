@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G24 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ShareMetadataScope.cs, tests/EMI.Tests/Collectors/24/WindowsShareTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G24 | In progress | Preserve per-share synthetic path and description approval boundaries | Only typed metadata presence of one explicitly scoped synthetic share; no share connections, paths or descriptions exposed, no ACL, enumeration or remote access. |
 | MOD-G21 | Implemented (hosted verification pending) | Scope read-only Startup metadata to separately approved fixture roots | Hosted Windows exact test pending; authorized aggregate immediate metadata only, no reading names/content outside scoped root, no execution or default integration. |
 | DOC-01O | Verified (documentation) | Record exact prerequisites for the remaining wave-G tasks | Supplemental only; no task-count or rubric changes, no fixture permissions inferred. Capture exact unresolved evidence and stop conditions. |
 | DOC-01N | Verified (generated status) | Publish exact verified boundary coverage in the project rubric | Generated from exact committed ledger; no native platform promotion or full module claim. |
