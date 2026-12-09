@@ -370,6 +370,34 @@ def run_smoke(dotnet, emi, summary_bytes):
                     require(not any(node.tag.rsplit("}", 1)[-1] == "f" for node in tree.iter()),
                             "No formula cells should be emitted from private text or other evidence")
 
+        typed_scope = deepcopy(restricted)
+        scoped_module = next(run for run in typed_scope["runs"] if run["collector"]["id"] == "03")
+        numeric_sentinel = 6_527_190_483
+        detailed_count = 8_765_432_100
+        for observation in scoped_module["result"]["observations"]:
+            if observation["field"] == "availablePhysical":
+                observation["classification"] = "Restricted"
+                observation["value"] = numeric_sentinel
+        typed_path = root / "synthetic-typed-observation-policy"
+        write_bundle(typed_path, typed_scope, json.dumps(typed_scope).encode("utf-8"))
+        typed_export = review("--report", typed_path, "--format", "coverage-hardware-xlsx",
+                              "--output", clean_parent)
+        require(typed_export.returncode == 0 and not typed_export.stderr,
+                "A denied detail row must not discard a sibling measurement that is in scope")
+        typed_metadata = json.loads(typed_export.stdout)
+        require(typed_metadata["classification"] == "Restricted",
+                "Omitting a Restricted typed value does not lower classification")
+        typed_workbook = Path(typed_metadata["output"]) / "module-coverage.xlsx"
+        with zipfile.ZipFile(typed_workbook) as container:
+            worksheet = ET.fromstring(container.read("xl/worksheets/sheet3.xml"))
+            parts = [container.read(name) for name in container.namelist()]
+        rows = worksheet.findall(".//m:sheetData/m:row", ns)
+        require(len(rows) == 2 and rows[1].findtext("m:c[@r='A2']/m:is/m:t", namespaces=ns) ==
+                "OS-usable physical memory" and rows[1].findtext("m:c[@r='B2']/m:v", namespaces=ns) ==
+                str(detailed_count), "Only the permitted exact count remains in the opt-in sheet")
+        require(all(str(numeric_sentinel).encode("ascii") not in part for part in parts),
+                "A restricted numeric observation must not appear anywhere in the workbook package")
+
         def validate_workbook(directory):
             return subprocess.run([dotnet, str(emi), "validate-workbook", "--export", str(directory)],
                                   capture_output=True, text=True, timeout=30, check=False)
