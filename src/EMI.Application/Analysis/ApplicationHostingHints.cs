@@ -26,6 +26,9 @@ public enum HostingCorroboration { Unknown, SingleDeclaration, Corroborated, Con
 public readonly record struct HostingDeclarationAssessment(
     ApplicationHostingHintKind Kind, HostingCorroboration Corroboration, int PresentChannels, int AbsentChannels);
 
+public readonly record struct HostingDeclarationCounts(
+    ApplicationHostingHintKind Kind, int Unknown, int SingleDeclaration, int Corroborated, int Contradictory);
+
 public static class ApplicationHostingHints
 {
     public const int MaxCandidates = 128;
@@ -117,6 +120,37 @@ public static class ApplicationHostingHints
                 : present + absent == 1 ? HostingCorroboration.SingleDeclaration
                 : HostingCorroboration.Unknown;
             return new HostingDeclarationAssessment(kind, outcome, present, absent);
+        }).ToArray());
+    }
+
+    /// <summary>
+    /// Aggregates declaration outcomes per hint kind. Separate candidates cannot corroborate or
+    /// contradict one another. The result retains neither candidate ordering nor channel details.
+    /// </summary>
+    public static IReadOnlyList<HostingDeclarationCounts>? SummarizeDeclarations(
+        IReadOnlyList<IReadOnlyList<DeclaredHostingHint>?> candidates)
+    {
+        ArgumentNullException.ThrowIfNull(candidates);
+        if (candidates.Count > MaxCandidates)
+            return null;
+
+        var kinds = Enum.GetValues<ApplicationHostingHintKind>();
+        var counts = new int[kinds.Length, Enum.GetValues<HostingCorroboration>().Length];
+        foreach (var candidate in candidates)
+        {
+            if (candidate is null || AssessDeclarations(candidate) is not { } rows)
+                return null;
+            foreach (var row in rows)
+                counts[(int)row.Kind, (int)row.Corroboration]++;
+        }
+
+        return Array.AsReadOnly(kinds.Select(kind =>
+        {
+            int index = (int)kind;
+            return new HostingDeclarationCounts(kind, counts[index, (int)HostingCorroboration.Unknown],
+                counts[index, (int)HostingCorroboration.SingleDeclaration],
+                counts[index, (int)HostingCorroboration.Corroborated],
+                counts[index, (int)HostingCorroboration.Contradictory]);
         }).ToArray());
     }
 

@@ -73,5 +73,24 @@ internal static class ApplicationHostingHintsTests
                 AbsentChannels: 1 } &&
             ApplicationHostingHints.AssessDeclarations([new(declaredManaged, (HostingDeclarationChannel)99, false)]) is null,
             "Contradiction overrides agreement and unrecognized declaration channels invalidate evidence");
+
+        IReadOnlyList<DeclaredHostingHint>?[] declarationCandidates =
+        [
+            [new(declaredManaged, package, true)],
+            [new(declaredManaged, runtime, false)],
+            [new(declaredManaged, runtime, true), new(declaredManaged, package, false)],
+            [new(declaredManaged, runtime, true), new(declaredManaged, package, true)],
+            []
+        ];
+        var totals = ApplicationHostingHints.SummarizeDeclarations(declarationCandidates)!;
+        check(totals.Single(row => row.Kind == declaredManaged) ==
+                new HostingDeclarationCounts(declaredManaged, 1, 2, 1, 1) &&
+            totals.Where(row => row.Kind != declaredManaged).All(row => row.Unknown == 5) &&
+            totals.SequenceEqual(ApplicationHostingHints.SummarizeDeclarations(declarationCandidates.Reverse().ToArray())!),
+            "Contradiction and agreement arise within each candidate only; aggregate counts do not retain order");
+        check(ApplicationHostingHints.SummarizeDeclarations([[], null]) is null &&
+            ApplicationHostingHints.SummarizeDeclarations(
+                new IReadOnlyList<DeclaredHostingHint>?[ApplicationHostingHints.MaxCandidates + 1]) is null,
+            "Null or oversized candidates cannot produce partial declarations counts");
     }
 }
