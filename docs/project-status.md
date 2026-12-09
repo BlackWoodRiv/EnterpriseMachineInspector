@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [72a20cbf](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/72a20cbf8fad4a3301a375aa91897c14144bc901).
+Evidence snapshot: **2026-12-09 UTC** at [325fd892](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/325fd89254680b13a1695dd494225ccd2d0ee469).
 
-**Implementation coverage: 124/232 criteria (53.4%).**
-Modules: 1 complete, 39 partial, 0 not started, out of 40.
+**Implementation coverage: 126/232 criteria (54.3%).**
+Modules: 2 complete, 38 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 24 scoped Windows, 13 portable fixtures, 3 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -57,7 +57,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 31 | [Environment](#module-31) | 4/7 (57%) | Partial | Scoped Windows |
 | 32 | [Application health](#module-32) | 4/5 (80%) | Partial | Portable fixtures |
 | 33 | [Dependency graph](#module-33) | 2/4 (50%) | Partial | Portable fixtures |
-| 34 | [Vulnerabilities](#module-34) | 2/4 (50%) | Partial | Portable fixtures |
+| 34 | [Vulnerabilities](#module-34) | 4/4 (100%) | Complete | Portable fixtures |
 | 35 | [System health](#module-35) | 5/6 (83%) | Partial | Portable fixtures |
 | 36 | [Configuration drift](#module-36) | 4/5 (80%) | Partial | Portable fixtures |
 | 37 | [Licenses](#module-37) | 1/3 (33%) | Partial | Scoped Windows |
@@ -436,8 +436,8 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 - Delivered (ANALYSIS-34A): Match supplied exact package versions against a supplied dated offline advisory set with explicit uncertainty
 - Delivered (MOD-H56): Evaluate supported affected-version ranges and confidence from the advisory dataset
-- Open: Present advisory identifier, severity, source and appropriate remediation guidance
-- Open: Verify the approved advisory refresh workflow preserves authorization, provenance and default offline behavior
+- Delivered (MOD-H56B): Present advisory identifier, severity, source and appropriate remediation guidance
+- Delivered (MOD-H56C): Verify the approved advisory refresh workflow preserves authorization, provenance and default offline behavior
 
 ### Module 35
 

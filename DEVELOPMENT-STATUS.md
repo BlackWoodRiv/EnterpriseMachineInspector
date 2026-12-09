@@ -35,12 +35,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-J08 | Jarvis | 2026-12-09 | docs/module-completion-wave-h.md, docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 124/232 (53.4%). Wave H has ten finished tasks (MOD-H11/H13/H20/H21/H27B/H28/H37/H43/H56/H57), nine newly credited criteria (MOD-H13/H20/H21/H27B/H28/H37/H43/H56/H57), and twenty-one partials. The [40-task direct queue](docs/module-development-wave-j.md) records twelve portable slices and the completed J18, J19 and J30 criteria. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 126/232 (54.3%). Wave H has ten finished tasks (MOD-H11/H13/H20/H21/H27B/H28/H37/H43/H56/H57), eleven newly credited criteria including supplemental H56B/H56C, and twenty-one partials. Module 34 is rubric-complete with portable evidence only; no configured live advisory feed. The [40-task direct queue](docs/module-development-wave-j.md) records twelve portable slices and the completed J18, J19 and J30 criteria. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-J08 | In progress | Publish verified completion of offline advisory module criteria | Documentation only; no live feed, Windows platform or release promotion. |
+| DOC-J08 | Verified | Publish verified completion of offline advisory module criteria | Documentation only; no live feed, Windows platform or release promotion. |
 | MOD-H56C | Verified (criterion complete) | Verify explicit consent, immutable provenance and default-offline advisory refresh | Supplementary module 34.4; injected synthetic advisory batches only. No HTTP client, external feeds, network activity or target inspection. |
 | MOD-H56B | Verified (criterion complete) | Report offline advisory identity, severity, provenance and safe remediation guidance | Supplementary module 34.3; synthetic supplied offline advisories only. No live lookup, target inspection, exploitation, executable guidance or patch application. |
 | DOC-J07 | Verified | Publish recorded restore evidence criterion and updated coverage | Documentation only; no native restore or release promotion. |
@@ -1205,3 +1204,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J07 | Publish recorded restore evidence criterion and updated coverage | Regenerated and checked 124/232 from exact MOD-H27B ledger commit. Validated forty direct targets with twelve partials and three completed criteria. All forty module rubrics now have some evidence; no Windows platform or release promotion. |
 | 2026-12-09 | MOD-H56B | Report offline advisory identity, severity, provenance and safe remediation guidance | Release and focused builds clean; 9 offline advisory report checks through standard restricted JSON and HTML, 1573 main .NET assertions, 88 Python tests and interactive console smoke passed. Preserved synthetic identity, severity, source, confidence and snapshot date; bounded view and fixed manual guidance did not forward untrusted raw free text. Criterion 34.3 verified; no lookup, scan, exploitation or update action. |
 | 2026-12-09 | MOD-H56C | Verify explicit consent, immutable provenance and default-offline advisory refresh | Release and focused builds clean; 12 approved-refresh fixture checks, 1573 main .NET assertions, 88 Python tests and interactive console smoke passed. Default offline never calls a feed, exact module/source/item authorization precedes callbacks, expiry and cancellation preserve the cache, over-budget or misattributed data cannot publish, and a valid synthetic refresh preserves immutable UTC provenance. Criterion 34.4 verified; no network adapter was configured or contacted. |
+| 2026-12-09 | DOC-J08 | Publish verified completion of offline advisory module criteria | Regenerated and checked 126/232 against exact MOD-H56C ledger. Confirmed module 34 has four verified criteria and two project modules are rubric-complete. Supplemental work does not inflate Wave J; no platform or live adapter promotion. |
