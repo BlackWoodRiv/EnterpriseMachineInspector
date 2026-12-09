@@ -1,3 +1,4 @@
+using EMI.Application;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
@@ -47,6 +48,34 @@ internal static class WindowsContextTests
             "Local access probes distinguish denied, missing and unresolved resources");
         check(continued && capabilities["available"].Value is "Available",
             "A failed probe does not prevent subsequent independent probes");
+
+        var summaryCollector = new WindowsExecutionContextCollector(() => new Context(15, false, false, 1, 0x2000, time), [
+            new("registryRead", "private fixture source", () => throw new UnauthorizedAccessException("private message")),
+            new("serviceEnumeration", "fixture SCM", () => throw new PlatformNotSupportedException()),
+            new("machineRootStoreRead", "fixture store", () => true)
+        ]);
+        var observed = await summaryCollector.CollectAsync(default);
+        var summary = ExecutionCapabilitySummary.Create(true, observed);
+        check(summary.PlatformSupported && summary.ScopedFileMetadataRequiresConsent &&
+            summary.LocalCapabilities.Select(capability => capability.State).SequenceEqual(
+                [LocalCapabilityState.AccessDenied, LocalCapabilityState.PlatformUnavailable, LocalCapabilityState.Available]),
+            "Typed permission summary distinguishes denial, platform resource limitations and scoped consent");
+        string encoded = System.Text.Json.JsonSerializer.Serialize(summary);
+        check(!encoded.Contains("private", StringComparison.Ordinal) &&
+            summary.LocalCapabilities.All(capability => capability.Capability.Length <= 32),
+            "Readiness output is scoped and contains no raw source, exception, token or account data");
+        var nonWindows = ExecutionCapabilitySummary.Create(false, observed);
+        check(!nonWindows.PlatformSupported && nonWindows.ScopedFileMetadataRequiresConsent &&
+            nonWindows.LocalCapabilities.All(capability => capability.State == LocalCapabilityState.PlatformUnavailable),
+            "An unavailable platform cannot accidentally surface another machine's probe states as available");
+        var ambiguous = ExecutionCapabilitySummary.Create(true, observed with {
+            Observations = observed.Observations.Concat(
+                observed.Observations.Where(item => item.Field == "registryRead")).ToArray()
+        });
+        check(ambiguous.LocalCapabilities[0].State == LocalCapabilityState.Unknown &&
+            ambiguous.LocalCapabilities[1].State == LocalCapabilityState.PlatformUnavailable &&
+            ExecutionCapabilitySummary.Create(true).LocalCapabilities.All(item => item.State == LocalCapabilityState.Unknown),
+            "Duplicate or missing evidence cannot invent availability or permission denial");
 
         var unsupported = new WindowsExecutionContextCollector(() => null);
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&

@@ -39,6 +39,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi review --report DIRECTORY --format coverage-xlsx|coverage-hardware-xlsx --output EXISTING_LOCAL_DIRECTORY
       emi compare --baseline DIRECTORY --current DIRECTORY --confirm-same-machine [--summary-only]
       emi permissions [--json]
+      emi permissions --capabilities   (JSON; does not authorize scoped operations)
       emi version [--json]
 
     Scans collect local Windows metadata only. Reports are written to a new private directory
@@ -115,14 +116,28 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
 
     string command = args[0];
     var registry = new CollectorRegistry(WindowsInventory.CreateCollectors());
-    if (command == "permissions" && args.Length <= 2 && (args.Length == 1 || args[1] == "--json"))
+    bool summarizeCapabilities = args is ["permissions", "--capabilities"];
+    if (command == "permissions" && args.Length <= 2 && (args.Length == 1 || args[1] == "--json" || summarizeCapabilities))
     {
         if (!OperatingSystem.IsWindows())
+        {
+            if (summarizeCapabilities)
+            {
+                Console.WriteLine(JsonSerializer.Serialize(ExecutionCapabilitySummary.Create(false), ReportWriter.Json));
+                return 5;
+            }
             return UnsupportedPlatform();
+        }
         var descriptor = Catalog.All.Single(module => module.Id == "01");
         var report = await new Scanner(registry, TimeProvider.System).ScanAsync(
             MachineId(), "permissions", [descriptor], default);
         var context = report.Runs[0].Result;
+        if (summarizeCapabilities)
+        {
+            var summary = ExecutionCapabilitySummary.Create(true, context);
+            Console.WriteLine(JsonSerializer.Serialize(summary, ReportWriter.Json));
+            return !summary.PlatformSupported ? 5 : report.Status == RunStatus.Success ? 0 : 1;
+        }
         if (interactive)
         {
             foreach (var observation in context.Observations)
