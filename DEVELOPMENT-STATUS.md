@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | APP-12A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHostingHints.cs, tests/EMI.Tests/Analysis/ApplicationHostingHintsTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | APP-15A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PackageEvidenceCoverage.cs, tests/EMI.Tests/Analysis/PackageEvidenceCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REPORT-05E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDailyCoverage.cs, tests/EMI.Tests/Reporting/SnapshotDailyCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -189,6 +190,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-06B | In progress | Validate a candidate acceptance record with explicit scenario results | Synthetic metadata only; no promotion or signing |
 | APP-12A | In progress | Infer bounded application hosting hints from normalized metadata signals | Synthetic normalized flag evidence; no discovery, secrets or file reads |
 | APP-15A | In progress | Summarize bounded normalized package evidence coverage by declared relationship | Synthetic dependency evidence; no file feeds or package execution |
+| REPORT-05E | In progress | Summarize daily snapshot coverage in an explicit bounded UTC interval | Synthetic dates only; no times or IDs exposed |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
