@@ -1,3 +1,6 @@
+using EMI.Reporting;
+using EMI.Application.Analysis;
+using System.Text.Json;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
@@ -6,6 +9,7 @@ internal static class WindowsTimeTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckApprovedRecordedOffset(check);
         const string peers = "clock.example.invalid,0x9 secondary.example.invalid,0x8";
         var collector = new WindowsTimeCollector(new FixtureClock(), (path, name) => (path, name) switch
         {
@@ -224,5 +228,49 @@ internal static class WindowsTimeTests
         public override TimeZoneInfo LocalTimeZone => denyZone
             ? throw new System.Security.SecurityException("fixture")
             : zone ?? TimeZoneInfo.CreateCustomTimeZone("Fixture", TimeSpan.FromHours(-4), "Fixture", "Fixture");
+    }
+    private static void CheckApprovedRecordedOffset(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), reference = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.FromHours(3.5));
+        var approval = new ApprovedClockOffsetScope(scope, reference, TimeSpan.FromMinutes(5));
+        var sample = new ClockOffsetSample(now.AddMinutes(-1), -0.025m, ClockOffsetUnit.Seconds,
+            1.5m, ClockOffsetUnit.Milliseconds);
+        var supplied = new SuppliedClockOffsetEvidence(scope, reference, ClockOffsetCoverage.Observed, sample);
+        Collection Project(SuppliedClockOffsetEvidence? input) => ApprovedClockOffsetReport.Project(approval, input, now);
+        Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+        var fresh = Project(supplied);
+        check(fresh.Status == RunStatus.Success &&
+            Get(fresh, "localMinusReference") is { Value: -25m, Unit: "milliseconds", ValueStatus: "Present" } &&
+            Get(fresh, "measurementUncertainty").Value is 1.5m &&
+            Get(fresh, "offsetBasis").Value is "RecordedLocalMinusReference" &&
+            Get(fresh, "localMinusReference").ObservedAtUtc == sample.ObservedAt.ToUniversalTime(),
+            "Scoped existing signed clock offset uses recorded UTC time and is not a timezone difference.");
+        var stale = Project(supplied with { Sample = sample with { ObservedAt = now.AddMinutes(-6) } });
+        var denied = Project(supplied with { Coverage = ClockOffsetCoverage.AccessDenied, Sample = null });
+        var invalid = Project(supplied with { Sample = sample with { ObservedAt = now.AddTicks(1) } });
+        check(stale.Status == RunStatus.Partial && Get(stale, "localMinusReference") is { Value: -25m, ValueStatus: "Stale" } &&
+            Get(denied, "localMinusReference") is { Value: null, ValueStatus: "NotAccessible" } &&
+            Get(invalid, "measurementCoverage").Value is "Invalid" &&
+            Get(Project(null), "measurementCoverage").Value is "NotCollected" &&
+            Project(supplied with { Reference = Guid.NewGuid() }) is { ErrorCode: "ClockOffsetScopeOrLimit", Observations.Count: 0 },
+            "Stale, denied, absent, future and foreign offset evidence remain independent.");
+        var directory = Directory.CreateTempSubdirectory("emi-approved-recorded-offset-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, fresh.Status,
+                [new(Guid.NewGuid(), new("38", "Windows Time"), now, now, 0, fresh)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("RecordedLocalMinusReference", StringComparison.Ordinal) &&
+                html.Contains("No synchronization or clock change", StringComparison.Ordinal) &&
+                new[] { scope, reference }.All(identifier => !html.Contains(identifier.ToString("N"), StringComparison.Ordinal) &&
+                    !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
+                "Standard reports export previous offset measurements without reference identities or changes.");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 }

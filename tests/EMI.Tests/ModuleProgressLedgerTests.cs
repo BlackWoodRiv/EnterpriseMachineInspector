@@ -150,9 +150,9 @@ internal static class ModuleProgressLedgerTests
             ModuleDeliveryProgress.Calculate(tasks) is { DeliveredCriteria: 2, TotalCriteria: 5,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial } &&
             time.Criteria.Count(item => item.EvidenceTask == "MOD-G38") == 1 &&
-            ModuleDeliveryProgress.Calculate(time) is { DeliveredCriteria: 4, TotalCriteria: 6,
+            ModuleDeliveryProgress.Calculate(time) is { DeliveredCriteria: 5, TotalCriteria: 6,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
-            "Exact Windows fixtures credit only the verified Task Scheduler and timezone criteria");
+            "Exact Windows fixture evidence remains scoped after portable reference-offset delivery");
 
         var firewall = definitions.Single(item => item.Id == "07");
         var logs = definitions.Single(item => item.Id == "16");
@@ -222,6 +222,11 @@ internal static class ModuleProgressLedgerTests
             ModuleDeliveryProgress.Calculate(sdk) is { DeliveredCriteria: 7, TotalCriteria: 7,
                 State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial },
             "Scoped supplied runtime evidence completes the rubric but does not establish full native host acceptance");
+
+        check(windowsTime.Criteria.Count(item => item.EvidenceTask == "WIN-38I") == 1 &&
+            ModuleDeliveryProgress.Calculate(windowsTime) is { DeliveredCriteria: 5, TotalCriteria: 6,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
+            "Existing scoped reference offsets do not prove current source or synchronization");
 
         var update = definitions.Single(item => item.Id == "23");
         check(update.Criteria.Count(item => item.EvidenceTask == "WIN-23C") == 1 &&
