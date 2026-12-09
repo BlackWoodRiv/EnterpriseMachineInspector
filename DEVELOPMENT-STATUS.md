@@ -26,6 +26,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | APP-14B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DatabaseProviderCoverage.cs, tests/EMI.Tests/Analysis/DatabaseProviderCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | IIS-11B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/IisAppPoolReadiness.cs, tests/EMI.Tests/Analysis/IisAppPoolReadinessTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | CORE-03D | Jarvis | 2026-12-09 | src/EMI.Application/ScanBudgetAllocation.cs, tests/EMI.Tests/ScanBudgetAllocationTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REP-03G | Jarvis | 2026-12-09 | README.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -203,6 +204,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | APP-14B | In progress | Summarize normalized provider discovery coverage and unsupported or missing labels | Synthetic labels only; depends on APP-14A |
 | IIS-11B | In progress | Evaluate expected app-pool assignments using synthetic opaque records | Synthetic planned and reported states; no connection or IIS activation |
 | CORE-03D | In progress | Track deterministic cumulative budget allocation across planned modules | Pure planned allocations; no scheduler I/O |
+| REP-03G | In progress | Add coverage text command and exit contract to the quick-start README | Independent public docs; depends on REP-03E |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
