@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-31AJ | Codex | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/ReportDashboardBrowserSmoke.cjs. Shared overlap: DEVELOPMENT-STATUS.md. | Independent work outside these paths can proceed. |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -28,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| REPORT-31AJ | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/ReportDashboardBrowserSmoke.cjs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -41,7 +41,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-17J | Verified (portable) | Summarize public certificate validity-window duration bands | Portable fixtures verified; counts only, no extra certificates, keys, or trust. |
 | WIN-03N | Verified (portable) | Add typed coverage for physical versus OS-usable RAM comparisons | Portable fixtures verified; no further native reads or unexplained hardware attribution. |
 | REPORT-36I1 | Verified (portable CLI); Windows CI pending | Preserve the public summary-only comparison field contract | Original hosted Windows allowlist remains unchanged; exact push CI pending. |
-| REPORT-31AJ | In progress | Expose coverage scope and findings availability to keyboard users | Offline synthetic dashboard with hosted Chromium regression |
+| REPORT-31AJ | In progress | Expose coverage scope and findings availability to keyboard users | Owner requested handoff from paused Codex to ordinary ChatGPT review and root delivery; offline synthetic dashboard with hosted Chromium. |
 | WIN-04J | Verified (portable) | Project capacity-known and filesystem-known volume intersections | Portable fixtures verified; counts only, no extra volume reads. |
 | REPORT-37H | Verified (portable) | Verify worksheet typing for zero, missing, and not-collected values | Synthetic workbook with independent OOXML reader; desktop Excel remains separate |
 | REPORT-36J | Verified (portable) | Report omitted modules by input side in normalized drift coverage | Aggregate normalized metadata with no payload or module identifiers |
