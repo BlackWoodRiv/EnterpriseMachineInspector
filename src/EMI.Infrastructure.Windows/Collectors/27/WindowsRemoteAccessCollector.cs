@@ -1,3 +1,4 @@
+using System.Net.NetworkInformation;
 using System.Security;
 using EMI.Abstractions;
 using EMI.Domain;
@@ -22,15 +23,18 @@ public sealed class WindowsRemoteAccessCollector : ICollector
 
     private readonly Func<bool> isSupported;
     private readonly Func<string, string, object?> readRegistry;
+    private readonly Func<int, bool> isLocalTcpPortListening;
 
-    public WindowsRemoteAccessCollector() : this(OperatingSystem.IsWindows, ReadRegistry)
+    public WindowsRemoteAccessCollector() : this(OperatingSystem.IsWindows, ReadRegistry, IsLocalTcpPortListening)
     {
     }
 
-    internal WindowsRemoteAccessCollector(Func<bool> isSupported, Func<string, string, object?> readRegistry)
+    internal WindowsRemoteAccessCollector(
+        Func<bool> isSupported, Func<string, string, object?> readRegistry, Func<int, bool> isLocalTcpPortListening)
     {
         this.isSupported = isSupported;
         this.readRegistry = readRegistry;
+        this.isLocalTcpPortListening = isLocalTcpPortListening;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("27", "Remote access");
@@ -42,6 +46,7 @@ public sealed class WindowsRemoteAccessCollector : ICollector
             return Task.FromResult(new Collection(RunStatus.NotSupported, "Live collection requires Windows.", []));
 
         var observations = new List<Observation>();
+        int? configuredPort = null;
         foreach (var setting in Settings)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -63,16 +68,48 @@ public sealed class WindowsRemoteAccessCollector : ICollector
                 status = "NotAccessible";
             }
 
+            if (setting.IsPort && value is int port)
+                configuredPort = port;
+
             // Store local and policy values independently. Neither source proves a listener is reachable.
             observations.Add(new Observation(setting.Entity, setting.Field, value,
                 $@"Registry:HKLM\{setting.Path}\{setting.ValueName}", DateTimeOffset.UtcNow, ValueStatus: status,
                 EvidenceType: "Configured", Classification: DataClassification.Restricted));
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
+        bool? listening = null;
+        string listenerStatus = "Unresolved";
+        if (configuredPort is { } knownPort)
+        {
+            try
+            {
+                listening = isLocalTcpPortListening(knownPort);
+                listenerStatus = "Present";
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException or
+                NetworkInformationException or NotSupportedException)
+            {
+                listenerStatus = "NotAccessible";
+            }
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        DateTimeOffset listenerSnapshot = DateTimeOffset.UtcNow;
+        observations.Add(new("rdp.local", "configuredPortTcpListening", listening,
+            "Local TCP listener snapshot; port match only", listenerSnapshot, ValueStatus: listenerStatus,
+            EvidenceType: "Observed", Classification: DataClassification.Restricted));
+        observations.Add(new("rdp.local", "remoteReachability", null,
+            "Not tested; no connection attempted", listenerSnapshot, ValueStatus: "NotVerified",
+            EvidenceType: "NotChecked", Classification: DataClassification.Restricted));
+
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Local Remote Desktop registry settings and Group Policy values. Listener state, reachability and WinRM are pending.",
+            "Local and policy configuration plus a same-port local TCP observation. No listener ownership or remote reachability claim. WinRM not assessed.",
             observations));
     }
+
+    // Reads a local OS snapshot only. It never opens a socket or retains endpoint addresses.
+    private static bool IsLocalTcpPortListening(int port) =>
+        IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(endpoint => endpoint.Port == port);
 
     private static object? ReadRegistry(string path, string name)
     {
