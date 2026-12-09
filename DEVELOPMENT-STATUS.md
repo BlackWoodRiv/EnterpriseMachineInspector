@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H07 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/BoundedLogSegmentSummary.cs, tests/EMI.LogWindowEvidence.Fixtures/Program.cs, tests/EMI.LogWindowEvidence.Fixtures/SegmentCases.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H07 | In progress | Count bounded synthetic W3C and JSONL log segments without retaining payloads | Portable synthetic parser slice for 16.5; no log discovery, filesystem reads, archived formats, real payloads, or APP-16K edits. |
 | WAVE-60H-PLAN | Verified (planning and documentation) | Create a 60-task module completion queue tied to the open rubric and refresh the README | Planning only, no task completion, elevation, live reads, or release claim; preserve prior ownership and nine Wave G gates. |
 | WIN-18E | Verified (portable partial) | Bound an injected Windows Event Log read by record budget, filter scope and cancellation | Injected synthetic cursor only; no native channel registration, data access, or full criterion credit. |
 | WIN-18D | Verified (hosted Windows fixture) | Verify structured metadata survives a simulated formatter error on the native synthetic Event Log record | [Windows job 148379815230](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48325629998/job/148379815230) verified all markers. Real message formatting and live channels were not used. |
