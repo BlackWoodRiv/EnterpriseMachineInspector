@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [8768891d](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/8768891d1e9db48bbed6f415061a29f15a835dbf).
+Evidence snapshot: **2026-12-09 UTC** at [95e017f9](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/95e017f91035842b25b8f9d6199fdfa8f0d130eb).
 
-**Implementation coverage: 170/232 criteria (73.3%).**
+**Implementation coverage: 171/232 criteria (73.7%).**
 Modules: 12 complete, 28 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -61,7 +61,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 35 | [System health](#module-35) | 6/6 (100%) | Complete | Portable fixtures |
 | 36 | [Configuration drift](#module-36) | 5/5 (100%) | Complete | Portable fixtures |
 | 37 | [Licenses](#module-37) | 2/3 (66%) | Partial | Scoped Windows |
-| 38 | [Time synchronization](#module-38) | 4/6 (66%) | Partial | Scoped Windows |
+| 38 | [Time synchronization](#module-38) | 5/6 (83%) | Partial | Scoped Windows |
 | 39 | [Report comparison](#module-39) | 5/6 (83%) | Partial | Scoped Windows |
 | 40 | [Compliance](#module-40) | 4/4 (100%) | Complete | Portable fixtures |
 
@@ -477,7 +477,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-38D): Derive daylight-saving state from the captured UTC instant and local zone rules without inferring synchronization
 - Delivered (MOD-G38): Verify local time, UTC time and timezone correspondence across supported Windows configurations
 - Open: Report actual synchronization status, source and last successful sync separately from configuration
-- Open: Report existing offset evidence without initiating synchronization or unapproved network requests
+- Delivered (WIN-38I): Report existing offset evidence without initiating synchronization or unapproved network requests
 
 ### Module 39
 
