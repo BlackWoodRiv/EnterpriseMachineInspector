@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G33 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationEvidenceCorrelation.cs, tests/EMI.Tests/EvidenceRelationshipTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G33 | In progress | Correlate normalized application evidence with host process and configuration references | Opaque pre-normalized references only; no machine queries, file discovery, network access or verified connection claims. |
 | DOC-01G | Verified (generated status) | Publish updated policy evaluation rubric evidence | Generated from exact committed ledger; portable grade and live acceptance unchanged. |
 | MODULE-01L | Verified (rubric reconciliation) | Credit verified organization-defined policy evaluation criterion | Only exact portable MOD-G40 criterion; scoped policy reporting and certification are not credited. |
 | MOD-G40 | Verified (portable fixtures) | Evaluate explicit applicability and policy criteria across a versioned rule set | Normalized caller-supplied evidence only; no live survey, reporting integration or certification. Coverage-only API unchanged. |
