@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G27 | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/27/WindowsRemoteAccessCollector.cs, tests/EMI.Tests/Collectors/27/WindowsRemoteAccessTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G27 | In progress | Distinguish configured local port listening from unverified reachability | Read operating system local TCP table only, never connect or probe; no endpoint addresses retained and no service attribution. |
 | DOC-01J | Verified (generated status) | Publish canonical saved-snapshot Windows Time drift rubric evidence | Generated from exact committed ledger; portable grade and live acceptance unchanged. |
 | MODULE-01O | Verified (rubric reconciliation) | Credit canonical saved-snapshot Windows Time drift evidence | Only exact MOD-G36 portable snapshot criterion; authorized policy comparison and Windows validation unchanged. |
 | MOD-G36 | Verified (portable fixtures) | Compare approved stable Windows Time configuration across saved snapshots | Canonical local and policy fields from saved snapshots; output keys and changes only, no raw peers, clock values, access, or synchronization. |
