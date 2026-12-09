@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| REPORT-31AC | Jarvis | 2026-12-09 | tests/ReportDashboardBrowserSmoke.cjs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-31AC | In progress | Measure dashboard text and control contrast in hosted Chromium | WCAG 2.2 selected solid sRGB pairs only; explicit light theme with dark OS preference and print, not blanket conformance |
+| REPORT-31AC | Verified statically; hosted Chromium pending | Measure dashboard text and control contrast in hosted Chromium | Node syntax and selector coverage checked. Added computed solid sRGB measurements against 4.5:1 text and 3:1 control borders under light preference, dark preference (same deliberate light palette) and print. |
 | WAVE-30C | Verified (planning) | Track the new 30 report and release-evidence tasks | Tracking-only; verify each wave row independently |
 | REPORT-31AB | Verified (documentation) | Reconcile report acceptance with hosted results and remaining gates | Documentation only; desktop Excel, contrast review and wider release gates stay open |
 | MODULE-01E | Verified (portable) | Record narrow module delivery and hosted Windows evidence | Release build without warnings, 997 assertions and interactive console smoke passed. Four narrowly delivered criteria and actual partial Windows evidence were recorded without marking remaining criteria complete. |
@@ -526,3 +525,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MODULE-01E | Record narrow module delivery and hosted Windows evidence |  |
 | 2026-12-09 | REPORT-31AB | Reconcile report acceptance with hosted results and remaining gates | Matched exact successful hosted browser, Windows package and Windows/Linux export fixture run IDs against the plan; documented remaining format scope and acceptance independently. |
 | 2026-12-09 | WAVE-30C | Track the new 30 report and release-evidence tasks | Checked 30 unique task IDs against the current development queue; this planning commit does not count as a wave delivery. |
+| 2026-12-09 | REPORT-31AC | Measure dashboard text and control contrast in hosted Chromium |  |

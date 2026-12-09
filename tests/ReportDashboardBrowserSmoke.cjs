@@ -240,6 +240,70 @@ async function verifyLargeKeyboardIndex(page) {
     await summary.click();
 }
 
+// WCAG 2.2 contrast calculation for selected opaque sRGB text and control pairs.
+// https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
+function contrast(first, second) {
+    const luminance = rgb => rgb.slice(0, 3).map(channel => {
+        const s = channel / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    }).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+    const [brighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+    return (brighter + 0.05) / (darker + 0.05);
+}
+
+async function verifyContrast(page) {
+    const screen = [".hero .eyebrow", ".classification", ".module-index .module-name",
+        ".module-index .module-id", ".module-index .status-Success", ".module-index .status-Failed",
+        ".module-index .status-AccessDenied", "#module-query", "#module-status", "#module-reset", "#module-feedback"];
+    const print = [".hero .eyebrow", ".classification", ".stats dt", ".module summary .badge", "footer"];
+    async function read(selectors) {
+        return page.evaluate(names => names.map(selector => {
+            const node = document.querySelector(selector);
+            const rgb = value => {
+                if (!/^rgba?\([0-9.,\s]+\)$/.test(value))
+                    throw new Error("Expected an sRGB color in contrast fixture for " + selector);
+                return value.slice(value.indexOf("(") + 1, -1).split(",").map(Number);
+            };
+            if (!node || !node.getClientRects().length)
+                throw new Error("Missing visible contrast fixture for " + selector);
+            const style = getComputedStyle(node);
+            let surface;
+            for (let ancestor = node; ancestor; ancestor = ancestor.parentElement) {
+                const background = getComputedStyle(ancestor);
+                if (background.backgroundImage !== "none" || Number(background.opacity) !== 1)
+                    throw new Error("Expected a solid contrast fixture for " + selector);
+                const candidate = rgb(background.backgroundColor);
+                if (candidate[3] === undefined || candidate[3] === 1) {
+                    surface = candidate;
+                    break;
+                }
+                if (candidate[3] !== 0)
+                    throw new Error("Expected a fully opaque or transparent backing color for " + selector);
+            }
+            const foreground = rgb(style.color);
+            if (!surface || (foreground[3] !== undefined && foreground[3] !== 1))
+                throw new Error("Expected opaque text and backing colors for " + selector);
+            const border = selector.startsWith("#module-") && ["INPUT", "SELECT", "BUTTON"].includes(node.tagName)
+                ? rgb(style.borderTopColor) : null;
+            return { selector, foreground, surface, border };
+        }), selectors);
+    }
+    for (const scheme of ["light", "dark", "print"]) {
+        await page.emulateMedia(scheme === "print"
+            ? { media: "print", colorScheme: "light" } : { media: "screen", colorScheme: scheme });
+        for (const sample of await read(scheme === "print" ? print : screen)) {
+            const ratio = contrast(sample.foreground, sample.surface);
+            assert.ok(ratio >= 4.5, scheme + " text contrast for " + sample.selector + ": " + ratio.toFixed(2));
+            if (sample.border) {
+                const borderRatio = contrast(sample.border, sample.surface);
+                assert.ok(borderRatio >= 3, scheme + " control edge contrast for " + sample.selector +
+                    ": " + borderRatio.toFixed(2));
+            }
+        }
+    }
+    await page.emulateMedia({ media: "screen", colorScheme: "light" });
+}
+
 async function testContext(browser, fixture, width, javaScriptEnabled) {
     const context = await browser.newContext({
         offline: true,
@@ -286,6 +350,8 @@ async function testContext(browser, fixture, width, javaScriptEnabled) {
         await verifyLargeEvidence(page, javaScriptEnabled);
         await verifyPrintDisclosures(page, javaScriptEnabled);
         await verifyLargeKeyboardIndex(page);
+        if (width === 1280 && javaScriptEnabled)
+            await verifyContrast(page);
         assert.deepEqual(unexpectedRequests, [], "only the supplied local fixture may be requested");
         assert.deepEqual(consoleErrors, [], "browser console errors, including CSP");
         assert.deepEqual(pageErrors, [], "uncaught page exceptions");
