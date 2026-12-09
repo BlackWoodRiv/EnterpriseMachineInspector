@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [c793a235](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c793a2351212e2ac51f44fee55c16bb8a2cd2cc0).
+Evidence snapshot: **2026-12-09 UTC** at [3d770c41](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/3d770c414df4bd64b22a6dd184241dfd1384cb1e).
 
-**Implementation coverage: 172/232 criteria (74.1%).**
+**Implementation coverage: 173/232 criteria (74.6%).**
 Modules: 13 complete, 27 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -25,7 +25,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | ID | Module | Criteria | Implementation | Platform evidence |
 | --- | --- | ---: | --- | --- |
 | 01 | [Execution context](#module-01) | 3/6 (50%) | Partial | Scoped Windows |
-| 02 | [Operating system](#module-02) | 4/7 (57%) | Partial | Scoped Windows |
+| 02 | [Operating system](#module-02) | 5/7 (71%) | Partial | Scoped Windows |
 | 03 | [Hardware](#module-03) | 9/12 (75%) | Partial | Scoped Windows |
 | 04 | [Storage](#module-04) | 5/9 (55%) | Partial | Scoped Windows |
 | 05 | [Windows users and groups](#module-05) | 5/5 (100%) | Complete | Scoped Windows |
@@ -87,7 +87,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-02D): Report registry numeric build and revision coverage independently of live OS version.
 - Delivered (MOD-H28): Cross-check build and architecture and distinguish upgrade-reported installation date from an original install date.
 - Open: Report supported servicing lifecycle, activation metadata, and current device or domain join state.
-- Open: Report applicable runtime and SDK, feature and role, regional, and system settings inventory.
+- Delivered (MOD-H29B): Report applicable runtime and SDK, feature and role, regional, and system settings inventory.
 - Open: Report OS security, update history, virtualization, and recovery evidence with source limitations.
 
 ### Module 03
