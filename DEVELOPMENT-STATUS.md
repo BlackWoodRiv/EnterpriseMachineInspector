@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REPORT-05A | Jarvis | 2026-12-09 | Own `src/EMI.Reporting/SnapshotTimeline.cs`, `tests/EMI.Tests/SnapshotTimelineTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | APP-16B | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/DiagnosticTimeWindow.cs`, `tests/EMI.Tests/DiagnosticTimeWindowTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | REP-03C | Jarvis | 2026-12-09 | Own `src/EMI.Reporting/ModuleCoverageCsv.cs`, `tests/EMI.Tests/ModuleCoverageCsvTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | ANALYSIS-35D | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/MemoryCapacityHealth.cs`, `tests/EMI.Tests/MemoryCapacityHealthTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
@@ -155,6 +156,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-35D | In progress | Assess available memory using matching normalized OS-usable and available observations, keeping uncertainty explicit. | Portable fixtures; no new native collection |
 | REP-03C | In progress | Render deterministic native module-status CSV without values or identifiers beyond catalog IDs. | Portable fixtures; no observation export |
 | APP-16B | In progress | Summarize normalized severity counters in a caller-supplied UTC time window. | Synthetic timestamps and counts only; no logs or file collection |
+| REPORT-05A | In progress | Order explicitly supplied snapshot metadata into a bounded timeline without comparing contents. | Synthetic metadata; no filesystem or matching-machine assertion |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
