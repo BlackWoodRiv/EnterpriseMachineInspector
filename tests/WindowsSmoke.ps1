@@ -79,6 +79,18 @@ try {
         throw 'Installed RAM evidence was malformed or below the OS-usable amount.'
     }
 
+    $stage = 'Operating system page size'
+    $pageSize = @($observationsByModule['03'] | Where-Object {
+        $_.entity -eq 'memory' -and $_.field -eq 'systemPageSize'
+    })
+    $expectedPageSize = [System.Environment]::SystemPageSize
+    if ($expectedPageSize -le 0 -or $pageSize.Count -ne 1 -or
+        $pageSize[0].valueStatus -cne 'Present' -or $pageSize[0].unit -cne 'bytes' -or
+        $pageSize[0].source -cne 'Environment.SystemPageSize' -or $pageSize[0].value -ne $expectedPageSize) {
+        throw 'Reported page size did not match the Windows runner environment.'
+    }
+    Write-Host 'Verified single hardware page-size observation against the Windows runner.'
+
     $stage = 'Logical processor registry identity'
     $processor = $observationsByModule['03'] | Where-Object { $_.entity -eq 'cpu:0' }
     $processorKey = Get-Item -LiteralPath 'HKLM:\HARDWARE\DESCRIPTION\System\CentralProcessor\0'

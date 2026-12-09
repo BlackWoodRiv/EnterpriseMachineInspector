@@ -26,7 +26,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
-| WIN-03F | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -259,7 +258,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-02H | Verified (portable) | Summarize in-memory consent audit decisions without approval or scope identifiers | Only normalized sanitized audit outcomes |
 | REPORT-36F | Verified (portable) | Assess coverage state changes between two verified summary snapshots | Synthetic aggregate statuses; no field values or machine IDs |
 | REPORT-31Z | Verified (documentation) | Document the redesigned navigator and closed module details in operator help | Use exact output contract and browser evidence |
-| WIN-03F | In progress | Verify page-size evidence on hosted Windows | Use existing hosted win-x64 smoke scoped to disposable runner and SystemPageSize evidence; no user's computer |
+| WIN-03F | Verified statically; Windows CI pending | Verify page-size evidence on hosted Windows | Use existing hosted win-x64 smoke scoped to disposable runner and SystemPageSize evidence; no user's computer |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
@@ -471,3 +470,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | CORE-02H | Summarize bounded in-memory consent audit decisions | Eight synthetic checks passed for fixed outcome counts and fail-closed invalid inputs. No scope or approval metadata returned. |
 | 2026-12-09 | REPORT-36F | Assess coverage state changes between two supplied snapshots | Seven synthetic checks passed; exact status pairs distinguish omitted modules from failure. No IDs, observations or machine claims. |
 | 2026-12-09 | REPORT-31Z | Document the redesigned navigator and closed module details in operator help | Verified current hosted Chromium desktop, mobile, filters and no-JavaScript behavior. Print disclosure limitations are explicit. |
+| 2026-12-09 | WIN-03F | Compare hardware page-size evidence against the Windows runner | Fixture statically cross-checked against the collector's exact entity, field, units and source; actual hosted Windows runtime result pending. |
