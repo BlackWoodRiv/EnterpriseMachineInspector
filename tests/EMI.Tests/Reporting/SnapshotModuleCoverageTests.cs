@@ -47,6 +47,7 @@ internal static class SnapshotModuleCoverageTests
             unconfirmed.Modules.Count == 0, "Ineligible snapshots produce no module comparison");
         CheckFieldChanges(check, baseline, current, os, services, now);
         CheckStableConfiguration(check, baseline, current, os, services, now);
+        CheckStableTimeSettings(check, baseline, current, Run("38"), now);
         SnapshotLoadingTests.Run(check, baseline);
     }
 
@@ -75,6 +76,50 @@ internal static class SnapshotModuleCoverageTests
         check(comparison.Fields.Select(delta => delta.Change).SequenceEqual(
                 [SnapshotFieldChange.Modified, SnapshotFieldChange.Modified, SnapshotFieldChange.Added, SnapshotFieldChange.Added]),
             "Selected fields retain the existing coverage and scalar comparison semantics");
+    }
+
+    private static void CheckStableTimeSettings(Action<bool, string> check, ScanReport baseline, ScanReport current,
+        CollectorRun time, DateTimeOffset now)
+    {
+        const string local = "windowsTime.local";
+        const string policy = "windowsTime.policy";
+        const string mode = "configuredSyncModeClassification";
+        const string poll = "specialPollInterval";
+        Observation Field(string entity, string field, object? value, string? unit = null,
+            string status = "Present", string classification = DataClassification.Internal) =>
+            new(entity, field, value, "Fixed fixture source", now, unit, status,
+                field == mode ? "Inferred" : "Configured", Classification: classification);
+        var before = time with { Result = time.Result with { Observations = [
+            Field(local, mode, "NT5DS"), Field(local, "configuredPeers", "PROTECTED-PEER-FIXTURE"),
+            Field("clock", "utcOffsetMinutes", 90), Field(local, poll, 373731u, "seconds"),
+            Field(policy, mode, "NTP"), Field(local, "ntpClientEnabled", 1u),
+            Field(policy, poll, 222229u, "seconds", classification: DataClassification.Restricted)
+        ] } };
+        using var normalized = JsonDocument.Parse("383831");
+        var after = time with { Result = time.Result with { Observations = [
+            Field(local, mode, "NTP"), Field(local, "configuredPeers", "PRIVATE-OTHER-FIXTURE"),
+            Field("clock", "utcOffsetMinutes", 100), Field(local, poll, normalized.RootElement, "seconds"),
+            Field(policy, mode, "NTP"), Field(local, "ntpClientEnabled", null, status: "NotAccessible"),
+            Field(policy, poll, 222229u, "seconds")
+        ] } };
+        SnapshotFieldComparison Compare(CollectorRun next) => SnapshotFields.CompareStableConfiguration(
+            baseline with { Runs = [before] }, current with { Runs = [next] }, sameMachineConfirmed: true);
+        var comparison = Compare(after);
+        var changes = comparison.Fields.ToDictionary(delta => (delta.Key.Entity, delta.Key.Field), delta => delta.Change);
+        check(changes.Count == 5 && changes[(local, mode)] == SnapshotFieldChange.Modified &&
+            changes[(local, poll)] == SnapshotFieldChange.Modified &&
+            changes[(policy, mode)] == SnapshotFieldChange.Unchanged &&
+            changes[(local, "ntpClientEnabled")] == SnapshotFieldChange.Unknown &&
+            changes[(policy, poll)] == SnapshotFieldChange.Unknown,
+            "Stable time settings compare only canonical mode and numeric configuration; restricted and unreadable values stay unknown");
+        string result = JsonSerializer.Serialize(comparison);
+        check(!result.Contains("PEER", StringComparison.Ordinal) && !result.Contains("373731", StringComparison.Ordinal) &&
+            !result.Contains("383831", StringComparison.Ordinal) && !result.Contains("NT5DS", StringComparison.Ordinal) &&
+            !result.Contains("utcOffsetMinutes", StringComparison.Ordinal),
+            "Time configuration changes expose keys and states, not original values, peers or transient clock observations");
+        var wrongUnit = after with { Result = after.Result with { Observations = [Field(local, poll, 383831u, "minutes")] } };
+        check(Compare(wrongUnit).Fields.Single(row => row.Key is { Entity: local, Field: poll }).Change ==
+            SnapshotFieldChange.Unknown, "Clock polling values in an unexpected unit cannot assert drift");
     }
 
     private static void CheckFieldChanges(Action<bool, string> check, ScanReport baseline, ScanReport current,

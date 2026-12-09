@@ -23,8 +23,7 @@ public sealed record SnapshotFieldComparison(
 public static class SnapshotFields
 {
     /// <summary>
-    /// Compares the stable OS identity and service configuration fields supported by
-    /// this reporting version. Identifiers remain subject to the destination's data policy.
+    /// Compares approved stable OS identity, service configuration and Windows Time settings. Identifiers remain subject to the destination's data policy.
     /// </summary>
     public static SnapshotFieldComparison CompareStableConfiguration(
         ScanReport baseline, ScanReport current, bool sameMachineConfirmed) =>
@@ -42,8 +41,14 @@ public static class SnapshotFields
             "EditionID" or "DisplayVersion" or "CurrentBuild" or "UBR" or "InstallationType" or "ProductName",
         "09" => !string.IsNullOrWhiteSpace(field.Entity) &&
             field.Field is "displayName" or "startMode" or "delayedAutomaticStart",
+        "38" => IsStableTimeSetting(field.Entity, field.Field),
         _ => false
     };
+
+    private static bool IsStableTimeSetting(string entity, string field) =>
+        entity is "windowsTime.local" or "windowsTime.policy" &&
+        (field is "configuredSyncModeClassification" or "specialPollInterval" ||
+            (entity == "windowsTime.local" && field == "ntpClientEnabled"));
 
     /// <summary>
     /// Compares caller-selected stable fields from compatible snapshots. The result
@@ -94,8 +99,8 @@ public static class SnapshotFields
 
         var oldField = before.SingleOrDefault();
         var newField = after.SingleOrDefault();
-        JsonElement? oldValue = ReadValue(oldField?.Observation);
-        JsonElement? newValue = ReadValue(newField?.Observation);
+        JsonElement? oldValue = ReadValue(oldField);
+        JsonElement? newValue = ReadValue(newField);
 
         if (oldField is null)
             return completeCoverage && newValue.HasValue ? SnapshotFieldChange.Added : SnapshotFieldChange.Unknown;
@@ -114,11 +119,14 @@ public static class SnapshotFields
             : SnapshotFieldChange.Modified;
     }
 
-    private static JsonElement? ReadValue(Observation? observation)
+    private static JsonElement? ReadValue(FieldEvidence? evidence)
     {
-        if (observation is not { ValueStatus: "Present", Value: { } value } ||
+        if (evidence?.Observation is not { ValueStatus: "Present", Value: { } value } observation ||
             string.IsNullOrWhiteSpace(observation.Source))
             return null;
+
+        if (evidence.Key.ModuleId == "38" && IsStableTimeSetting(evidence.Key.Entity, evidence.Key.Field))
+            return ReadStableTimeSetting(observation, value);
 
         return value switch
         {
@@ -130,6 +138,36 @@ public static class SnapshotFields
                 DateTime or DateTimeOffset => JsonSerializer.SerializeToElement(value, ReportWriter.Json),
             _ => null
         };
+    }
+
+    private static JsonElement? ReadStableTimeSetting(Observation observation, object value)
+    {
+        if (observation.Classification != DataClassification.Internal)
+            return null;
+        if (observation.Field == "configuredSyncModeClassification")
+        {
+            string? mode = value switch
+            {
+                string text => text,
+                JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
+                _ => null
+            };
+            return observation.EvidenceType == "Inferred" && observation.Unit is null &&
+                mode is "NoSync" or "NTP" or "NT5DS" or "AllSync"
+                ? JsonSerializer.SerializeToElement(mode, ReportWriter.Json)
+                : null;
+        }
+
+        string? expectedUnit = observation.Field == "specialPollInterval" ? "seconds" : null;
+        if (observation.Unit != expectedUnit || observation.EvidenceType != "Configured")
+            return null;
+        uint? number = value switch
+        {
+            uint dword => dword,
+            JsonElement { ValueKind: JsonValueKind.Number } element when element.TryGetUInt32(out uint parsed) => parsed,
+            _ => null
+        };
+        return number is { } valid ? JsonSerializer.SerializeToElement(valid, ReportWriter.Json) : null;
     }
 
     private sealed record FieldEvidence(SnapshotFieldKey Key, string Version, Observation Observation);

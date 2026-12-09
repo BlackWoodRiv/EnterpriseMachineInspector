@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G36 | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotFields.cs, tests/EMI.Tests/Reporting/SnapshotModuleCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G36 | In progress | Compare approved stable Windows Time configuration across saved snapshots | Only canonical local and policy settings; no peer values, live reads, synchronization, or publication of compared values. |
+| MOD-G36 | Verified (portable fixtures) | Compare approved stable Windows Time configuration across saved snapshots | Canonical local and policy fields from saved snapshots; output keys and changes only, no raw peers, clock values, access, or synchronization. |
 | DOC-01I | Verified (generated status) | Publish updated package and database rubric evidence | Generated from exact committed ledger; portable grade and live acceptance unchanged. |
 | MODULE-01N | Verified (rubric reconciliation) | Reconcile verified package metadata and database measurement criteria | Only exact normalized MOD-G15 and MOD-G52 criteria; no native database, feeds or Windows grade change. |
 | MOD-G52 | Verified (portable fixtures) | Preserve normalized database backup and health window coverage | Normalized caller-supplied evidence only; no database connections, actual backups or native engine acceptance. |
@@ -943,3 +942,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G52 | Preserve normalized database backup and health window coverage | Release 0 warnings/errors; 1277 .NET assertions, 88 Python tests; UTC window, backup age, partial, missing, cancelled, observed zero and malformed counts. |
 | 2026-12-09 | MODULE-01N | Reconcile verified package metadata and database measurement criteria | MOD-G15 0b60c67014e952a11a228b12e999840227c1bb85 and MOD-G52 19e1becfb3a2baee1f3fe16e0651a7962a6e267e; 1278 .NET assertions, 88 Python tests. |
 | 2026-12-09 | DOC-01I | Publish updated package and database rubric evidence | Generator exact --check passed against ledger 6039df9a3b44b9a009ecbb5a2b9237cc1a0c4946; 105/232 (45.3%) overall; dependencies 3/6 and database 3/7 in portable scope. |
+| 2026-12-09 | MOD-G36 | Compare approved stable Windows Time configuration across saved snapshots | Release 0 warnings/errors; 1281 .NET assertions, 88 Python tests; changed, unchanged, unavailable, restricted, invalid-unit and excluded transient/peer cases. |
