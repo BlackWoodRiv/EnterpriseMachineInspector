@@ -3,7 +3,7 @@ namespace EMI.Application.Analysis;
 public readonly record struct TimedDiagnosticCount(
     DateTimeOffset At, NormalizedDiagnosticSeverity Severity, long Count);
 
-public enum DiagnosticIntervalCoverage { NoEvidence, Partial, Ready }
+public enum DiagnosticIntervalCoverage { NoEvidence, Partial, Ready, ReadyWithUnmapped }
 
 public sealed record DiagnosticIntervalAssessment(
     DiagnosticSeveritySummary Summary, DiagnosticIntervalCoverage Coverage,
@@ -24,8 +24,9 @@ public static class DiagnosticTimeWindow
 
     /// <summary>
     /// Checks whether supplied counters cover each explicitly requested severity at least once.
-    /// An observed zero is a sample; no sample is not a zero. Readiness is not completeness
-    /// or proof of historical log coverage across the interval.
+    /// An observed zero is a sample; no sample is not a zero. If all requested severities have a
+    /// sample but the same interval also contains unmapped counters, readiness remains qualified.
+    /// Neither readiness state proves historical log coverage across the interval.
     /// </summary>
     public static DiagnosticIntervalAssessment Assess(
         DateTimeOffset fromInclusive, DateTimeOffset toExclusive,
@@ -48,7 +49,8 @@ public static class DiagnosticTimeWindow
                 observed.Add(severity);
         });
         var missing = required.Where(severity => !observed.Contains(severity)).Order().ToArray();
-        var coverage = missing.Length == 0 ? DiagnosticIntervalCoverage.Ready
+        var coverage = missing.Length == 0
+            ? unmapped == 0 ? DiagnosticIntervalCoverage.Ready : DiagnosticIntervalCoverage.ReadyWithUnmapped
             : observed.Count == 0 && unmapped == 0 ? DiagnosticIntervalCoverage.NoEvidence
             : DiagnosticIntervalCoverage.Partial;
         return new(summary, coverage, Array.AsReadOnly(missing), unmapped);

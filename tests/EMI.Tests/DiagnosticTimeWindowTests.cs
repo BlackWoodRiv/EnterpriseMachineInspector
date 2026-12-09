@@ -44,6 +44,17 @@ internal static class DiagnosticTimeWindowTests
                 DiagnosticIntervalCoverage.Ready &&
             DiagnosticTimeWindow.Assess(from, to, [warning], []).Coverage == DiagnosticIntervalCoverage.NoEvidence,
             "Ready all-zero counters are distinct from an absence of evidence");
+
+        var qualified = DiagnosticTimeWindow.Assess(from, to, [warning, error],
+            [new(from, warning, 0), new(from, error, 0), new(from, (NormalizedDiagnosticSeverity)99, 2)]);
+        check(qualified is { Coverage: DiagnosticIntervalCoverage.ReadyWithUnmapped,
+                MissingSeverities.Count: 0, UnmappedRows: 1 } && qualified.Summary.Total == 2,
+            "Requested coverage can be present without silently treating unmapped rows as fully classified");
+        check(DiagnosticTimeWindow.Assess(from, to, [warning], [new(from, warning, 0),
+                new(to, NormalizedDiagnosticSeverity.Unknown, 2)]).Coverage == DiagnosticIntervalCoverage.Ready &&
+            DiagnosticTimeWindow.Assess(from, to, [warning],
+                [new(from, NormalizedDiagnosticSeverity.Unknown, 0)]).Coverage == DiagnosticIntervalCoverage.Partial,
+            "Out-of-window unknowns don't qualify readiness and unmapped rows alone never satisfy named coverage");
         check(Throws<ArgumentException>(() => DiagnosticTimeWindow.Assess(from, to, [warning, warning], [])) &&
             Throws<ArgumentException>(() => DiagnosticTimeWindow.Assess(from, to, [NormalizedDiagnosticSeverity.Unknown], [])),
             "A caller must specify unique named severity requirements");
