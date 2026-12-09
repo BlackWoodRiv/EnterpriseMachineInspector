@@ -151,7 +151,7 @@ public static class ModuleProgressCriteria01To20
                 new("Summarize the duration of public certificate validity intervals independently from current expiry and trust.", "WIN-17J"),
                 new("Cover additional approved stores and preserve the same certificate's distinct store associations."),
                 new("Separate expiry from chain trust and preserve explicitly unchecked revocation coverage.", "MOD-G55"),
-                new("Verify authorized local binding associations and offline behavior without private key access.")),
+                new("Verify authorized local binding associations and offline behavior without private key access.", "APP-17C")),
             new("18", ModulePlatformValidation.WindowsPartial,
                 new("Query the authorized Application channel over a 30-day UTC window, with explicit event-level selection."),
                 new("Use bounded server-side filtering and preserve structured fields when message rendering fails."),

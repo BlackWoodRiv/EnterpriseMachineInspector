@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| APP-17C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/AuthorizedCertificateBindingReport.cs, tests/EMI.CertificateStoreAssociation.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| APP-17C | In progress | Verify scoped local certificate binding evidence without private-key access | Criterion 17.10 portable offline verification only. Explicit synthetic local IIS/HTTP.sys TLS declarations and approved public-certificate store snapshots. No activation, live binding, host names, private keys, connectivity or trust assertion. |
+| APP-17C | Verified (criterion complete) | Verify scoped local certificate binding evidence without private-key access | Criterion 17.10 portable offline verification only. Explicit synthetic local IIS/HTTP.sys TLS declarations and approved public-certificate store snapshots. No activation, live binding, host names, private keys, connectivity or trust assertion. |
 | DOC-J31 | Verified | Publish the complete dependency graph module rubric | Documentation only. Module 33 rubric complete on portable fixtures, no live or full Windows claim. |
 | MOD-H55D | Verified (criterion complete) | Connect normalized application, IIS, process and configuration producers to correlation | Criterion 33.3/J29 synthetic normalized reports from existing producers (modules 12, 11, 10 and 13). Caller binds exact opaque scope/references; no live root/provider reads, process control, inferred causation or active IIS. |
 | DOC-J30 | Verified | Record verified synthetic certificate-store associations | Documentation only. No criterion increase or Windows evidence claim. |
@@ -1325,3 +1324,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J30 | Record verified synthetic certificate-store associations | Reconciled direct queue after MOD-H44. Unchanged rubric 146/232 (62.9%); 11 criteria, 13 direct partials, 16 undelivered. |
 | 2026-12-09 | MOD-H55D | Connect normalized application, IIS, process and configuration producers to correlation | Six targeted module actual-producer synthetic integrations, 1626 .NET assertions, 88 Python checks and console smoke. Accepted canonical portable outputs from application, IIS, process counters and settings; rejects foreign scope, stale/missing and ambiguous evidence. Validated restricted JSON/HTML, no live discovery or Windows claim. Module 33 rubric complete at PortableFixtures. |
 | 2026-12-09 | DOC-J31 | Publish the complete dependency graph module rubric | Generated exact ledger snapshot and passed generator check. 147/232 (63.4%); 6 complete/34 partial. Module 33 has four of four, portable only, J29 complete. |
+| 2026-12-09 | APP-17C | Verify scoped local certificate binding evidence without private-key access | Five new offline binding association checks (12 focused total); 1626 .NET assertions, 88 Python checks and console smoke. Correct store-scoped no-match, unknown/denied/partial/foreign states and positively associated public reference without exporting certificate keys or identifiers. No Windows/native binding, trust, TLS or private-key operation. |

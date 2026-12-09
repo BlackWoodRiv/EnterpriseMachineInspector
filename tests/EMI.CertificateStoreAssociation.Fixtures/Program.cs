@@ -69,4 +69,59 @@ try
         "The scalar report round-trips scoped identity grouping without any excluded store information.");
 }
 finally { directory.Delete(recursive: true); }
+
+var approval = Guid.NewGuid();
+var binding = Guid.NewGuid();
+var plain = Guid.NewGuid();
+var mismatch = Guid.NewGuid();
+var deniedBinding = Guid.NewGuid();
+var foreignBinding = Guid.NewGuid();
+var foreignApproval = Guid.NewGuid();
+var chosen = new CertificateBindingDeclaration(approval, binding, CertificateBindingSource.LocalIisDeclaration,
+    CertificateBindingProtocol.Https, S.WebHosting, shared);
+CertificateBindingDeclaration[] bindings =
+[
+    chosen,
+    chosen with { Binding = plain, Protocol = CertificateBindingProtocol.Http, Store = null, PublicCertificateReference = null },
+    chosen with { Binding = mismatch, PublicCertificateReference = distinct },
+    chosen with { Binding = deniedBinding, Store = S.TrustedPeople },
+    chosen with { Binding = foreignBinding, Source = CertificateBindingSource.RemoteOrShared, PublicCertificateReference = excluded },
+    chosen with { Scope = foreignApproval, PublicCertificateReference = excluded }
+];
+var completeWeb = web with { Coverage = C.Complete };
+Collection Links(params CertificateBindingDeclaration[] rows) => AuthorizedCertificateBindingReport.Project(approval,
+    [binding, plain, mismatch, deniedBinding, foreignBinding], rows, [S.WebHosting, S.TrustedPeople], [completeWeb, deny], now);
+Observation Link(Collection result, Guid id, string field = "bindingAssociation") =>
+    result.Observations.Single(row => row.Entity == "pki.binding." + id.ToString("N") && row.Field == field);
+
+var linked = Links(bindings);
+Check(Link(linked, binding).Value is "ObservedPublicAssociation" &&
+    Link(linked, binding, "observedStore").Value is "WebHosting" &&
+    Link(linked, plain).Value is "NotApplicable", "Approved exact public-store evidence links only the local TLS declaration.");
+Check(Link(linked, mismatch).Value is "NotObservedInSelectedStore" &&
+    Link(linked, deniedBinding).Value is "Unresolved" && Link(linked, foreignBinding).Value is "NotCollected",
+    "Readable no-match and denied or foreign scope are not conflated.");
+Check(Link(Links(bindings.Append(chosen with { PublicCertificateReference = distinct }).ToArray()), binding).Value is "Ambiguous" &&
+    AuthorizedCertificateBindingReport.Project(Guid.Empty, [binding], [chosen], [S.WebHosting], [web], now).Observations.Count == 0,
+    "Conflicting declarations and missing approval cannot infer a link.");
+var partialBinding = AuthorizedCertificateBindingReport.Project(approval, [mismatch], bindings, [S.WebHosting], [web], now);
+Check(Link(partialBinding, mismatch).Value is "Unresolved", "A partial public store cannot establish absence.");
+
+var bindingReport = scan with { Status = linked.Status, Runs = [scan.Runs[0] with { Result = linked }] };
+var bindingFolder = Directory.CreateTempSubdirectory("emi-local-binding-evidence-");
+try
+{
+    ReportWriter.Write(bindingReport, bindingFolder);
+    var snapshot = ReportValidator.LoadSnapshot(bindingFolder);
+    string html = File.ReadAllText(Path.Combine(bindingFolder.FullName, "index.html"));
+    string exported = JsonSerializer.Serialize(snapshot.Report, ReportWriter.Json);
+    Check(snapshot is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+        html.Contains("ObservedPublicAssociation", StringComparison.Ordinal) &&
+        html.Contains("No listener, trust, TLS handshake or private key was assessed", StringComparison.Ordinal) &&
+        new[] { shared, distinct, excluded, approval, foreignApproval }.All(id =>
+            !html.Contains(id.ToString("N"), StringComparison.Ordinal) &&
+            !exported.Contains(id.ToString("N"), StringComparison.Ordinal)),
+        "Validated standard reports retain association status without public certificate references, approvals or private data.");
+}
+finally { bindingFolder.Delete(recursive: true); }
 Console.WriteLine($"Certificate store association report: {checks} checks passed.");
