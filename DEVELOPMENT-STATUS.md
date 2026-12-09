@@ -26,6 +26,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-04E | Jarvis | 2026-12-09 | docs/candidate-evidence-index.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-05E1 | Jarvis | 2026-12-09 | tests/test_compare_candidate_components.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | APP-16E | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticSeverityRate.cs, tests/EMI.Tests/Analysis/DiagnosticSeverityRateTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| ANALYSIS-35G | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/CapacityEvidenceFreshness.cs, tests/EMI.Tests/Analysis/CapacityEvidenceFreshnessTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -181,6 +182,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-05C1 | Verified locally; CI pending | Normalize candidate exporter diagnostic lines in Windows and Linux fixture assertions | Hosted Windows Python CI showed CRLF mismatch; CLI output unchanged |
 | REL-05E1 | In progress | Normalize candidate component drift diagnostic assertions across Windows and Linux | Hosted Windows Python CI showed CRLF mismatch; CLI output unchanged |
 | APP-16E | In progress | Calculate comparable diagnostic count rates in two bounded explicit windows | Synthetic severity counters only |
+| ANALYSIS-35G | In progress | Assess fixed-volume and memory observation freshness against explicit UTC as-of and max age | Supplied synthetic normalized capacity timestamps |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
