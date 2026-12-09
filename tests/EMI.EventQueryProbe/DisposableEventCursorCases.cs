@@ -33,6 +33,9 @@ internal static class DisposableEventCursorCases
             var denied = BoundedWindowsEventRead.Read(interval, levels, 1, Open);
             if (opens != 1 || denied.Outcome != WindowsEventReadOutcome.AccessDenied || denied.Records.Count != 0)
                 return 1;
+            var deniedCoverage = EventRetentionWindow.FromBoundedRead("fixture-event-scope", interval, denied);
+            if (deniedCoverage is not { QueryState: EventWindowQueryState.AccessDenied, Actual: null, EarliestRetainedUtc: null })
+                return 1;
             Console.WriteLine("EMI_NATIVE_EVENT_CURSOR_DENIED");
             return 0;
         }
@@ -48,6 +51,16 @@ internal static class DisposableEventCursorCases
             result.Records.Count != 1 || result.Records[0].Fields != new WindowsEventRecordFields(
                 expectedRecordId, 301, 3, interval.StartUtc) || result.Records[0].Fields.Created.Offset != TimeSpan.Zero ||
             result.Records[0].MessageStatus != EventMessageAvailability.Failed)
+            return 1;
+
+        // The PowerShell harness provides the first exact timestamp from its independent full
+        // inventory of this three-record fixture; the bounded cursor itself cannot infer the retained range.
+        var coverage = EventRetentionWindow.FromBoundedRead("fixture-event-scope", interval, result, interval.StartUtc);
+        var serialized = System.Text.Json.JsonSerializer.Serialize(coverage);
+        if (coverage is not { QueryState: EventWindowQueryState.Partial, Actual: null,
+                RetentionBoundary: EventRetentionBoundary.BeginsAtOrBeforeRequestedStart } ||
+            coverage.EarliestRetainedUtc != interval.StartUtc || serialized.Contains(channel, StringComparison.Ordinal) ||
+            serialized.Contains(source, StringComparison.Ordinal))
             return 1;
 
         using var preCancelled = new CancellationTokenSource();

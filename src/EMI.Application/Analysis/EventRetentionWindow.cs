@@ -47,9 +47,32 @@ public static class EventRetentionWindow
 
         var boundary = earliestRetained is not { } earliest ? EventRetentionBoundary.Unknown :
             earliest <= requested.StartUtc ? EventRetentionBoundary.BeginsAtOrBeforeRequestedStart :
-            earliest <= requested.EndUtc ? EventRetentionBoundary.TruncatedStart : EventRetentionBoundary.BeginsAfterRequest;
+            earliest < requested.EndUtc ? EventRetentionBoundary.TruncatedStart : EventRetentionBoundary.BeginsAfterRequest;
         return new(channelScopeId, queryState, Utc(requested), actual is { } range ? Utc(range) : null,
             earliestRetained?.ToUniversalTime(), boundary);
+    }
+
+    /// <summary>
+    /// Projects bounded reader outcomes for reporting. Exhaustion establishes execution of the predicate,
+    /// not retention completeness. A capped read cannot infer its evaluated range from returned timestamps.
+    /// Supplied retention metadata must be independently authorized and sampled for the same scope.
+    /// </summary>
+    public static EventRetentionWindowResult FromBoundedRead(
+        string channelScopeId, EventUtcInterval requested, WindowsEventReadResult read,
+        DateTimeOffset? earliestRetained = null)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        return read.Outcome switch
+        {
+            WindowsEventReadOutcome.SourceExhausted => Evaluate(channelScopeId, requested,
+                EventWindowQueryState.Complete, requested, earliestRetained),
+            WindowsEventReadOutcome.RecordLimitReached => Evaluate(channelScopeId, requested,
+                EventWindowQueryState.Partial, earliestRetained: earliestRetained),
+            WindowsEventReadOutcome.InvalidRecord => Evaluate(channelScopeId, requested, EventWindowQueryState.Partial),
+            WindowsEventReadOutcome.AccessDenied => Evaluate(channelScopeId, requested, EventWindowQueryState.AccessDenied),
+            WindowsEventReadOutcome.SourceUnavailable => Evaluate(channelScopeId, requested, EventWindowQueryState.Unavailable),
+            _ => throw new ArgumentOutOfRangeException(nameof(read))
+        };
     }
 
     private static EventUtcInterval Utc(EventUtcInterval interval) =>

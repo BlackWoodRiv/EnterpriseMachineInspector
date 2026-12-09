@@ -37,7 +37,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 
 
-| MOD-H12 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/EventRetentionWindow.cs, tests/EMI.Tests/Analysis/EventRetentionWindowTests.cs, tests/EMI.EventQueryProbe/DisposableEventCursorCases.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 | MOD-H38 | Codex | 2026-12-09 | src/EMI.Application/Analysis/ProcessCounterDelta.cs and tests/EMI.Tests/Analysis/ProcessSamplingWindowTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, tests and modules may proceed. |
@@ -54,7 +53,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H12 | In progress | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
+| MOD-H12 | Verified locally; hosted CI pending | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
 | MOD-H38 | In progress | Calculate timed CPU and process I/O counter deltas | Supplied synthetic samples with stable process identity and bounded monotonic timestamps. |
 | MOD-H37 | Verified (portable sampling) | Verify bounded monotonic process sampling and preserve PID reuse and short-lived process evidence | Injected snapshot source and clock. Live Windows sampling and utilization remain open. |
 | DOC-01X | Verified | Record verified Windows event cursor evidence and the Wave H checkpoint | Documentation only; no rubric, platform grade, README/Wiki links or product code changes. |
@@ -1116,3 +1115,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H27 | Preserve recorded restore tests independently from backup-file presence | Release 0 warnings/errors, 1434 .NET assertions (10 new), 88 Python tests and interactive console smoke passed. Latest recorded result, age, provenance and ambiguity remain independent from file presence. No file, backup or restore ran; user-visible module integration remains open. |
 | 2026-12-09 | DOC-01X | Record verified Windows event cursor evidence and the Wave H checkpoint | Confirmed exact hosted Windows fixture run 48338557820 job 148426284072, including native cursor and cleanup markers; ordinary Windows smoke and portable jobs passed. Wave H has two finished tasks and five portable partials. Rechecked 60 distinct tasks and generated 116/232 rubric; no rubric credit or platform grade change. |
 | 2026-12-09 | MOD-H37 | Verify bounded monotonic process sampling | Release build clean, 1438 portable assertions, report schema and console smoke passed. The injected clock verified interval, PID reuse, one-sided coverage, caller cancellation and a stalled read deadline. Criterion 10.5 only. |
+| 2026-12-09 | MOD-H12 | Carry bounded event-query coverage and independent retention evidence to the report boundary | Release and focused probe build clean, 1440 .NET assertions (6 new), 88 Python tests and interactive console smoke passed. Report contract distinguishes requested/evaluated/retained windows, prevents capped or empty reads claiming retention coverage, and treats exact end as excluded. Same isolated synthetic Windows CI probe pending; no product registration or rubric credit. |

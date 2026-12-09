@@ -11,6 +11,7 @@ internal static class EventRetentionWindowTests
         CheckBoundedRead(check, start, end);
         CheckEventTrends(check, start, end);
         var requested = new EventUtcInterval(start, end);
+        CheckReportCoverage(check, requested);
         var partial = EventRetentionWindow.Evaluate("fixture-application",
             new(start.ToOffset(TimeSpan.FromHours(-5)), end.ToOffset(TimeSpan.FromHours(2))),
             EventWindowQueryState.Partial, new(start.AddMinutes(5), end.AddMinutes(-5)),
@@ -53,6 +54,41 @@ internal static class EventRetentionWindowTests
                 EventWindowQueryState.Partial)) &&
             Reject(() => EventRetentionWindow.Evaluate("private/path", requested, EventWindowQueryState.Partial)),
             "Out-of-bounds intervals, falsely complete windows and non-opaque inputs are rejected");
+    }
+
+    private static void CheckReportCoverage(Action<bool, string> check, EventUtcInterval requested)
+    {
+        const string scope = "fixture-event-scope";
+        var empty = EventRetentionWindow.FromBoundedRead(scope, requested,
+            new(WindowsEventReadOutcome.SourceExhausted, []));
+        check(empty.Actual == requested && empty.QueryState == EventWindowQueryState.Complete &&
+            empty.RetentionBoundary == EventRetentionBoundary.Unknown && empty.EarliestRetainedUtc is null,
+            "An exhausted empty query records execution but does not establish retention or retained event coverage");
+        var capped = EventRetentionWindow.FromBoundedRead(scope, requested,
+            new(WindowsEventReadOutcome.RecordLimitReached, []), requested.StartUtc.AddTicks(1));
+        check(capped is { QueryState: EventWindowQueryState.Partial, Actual: null, RetentionBoundary: EventRetentionBoundary.TruncatedStart } &&
+            capped.EarliestRetainedUtc == requested.StartUtc.AddTicks(1),
+            "An independent retained lower bound does not establish the executed time span of capped evidence");
+        var invalid = EventRetentionWindow.FromBoundedRead(scope, requested,
+            new(WindowsEventReadOutcome.InvalidRecord, []), requested.StartUtc);
+        check(invalid is { QueryState: EventWindowQueryState.Partial, Actual: null, EarliestRetainedUtc: null },
+            "Invalid evidence preserves partial coverage but cannot corroborate independently claimed retention");
+        var denied = EventRetentionWindow.FromBoundedRead(scope, requested,
+            new(WindowsEventReadOutcome.AccessDenied, []), requested.StartUtc);
+        var unavailable = EventRetentionWindow.FromBoundedRead(scope, requested,
+            new(WindowsEventReadOutcome.SourceUnavailable, []), requested.StartUtc);
+        check(denied is { QueryState: EventWindowQueryState.AccessDenied, Actual: null, EarliestRetainedUtc: null } &&
+            unavailable is { QueryState: EventWindowQueryState.Unavailable, Actual: null, EarliestRetainedUtc: null },
+            "Denied and unavailable evidence are distinct and never release retained range information");
+        var exactEnd = EventRetentionWindow.FromBoundedRead(scope, requested,
+            new(WindowsEventReadOutcome.SourceExhausted, []), requested.EndUtc);
+        var beforeEnd = EventRetentionWindow.FromBoundedRead(scope, requested,
+            new(WindowsEventReadOutcome.SourceExhausted, []), requested.EndUtc.AddTicks(-1));
+        check(exactEnd.RetentionBoundary == EventRetentionBoundary.BeginsAfterRequest &&
+            beforeEnd.RetentionBoundary == EventRetentionBoundary.TruncatedStart,
+            "The exact exclusive end is outside the requested retention window");
+        check(Reject(() => EventRetentionWindow.FromBoundedRead(scope, requested, new((WindowsEventReadOutcome)99, []))),
+            "Undefined provider outcomes are not reclassified as successful execution");
     }
 
     private static void CheckQueryFilter(Action<bool, string> check, DateTimeOffset start, DateTimeOffset end)
