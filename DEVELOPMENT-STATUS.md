@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| REVIEW-F20 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REVIEW-F20 | In progress | Audit virtualization observation wording and support boundaries | Review local observation wording only; no VM discovery or other new calls. |
 | WIN-26B | Verified (portable) | Test bounded driver service coverage for unsupported SCM type flags | Portable fixtures verified; no further native reads or driver package claims. |
 | REVIEW-F19 | Verified (source review) | Audit driver inventory source and display limitations | Source audit complete; device and package acceptance remain separate. |
 | REVIEW-F18 | Verified (source review) | Audit Windows update and restart marker report semantics | Source audit complete; user-facing labels and fixture rendering remain separate. |
