@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H29 | Jarvis | 2026-12-09 | src/EMI.Reporting/OperatingSystemInventoryReport.cs, tests/EMI.OperatingSystemReport.Fixtures/EMI.OperatingSystemReport.Fixtures.csproj, tests/EMI.OperatingSystemReport.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H29 | In progress | Join scoped OS feature, role, runtime and regional evidence | Wave J16; supplied synthetic normalized evidence only. No command execution, live providers, settings changes or native coverage claims. |
 | DOC-J11 | Verified | Publish completed canonical policy drift rubric and latest coverage | Documentation only; no native access or release promotion. |
 | MOD-H58C | Verified (criterion complete) | Complete authorized policy drift reporting without retaining protected values | Supplementary module 36.5; explicit synthetic canonical policy allowlist only. No live policy access, raw values, credentials or inferred removal. |
 | DOC-J10 | Verified | Publish updated scoped Windows evidence and completed backup rubric | Documentation only; no full Windows, live host or release promotion. |
