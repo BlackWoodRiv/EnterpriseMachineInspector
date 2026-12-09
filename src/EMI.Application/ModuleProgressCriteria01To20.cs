@@ -101,7 +101,7 @@ public static class ModuleProgressCriteria01To20
                 new("Evaluate expected pool assignments without turning missing or ambiguous evidence into readiness.", "IIS-11B"),
                 new("Inventory installed IIS server and effective configuration using authorized read-only access."),
                 new("Inventory sites, applications, virtual directories, and their paths and binding provenance within permission scope.", "MOD-H02B"),
-                new("Report configured pools, worker relationships, recycling and runtime state separately."),
+                new("Report configured pools, worker relationships, recycling and runtime state separately.", "MOD-H03C"),
                 new("Verify shared configuration, independent virtual directories and SNI bindings on disposable IIS fixtures."),
                 new("Correlate authorized logging and runtime evidence without activating IIS or contacting endpoints.")),
             new("12", ModulePlatformValidation.PortableFixtures,
