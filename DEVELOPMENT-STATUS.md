@@ -36,7 +36,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | MOD-H60B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedTimeSynchronizationReport.cs, tests/EMI.Tests/Collectors/38/WindowsTimeTests.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
-| PLAN-70 | Jarvis | 2026-12-09 | docs/remaining-criteria-wave-70.md, README.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -51,7 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| PLAN-70 | In progress | Map 70 development tasks to every remaining rubric criterion and nine acceptance checks | Planning only. Exact main snapshot, preserve external scope gates and existing reservations, no rubric change and no claim of completion. |
+| PLAN-70 | Verified (planning) | Map 70 development tasks to every remaining rubric criterion and nine acceptance checks | Planning only. Exact main snapshot, preserve external scope gates and existing reservations, no rubric change and no claim of completion. |
 | MOD-H60B | In progress | Report scoped sampled time synchronization separately from configured mode | Criterion 38.5 and J01 continuation. Approved supplied synthetic runtime status/source/last-success with distinct configuration and coverage. No clock change, w32tm, live peers, NTP or network. |
 | DOC-J46 | Verified | Publish scoped clock-offset evidence and updated module progress | Regenerate from exact published ledger; do not claim synchronization or live peers. |
 | WIN-38I | Verified (portable criterion) | Verify scoped existing reference-clock offset report with no synchronization action | Criterion 38.6. Reuse existing supplied synthetic clock offset normalizer and verify scoped fresh/stale/denied reporting and distinction from zone offset. No system-clock alteration, NTP, w32tm, peer address or network requests. |
@@ -1405,3 +1404,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J45 | Publish complete scoped .NET module rubric and current project status | Regenerated exact published source and passed generator check. 170/232 (73.3%); 12 complete/28 partial. .NET/runtime 7/7 with scoped old Windows registration and new supplied portable footprints, no full Windows validation. Direct J 18 verified, 10 partial, 12 undelivered; Wave H 28 finished, 15 partial. No extra queue slot. |
 | 2026-12-09 | WIN-38I | Verify scoped existing reference-clock offset report with no synchronization action | Three integration assertions and one ledger assertion, 1717 .NET, 88 Python and console smoke. Scoped existing signed reference offsets preserve UTC provenance, uncertainty, and stale/denied/foreign states. Standard reports distinguish measured offset from time-zone difference without exposing reference identities. No synchronization, peer query or clock changes. |
 | 2026-12-09 | DOC-J46 | Publish scoped clock-offset evidence and updated module progress | Regenerated from exact ledger SHA and passed generator check. 171/232 (73.7%); 12 complete/28 partial. Windows Time 5/6, new supplied reference offset evidence only. No extra direct or Wave H slot. |
+| 2026-12-09 | PLAN-70 | Map 70 development tasks to every remaining rubric criterion and nine acceptance checks | Compared generated queue against exact main rubric: 61 unique open criteria and 9 non-credit acceptance checks. 70 consecutive task IDs and scoped prerequisites; README links the queue. No ledger change or claim of 232/232. |

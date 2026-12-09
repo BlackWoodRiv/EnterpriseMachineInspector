@@ -4,7 +4,7 @@ Enterprise Machine Inspector (EMI) is a .NET 10 console tool for **read-only inv
 
 **This is an alpha development build, not a release candidate.** The catalog describes 40 planned modules; a catalog entry does not guarantee a live collector or complete coverage. Start with the [current project status](docs/project-status.md), which lists the implementation percentage, delivered and open criteria, and applicable platform evidence for every module.
 
-[Master Plan](EMI-MASTER-PLAN-v1.0.0.md) · [Task and ownership ledger](DEVELOPMENT-STATUS.md) · [60-task module completion queue](docs/module-completion-wave-h.md) · [Report guide](docs/report-review.md) · [Export formats](docs/report-export-matrix.md) · [CI and quality evidence](docs/ci-workflow-audit.md) · [Wiki](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/wiki)
+[Master Plan](EMI-MASTER-PLAN-v1.0.0.md) · [70-task closure queue](docs/remaining-criteria-wave-70.md) · [Task and ownership ledger](DEVELOPMENT-STATUS.md) · [60-task module completion queue](docs/module-completion-wave-h.md) · [Report guide](docs/report-review.md) · [Export formats](docs/report-export-matrix.md) · [CI and quality evidence](docs/ci-workflow-audit.md) · [Wiki](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/wiki)
 
 ## Quick start on Windows x64
 
