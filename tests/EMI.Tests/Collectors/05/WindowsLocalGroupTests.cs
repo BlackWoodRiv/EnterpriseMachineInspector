@@ -1,3 +1,6 @@
+using EMI.Reporting;
+using EMI.Application.Analysis;
+using System.Text.Json;
 using EMI.Domain;
 using EMI.Infrastructure.Windows.Collectors;
 
@@ -12,6 +15,7 @@ internal static class WindowsLocalGroupTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckApprovedSidMembership(check);
         await CheckUserFlagsAsync(check);
         var collector = new WindowsLocalGroupCollector(() => true,
             _ => new WindowsLocalGroupCollector.GroupSnapshot(["Zeta", "Administrateurs"], "Present", Truncated: true));
@@ -111,5 +115,69 @@ internal static class WindowsLocalGroupTests
         check(Find(excessive, "sampleCoverage") is { Value: "LimitExceeded" } &&
             Find(excessive, "sampledUserRows") is { Value: null, ValueStatus: "Unresolved" },
             "Excessive account flag samples expose the limit without partial counts");
+    }
+    private static void CheckApprovedSidMembership(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), foreign = Guid.NewGuid(), root = Guid.NewGuid(), nested = Guid.NewGuid(),
+            user = Guid.NewGuid(), unresolved = Guid.NewGuid(), external = Guid.NewGuid();
+        const string rootSid = "S-1-5-32-544", nestedSid = "S-1-5-32-545", userSid = "S-1-5-21-10-20-30-1001",
+            unknownSid = "S-1-5-21-12-34-56-9999";
+        var approval = new LocalMembershipApproval(scope, root, [nested], 2);
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.FromHours(3.5));
+        var direct = new LocalMembershipSnapshot(scope, root, LocalMembershipCoverage.Complete,
+            [new(Guid.NewGuid(), userSid), new(Guid.NewGuid(), nestedSid), new(unresolved, unknownSid)]);
+        var child = new LocalMembershipSnapshot(scope, nested, LocalMembershipCoverage.Complete,
+            [new(Guid.NewGuid(), rootSid)]);
+        LocalMemberBinding[] bindings = [new(scope, rootSid, root, LocalMemberKind.Group),
+            new(scope, nestedSid, nested, LocalMemberKind.Group), new(scope, userSid, user, LocalMemberKind.User),
+            new(foreign, unknownSid, external, LocalMemberKind.User)];
+        Collection Project(LocalMembershipApproval granted, params LocalMembershipSnapshot[] given) =>
+            ApprovedLocalGroupMembership.Project(granted, given, bindings, now);
+        Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var both = Project(approval, direct, child);
+        check(both.Status == RunStatus.Partial && Get(both, "observedGroupCount").Value is 2 &&
+            Get(both, "resolvedUserEdgeCount").Value is 1 && Get(both, "resolvedGroupEdgeCount").Value is 2 &&
+            Get(both, "nestedCycleBackEdgeCount").Value is 1 && Get(both, "unresolvedReferenceCount").Value is 1 &&
+            both.Observations.Any(row => row.Entity.EndsWith(unresolved.ToString("N"), StringComparison.Ordinal) &&
+                row.Value is "UnresolvedSid") && both.Observations.All(row => row.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "Exact local SIDs resolve independent user and nested-group edges; unresolved opaque evidence and observed cycles remain explicit.");
+        var limited = Project(approval with { MaxDepth = 0 }, direct, child);
+        var unapproved = Project(approval with { ApprovedNestedGroups = [] }, direct, child);
+        var missing = Project(approval, direct, child with { Scope = foreign });
+        check(Get(limited, "observedGroupCount").Value is 1 && Get(limited, "nestedDepthLimitedCount").Value is 1 &&
+            Get(unapproved, "nestedNotApprovedCount").Value is 1 &&
+            Get(missing, "incompleteGroupCount").Value is 1 &&
+            Get(missing, "nestedCycleBackEdgeCount").Value is 0,
+            "Unapproved or depth-limited nesting is not expanded, and a foreign snapshot is missing evidence.");
+        var denied = Project(approval, direct with { Coverage = LocalMembershipCoverage.AccessDenied, Claims = [] });
+        var capped = Project(approval, direct with { Claims = new LocalMemberClaim[2049] });
+        var conflict = Project(approval, direct with { Claims =
+            [new(unresolved, "S-1-5-4294967296"), new(unresolved, userSid)] }, child);
+        check(Get(denied, "rootCoverage").Value is "AccessDenied" && Get(denied, "observedGroupCount").Value is 0 &&
+            Get(capped, "rowLimitExceeded").Value is true &&
+            conflict.Observations.Any(row => row.Value is "ConflictingSid") &&
+            Project(approval with { Scope = Guid.Empty }, direct)
+                is { ErrorCode: "LocalMembershipScopeOrLimit", Observations.Count: 0 },
+            "Denied, oversized, contradictory and invalid scopes stay distinct.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-local-membership-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, both.Status,
+                [new(Guid.NewGuid(), new("05", "Users and groups"), now, now, 0, both)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains(unresolved.ToString("N"), StringComparison.Ordinal) &&
+                html.Contains("nestedCycleBackEdgeCount", StringComparison.Ordinal) &&
+                new[] { rootSid, nestedSid, userSid, unknownSid, root.ToString("N"), user.ToString("N"),
+                    scope.ToString("N") }.All(marker => !html.Contains(marker, StringComparison.Ordinal) &&
+                    !json.Contains(marker, StringComparison.Ordinal)),
+                "Standard bundles keep opaque unresolved references and coverage without raw SIDs, accounts or scope IDs.");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 }
