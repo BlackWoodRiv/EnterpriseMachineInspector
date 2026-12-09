@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G41A | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G41A | In progress | Verify the typed permissions command on hosted Windows | Only the existing read-only permissions command, no elevation, consent granting, scoped access, or target execution. |
+| MOD-G41A | Implemented (hosted verification pending) | Verify the typed permissions command on hosted Windows | Hosted Windows exact smoke run must pass before credit; no privilege elevation, approval or scoped access. |
 | MOD-G41 | Verified (portable implementation) | Expose platform limitations access denial and scoped consent separately in CLI | Only preexisting local capability probes; never opens scoped targets, elevates, authorizes or runs scoped operations. Native CLI boundary verification pending. |
 | DOC-01K | Verified (generated status) | Publish updated passive remote access rubric evidence | Generated from exact committed ledger; no firewall, remote reachability or WinRM claim. |
 | MODULE-01P | Verified (rubric reconciliation) | Credit hosted Windows local listener and untested reachability evidence | Only exact MOD-G27 criterion with hosted MOD-G27A evidence; no remote reachability, firewall correlation, or WinRM credited. |
@@ -961,3 +960,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MODULE-01P | Credit hosted Windows local listener and untested reachability evidence | MOD-G27 e23060563ff4c727d5d2b3e6bcf0eca4a3739e6f, hosted run 48294741269 exact marker; 1293 .NET assertions, 88 Python tests. |
 | 2026-12-09 | DOC-01K | Publish updated passive remote access rubric evidence | Generator exact --check passed against ledger 359716bf7dc1792cb84dea3b12b57a65623d5e7e; 107/232 (46.1%) overall; remote access 2/4, scoped Windows. |
 | 2026-12-09 | MOD-G41 | Expose platform limitations access denial and scoped consent separately in CLI | Release 0 warnings/errors; 1297 .NET assertions, 88 Python tests; actual non-Windows CLI returned 5 with typed JSON, synthetic access denial and ambiguous evidence exercised. |
+| 2026-12-09 | MOD-G41A | Verify the typed permissions command on hosted Windows | 88 Python tests passed and patch whitespace check passed; no local PowerShell runtime; exact GitHub Windows run pending. |

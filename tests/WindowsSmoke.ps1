@@ -29,6 +29,43 @@ try {
         $observationsByModule[$run.collector.id] = $run.result.observations
     }
 
+    $stage = 'Typed local permission boundary'
+    $capabilityJson = & $Executable permissions --capabilities
+    if ($LASTEXITCODE -notin @(0, 1)) {
+        throw 'The Windows permissions capability summary did not return valid collection status.'
+    }
+    $capabilitySummary = $capabilityJson | ConvertFrom-Json
+    if ($capabilitySummary.platformSupported -ne $true -or
+        $capabilitySummary.scopedFileMetadataRequiresConsent -ne $true -or
+        ($capabilitySummary.localCapabilities.capability -join ',') -ne 'registryRead,serviceEnumeration,machineRootStoreRead') {
+        throw 'The permissions summary did not preserve the supported platform and separate consent requirement.'
+    }
+    $knownProbeStates = @{
+        Available = 'Available'; Missing = 'Missing'; AccessDenied = 'AccessDenied'; NotSupported = 'PlatformUnavailable'
+    }
+    foreach ($typed in $capabilitySummary.localCapabilities) {
+        $scanProbe = @($observationsByModule['01'] | Where-Object {
+            $_.entity -eq 'capability' -and $_.field -eq $typed.capability
+        })
+        if ($scanProbe.Count -ne 1 -or $typed.state -notin @('Available', 'Missing', 'AccessDenied', 'PlatformUnavailable', 'Unknown')) {
+            throw 'The permissions summary returned an unexpected local probe or state.'
+        }
+        $prior = $scanProbe[0].value
+        $expectedState = if ($prior -and $knownProbeStates.ContainsKey([string]$prior)) {
+            $knownProbeStates[[string]$prior]
+        } else { 'Unknown' }
+        if ($typed.state -ne $expectedState) {
+            throw 'The permissions summary differed from the prior local fixture probe.'
+        }
+    }
+    if ($capabilitySummary.PSObject.Properties.Name -contains 'observations' -or
+        ($capabilitySummary.localCapabilities | Where-Object {
+            $_.PSObject.Properties.Name -contains 'source' -or $_.PSObject.Properties.Name -contains 'value'
+        })) {
+        throw 'The capability summary should not include raw permission observations.'
+    }
+    Write-Host 'Typed Windows permission boundary and scoped consent verified.'
+
     $stage = 'Native baseline observations'
     $fields = @{}
     foreach ($run in $report.runs) {
