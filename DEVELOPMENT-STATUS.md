@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-01W | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-01W | In progress | Publish the 50 percent rubric checkpoint and first completed Wave H criterion | Generated status from exact live ledger commit; no new native or release claims. |
 | MODULE-01V | Verified (rubric reconciliation) | Credit bounded Event Log trend analysis without promoting the live collector | Criterion 18.4 only with exact portable analysis proof; keep Windows Partial and other native criteria open. |
 | MOD-H13 | Verified (portable analysis) | Derive bounded Event Log trends and co-observation with explicit coverage | Normalized synthetic records only; no live channel reads, no payload retention, no causal or release claims. |
 | MOD-H02 | Implemented (portable partial) | Project IIS topology, path presence and binding provenance without exposing names or paths | Portable caller-supplied topology only; approved inert fixture can verify separately, no effective config or active server access. |
