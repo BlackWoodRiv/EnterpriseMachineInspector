@@ -19,6 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | WIN-24A | Codex local share inventory | 2026-12-09 | New module 24 collector and fixtures, collector registration, shared fixture runner and Windows smoke. README is outside this reservation. | Other independent collectors and reporting can proceed. |
+| CORE-02C | Codex | 2026-12-09 | Own structured consent audit metadata and dedicated fixture tests. Shared overlap: DEVELOPMENT-STATUS.md and tests/EMI.Tests/Program.cs. Coordinate fixture registration with WIN-24A before touching the shared runner. | Other collectors and existing reporting can proceed. |
 
 ## Parallel implementation queue
 
@@ -31,6 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-01 | Verified (portable) | Centralize trusted registration and derive availability from registered collectors. Validate duplicate/unknown IDs, maintain deterministic scan order and add one integration point for each provider. | Existing contract |
 | CORE-02A | Verified (Windows CI) | Mark topology observations as Restricted and propagate the maximum sensitivity to generated HTML and manifest artifacts. | Existing private report ACL |
 | CORE-02B | Verified (portable) | Evaluate explicit, time-bound consent for an exact scan, module, operation and resource with a bounded request. | Synthetic fixtures and no live I/O |
+| CORE-02C | In progress | Record a sanitized, structured audit decision for evaluated scoped operations. | CORE-02B and synthetic fixtures |
 | CORE-02 | Ready | Add capability results, consent and audit contracts, scoped adapter enforcement and path boundary tests. | Live scoped features depend on this |
 | CORE-03A | Verified (portable) | Apply a cooperative deadline per collector, distinguish user cancellation from deadline expiry and preserve sequential isolation. | Synthetic fixtures |
 | CORE-03 | Partial | Add isolated hard timeouts for unresponsive synchronous native calls and remaining scheduler budgets. | CORE-03A baseline |
