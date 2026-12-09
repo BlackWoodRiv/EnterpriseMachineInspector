@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H59C | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/37/WindowsLicenseCollector.cs, tests/EMI.Tests/Collectors/37/WindowsLicenseTests.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H59C | In progress | Present supplied Windows license entitlement and its visible expiry separately | Criterion 37.3: explicitly supplied synthetic typed evidence only. No product keys, identifiers, native license queries, network or legal compliance conclusions. |
 | DOC-J12 | Verified | Record verified OS inventory slice in Wave J and Wave H | Documentation only. No criterion increase, Windows claim or release promotion. |
 | MOD-H29 | Verified (portable partial) | Join scoped OS feature, role, runtime and regional evidence | Wave J16; supplied synthetic normalized evidence only. No command execution, live providers, settings changes or native coverage claims. |
 | DOC-J11 | Verified | Publish completed canonical policy drift rubric and latest coverage | Documentation only; no native access or release promotion. |
