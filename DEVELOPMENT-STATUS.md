@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-J32 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J32 | In progress | Publish verified offline local certificate binding criterion | Documentation only. Synthetic rubric proof, no live certificate, private key or Windows promotion. |
 | APP-17C | Verified (criterion complete) | Verify scoped local certificate binding evidence without private-key access | Criterion 17.10 portable offline verification only. Explicit synthetic local IIS/HTTP.sys TLS declarations and approved public-certificate store snapshots. No activation, live binding, host names, private keys, connectivity or trust assertion. |
 | DOC-J31 | Verified | Publish the complete dependency graph module rubric | Documentation only. Module 33 rubric complete on portable fixtures, no live or full Windows claim. |
 | MOD-H55D | Verified (criterion complete) | Connect normalized application, IIS, process and configuration producers to correlation | Criterion 33.3/J29 synthetic normalized reports from existing producers (modules 12, 11, 10 and 13). Caller binds exact opaque scope/references; no live root/provider reads, process control, inferred causation or active IIS. |
