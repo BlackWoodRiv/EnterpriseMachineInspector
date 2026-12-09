@@ -38,7 +38,36 @@ internal static class WindowsCertificateTests
         check(WindowsCertificateCollector.ReadExtendedKeyUsage([largeExtended]) is { Oids: null, Status: "Truncated" },
             "Oversize Extended Key Usage does not enter the report or decoder");
 
-        var cert = new Entry(fingerprint, now.AddDays(-3), now, "1.2.840.113549.1.1.11", "1.2.840.113549.1.1.1", keyUsage, extendedUsage);
+        var caExtension = new X509BasicConstraintsExtension(true, true, 0, critical: true);
+        var constraints = WindowsCertificateCollector.ReadBasicConstraints([caExtension]);
+        check(constraints is { CertificateAuthority: true, PathLength: 0, Status: "Present" },
+            "Basic Constraints preserves a declared zero path length rather than omitting it");
+        var caWithNoLimit = new X509BasicConstraintsExtension(true, false, 0, critical: true);
+        var endEntity = new X509BasicConstraintsExtension(false, false, 0, critical: false);
+        check(WindowsCertificateCollector.ReadBasicConstraints([caWithNoLimit]) is
+                { CertificateAuthority: true, PathLength: null, Status: "Present" } &&
+            WindowsCertificateCollector.ReadBasicConstraints([endEntity]) is
+                { CertificateAuthority: false, PathLength: null, Status: "Present" },
+            "Declared CA and end-entity constraints keep optional path length undeclared");
+        check(WindowsCertificateCollector.ReadBasicConstraints([]) is
+                { CertificateAuthority: null, PathLength: null, Status: "Missing" } &&
+            WindowsCertificateCollector.ReadBasicConstraints([caExtension, endEntity]) is
+                { CertificateAuthority: null, PathLength: null, Status: "Duplicate" },
+            "Missing and duplicate Basic Constraints remain distinct without guessing a CA flag");
+        var malformedConstraints = new X509Extension("2.5.29.19", [0x05, 0x00], critical: false);
+        var negativePathLength = new X509Extension("2.5.29.19",
+            [0x30, 0x06, 0x01, 0x01, 0xFF, 0x02, 0x01, 0xFF], critical: true);
+        var pathLengthWithoutCa = new X509Extension("2.5.29.19",
+            [0x30, 0x03, 0x02, 0x01, 0x00], critical: false);
+        var trailingDer = new X509Extension("2.5.29.19", [0x30, 0x00, 0x05, 0x00], critical: false);
+        var oversizedConstraints = new X509Extension("2.5.29.19", new byte[65], critical: false);
+        check(new[] { malformedConstraints, negativePathLength, pathLengthWithoutCa, trailingDer, oversizedConstraints }
+            .All(item => WindowsCertificateCollector.ReadBasicConstraints([item]) is
+                { CertificateAuthority: null, PathLength: null, Status: "Malformed" }),
+            "Malformed or oversized Basic Constraints cannot emit a CA or path-length value");
+
+        var cert = new Entry(fingerprint, now.AddDays(-3), now, "1.2.840.113549.1.1.11", "1.2.840.113549.1.1.1",
+            keyUsage, extendedUsage, constraints);
         var collector = new WindowsCertificateCollector(() => true, (name, _) => name switch
         {
             StoreName.My => new Snapshot([cert, new Entry("future", now.AddDays(1), now.AddDays(2))]),
@@ -77,6 +106,14 @@ internal static class WindowsCertificateTests
         check(Equals(Find(machine + "My/" + fingerprint, "extendedKeyUsageOids").Value, extendedUsage.Oids) &&
             Find(machine + "My/future", "extendedKeyUsageOids") is { Value: null, ValueStatus: "Missing" },
             "Report distinguishes declared Extended Key Usage from an absent extension");
+
+        check(Find(machine + "My/" + fingerprint, "basicConstraintsCa") is { Value: true, ValueStatus: "Present" } &&
+            Find(machine + "My/" + fingerprint, "basicConstraintsPathLength") is
+                { Value: 0, ValueStatus: "Present", Unit: "count" } &&
+            Find(machine + "My/future", "basicConstraintsCa") is { Value: null, ValueStatus: "Missing" } &&
+            Find(machine + "My/future", "basicConstraintsPathLength") is { Value: null, ValueStatus: "Missing" } &&
+            result.Coverage.Contains("Certificate trust was not evaluated.", StringComparison.Ordinal),
+            "Basic Constraints observations report only declaration, never certificate trust");
 
         var unsupported = new WindowsCertificateCollector(() => false, (_, _) =>
             throw new InvalidOperationException(), clock);

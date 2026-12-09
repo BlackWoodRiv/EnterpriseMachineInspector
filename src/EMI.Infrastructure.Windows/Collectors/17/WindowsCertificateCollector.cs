@@ -1,3 +1,4 @@
+using System.Formats.Asn1;
 using System.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -81,6 +82,14 @@ public sealed class WindowsCertificateCollector : ICollector
                 observations.Add(new Observation(entity, "extendedKeyUsageOids", entry.ExtendedKeyUsage?.Oids,
                     $"{source}; X.509 Extended Key Usage (2.5.29.37)", observedAt,
                     ValueStatus: entry.ExtendedKeyUsage?.Status ?? "Missing"));
+                string constraintsSource = $"{source}; X.509 Basic Constraints (2.5.29.19)";
+                string constraintsStatus = entry.BasicConstraints?.Status ?? "Missing";
+                observations.Add(new Observation(entity, "basicConstraintsCa", entry.BasicConstraints?.CertificateAuthority,
+                    constraintsSource, observedAt, ValueStatus: constraintsStatus));
+                observations.Add(new Observation(entity, "basicConstraintsPathLength", entry.BasicConstraints?.PathLength,
+                    constraintsSource, observedAt, "count",
+                    ValueStatus: constraintsStatus == "Present" && entry.BasicConstraints?.PathLength is null
+                        ? "Missing" : constraintsStatus));
                 string validity = entry.NotBeforeUtc > entry.NotAfterUtc ? "InconsistentDates"
                     : observedAt < entry.NotBeforeUtc ? "NotYetValid"
                     : observedAt > entry.NotAfterUtc ? "Expired"
@@ -91,7 +100,7 @@ public sealed class WindowsCertificateCollector : ICollector
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Public fingerprints, validity dates, algorithm identifiers and declared key usage from selected machine stores. Certificate trust was not evaluated.",
+            "Public fingerprints, validity dates, algorithm identifiers and declared key usage and basic constraints from selected machine stores. Certificate trust was not evaluated.",
             observations, truncated ? "CertificateInventoryLimit" : null));
     }
 
@@ -113,7 +122,8 @@ public sealed class WindowsCertificateCollector : ICollector
                         new DateTimeOffset(certificate.NotBefore).ToUniversalTime(),
                         new DateTimeOffset(certificate.NotAfter).ToUniversalTime(),
                         certificate.SignatureAlgorithm.Value, certificate.GetKeyAlgorithm(),
-                        ReadKeyUsage(certificate.Extensions), ReadExtendedKeyUsage(certificate.Extensions)));
+                        ReadKeyUsage(certificate.Extensions), ReadExtendedKeyUsage(certificate.Extensions),
+                        ReadBasicConstraints(certificate.Extensions)));
                 }
                 catch (CryptographicException)
                 {
@@ -180,11 +190,49 @@ public sealed class WindowsCertificateCollector : ICollector
         }
     }
 
+    internal static BasicConstraintsEvidence ReadBasicConstraints(IEnumerable<X509Extension> extensions)
+    {
+        const string oid = "2.5.29.19";
+        const int maximumEncodedBytes = 64;
+        var matches = extensions.Where(extension => extension.Oid?.Value == oid).Take(2).ToArray();
+        if (matches.Length == 0)
+            return new(null, null, "Missing");
+        if (matches.Length > 1)
+            return new(null, null, "Duplicate");
+
+        var raw = matches[0].RawData;
+        if (raw.Length > maximumEncodedBytes)
+            return new(null, null, "Malformed");
+        try
+        {
+            var reader = new AsnReader(raw, AsnEncodingRules.DER);
+            var sequence = reader.ReadSequence();
+            // The CA flag defaults to false when omitted from a present extension.
+            bool ca = sequence.HasData && sequence.PeekTag().HasSameClassAndValue(Asn1Tag.Boolean) &&
+                sequence.ReadBoolean();
+            int? pathLength = null;
+            if (sequence.HasData)
+            {
+                if (!ca || !sequence.TryReadInt32(out int length) || length < 0)
+                    return new(null, null, "Malformed");
+                pathLength = length;
+            }
+            sequence.ThrowIfNotEmpty();
+            reader.ThrowIfNotEmpty();
+            return new(ca, pathLength, "Present");
+        }
+        catch (AsnContentException)
+        {
+            return new(null, null, "Malformed");
+        }
+    }
+
+    internal sealed record BasicConstraintsEvidence(bool? CertificateAuthority, int? PathLength, string Status);
     internal sealed record ExtendedKeyUsageEvidence(string? Oids, string Status);
     internal sealed record KeyUsageEvidence(int? Flags, string Status);
     internal sealed record CertificateEntry(string Fingerprint, DateTimeOffset NotBeforeUtc, DateTimeOffset NotAfterUtc,
         string? SignatureAlgorithmOid = null, string? PublicKeyAlgorithmOid = null, KeyUsageEvidence? KeyUsage = null,
-        ExtendedKeyUsageEvidence? ExtendedKeyUsage = null);
+        ExtendedKeyUsageEvidence? ExtendedKeyUsage = null, BasicConstraintsEvidence? BasicConstraints = null);
     internal sealed record StoreSnapshot(IReadOnlyList<CertificateEntry> Entries, bool Truncated = false,
         int UnreadableEntries = 0);
 }
