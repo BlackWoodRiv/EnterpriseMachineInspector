@@ -50,6 +50,11 @@ internal static class ReportDashboardTests
                 Regex.Matches(html, "<details[^>]*>").Count == runs.Length &&
                 Regex.Matches(html, "Back to module navigation").Count == runs.Length + 1,
                 "Dashboard: keyboard skip and native jump targets leave every disclosure initially closed");
+            check(html.Contains("aria-label=\"Report sections\"") &&
+                html.Contains("href=\"#execution-coverage\">Execution coverage") &&
+                html.Contains("href=\"#findings-heading\">Findings availability") &&
+                html.Contains("This inventory report does not evaluate findings, severity, or compliance."),
+                "Dashboard: findings availability is separate from execution coverage and makes no health claim");
             check(html.Contains("<bdi dir=\"auto\">") && html.Contains("Example ") &&
                 html.Contains("&lt;script&gt;") && !html.Contains(hostile),
                 "Dashboard: untrusted mixed-direction content is isolated and escaped, never executable");

@@ -264,6 +264,20 @@ function contrast(first, second) {
     return (brighter + 0.05) / (darker + 0.05);
 }
 
+async function verifyReportSections(page) {
+    const sections = page.getByRole("navigation", { name: "Report sections" });
+    await sections.getByRole("link", { name: "Execution coverage" }).click();
+    assert.equal(new URL(page.url()).hash, "#execution-coverage");
+    await page.waitForFunction(() => document.activeElement?.id === "execution-coverage", null, { timeout: 5000 });
+    await sections.getByRole("link", { name: "Findings availability" }).click();
+    assert.equal(new URL(page.url()).hash, "#findings-heading");
+    const findings = page.getByRole("region", { name: "Findings availability" });
+    assert.match(await findings.innerText(), /does not evaluate findings, severity, or compliance/);
+    assert.equal(await findings.locator(".badge").count(), 0, "coverage badges must not become findings");
+    assert.equal(await page.locator(ids.detail + "[open]").count(), 0,
+        "moving between report sections does not open module details");
+}
+
 async function verifyContrast(page) {
     const screen = [".hero .eyebrow", ".classification", ".module-index .module-name",
         ".module-index .module-id", ".module-index .status-Success", ".module-index .status-Failed",
@@ -363,6 +377,7 @@ async function testContext(browser, fixture, width, javaScriptEnabled) {
         await verifyLargeEvidence(page, javaScriptEnabled);
         await verifyPrintDisclosures(page, javaScriptEnabled);
         await verifyLargeKeyboardIndex(page);
+        await verifyReportSections(page);
         if (width === 1280 && javaScriptEnabled)
             await verifyContrast(page);
         assert.deepEqual(unexpectedRequests, [], "only the supplied local fixture may be requested");

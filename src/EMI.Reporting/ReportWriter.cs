@@ -76,6 +76,8 @@ public static class ReportWriter
         main{padding-block:1.2rem 2rem}
         .panel{background:var(--surface);border:1px solid var(--line);border-radius:.85rem;padding:clamp(.85rem,3vw,1.6rem);margin-bottom:1.1rem}
         .eyeline{color:var(--muted);margin:0 0 .85rem}
+        .section-index ul{display:flex;flex-wrap:wrap;gap:.45rem 1rem;margin:0;padding:0;list-style:none}
+        .section-index a{display:inline-block;padding:.35rem 0;font-weight:650}
         .kv,.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr));gap:.55rem;margin:.9rem 0}
         .kv div,.stats div{padding:.68rem .78rem;border:1px solid var(--line);background:#f5f8fc;border-radius:.45rem;min-width:0}
         dt{font-size:.84rem;font-weight:650;color:var(--muted)} dd{margin:0;font-weight:650}
@@ -275,12 +277,18 @@ public static class ReportWriter
             """).Append("Classification: ").Append(Html(classification)).Append("""
             </p></div></header>
             <main id="report-main" class="wrap" tabindex="-1">
+            <nav class="panel section-index screen-only" aria-label="Report sections"><ul>
+            <li><a href="#overview-heading">Scan overview</a></li>
+            <li><a href="#execution-coverage">Execution coverage</a></li>
+            <li><a href="#findings-heading">Findings availability</a></li>
+            <li><a href="#module-navigation">Jump to a module</a></li>
+            </ul></nav>
             <section class="panel" aria-labelledby="overview-heading">
-            <h2 id="overview-heading">Scan overview</h2><dl class="kv"><div><dt>Scan status</dt><dd>
+            <h2 id="overview-heading" tabindex="-1">Scan overview</h2><dl class="kv"><div><dt>Scan status</dt><dd>
             """).Append(Status(report.Status)).Append("</dd></div><div><dt>Profile</dt><dd>")
             .Append(Bidi(report.Profile)).Append("</dd></div><div><dt>Completed (UTC)</dt><dd><time>")
             .Append(Utc(report.CompletedAtUtc)).Append("""
-            </time></dd></div></dl><h3>Module coverage</h3>
+            </time></dd></div></dl><h3 id="execution-coverage" tabindex="-1">Module coverage</h3>
             <p class="eyeline">Counts describe recorded execution. Modules absent from this report are not counted.</p>
             <dl class="stats">
             """);
@@ -292,9 +300,10 @@ public static class ReportWriter
                 .Append(Number(counts.GetValueOrDefault(status))).Append("</dd></div>");
         page.Append("""
             </dl></section>
-            <section class="panel" aria-labelledby="evidence-heading">
-            <h2 id="evidence-heading">Reading this evidence</h2>
-            <p class="eyeline">Execution statuses are not findings or severity ratings. Missing, denied and unsupported evidence do not imply a healthy system. This view does not evaluate compliance.</p>
+            <section class="panel" aria-labelledby="findings-heading">
+            <h2 id="findings-heading" tabindex="-1">Findings availability</h2>
+            <p>This inventory report does not evaluate findings, severity, or compliance.</p>
+            <p class="eyeline">Execution statuses describe what the scan could observe. Missing, denied and unsupported evidence do not imply a healthy system.</p>
             </section>
             <nav id="module-navigation" class="panel jump module-navigator" aria-labelledby="navigation-heading" tabindex="-1">
             <h2 id="navigation-heading">Jump to a module</h2>
