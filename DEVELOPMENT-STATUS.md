@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| REPORT-39A | Codex | 2026-12-09 | Own in-memory snapshot compatibility and fixture tests. Shared overlap: DEVELOPMENT-STATUS.md and tests/EMI.Tests/Program.cs for test registration. | Collector development and existing reporting can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -84,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | APP-12, APP-13, APP-14, APP-15, APP-16 | Ready for fixtures | Application discovery, config precedence, passive DB connection metadata, dependencies/SBOM, log parsing and analytics. Develop separately from synthetic roots and inputs. | CORE-02 for live file access; distinct approval for active DB |
 | FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
 | ANALYSIS-32, ANALYSIS-33, ANALYSIS-34, ANALYSIS-35, ANALYSIS-40 | Ready for fixtures | App health, evidence graph, offline advisory matching, system health and versioned compliance rules. | Use synthetic normalized observations first; live correlation depends only on relevant producers |
-| REPORT-39A | In progress | Check schema compatibility, machine identity evidence and equivalent planned module scope before comparing synthetic snapshots. | In-memory fixtures |
+| REPORT-39A | Verified (portable) | Check schema compatibility, machine identity evidence and equivalent planned module scope before comparing synthetic snapshots. | In-memory fixtures |
 | REPORT-36, REPORT-39 | Ready for fixtures | Drift and comparison with partial coverage, integrity and version compatibility. | CORE-04 for live artifact validation |
 | RELEASE-01A | Verified (Windows CI) | Expand the existing portable Windows smoke test across the new collectors and the report integrity CLI. | Windows runner for execution |
 | RELEASE-01B | Verified (Windows CI) | Diagnose the Windows smoke failure and make its test failures visible in CI annotations. | GitHub-hosted Windows runner |
@@ -142,3 +140,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-09C | Added the SCM delayed automatic start flag, with explicit unreadable and inapplicable states. | Release build and 156 portable assertions passed. Windows Server 2022 smoke passed in [GitHub Actions run 48215209641](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48215209641). Service dependencies remain pending. |
 | 2026-12-09 | CORE-02B | Added a single-request consent evaluator bound to the exact scan, module, operation, resource, time window and budget unit. | Release build passed with zero warnings and 174 portable assertions passed, alongside schema and CLI menu smoke checks. Trusted approval sources, audit, cumulative limits, resource canonicalization and live enforcement remain in CORE-02. |
 | 2026-12-09 | WIN-06B | Added IPv4 interface index, MTU and DHCP state as Restricted local evidence. IPv4 absence and access failure remain distinct. | Release build and 157 portable assertions passed. The Windows Server 2022 smoke check passed in [GitHub Actions run 48215520396](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48215520396). IPv6 link properties, routes and endpoint ownership remain pending. |
+| 2026-12-09 | REPORT-39A | Added an in-memory compatibility check for snapshot schema, independently confirmed machine identity and matching planned scope. | Release build passed with zero warnings and 184 portable assertions passed. Validated input loading, observed-coverage assessment, field deltas and CLI integration remain pending. |
