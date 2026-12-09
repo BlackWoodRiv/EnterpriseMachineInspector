@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [3067bfe2](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/3067bfe2ce664c52f4a45f5ae9d99e38d9c8e28e).
+Evidence snapshot: **2026-12-09 UTC** at [bd5084ff](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/bd5084ff23232f691f29ab3051278bff4261d9a3).
 
-**Implementation coverage: 156/232 criteria (67.2%).**
+**Implementation coverage: 158/232 criteria (68.1%).**
 Modules: 8 complete, 32 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -34,7 +34,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 08 | [Installed software](#module-08) | 4/7 (57%) | Partial | Portable fixtures |
 | 09 | [Windows services](#module-09) | 7/9 (77%) | Partial | Scoped Windows |
 | 10 | [Processes and performance](#module-10) | 5/8 (62%) | Partial | Scoped Windows |
-| 11 | [IIS infrastructure](#module-11) | 2/7 (28%) | Partial | Portable fixtures |
+| 11 | [IIS infrastructure](#module-11) | 4/7 (57%) | Partial | Portable fixtures |
 | 12 | [Application discovery](#module-12) | 4/5 (80%) | Partial | Portable fixtures |
 | 13 | [Application configuration](#module-13) | 5/6 (83%) | Partial | Portable fixtures |
 | 14 | [Databases](#module-14) | 5/7 (71%) | Partial | Portable fixtures |
@@ -200,8 +200,8 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (IIS-11A): Summarize synthetic opaque IIS site and app-pool relationship evidence, including missing and duplicate claims.
 - Delivered (IIS-11B): Evaluate expected pool assignments without turning missing or ambiguous evidence into readiness.
 - Open: Inventory installed IIS server and effective configuration using authorized read-only access.
-- Open: Inventory sites, applications, virtual directories, and their paths and binding provenance within permission scope.
-- Open: Report configured pools, worker relationships, recycling and runtime state separately.
+- Delivered (MOD-H02B): Inventory sites, applications, virtual directories, and their paths and binding provenance within permission scope.
+- Delivered (MOD-H03C): Report configured pools, worker relationships, recycling and runtime state separately.
 - Open: Verify shared configuration, independent virtual directories and SNI bindings on disposable IIS fixtures.
 - Open: Correlate authorized logging and runtime evidence without activating IIS or contacting endpoints.
 
