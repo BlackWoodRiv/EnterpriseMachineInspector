@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| WIN-04C | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,17 +33,18 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-04C | In progress | Verify fixed drive enumeration coverage on hosted Windows | Disposable win-x64 CI only; no new native detector and do not print machine-specific drive identities |
 | APP-12D | Verified (portable) | Summarize declaration contradictions across independent candidates | Release build without warnings and 1012 assertions passed. Checked isolated candidate claims, order-independent totals and no partial output for invalid or oversized candidates. |
-| REPORT-31AG | Verified statically; hosted Chromium pending | Verify mixed-direction long evidence in the mobile dashboard | Release build with 1010 assertions and offline CSP/escape policy passed. Synthetic Persian plus a 360-character Latin segment exercises logical text retention, per-value bidi isolation and document layout. |
-| REPORT-31AD | Verified statically; hosted Chromium pending | Separate execution coverage and findings availability in report navigation | Release build with 1010 assertions and offline CSP/escape policy passed. New native section navigation distinguishes recorded execution coverage from findings the report did not evaluate. |
+| REPORT-31AG | Verified (hosted Chromium) | Verify mixed-direction long evidence in the mobile dashboard | Browser run 48242335467 passed long Persian/Latin content and mobile table layout. |
+| REPORT-31AD | Verified (hosted Chromium) | Separate execution coverage and findings availability in report navigation | Browser run 48242202791 passed separate execution and findings navigation. |
 | WIN-09F | Verified (portable) | Verify unresolved service hosting across bounded flag combinations | Release build without warnings and 1009 assertions passed. All 512 low flag combinations and selected high bits preserve the eight allowed host shapes; a valid running PID remains independent of unknown host flags. |
 | REPORT-39K | Verified (portable) | Reject a valid comparison bundle with a different machine identity | Release build without warnings and 1007 assertions passed. The separately verified bundle with a different machine identifier is rejected even with explicit confirmation; rejection retains no identifier, fields or changes. |
 | APP-14D | Verified (portable) | Compare aggregate provider ambiguity across two bounded scopes | Release build without warnings and 1005 assertions passed; checked signed coverage changes, empty comparisons, no identity output and atomic rejection when either scope exceeds its budget. |
-| REPORT-31AE | Verified statically; hosted Chromium pending | Clarify matched evidence counts and add a local reset control | Release build with 1003 assertions and offline CSP/escape policy passed. Local reset clears only the current module, returns to its first page and restores focus; browser exercises singular matches, no results and print. |
+| REPORT-31AE | Verified (hosted Chromium) | Clarify matched evidence counts and add a local reset control | Browser run 48241558451 passed evidence count and keyboard reset. |
 | WIN-38C | Verified (portable) | Check exact daylight-saving transition and repeated local hour | Release build without warnings and 1003 assertions passed. Checked the first instant after the spring offset change and identical fall wall time at two distinct UTC instants with coherent offsets. |
-| REPORT-31AF | Verified statically; hosted Chromium pending | Label keyboard-scrollable evidence regions with their module headings | Release build with 1001 assertions and offline CSP/escape policy passed. Stable caption/heading references and focusable native table regions add accessible context; no screen-reader conformance claim. |
+| REPORT-31AF | Verified (hosted Chromium) | Label keyboard-scrollable evidence regions with their module headings | Browser run 48241219228 passed native table and named focusable region. |
 | APP-13C | Verified (portable) | Distinguish unexamined expected configuration scopes from known absence | Release build without warnings and 1001 assertions passed. Checked explicitly absent, unexamined higher scopes, known precedence, invalid priorities and the existing input budget. |
-| REPORT-31AC | Verified statically; hosted Chromium pending | Measure dashboard text and control contrast in hosted Chromium | Node syntax and selector coverage checked. Added computed solid sRGB measurements against 4.5:1 text and 3:1 control borders under light preference, dark preference (same deliberate light palette) and print. |
+| REPORT-31AC | Verified (hosted Chromium) | Measure dashboard text and control contrast in hosted Chromium | Browser run 48240817966 passed selected text and control contrast. |
 | WAVE-30C | Verified (planning) | Track the new 30 report and release-evidence tasks | Tracking-only; verify each wave row independently |
 | REPORT-31AB | Verified (documentation) | Reconcile report acceptance with hosted results and remaining gates | Documentation only; desktop Excel, contrast review and wider release gates stay open |
 | MODULE-01E | Verified (portable) | Record narrow module delivery and hosted Windows evidence | Release build without warnings, 997 assertions and interactive console smoke passed. Four narrowly delivered criteria and actual partial Windows evidence were recorded without marking remaining criteria complete. |
