@@ -111,4 +111,69 @@ try
         "Validated JSON and HTML export provenance without scope, binding or verification identifiers.");
 }
 finally { flagFolder.Delete(recursive: true); }
+
+var configRoot = Guid.NewGuid();
+var emptyRoot = Guid.NewGuid();
+var foreignRoot = Guid.NewGuid();
+var knownConfig = Guid.NewGuid();
+var unknownConfig = Guid.NewGuid();
+var conflictingConfig = Guid.NewGuid();
+var conflictingOwnerConfig = Guid.NewGuid();
+var foreignConfig = Guid.NewGuid();
+var owner = Guid.NewGuid();
+var otherOwner = Guid.NewGuid();
+TypedConfigurationSourceClaim Source(Guid root, Guid key, Guid? id, ConfigurationSourceFamily family) =>
+    new(new(root, key, id), family);
+TypedConfigurationSourceClaim[] claims =
+[
+    Source(configRoot, knownConfig, owner, ConfigurationSourceFamily.DotNet),
+    Source(configRoot, knownConfig, owner, ConfigurationSourceFamily.DotNet),
+    Source(configRoot, unknownConfig, owner, ConfigurationSourceFamily.Node),
+    Source(configRoot, unknownConfig, null, ConfigurationSourceFamily.Node),
+    Source(configRoot, conflictingConfig, owner, ConfigurationSourceFamily.DotNet),
+    Source(configRoot, conflictingConfig, owner, ConfigurationSourceFamily.Hosting),
+    Source(configRoot, conflictingOwnerConfig, owner, ConfigurationSourceFamily.Java),
+    Source(configRoot, conflictingOwnerConfig, otherOwner, ConfigurationSourceFamily.Java),
+    Source(foreignRoot, foreignConfig, owner, ConfigurationSourceFamily.Php)
+];
+var ownership = ConfigurationSourceOwnership.Project([configRoot, emptyRoot], claims, now);
+Observation Ownership(Guid item, string field) => ownership.Observations.Single(row =>
+    row.Entity.EndsWith(item.ToString("N"), StringComparison.Ordinal) && row.Field == field);
+Check(ownership.Status == RunStatus.Partial && ownership.Observations.Count == 15 &&
+    Ownership(knownConfig, "ownershipState").Value is "Owned" &&
+    Equals(Ownership(knownConfig, "opaqueOwnerReference").Value, owner.ToString("N")) &&
+    Field(ownership, "rootsWithoutSourceEvidence").Value is 1 &&
+    Field(ownership, "excludedClaimCount").Value is 1,
+    "Same owner claims deduplicate within one root, and an unobserved root is not reported empty.");
+Check(Ownership(unknownConfig, "ownershipState").Value is "Unresolved" &&
+    Ownership(unknownConfig, "opaqueOwnerReference").Value is null &&
+    Ownership(conflictingConfig, "sourceFamily").Value is null &&
+    Ownership(conflictingConfig, "ownershipState").Value is "Ambiguous" &&
+    Ownership(conflictingOwnerConfig, "ownershipState").Value is "Ambiguous" &&
+    Ownership(conflictingOwnerConfig, "opaqueOwnerReference").Value is null,
+    "Incomplete and conflicting attribution cannot claim ownership.");
+Check(ConfigurationSourceOwnership.Project([emptyRoot, configRoot], claims.Reverse().ToArray(), now)
+    .Observations.SequenceEqual(ownership.Observations) &&
+    ConfigurationSourceOwnership.Project([Guid.Empty], claims, now).Status == RunStatus.Skipped,
+    "Output ordering is deterministic and invalid scopes produce no claims.");
+Check(ConfigurationSourceOwnership.Project([configRoot], Enumerable.Repeat(claims[0],
+        ConfigurationSourceOwnership.MaximumClaims + 1).ToArray(), now).ErrorCode == "ConfigurationOwnershipLimitExceeded",
+    "Excessive evidence fails closed.");
+
+var ownershipReport = bundleReport with { Runs = [bundleReport.Runs[0] with { Result = ownership }], Status = RunStatus.Partial };
+var ownershipFolder = Directory.CreateTempSubdirectory("emi-configuration-ownership-");
+try
+{
+    ReportWriter.Write(ownershipReport, ownershipFolder);
+    var snapshot = ReportValidator.LoadSnapshot(ownershipFolder);
+    string html = File.ReadAllText(Path.Combine(ownershipFolder.FullName, "index.html"));
+    string exported = JsonSerializer.Serialize(snapshot.Report, ReportWriter.Json);
+    Check(snapshot is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+        html.Contains("ownershipState", StringComparison.Ordinal) &&
+        new[] { foreignRoot, foreignConfig, otherOwner }.All(id =>
+            !html.Contains(id.ToString("N"), StringComparison.OrdinalIgnoreCase) &&
+            !exported.Contains(id.ToString("N"), StringComparison.OrdinalIgnoreCase)),
+        "Authorized opaque ownership evidence survives HTML and JSON; unapproved and ambiguous identifiers do not.");
+}
+finally { ownershipFolder.Delete(recursive: true); }
 Console.WriteLine($"Scoped configuration report: {checks} checks passed.");

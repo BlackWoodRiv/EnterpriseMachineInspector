@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| APP-13J | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationSourceOwnership.cs, tests/EMI.ScopedConfigurationReport.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| APP-13J | In progress | Summarize supported configuration source ownership in scoped reports | Criterion 13.3 portable slice; typed synthetic recognized source and owner tokens only. No path traversal, file opens, keys, values, runtime source, or change to APP-16K/FS-19G. |
+| APP-13J | Verified (portable partial) | Summarize supported configuration source ownership in scoped reports | Criterion 13.3 portable slice; typed synthetic recognized source and owner tokens only. No path traversal, file opens, keys, values, runtime source, or change to APP-16K/FS-19G. |
 | DOC-J19 | Verified | Publish bounded configuration substitution provenance criterion | Documentation only. No live configuration files, broader formats or release claims. |
 | APP-13I | Verified (criterion complete) | Report verified and inferred scoped substitution outcomes separately | Criterion 13.5 for bounded typed Boolean references only. No raw value, token or setting name in output; no lookups or arbitrary expression evaluation. |
 | DOC-J18 | Verified | Publish verified scoped configuration export criterion | Documentation only. No live configuration files, broader formats or release claims. |
@@ -1267,3 +1266,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J18 | Publish verified scoped configuration export criterion | Generated exact ledger snapshot and passed generator check. 137/232 (59.1%); module 13 has 3 of 6 criteria, no live configuration claims. |
 | 2026-12-09 | APP-13I | Report verified and inferred scoped substitution outcomes separately | Five new targeted checks (12 focused total), 1610 .NET, 88 Python and console smoke. Configured, inferred, verified, conflicting and unavailable paths verified for bounded typed substitutions. Opposite underlying values yield identical restricted provenance-only exports. No live substitutions, arbitrary evaluation or native source. |
 | 2026-12-09 | DOC-J19 | Publish bounded configuration substitution provenance criterion | Generated exact ledger snapshot and passed generator check. 138/232 (59.5%); module 13 has 4 of 6 criteria, no live configuration claims. |
+| 2026-12-09 | APP-13J | Summarize supported configuration source ownership in scoped reports | Five new scoped ownership checks (17 focused total), 1610 .NET, 88 Python and console smoke. Validated restricted JSON/HTML preserve typed ownership and exclude out-of-scope or uncertain owner identifiers. Source discovery from approved roots remains unverified; 13.3 not credited. |
