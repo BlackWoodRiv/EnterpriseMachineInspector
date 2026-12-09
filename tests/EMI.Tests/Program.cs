@@ -134,6 +134,7 @@ DiagnosticSeverityTrendTests.Run(Check);
 MemoryHealthSummaryTests.Run(Check);
 SnapshotCadenceTests.Run(Check);
 DiagnosticSeverityBudgetTests.Run(Check);
+MemoryInstalledGapTests.Run(Check);
 var resultWriter = emitFixture ? Console.Error : Console.Out;
 resultWriter.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
 if (emitFixture)
