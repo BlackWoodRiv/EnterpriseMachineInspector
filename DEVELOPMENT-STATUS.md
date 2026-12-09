@@ -38,6 +38,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
+| MOD-H43 | Codex | 2026-12-09 | src/EMI.Application/Analysis/NuGetArtifactEvidence.cs, tests/EMI.Tests/Analysis/NuGetArtifactEvidenceTests.cs, test registration in tests/EMI.Tests/Program.cs, and module 15 rubric criterion; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed outside the reserved files. |
+
 ## Wave H module-completion queue
 
 [Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 120/232 (51.7%). Wave H has six finished tasks (MOD-H11/H13/H20/H21/H28/H37), five newly credited criteria (MOD-H13/H20/H21/H28/H37), and fourteen partials. The [40-task direct queue](docs/module-development-wave-j.md) records independent ownership and its first two verified portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
@@ -59,6 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
+| MOD-H43 | In progress | Parse supplied NuGet lock and assets files into versioned target-specific edges | Wave J05; bounded synthetic JSON only. |
 | MOD-H35 | Verified (portable partial) | Project supplied MSIX/AppX declaration metadata into software report observations | Wave J04; synthetic manifests and read outcomes. Native inventory, Windows features and portable application sources remain open. |
 | MOD-H48 | Verified (portable partial) | Project independent installed KB and history observations into report rows | Wave J02; supplied scoped samples only. Native inventory and history acquisition remain open. |
 | MOD-H20 | Verified (hosted scoped Windows) | Read file owner and group presence through approved local scope | Exact [Windows job 148448784171](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48344794229/job/148448784171) passed single-file presence, descriptor integrity and reparse checks. |
