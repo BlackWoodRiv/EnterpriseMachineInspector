@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-04M | Jarvis | 2026-12-09 | tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-04M | In progress | Distinguish absent allocation geometry from failed collection in fixed-volume coverage | Existing collector behavior; add focused no-result, failed and unrequested geometry regression coverage. |
 | REVIEW-F01 | Verified (source review) | Audit the OS version evidence contract against collector and tests | Source audit complete; no new runtime verification claimed. |
 | WIN-03P | Verified statically; Windows CI pending | Verify coherent installed versus usable memory on hosted Windows | Hosted exact result pending. Arithmetic and absence semantics only, not independent hardware measurements. |
 | WIN-02G | Verified (portable) | Publish explicit provenance for upgrade-reported installation dates in module output | Portable fixtures verified; registry record is not proof of initial installation or upgrade. |
