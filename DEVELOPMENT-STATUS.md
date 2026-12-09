@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| APP-11E | Jarvis | 2026-12-09 | .github/workflows/iis-local-approved-fixture.yml, tests/WindowsApprovedIisLocalConfig.ps1, tests/EMI.IisLocalApproval.Fixtures/EMI.IisLocalApproval.Fixtures.csproj, tests/EMI.IisLocalApproval.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-11E | In progress | Verify isolated IIS effective settings in the approved disposable Windows job | W70-29 / 11.3: exact owner approval Sentinel_79128d530e4c81919a2a3c3a6e59712a in reply to Sentinel_09b6caed280c8191935c7c1822a85fe2 covers one disposable GitHub-hosted Windows job, isolated synthetic config and cleanup only. No live/shared configuration, logs, default ServerManager or explicit activation. Do not retry job or claim full native adapter. |
 | QA-W70-68B | Verified (exact development CI evidence) | Record the exact hosted development evidence and unrun candidate matrix | W70-68: compare verified exact job IDs and path-filtered scope, preserve older failure audit. No rerun of scoped workflows, publication, candidate or criterion promotion. |
 | QA-W70-62C | Verified (portable prerequisite audit) | Expose the exact tasks and prerequisites for the remaining module criteria | Use repository text and verified rubric only. Distinguish documented prerequisites from authorization or release readiness; no criterion credit. |
 | APP-11D | Implemented (portable partial; APP-16K dependency remains) | Prepare exact synthetic IIS topology runtime and log-window correlation | W70-31 / 11.7 preparation only; requires APP-16K before native integration credit. Approved normalized topology, worker observation and aggregate log evidence only; no payloads, native reads, endpoints, or foreign files. |
