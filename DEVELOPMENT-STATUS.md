@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MODULE-01J | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MODULE-01J | In progress | Credit verified certificate scope and typed application-health criteria | Credit only MOD-G55 and MOD-G32 exact criterion scope. Do not upgrade any module platform grade, live IIS or release readiness. |
 | MOD-G32 | Verified (portable implementation) | Derive scoped site, pool, service and process readiness from typed observations | Portable normalized analysis verified. Availability, live data collection and correlation remain separate. |
 | MOD-G55 | Verified (portable implementation) | Expose unchecked certificate trust and revocation separately from expiry | Portable fixtures pass. Exact hosted scope check pending; no trust, revocation or key access. |
 | MOD-G47 | Verified (portable implementation) | Report unresolved cross-view software registration candidates without merging installations | Portable fixtures verified; no further registry reads, no merge or running-installation claim. |
