@@ -42,6 +42,20 @@ if (result.Count != 9 || result.Any(row => row.ConflictingFields != 0 ||
     (row.Source == FirewallPolicySource.EffectiveProvider ? row.ObservedFields == 0 : row.ObservedFields != 0)))
     throw new InvalidOperationException("The read-only fixture did not preserve the provider scope.");
 
+// Exercise the exact same normalized native rows through the standard report contract.
+// The existing harness still checks before/after ActiveStore equality and never reads rules.
+var report = FirewallProfilePolicyReportEvidence.Project(supplied, DateTimeOffset.UtcNow);
+foreach (var profile in Enum.GetValues<FirewallProfileScope>())
+{
+    string entity = $"firewall.profile.{profile}.EffectiveProvider";
+    if (!report.Observations.Any(row => row.Entity == entity && row is
+            { Field: "policyProvenance", Value: "EffectiveProvider" }) ||
+        !report.Observations.Any(row => row.Entity == entity && row.Field == "providerEvidenceFieldsObserved" &&
+            row.Value is int count && count > 0))
+        throw new InvalidOperationException("The selected effective provider was not preserved in the report contract.");
+}
+Console.WriteLine("EMI_FIREWALL_REPORT_BOUNDARY_PASSED");
+
 static FirewallDefaultAction? ReadAction(string? value) => value switch
 {
     "Allow" => FirewallDefaultAction.Allow,

@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H34 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/FirewallProfilePolicyReportEvidence.cs, tests/EMI.FirewallProfileReport.Fixtures/EMI.FirewallProfileReport.Fixtures.csproj, tests/EMI.FirewallProfileReport.Fixtures/Program.cs, tests/EMI.WindowsFirewallBoundarySmoke/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H34 | In progress | Report scoped effective firewall profiles with independent policy provenance | Wave J13; existing hosted read-only ActiveStore harness only, without expanding reads. No rules, endpoint probes, policy writes or user machine. |
+| MOD-H34 | Verified locally; hosted CI pending | Report scoped effective firewall profiles with independent policy provenance | Wave J13; existing hosted read-only ActiveStore harness only, without expanding reads. No rules, endpoint probes, policy writes or user machine. |
 | DOC-J09 | Verified | Publish updated backup criteria and completed scoped system health module | Documentation only; no native collector, platform or release promotion. |
 | ANALYSIS-35H | Verified (criterion complete) | Report scoped CPU, RAM and disk saturation with explicit units and time windows | Supplementary module 35.5; supplied synthetic normalized host measurements, no live CPU/disk access, diagnostics or production load. |
 | MOD-H25C | Verified (criterion complete) | Report configured backup schedules and recent evidence per approved product | Wave J05 continuation; explicitly scoped supplied schedule and history only. No live scheduler, filesystem, backup or restore. |
@@ -1215,3 +1214,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H25C | Report configured backup schedules and recent evidence per approved product | Release and focused builds clean; 9 per-product schedule inventory checks through standard restricted JSON and HTML, 1573 main .NET assertions, 88 Python tests and interactive console smoke passed. Bounded UTC recent window, approved labels, independent configuration/history availability, cross-product identity isolation and global row budget validated. Criterion 30.2 verified. No scheduler, live source, backup or restore ran. |
 | 2026-12-09 | ANALYSIS-35H | Report scoped CPU, RAM and disk saturation with explicit units and time windows | Release and focused builds clean; 9 host saturation report checks through standard JSON and HTML, 1573 main .NET assertions, 88 Python tests and interactive console smoke passed. CPU and disk intervals plus instantaneous usable/available RAM, valid numeric ranges, known-vs-missing outcomes, distinct latency units and explicit threshold comparisons were verified. Criterion 35.5 verified using supplied scoped samples; no actual host or live measurement. |
 | 2026-12-09 | DOC-J09 | Publish updated backup criteria and completed scoped system health module | Regenerated and checked 129/232 from the exact ledger; confirmed module 35 six of six portable criteria, backup module three of four, and Wave J five complete, eleven partial, twenty-four without delivery. No native platform or release promotion. |
+| 2026-12-09 | MOD-H34 | Report scoped effective firewall profiles with independent policy provenance | Release and both fixture builds clean; 9 firewall report checks through standard restricted JSON and HTML, 1573 main .NET assertions, 88 Python tests and interactive console smoke passed. Existing hosted harness now connects the same three fixed ActiveStore rows to normalized report evidence. No native rule query, settings write or expanded read scope; wait for exact hosted marker before criterion credit. |
