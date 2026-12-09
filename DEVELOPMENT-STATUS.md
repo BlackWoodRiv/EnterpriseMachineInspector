@@ -25,7 +25,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-36E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDriftPriority.cs, tests/EMI.Tests/Reporting/SnapshotDriftPriorityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| ANALYSIS-40E | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ComplianceRuleSet.cs, tests/EMI.Tests/ComplianceRuleSetTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -36,7 +35,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| ANALYSIS-40E | In progress | Separate blocked compliance criteria from explicit noncompliance | Normalized caller-supplied criterion outcomes only; no certification and no live policy probes |
+| ANALYSIS-40E | Verified (portable) | Separate blocked compliance criteria from explicit noncompliance | Release build with zero warnings and 988 assertions passed; checked failed, denied and duplicate coverage, and distinct explicit noncompliant, unknown, and satisfied criterion outcomes. |
 | ANALYSIS-32D | Verified (portable) | Explain health readiness with aggregate reason counts | Release build with zero warnings and 985 assertions passed; checked known failure versus uncertainty, non-attributed scope errors and identifier-free explanations. |
 | ANALYSIS-35J | Verified (portable) | Separate stale and missing normalized storage evidence | Release build with zero warnings and 982 assertions passed; checked stale versus absent, inclusive age boundary, future timestamps and no health classification from stale measurements. |
 | APP-16G | Verified (portable) | Assess diagnostic severity coverage in a caller-defined interval | Portable tests only; does not establish historical coverage |
@@ -501,3 +500,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-16G | Assess diagnostic severity coverage in a caller-defined interval | Release build without warnings and 978 assertions passed; checked half-open windows, observed zero versus missing, unmapped counters and explicit unique requirements. |
 | 2026-12-09 | ANALYSIS-35J | Separate stale and missing normalized storage evidence |  |
 | 2026-12-09 | ANALYSIS-32D | Explain health readiness with aggregate reason counts |  |
+| 2026-12-09 | ANALYSIS-40E | Separate blocked compliance criteria from explicit noncompliance |  |

@@ -7,6 +7,22 @@ internal static class ComplianceRuleSetTests
 
     public static void Run(Action<bool, string> check)
     {
+        check(ComplianceRuleSet.AssessCriterion(["03", "04"],
+                [new("03", RunStatus.Failed), new("04", RunStatus.AccessDenied)],
+                ComplianceCriterionEvidence.ExplicitlyUnsatisfied) ==
+            new ComplianceCriterionAssessment(ComplianceCriterionOutcome.CoverageBlocked, 2),
+            "Failed and inaccessible collector coverage block a verdict rather than imply noncompliance");
+        check(ComplianceRuleSet.AssessCriterion(["03"], [new("03", RunStatus.Success)],
+                ComplianceCriterionEvidence.ExplicitlyUnsatisfied).Outcome == ComplianceCriterionOutcome.Noncompliant &&
+            ComplianceRuleSet.AssessCriterion(["03"], [new("03", RunStatus.Success)],
+                ComplianceCriterionEvidence.Unknown).Outcome == ComplianceCriterionOutcome.Unknown &&
+            ComplianceRuleSet.AssessCriterion(["03"], [new("03", RunStatus.Success)],
+                ComplianceCriterionEvidence.Satisfied).Outcome == ComplianceCriterionOutcome.Satisfied,
+            "With complete coverage, explicit noncompliance differs from unknown or satisfied policy evidence");
+        check(ComplianceRuleSet.AssessCriterion(["03"], [new("03", RunStatus.Success), new("03", RunStatus.Success)],
+                ComplianceCriterionEvidence.Satisfied).Outcome == ComplianceCriterionOutcome.CoverageBlocked,
+            "Ambiguous coverage cannot certify an otherwise satisfied claim");
+
         var plain = ComplianceRuleSet.Create("2026.1",
             [new("rule-a", ["02", "03"], [])]);
         var pass = plain.Evaluate(Now, [new("02", RunStatus.Success), new("03", RunStatus.Success)]);

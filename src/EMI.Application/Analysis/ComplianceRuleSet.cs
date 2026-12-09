@@ -5,6 +5,13 @@ namespace EMI.Application.Analysis;
 /// <summary>Result of one rule in a versioned set. It is not a certification claim.</summary>
 public enum ComplianceOutcome { NotApplicable, Pass, Fail, Unknown, Waived }
 
+public enum ComplianceCriterionEvidence { Unknown, Satisfied, ExplicitlyUnsatisfied }
+
+public enum ComplianceCriterionOutcome { CoverageBlocked, Unknown, Satisfied, Noncompliant }
+
+public readonly record struct ComplianceCriterionAssessment(
+    ComplianceCriterionOutcome Outcome, int BlockedModules);
+
 /// <summary>
 /// One organization-defined rule: the collectors whose successful coverage it requires, and the
 /// collectors whose observation makes it applicable. An empty applicability list means always.
@@ -143,6 +150,31 @@ public sealed class ComplianceRuleSet
             results.Count(result => result.Outcome == ComplianceOutcome.Unknown),
             results.Count(result => result.Outcome == ComplianceOutcome.Waived),
             results.Count(result => result.Outcome == ComplianceOutcome.NotApplicable));
+    }
+
+    /// <summary>
+    /// Evaluates a caller-supplied policy criterion only after required module coverage is established.
+    /// A collector's operational failure or skip is not explicit policy noncompliance. This method
+    /// does not alter the coverage-only rule results or certify a host.
+    /// </summary>
+    public static ComplianceCriterionAssessment AssessCriterion(
+        IEnumerable<string> requiredModuleIds, IEnumerable<ModuleCoverageEvidence> coverage,
+        ComplianceCriterionEvidence criterion)
+    {
+        if (!Enum.IsDefined(criterion))
+            throw new ArgumentOutOfRangeException(nameof(criterion));
+
+        var result = RequiredModuleCoverageRule.Evaluate(requiredModuleIds, coverage);
+        int blocked = result.Modules.Count(module => module.Outcome != CoverageRuleOutcome.Pass);
+        if (blocked != 0)
+            return new(ComplianceCriterionOutcome.CoverageBlocked, blocked);
+
+        return new(criterion switch
+        {
+            ComplianceCriterionEvidence.Satisfied => ComplianceCriterionOutcome.Satisfied,
+            ComplianceCriterionEvidence.ExplicitlyUnsatisfied => ComplianceCriterionOutcome.Noncompliant,
+            _ => ComplianceCriterionOutcome.Unknown
+        }, 0);
     }
 
     private RuleResult EvaluateRule(
