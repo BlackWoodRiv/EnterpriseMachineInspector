@@ -12,7 +12,7 @@ internal static class ModuleProgressCriteria21To40
             new("Inventory names under machine and current-user Run and RunOnce registry keys with scope and access coverage", "WIN-21A"),
             new("Inventory explicitly approved Startup folders and distinguish per-user from machine entries", "MOD-G21"),
             new("Associate startup entries with relevant approved applications, services and scheduled tasks", "MOD-H46"),
-            new("Provide approved signer and version metadata with source provenance without executing entries")),
+            new("Provide approved signer and version metadata with source provenance without executing entries", "WIN-21C")),
 
         new("22", ModulePlatformValidation.WindowsPartial,
             new("Report selected UAC settings and the registry Secure Boot indicator with explicit unknown and source coverage", "WIN-22A"),

@@ -191,11 +191,11 @@ internal static class ModuleProgressLedgerTests
         var startup = definitions.Single(item => item.Id == "21");
         check(startup.Criteria.Count(item => item.EvidenceTask == "MOD-G21") == 1 &&
             startup.Criteria.Count(item => item.EvidenceTask == "MOD-H46") == 1 &&
-            ModuleDeliveryProgress.Calculate(startup) is { DeliveredCriteria: 3, TotalCriteria: 4,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial } &&
-            startup.Criteria.Any(item => item.EvidenceTask is null &&
-                item.Title.Contains("signer", StringComparison.Ordinal)),
-            "Authorized native Startup metadata counts without claiming signer or correlated execution evidence");
+            ModuleDeliveryProgress.Calculate(startup) is { DeliveredCriteria: 4, TotalCriteria: 4,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial } &&
+            startup.Criteria.Count(item => item.EvidenceTask == "WIN-21C" &&
+                item.Title.Contains("signer", StringComparison.Ordinal)) == 1,
+            "Startup rubric completion retains partial Windows evidence and does not imply execution or signer trust");
 
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,

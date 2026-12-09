@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using EMI.Application.Analysis;
 using EMI.Reporting;
@@ -64,6 +65,81 @@ internal static class WindowsStartupTests
             "Module 21 is independently registered and platform-guarded");
 
         await CheckApprovedLinks(check);
+        CheckApprovedArtifactMetadata(check);
+    }
+
+    private static void CheckApprovedArtifactMetadata(Action<bool, string> check)
+    {
+        // Own test assembly is a static byte fixture; the projector never loads a supplied artifact.
+        byte[] image = File.ReadAllBytes(typeof(WindowsStartupTests).Assembly.Location);
+        var scope = Guid.NewGuid();
+        var artifact = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(3.5));
+        var input = new StartupArtifactDeclaration(scope, artifact, now, "2.4.0", "2.5-preview");
+        byte[] digest = SHA256.HashData(image);
+        var receipt = new StartupSignerReceipt(scope, artifact, digest, StartupSignerEvidence.SignerObserved,
+            now.AddMinutes(-1));
+        Collection Project(StartupSignerReceipt? signer) =>
+            ApprovedStartupArtifactMetadata.Project(scope, artifact, input, image, signer);
+        Observation Find(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var matched = Project(receipt);
+        check(matched.Status == RunStatus.Success &&
+            Find(matched, "reportedSignerEvidence") is { Value: "SignerObserved", EvidenceType: "Configured" } &&
+            Find(matched, "reportedSignerEvidence").ObservedAtUtc == receipt.ObservedAt.ToUniversalTime() &&
+            matched.Observations.All(row => row.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "Approved artifact signer evidence matches the exact supplied bytes and retains UTC provenance.");
+        check(Find(matched, "assemblyVersion") is { Value: string version, EvidenceType: "Observed" } &&
+            Version.TryParse(version, out _) &&
+            Find(matched, "declaredFileVersion") is { Value: "2.4.0", EvidenceType: "Configured" } &&
+            Find(matched, "declaredProductVersion").Value is "2.5-preview",
+            "Source-provenanced observed assembly version does not replace independent declared versions.");
+        var wrongDigest = digest.ToArray();
+        wrongDigest[0] ^= 1;
+        StartupSignerReceipt[] mismatches =
+        [
+            receipt with { Scope = Guid.NewGuid() }, receipt with { Artifact = Guid.NewGuid() },
+            receipt with { Sha256 = wrongDigest }, receipt with { Sha256 = digest.AsMemory(0, 31) },
+            receipt with { Finding = (StartupSignerEvidence)100 }, receipt with { ObservedAt = now.AddTicks(1) }
+        ];
+        check(mismatches.Select(Project).All(report => report.Status == RunStatus.Partial &&
+            Find(report, "reportedSignerEvidence") is { Value: null, ValueStatus: "Unresolved" } &&
+            Find(report, "assemblyVersion").Value is string),
+            "Receipt mismatch fails closed without suppressing independent static version evidence.");
+        check(Find(Project(null), "reportedSignerEvidence") is { Value: null, ValueStatus: "NotCollected" } &&
+            Find(Project(receipt with { Finding = StartupSignerEvidence.NoSignerObserved }), "reportedSignerEvidence")
+                is { Value: "NoSignerObserved", ValueStatus: "Present" },
+            "An absent receipt is not evidence that no signer was observed.");
+        var denied = ApprovedStartupArtifactMetadata.Project(Guid.Empty, artifact, input, image, receipt);
+        var oversized = ApprovedStartupArtifactMetadata.Project(scope, artifact, input,
+            new byte[PeAssemblyMetadata.MaxImageBytes + 1], receipt);
+        var invalid = ApprovedStartupArtifactMetadata.Project(scope, artifact,
+            input with { FileVersion = @"C:\EMI_ARTIFACT_CANARY" }, new byte[] { 1, 2, 3 }, receipt);
+        check(denied is { ErrorCode: "StartupArtifactNotApproved", Observations.Count: 0 } &&
+            Find(oversized, "imageMetadataCoverage").Value is "SizeLimitExceeded" &&
+            Find(oversized, "reportedSignerEvidence").Value is null &&
+            Find(invalid, "imageMetadataCoverage").Value is "UnsupportedFormat" &&
+            Find(invalid, "declaredFileVersion").Value is null,
+            "Unapproved or excessive evidence cannot be parsed; malformed version text is never emitted.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-startup-artifact-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, matched.Status,
+                [new(Guid.NewGuid(), new("21", "Startup"), now, now, 0, matched)]);
+            ReportWriter.Write(scan, directory);
+            var report = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(report.Report, ReportWriter.Json);
+            check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("SignerObserved", StringComparison.Ordinal) &&
+                html.Contains("does not verify signature validity or trust", StringComparison.Ordinal) &&
+                new[] { Convert.ToHexString(digest), Convert.ToBase64String(digest), scope.ToString("N"),
+                    artifact.ToString("N") }.All(marker => !html.Contains(marker, StringComparison.OrdinalIgnoreCase) &&
+                        !json.Contains(marker, StringComparison.OrdinalIgnoreCase)),
+                "Standard bundles show provenance and limitations without receipt digests or approval identifiers.");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 
     private static async Task CheckApprovedLinks(Action<bool, string> check)
