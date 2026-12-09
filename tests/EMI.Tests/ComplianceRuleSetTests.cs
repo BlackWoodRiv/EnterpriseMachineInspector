@@ -38,6 +38,7 @@ internal static class ComplianceRuleSetTests
             "Inconsistent states, unknown outcomes and oversized sets return no partial aggregate");
 
         CheckNormalizedRules(check);
+        CheckScopedPolicyReport(check);
 
         var plain = ComplianceRuleSet.Create("2026.1",
             [new("rule-a", ["02", "03"], [])]);
@@ -179,6 +180,57 @@ internal static class ComplianceRuleSetTests
             check, "oversized normalized coverage");
         CheckRejected(() => rules.EvaluateEvidenceCriteria(Now, [new("03", (RunStatus)999)], []),
             check, "invalid coverage even without matching claims");
+    }
+
+    private static void CheckScopedPolicyReport(Action<bool, string> check)
+    {
+        var policy = ComplianceRuleSet.Create("2026.1", [
+            new("waived", ["03"], []), new("expired", ["03"], []),
+            new("uncertain", ["09"], []), new("other", ["11"], ["11"])
+        ], [
+            new("waived", "Private local approval rationale", Now.AddMinutes(15).ToOffset(TimeSpan.FromHours(2))),
+            new("expired", "Old waiver", Now)
+        ]);
+        ModuleCoverageEvidence[] coverage = [new("03", RunStatus.Success), new("09", RunStatus.AccessDenied)];
+        ComplianceRuleEvidence[] claims = [
+            new("waived", ComplianceApplicability.Applies, ComplianceCriterionEvidence.ExplicitlyUnsatisfied),
+            new("expired", ComplianceApplicability.Applies, ComplianceCriterionEvidence.ExplicitlyUnsatisfied),
+            new("uncertain", ComplianceApplicability.Applies, ComplianceCriterionEvidence.Satisfied),
+            new("other", ComplianceApplicability.DoesNotApply, ComplianceCriterionEvidence.Unknown)
+        ];
+        string payload = ScopedPolicyReport.RenderJson("scope-01", policy, Now, coverage, claims);
+        using var report = System.Text.Json.JsonDocument.Parse(payload);
+        var summary = report.RootElement;
+        check(summary.GetProperty("schemaVersion").GetInt32() == 1 &&
+            summary.GetProperty("scopeId").GetString() == "scope-01" &&
+            summary.GetProperty("ruleSetVersion").GetString() == "2026.1" &&
+            summary.GetProperty("evaluatedAtUtc").GetDateTimeOffset() == Now &&
+            summary.GetProperty("evidenceScope").GetString() == "supplied-normalized-evidence" &&
+            !summary.GetProperty("certification").GetBoolean() &&
+            !summary.GetProperty("remediationPerformed").GetBoolean(),
+            "Policy JSON declares exact evidence scope, version and non-certification");
+        var rules = summary.GetProperty("rules").EnumerateArray().ToArray();
+        var counts = summary.GetProperty("summary");
+        check(rules.Select(row => row.GetProperty("ruleId").GetString())
+                .SequenceEqual(["expired", "other", "uncertain", "waived"]) &&
+            rules.Select(row => row.GetProperty("outcome").GetString())
+                .SequenceEqual(["fail", "notApplicable", "unknown", "waived"]) &&
+            counts.GetProperty("failCount").GetInt32() == 1 &&
+            counts.GetProperty("unknownCount").GetInt32() == 1 && counts.GetProperty("waivedCount").GetInt32() == 1,
+            "The report keeps explicit failures, missing coverage, nonapplicability and approved exceptions distinct");
+        check(rules[3].GetProperty("exceptionExpiresAtUtc").GetDateTimeOffset() == Now.AddMinutes(15) &&
+            rules[3].GetProperty("exceptionExpiresAtUtc").GetDateTimeOffset().Offset == TimeSpan.Zero &&
+            rules.Take(3).All(row => row.GetProperty("exceptionExpiresAtUtc").ValueKind ==
+                System.Text.Json.JsonValueKind.Null) &&
+            !payload.Contains("Private local approval rationale", StringComparison.Ordinal),
+            "Only active scoped waivers expose expiration, with no free-form rationale");
+        check(rules[2].GetProperty("coveredRequiredModules").GetInt32() == 0 &&
+            rules[2].GetProperty("requiredModuleIds")[0].GetString() == "09" &&
+            rules[3].GetProperty("coveredRequiredModules").GetInt32() == 1 &&
+            payload == ScopedPolicyReport.RenderJson("scope-01", policy, Now, coverage.Reverse(), claims.Reverse()),
+            "Policy JSON records scoped required coverage and is deterministic under input reordering");
+        CheckRejected(() => ScopedPolicyReport.RenderJson("private/file", policy, Now, coverage, claims),
+            check, "a non-opaque report scope");
     }
 
     private static void CheckRejected(Action action, Action<bool, string> check, string input)

@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G60 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ScopedPolicyReport.cs, tests/EMI.Tests/ComplianceRuleSetTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G60 | In progress | Render scoped organization policy evidence and time-bound exceptions | Opt-in normalized report result only; no policy certification, live inspection, remediation, or raw observations. |
+| MOD-G60 | Verified (portable fixtures) | Render scoped organization policy evidence and time-bound exceptions | Opt-in JSON result contract only; no default dashboard integration, live evidence, certification or remediation. |
 | MOD-G33 | Verified (portable fixtures) | Correlate normalized application evidence with host process and configuration references | Opaque typed inputs from one supplied snapshot only; no live collection or claim of current activity. |
 | DOC-01G | Verified (generated status) | Publish updated policy evaluation rubric evidence | Generated from exact committed ledger; portable grade and live acceptance unchanged. |
 | MODULE-01L | Verified (rubric reconciliation) | Credit verified organization-defined policy evaluation criterion | Only exact portable MOD-G40 criterion; scoped policy reporting and certification are not credited. |
@@ -929,3 +928,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MODULE-01L | Credit verified organization-defined policy evaluation criterion | MOD-G40 bb6ba01671cd72022020845ab79d6f1bc3b9eae7; 1252 .NET assertions, 88 Python tests; module 40 is 3/4 with portable fixtures only. |
 | 2026-12-09 | DOC-01G | Publish updated policy evaluation rubric evidence | Generator exact --check passed against ledger 268007befc64849ac15257aae695c05caed566d9; 102/232 (44.0%) overall; policy evaluation 3/4 (75%). |
 | 2026-12-09 | MOD-G33 | Correlate normalized application evidence with host process and configuration references | Release 0 warnings/errors; 1260 .NET assertions, 88 Python tests; eight scoped assertions for provenance, ambiguity, missing input, determinism and bounds. |
+| 2026-12-09 | MOD-G60 | Render scoped organization policy evidence and time-bound exceptions | Release 0 warnings/errors; 1265 .NET assertions, 88 Python tests; scope, required coverage, outcome distinctions, expiry, no reason text and deterministic JSON verified. |
