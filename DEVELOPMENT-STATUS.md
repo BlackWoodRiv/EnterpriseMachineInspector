@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-31B | Jarvis | 2026-12-09 | src/EMI.Reporting/ModuleCoverageWorkbook.cs, tests/EMI.Tests/Reporting/ModuleCoverageWorkbookTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-31C | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs, tests/ReviewFixtureSmoke.py, docs/report-review.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -216,7 +215,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-04H | Verified (documentation) | Document offline evidence boundaries and verification status vocabulary | Independent public docs; no release approval |
 | REL-06C | Verified locally; CI pending | Integrate the candidate template and validator with release CI using synthetic evidence | Hosted disposable fixture; no real release or approval |
 | REPORT-31A | Verified (portable) | Build responsive offline HTML overview and module navigation | Synthetic responsive and print rendering, HTML escaping, private legacy bundle unchanged after wave delivered |
-| REPORT-31B | In progress | Create a portable real Excel workbook for aggregate report coverage | Synthetic workbook validation; no raw observations or filesystem export; executable integration separate |
+| REPORT-31B | Verified (portable workbook) | Create a portable real Excel workbook for aggregate report coverage | Synthetic workbook validation; no raw observations or filesystem export; executable integration separate |
 | REPORT-31C | In progress | Expose Excel coverage export from verified reports into a new private local folder | Independent checksum metadata and not added to legacy source bundle; synthetic disposable command tests |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
@@ -383,3 +382,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REL-06C | Exercise acceptance template and validation in release CI | Exact new Python step passed locally: all five NotRun, incomplete exit 1, mismatch exit 2 without stdout. Hosted Windows and Linux remain pending. |
 | 2026-12-09 | CORE-03E | Added an isolated hard-timeout harness for blocking synchronous work. It runs the call on a dedicated thread, returns at the deadline without waiting for abandoned work, links the caller token and reports completed, timed out, faulted or cancelled without exception text. | Release build passed with zero warnings and the portable fixture suite passed with 770 assertions at the verified commit, including a blocking call, a throwing call, cancellations and invalid deadlines. The scanner and native call sites are not wired yet, so no live stuck call has been measured. |
 | 2026-12-09 | REPORT-31A | Build responsive offline report overview and module navigation | Seven dashboard fixtures and Release build passed. Existing bundle, classifier, JSON and artifact integrity remain compatible; browser visuals evaluated separately. |
+| 2026-12-09 | REPORT-31B | Generate an aggregate module coverage workbook as actual XLSX | Eleven synthetic OPC and worksheet checks plus independent OpenPyXL load passed; Desktop Excel acceptance remains unrun. |

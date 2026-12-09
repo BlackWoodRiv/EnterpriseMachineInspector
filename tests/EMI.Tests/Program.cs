@@ -159,6 +159,7 @@ ApplicationHealthReadinessTests.Run(Check);
 ModuleCoverageJsonLinesTests.Run(Check);
 SnapshotDriftPriorityTests.Run(Check);
 ReportDashboardTests.Run(Check);
+ModuleCoverageWorkbookTests.Run(Check);
 var resultWriter = emitFixture ? Console.Error : Console.Out;
 resultWriter.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
 if (emitFixture)
