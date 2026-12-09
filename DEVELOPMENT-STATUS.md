@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G54 | Jarvis | 2026-12-09 | tests/EMI.WindowsLogBoundarySmoke/EMI.WindowsLogBoundarySmoke.csproj, tests/EMI.WindowsLogBoundarySmoke/Program.cs, .github/workflows/ci.yml; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G54 | In progress | Exercise denied and locked log-access outcomes on isolated hosted Windows | Hosted Windows disposable empty files only; restrict and restore ACL on own temporary fixture. No real log paths, payloads, format parser or user-machine tests. |
 | MOD-G23 | Implemented (portable partial) | Distinguish supplied installed update inventory and observed update history | Only supplied matching fixture scopes; no actual update, history, remote, servicing or catalog queries. |
 | MOD-G34 | Implemented (portable partial) | Validate offline synthetic advisory range boundaries conservatively | Only supplied synthetic defensive comparisons; no real dataset integration, endpoints, targets or scanning; unsupported versions remain uncertain. |
 | MOD-G31 | Implemented (portable partial) | Separate registered and independently observed toolchain evidence | Only typed supplied matching scopes; no actual disk, registry or path queries, downloads, binaries or runtime execution. |
