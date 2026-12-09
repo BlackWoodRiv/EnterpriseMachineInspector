@@ -18,6 +18,7 @@ public static class WindowsInventory
         new WindowsCertificateCollector(),
         new WindowsSecurityPostureCollector(),
         new WindowsUpdateCollector(),
+        new WindowsShareCollector(),
         new WindowsRemoteAccessCollector(),
         new WindowsVirtualizationCollector(),
         new WindowsRuntimeCollector(),

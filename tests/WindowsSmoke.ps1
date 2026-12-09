@@ -7,7 +7,7 @@ $stage = 'Create smoke output directory'
 try {
     $root = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) "EMI-$([guid]::NewGuid())")
     $stage = 'Portable scan and coverage'
-    $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '22', '23', '27', '28', '31', '38'
+    $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '22', '23', '24', '27', '28', '31', '38'
     $scanArgs = foreach ($id in $moduleIds) { '--module'; $id }
     $stdout = & $Executable scan @scanArgs --output $root.FullName
     if ($LASTEXITCODE -ne 1) { throw "Expected partial scan exit 1, got $LASTEXITCODE." }
@@ -267,6 +267,21 @@ try {
     if ($updateMarker.valueStatus -ne 'Present' -or $updateMarker.value -isnot [bool] -or
         $updateMarker.value -ne $expectedUpdateMarker) {
         throw 'Windows Update restart marker did not match the registry observation.'
+    }
+
+    $stage = 'Local Windows shares'
+    $shareObservations = $observationsByModule['24']
+    $shareCount = $shareObservations | Where-Object { $_.field -eq 'observedShareCount' }
+    $shareNames = @($shareObservations | Where-Object { $_.field -eq 'name' })
+    if ($shareCount.valueStatus -eq 'Present' -and $shareCount.value -ne $shareNames.Count) {
+        throw 'Reported share count did not match the observed names.'
+    }
+    if ($shareNames | Where-Object { $_.classification -ne 'Restricted' }) {
+        throw 'Share metadata was not marked Restricted.'
+    }
+    $ipc = Get-SmbShare -Name 'IPC$' -ErrorAction SilentlyContinue
+    if ($ipc -and $shareNames.value -notcontains 'IPC$') {
+        throw 'Windows share inventory did not include the local IPC share.'
     }
 
     $stage = 'Remote Desktop configuration'
