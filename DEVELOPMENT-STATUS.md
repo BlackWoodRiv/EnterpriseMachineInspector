@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-26A | Codex driver SCM inventory | 2026-12-09 | Modules 26 and 09 (shared read-only SCM enumeration), module 26 fixtures, registration, test runner, Windows smoke and README. Coordinate other SCM changes. | Other independent collectors and reporting can proceed. |
 | REPORT-39F | Codex | 2026-12-09 | Own compare CLI grammar, JSON output, portable CLI smoke and README usage. Shared overlap: EMI.Console/Program.cs, tests/ConsoleMenuSmoke.py and DEVELOPMENT-STATUS.md. Wait for WIN-26A to release README.md before updating usage. | Other collectors, fixture runner and Windows smoke can proceed. |
 
 ## Parallel implementation queue
@@ -95,7 +94,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-21 | Partial | Add scoped startup folder evidence and reviewed configuration metadata. | Scoped filesystem and privacy policy |
 | WIN-37A | Verified (portable and Windows CI) | Add Windows edition SKU evidence via GetProductInfo without collecting product keys. | Local read API only |
 | WIN-37 | Partial | Add activation and approved vendor license evidence. | Local licensing APIs and policy |
-| WIN-26A | In progress | Read driver service names, types and states through the local SCM. | Local read APIs |
+| WIN-26A | Verified (portable and Windows CI) | Read driver service names, types and states through the local SCM. | Local read APIs |
 | WIN-26 | Partial | Add PnP device, INF package and binary metadata. | Local read APIs and scoped policy |
 | WIN-20 | Ready | Add scheduled task inventory. | Local read APIs; scoped capabilities where required |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
@@ -188,3 +187,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REL-04A | Added the [release verification checklist](docs/release-verification.md) for all six P15 gates, with Windows matrix, smoke command and evidence rules. | Checked four relative links, six gate IDs and platform rows against the master plan and smoke script. Documentation only; no new runtime pass or release gate closure claimed. |
 | 2026-12-09 | REPORT-39E | Added verified bundle comparison with failed-input attribution, scan IDs and classification inherited from both manifests and summaries. | Release build passed with zero warnings and 271 portable assertions passed. CLI and file export integration remain pending. |
 | 2026-12-09 | REL-02A | Added an isolated CLI startup timing harness for the module catalog and quick-plan commands. | Five Python tests passed; end-to-end harness invocation with a fake executable produced JSON. Windows binary timings and representative scan benchmarks are not verified. |
+| 2026-12-09 | WIN-26A | Added bounded SCM driver service inventory, reusing native enumeration with the driver type filter and preserving unknown type and state codes. | Release build and 275 portable assertions passed. The Windows Server 2022 smoke check passed in [GitHub Actions run 48218378955](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48218378955). PnP and binary inventory remain pending. |
