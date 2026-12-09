@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MODULE-01U | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MODULE-01U | In progress | Credit only the verified Windows Event Log fixture criterion | Exact Windows CI proof for criterion 18.5 only; no authorized live Application collector or other criteria credited. |
 | MOD-G56 | Verified statically; hosted CI pending | Verify synthetic Windows Event Log UTC boundaries, level exclusion and denied reads | Owner-approved disposable GitHub-hosted CI only; create/read/delete only the unique synthetic channel, never real channels or payloads. |
 | DOC-01U | Verified (documentation) | Record hosted EMI analysis of isolated IIS and synthetic W3C observations | Exact Windows CI evidence for normalization only; no criterion credit or new source approval. |
 | IIS-11H | Verified locally; hosted CI pending | Verify bounded hosted IIS and synthetic W3C observations through EMI analysis | Temporary hosted Windows only; normalized counts and flags, no names/paths/messages, no native product provider or APP-16K edits. |
