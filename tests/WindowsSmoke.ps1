@@ -175,11 +175,14 @@ try {
     $coverageState = @($driveCoverage | Where-Object { $_.field -eq 'driveCandidateCoverage' })
     $candidateCount = @($driveCoverage | Where-Object { $_.field -eq 'driveCandidatesSampled' })
     $fixedCount = @($driveCoverage | Where-Object { $_.field -eq 'fixedDriveLettersSampled' })
+    # Capability observations share this entity but have their own native provenance.
     $windowsCandidates = [System.IO.DriveInfo]::GetDrives()
     $windowsFixedCount = @($windowsCandidates | Where-Object { $_.DriveType -eq [System.IO.DriveType]::Fixed }).Count
     if ($coverageState.Count -ne 1 -or $candidateCount.Count -ne 1 -or $fixedCount.Count -ne 1 -or
         $coverageState[0].value -cne 'Complete' -or
-        @($driveCoverage | Where-Object { $_.source -cne $entrySource -or $_.valueStatus -cne 'Present' }).Count -ne 0 -or
+        @(($coverageState + $candidateCount + $fixedCount) | Where-Object {
+            $_.source -cne $entrySource -or $_.valueStatus -cne 'Present'
+        }).Count -ne 0 -or
         $candidateCount[0].unit -cne 'count' -or $fixedCount[0].unit -cne 'count' -or
         $candidateCount[0].value -gt 26 -or $fixedCount[0].value -lt 1 -or
         $candidateCount[0].value -ne $windowsCandidates.Length -or $fixedCount[0].value -ne $windowsFixedCount) {
