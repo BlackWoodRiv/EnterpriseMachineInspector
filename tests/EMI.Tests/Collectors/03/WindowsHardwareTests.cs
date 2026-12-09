@@ -1,3 +1,4 @@
+using EMI.Application.Analysis;
 using System.Buffers.Binary;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
@@ -7,6 +8,7 @@ internal static class WindowsHardwareTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckHardwareComponents(check);
         var collector = new WindowsHardwareCollector(() => true, () => (4096UL, 0UL), (path, name) => name switch
         {
             "SystemManufacturer" => "Test Manufacturer",
@@ -193,4 +195,33 @@ internal static class WindowsHardwareTests
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "03") is WindowsHardwareCollector,
             "Module 03 registers an independent platform-guarded collector");
     }
+    private static void CheckHardwareComponents(Action<bool, string> check)
+    {
+        var a = Guid.Parse("247a0feb-42f3-4848-bccf-92397390d34b");
+        var b = Guid.Parse("956e3194-b535-4029-a724-d5d37b049f6c");
+        var c = Guid.Parse("0a700256-0a47-4a2d-85c1-a00bd023401a");
+        var sample = HardwareComponentSample.Summarize([
+            new(a, 16_000_000_000ul, 3200), new(b, null, 4800), new(c, 0, null)
+        ], [
+            new(a, ProcessorClockKind.DeclaredBase, 2800),
+            new(a, ProcessorClockKind.DeclaredMaximum, 4600),
+            new(a, ProcessorClockKind.ObservedCurrent, 0),
+            new(b, ProcessorClockKind.ObservedCurrent, 1500),
+            new(c, ProcessorClockKind.ObservedCurrent, null)
+        ]);
+        check(sample is { DimmsSampled: 3, CapacitiesReported: 1, CapacitiesUnavailable: 1,
+                CapacitiesInvalid: 1, SumOfReportedCapacityBytes: 16_000_000_000ul } &&
+            sample.ConfiguredDimmRatesMtPerSecond.SequenceEqual([3200u, 4800u]),
+            "Known module capacity is a partial observed sum, distinct from configured memory transfer rates");
+        check(sample.ProcessorClocks is [
+            { Kind: ProcessorClockKind.DeclaredBase, MinimumMhz: 2800 },
+            { Kind: ProcessorClockKind.DeclaredMaximum, MaximumMhz: 4600 },
+            { Kind: ProcessorClockKind.ObservedCurrent, Reported: 1, Invalid: 1, Unavailable: 1, MinimumMhz: 1500 }],
+            "Declared base, declared maximum and actually supplied current clock samples do not substitute for each other");
+        check(HardwareComponentSample.Summarize([new(a, ulong.MaxValue, null), new(b, 1, null)], []) is
+                { SumOfReportedCapacityBytes: null, CapacitySumOverflow: true } &&
+            HardwareComponentSample.Summarize([], []) is { SumOfReportedCapacityBytes: null, DimmsSampled: 0 },
+            "An overflowed or unavailable total does not become an observed zero capacity");
+    }
+
 }
