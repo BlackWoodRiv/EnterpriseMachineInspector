@@ -26,7 +26,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 | ANALYSIS-40C | Freebuff agent on `freebuff/5e3f6e42ecf1c8dfe1445ed5` | 2026-12-09 | Owns `src/EMI.Application/Analysis/ComplianceRuleSet.cs` and `tests/EMI.Tests/ComplianceRuleSetTests.cs`, plus one line in `tests/EMI.Tests/Program.cs`. `RequiredModuleCoverageRule.cs` is read only. | Other analysis, collector, reporting and CLI work is unaffected. |
-| REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-31E | Jarvis | 2026-12-09 | .github/workflows/report-review.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
