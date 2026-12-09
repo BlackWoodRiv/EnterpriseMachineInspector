@@ -29,21 +29,23 @@ public sealed partial class WindowsHardwareCollector : ICollector
     private readonly Func<string, string, object?> readRegistry;
     private readonly Func<ulong?> readInstalledKilobytes;
     private readonly Func<(uint LogicalProcessors, ushort Groups)> readActiveProcessors;
+    private readonly Func<int> readPageSize;
 
     public WindowsHardwareCollector() : this(OperatingSystem.IsWindows, ReadMemory, ReadRegistry, ReadInstalledKilobytes,
-        ReadActiveProcessors)
+        ReadActiveProcessors, static () => Environment.SystemPageSize)
     {
     }
 
     internal WindowsHardwareCollector(Func<bool> isSupported, Func<(ulong Total, ulong Available)?> readMemory,
         Func<string, string, object?> readRegistry, Func<ulong?> readInstalledKilobytes,
-        Func<(uint LogicalProcessors, ushort Groups)> readActiveProcessors)
+        Func<(uint LogicalProcessors, ushort Groups)> readActiveProcessors, Func<int> readPageSize)
     {
         this.isSupported = isSupported;
         this.readMemory = readMemory;
         this.readRegistry = readRegistry;
         this.readInstalledKilobytes = readInstalledKilobytes;
         this.readActiveProcessors = readActiveProcessors;
+        this.readPageSize = readPageSize;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("03", "Hardware");
@@ -65,6 +67,9 @@ public sealed partial class WindowsHardwareCollector : ICollector
             : installedKilobytes.HasValue ? "Unresolved" : "NotAccessible";
         cancellationToken.ThrowIfCancellationRequested();
         var (logicalProcessors, groups) = readActiveProcessors();
+        cancellationToken.ThrowIfCancellationRequested();
+        // Environment.SystemPageSize reports the OS memory page size in bytes, not allocation granularity.
+        int pageSize = readPageSize();
         var now = DateTimeOffset.UtcNow;
         var observations = new List<Observation>
         {
@@ -74,6 +79,8 @@ public sealed partial class WindowsHardwareCollector : ICollector
                 "GetActiveProcessorCount(ALL_PROCESSOR_GROUPS)", now, "count", logicalProcessors == 0 ? "Unresolved" : "Present"),
             new("cpu", "systemActiveProcessorGroups", groups == 0 ? null : groups,
                 "GetActiveProcessorGroupCount", now, "count", groups == 0 ? "Unresolved" : "Present"),
+            new("memory", "systemPageSize", pageSize > 0 ? pageSize : null,
+                "Environment.SystemPageSize", now, "bytes", pageSize > 0 ? "Present" : "Unresolved"),
             new("memory", "installedPhysical", installedBytes, "GetPhysicallyInstalledSystemMemory", now, "bytes",
                 installedStatus),
             new("memory", "usablePhysical", memory?.Total, "GlobalMemoryStatusEx", now, "bytes",
@@ -104,7 +111,7 @@ public sealed partial class WindowsHardwareCollector : ICollector
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Process-visible and system-wide active processor counts, installed and usable RAM, logical processor 0 labels and selected firmware registry metadata.",
+            "Process-visible and system-wide active processor counts, installed and usable RAM, the OS memory page size, logical processor 0 labels and selected firmware registry metadata.",
             observations));
     }
 

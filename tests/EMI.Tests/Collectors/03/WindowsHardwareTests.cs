@@ -16,7 +16,7 @@ internal static class WindowsHardwareTests
             "BIOSVersion" => 15,
             "BIOSVendor" => throw new UnauthorizedAccessException(),
             _ => null
-        }, () => 6UL, () => (128u, (ushort)2));
+        }, () => 6UL, () => (128u, (ushort)2), () => 65_536);
         var result = await collector.CollectAsync(default);
         Observation Find(string entity, string field) =>
             result.Observations.Single(item => item.Entity == entity && item.Field == field);
@@ -49,8 +49,14 @@ internal static class WindowsHardwareTests
             Find("cpu", "processVisibleLogicalProcessors").Value is int visible && visible == Environment.ProcessorCount,
             "System-wide processor evidence includes all groups and preserves the process-visible count separately");
 
+        check(Find("memory", "systemPageSize") is
+                { Value: 65_536, Unit: "bytes", Source: "Environment.SystemPageSize",
+                    ValueStatus: "Present", EvidenceType: "Observed" } &&
+            !result.Observations.Any(item => item.Field.Contains("granularity", StringComparison.OrdinalIgnoreCase)),
+            "OS page size uses the positive observed bytes and does not infer allocation granularity");
+
         var noMemory = new WindowsHardwareCollector(() => true, () => null, (_, _) => "fixture", () => null,
-            () => (0u, (ushort)1));
+            () => (0u, (ushort)1), () => 0);
         var missingMemory = await noMemory.CollectAsync(default);
         check(missingMemory.Observations.Single(item => item.Field == "usablePhysical") is
             { Value: null, ValueStatus: "NotAccessible" } &&
@@ -64,9 +70,17 @@ internal static class WindowsHardwareTests
                 { Value: (ushort)1, ValueStatus: "Present" },
             "A failed active processor count does not discard the independently observed group count");
 
+        var negativePage = new WindowsHardwareCollector(() => true, () => (4096UL, 1024UL), (_, _) => null,
+            () => null, () => (1u, (ushort)1), () => -1);
+        var negativePageResult = await negativePage.CollectAsync(default);
+        check(new[] { missingMemory, negativePageResult }.All(collection => collection.Status == RunStatus.Partial &&
+                collection.Observations.Single(item => item.Field == "systemPageSize") is
+                    { Value: null, Unit: "bytes", ValueStatus: "Unresolved" }),
+            "Zero and negative page sizes stay unresolved without discarding other partial evidence");
+
         var unsupported = new WindowsHardwareCollector(() => false, () => throw new InvalidOperationException(),
             (_, _) => throw new InvalidOperationException(), () => throw new InvalidOperationException(),
-            () => throw new InvalidOperationException());
+            () => throw new InvalidOperationException(), () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "03") is WindowsHardwareCollector,
             "Module 03 registers an independent platform-guarded collector");

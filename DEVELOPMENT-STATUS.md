@@ -26,7 +26,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
-| WIN-03E | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/03/WindowsHardwareCollector.cs, tests/EMI.Tests/Collectors/03/WindowsHardwareTests.cs; no other owned implementation paths | Independent work outside those paths can proceed |
 | WIN-09D | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/09/WindowsServiceCollector.cs, tests/EMI.Tests/Collectors/09/WindowsServiceTests.cs; no other owned implementation paths | Independent work outside those paths can proceed |
 | WIN-17E | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/17/WindowsCertificateCollector.cs, tests/EMI.Tests/Collectors/17/WindowsCertificateTests.cs; no other owned implementation paths | Independent work outside those paths can proceed |
 | CORE-02H | Jarvis | 2026-12-09 | src/EMI.Application/OperationAuditSummary.cs, tests/EMI.Tests/OperationAuditSummaryTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
@@ -258,7 +257,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31X | Verified (portable CLI) | Expose a source build identifier without changing the existing version output | Use informational version Git suffix when present; no credentials, paths or unverified revision claims |
 | REPORT-31Y | Verified (portable); browser CI pending | Redesign module navigation and keep report detail disclosures initially closed | Offline synthetic dashboard with keyboard and no-JavaScript fallback; legacy report bundle contract unchanged |
 | WAVE-30D-PLAN | Verified (queue documentation) | Record the next 30 maintenance and verification tasks after the report navigation change | Queue only; each implementation receives its own reservation and verification |
-| WIN-03E | In progress | Observe the Windows process page size in hardware inventory | Read-only runtime metadata; Windows smoke remains separate |
+| WIN-03E | Verified (portable) | Observe the Windows process page size in hardware inventory | Read-only runtime metadata; Windows smoke remains separate |
 | WIN-09D | In progress | Report whether SCM service observations run in a shared or dedicated process | Existing SCM observation and synthetic flags; no accounts or command line |
 | WIN-17E | In progress | Report declared Basic Constraints in machine-store certificates | Public certificate extension metadata only |
 | CORE-02H | In progress | Summarize in-memory consent audit decisions without approval or scope identifiers | Only normalized sanitized audit outcomes |
@@ -469,3 +468,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-31X | Expose build source identifier while preserving version output | Two Release builds verified exact source SHA and null fallback, existing plain version unchanged, invalid args return 2. Source metadata is not signing evidence. |
 | 2026-12-09 | REPORT-31Y | Redesign module navigation and keep report details closed by default | Release build, 916 synthetic assertions, generated HTML CSP/escape policy and exact static-script interaction fixture passed. Hosted Chromium covers default closed, jump without opening, manual pointer/keyboard opening, and no-script behavior. |
 | 2026-12-09 | WAVE-30D-PLAN | Record 30 follow-up tasks after the report navigation change | Verified 30 concrete scopes and prerequisites. This queues work; each task gets separate reservation, tests and delivery evidence. |
+| 2026-12-09 | WIN-03E | Observe the Windows process page size in hardware inventory | Two new synthetic checks passed, including unavailable page-size evidence. No allocation granularity inferred; Windows comparison pending. |
