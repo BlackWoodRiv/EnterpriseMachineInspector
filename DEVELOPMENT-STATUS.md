@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G03 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/HardwareComponentSample.cs, tests/EMI.Tests/Collectors/03/WindowsHardwareTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G03 | In progress | Summarize bounded supplied DIMM capacity transfer rates and processor clocks | Only typed supplied opaque component samples; no WMI expansion, identifiers in summary, benchmarking, hardware access or live topology claim. |
 | DOC-01M | Verified (generated status) | Publish updated Task Scheduler and Windows timezone rubric evidence | Generated from exact committed ledger; no broader privileges, scheduling or time synchronization claim. |
 | MODULE-01R | Verified (rubric reconciliation) | Credit exact hosted Task Scheduler and Windows timezone evidence | Only exact MOD-G57 and MOD-G38 criteria; no task actions, time sync, new privilege or broader module acceptance. |
 | MOD-G02 | Implemented (portable partial) | Add dated scoped Windows 11 release-health lifecycle lookup | Offline allowlist for Windows 11 24H2/25H2 General Availability only; activation, joining and full servicing enumeration remain open. |
