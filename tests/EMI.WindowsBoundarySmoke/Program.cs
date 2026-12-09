@@ -1,3 +1,4 @@
+using EMI.Infrastructure.Windows.Collectors;
 using EMI.Infrastructure.Windows.Security;
 
 if (args is not [var ownedRoot])
@@ -27,11 +28,11 @@ using (WindowsDirectoryBoundary.OpenApprovedRoot(outside))
     }
 }
 
-VerifyListing(approved, nested);
+VerifyListing(approved, nested, outside);
 Directory.Move(ancestor, moved);
 Console.WriteLine("Pinned approved Windows directories and rejected final and intermediate junctions.");
 
-static void VerifyListing(string approved, string nested)
+static void VerifyListing(string approved, string nested, string outside)
 {
     using var root = WindowsDirectoryBoundary.OpenApprovedRoot(approved);
     WindowsDirectoryListing limited = root.ReadEntries(1);
@@ -53,6 +54,23 @@ static void VerifyListing(string approved, string nested)
     Require(!files.EntryLimitReached && files.Entries.Select(entry => entry.Name).ToHashSet().SetEquals(names),
         "The bounded native batches did not return every file name.");
 
+    File.WriteAllBytes(Path.Combine(outside, "outside-sentinel"), []);
+    var walked = WindowsFileTraversal.Walk(root, 3, 250, default);
+    Require(walked is { ExaminedEntries: 163, ReparsePoints: 1, UnreadableDirectories: 0,
+            EntryLimitReached: false } &&
+        walked.Entries.Count == 163 &&
+        walked.Entries.Any(entry => entry.RelativePath == @"ordinary\child\" + names[0]) &&
+        walked.Entries.All(entry => !entry.RelativePath.EndsWith("outside-sentinel", StringComparison.Ordinal)),
+        "Native traversal did not remain beneath the pinned root.");
+    var limitedWalk = WindowsFileTraversal.Walk(root, 3, 7, default);
+    Require(limitedWalk is { ExaminedEntries: 7, Entries.Count: 7, EntryLimitReached: true },
+        "Native traversal did not share the global entry limit with descendants.");
+    var shallowWalk = WindowsFileTraversal.Walk(root, 1, 250, default);
+    Require(shallowWalk is { Entries.Count: 2, DepthLimitedDirectories: 1, ReparsePoints: 1 },
+        "Native traversal did not enforce the depth limit.");
+    RejectAction<IOException>(() => root.ReadEntriesBelow(@"junction\child", 20, default));
+    RejectAction<ArgumentException>(() => root.ReadEntriesBelow(@"ordinary\..", 20, default));
+
     using var cancellation = new CancellationTokenSource();
     cancellation.Cancel();
     try
@@ -71,11 +89,17 @@ static void Require(bool condition, string message)
         throw new InvalidOperationException(message);
 }
 
-static void Reject<TException>(string path) where TException : Exception
+static void Reject<TException>(string path) where TException : Exception =>
+    RejectAction<TException>(() =>
+    {
+        using var rejected = WindowsDirectoryBoundary.OpenApprovedRoot(path);
+    });
+
+static void RejectAction<TException>(Action action) where TException : Exception
 {
     try
     {
-        using var rejected = WindowsDirectoryBoundary.OpenApprovedRoot(path);
+        action();
     }
     catch (TException)
     {

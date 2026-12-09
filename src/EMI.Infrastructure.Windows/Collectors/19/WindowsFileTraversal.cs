@@ -1,5 +1,8 @@
+using System.Runtime.CompilerServices;
 using System.Security;
 using EMI.Infrastructure.Windows.Security;
+
+[assembly: InternalsVisibleTo("EMI.WindowsBoundarySmoke")]
 
 namespace EMI.Infrastructure.Windows.Collectors;
 
@@ -12,12 +15,22 @@ internal sealed record FileTraversalResult(
 internal static class WindowsFileTraversal
 {
     /// <summary>
+    /// Walks metadata under a directory already opened within the caller's approved scope.
+    /// </summary>
+    internal static FileTraversalResult Walk(WindowsDirectoryBoundary root, int maximumDepth, int maximumEntries,
+        CancellationToken cancellationToken) =>
+        Walk((path, limit, token) => root.ReadEntriesBelow(path, limit, token).Entries.Select(entry =>
+                new FileTraversalEntry(entry.Name, entry.Attributes.HasFlag(FileAttributes.Directory),
+                    entry.Attributes.HasFlag(FileAttributes.ReparsePoint))),
+            maximumDepth, maximumEntries, cancellationToken);
+
+    /// <summary>
     /// Walks one preapproved root using a provider of immediate child entries.
     /// The empty relative path refers to the root. Depth starts at one for its children.
-    /// The provider must lazily enumerate and enforce root containment at open time.
+    /// The provider receives the remaining entry budget and must enforce root containment at open time.
     /// </summary>
     internal static FileTraversalResult Walk(
-        Func<string, CancellationToken, IEnumerable<FileTraversalEntry>> enumerate,
+        Func<string, int, CancellationToken, IEnumerable<FileTraversalEntry>> enumerate,
         int maximumDepth, int maximumEntries, CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumDepth);
@@ -33,7 +46,7 @@ internal static class WindowsFileTraversal
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                using var children = enumerate(directory.Path, cancellationToken).GetEnumerator();
+                using var children = enumerate(directory.Path, maximumEntries - examined, cancellationToken).GetEnumerator();
                 while (examined < maximumEntries)
                 {
                     cancellationToken.ThrowIfCancellationRequested();

@@ -5,9 +5,11 @@ internal static class WindowsFileTraversalTests
     internal static void Run(Action<bool, string> check)
     {
         var opened = new List<string>();
-        IEnumerable<FileTraversalEntry> Enumerate(string path, CancellationToken token)
+        var requestedRemaining = new List<int>();
+        IEnumerable<FileTraversalEntry> Enumerate(string path, int remaining, CancellationToken token)
         {
             opened.Add(path);
+            requestedRemaining.Add(remaining);
             if (path.Length == 0)
             {
                 yield return new("nested", IsDirectory: true);
@@ -41,6 +43,8 @@ internal static class WindowsFileTraversalTests
         var result = WindowsFileTraversal.Walk(Enumerate, 2, 20, default);
         check(opened.SequenceEqual(["", "nested", "blocked", "other"]),
             "Enumeration refuses reparse descent, invalid child names and directories beyond the depth limit");
+        check(requestedRemaining.SequenceEqual([20, 13, 11, 10]),
+            "Each provider request gets the remaining global entry budget");
         check(result is { ExaminedEntries: 11, RejectedNames: 3, ReparsePoints: 1, UnreadableDirectories: 1,
                 DepthLimitedDirectories: 1, EntryLimitReached: false } && result.Entries.Count == 8,
             "Traversal accounts for invalid entries, denied directories, reparse points and depth exclusions");
@@ -51,7 +55,7 @@ internal static class WindowsFileTraversalTests
             "A skipped link remains visible as metadata");
 
         int moves = 0;
-        IEnumerable<FileTraversalEntry> CountMoves(string _, CancellationToken __)
+        IEnumerable<FileTraversalEntry> CountMoves(string _, int __, CancellationToken ___)
         {
             moves++;
             yield return new("..", IsDirectory: true);
@@ -64,7 +68,7 @@ internal static class WindowsFileTraversalTests
             "The budget counts rejected entries and stops before another provider read");
 
         using var cancellation = new CancellationTokenSource();
-        IEnumerable<FileTraversalEntry> CancelRead(string _, CancellationToken token)
+        IEnumerable<FileTraversalEntry> CancelRead(string _, int __, CancellationToken token)
         {
             cancellation.Cancel();
             yield return new("pending.txt", IsDirectory: false);

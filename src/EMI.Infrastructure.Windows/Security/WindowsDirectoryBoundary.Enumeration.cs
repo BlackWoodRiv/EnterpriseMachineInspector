@@ -17,30 +17,62 @@ public sealed partial class WindowsDirectoryBoundary
     /// Reads immediate child metadata through the approved directory handle without
     /// opening child entries. Reaching the limit leaves completeness uncertain.
     /// </summary>
-    public WindowsDirectoryListing ReadEntries(int maximumEntries, CancellationToken cancellationToken = default)
+    public WindowsDirectoryListing ReadEntries(int maximumEntries, CancellationToken cancellationToken = default) =>
+        ReadEntriesBelow(string.Empty, maximumEntries, cancellationToken);
+
+    internal WindowsDirectoryListing ReadEntriesBelow(string relativeDirectory, int maximumEntries,
+        CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumEntries);
+        string[] components = relativeDirectory.Length == 0 ? [] : relativeDirectory.Split('\\');
+        if (!components.All(WindowsFileScope.IsSafeComponent))
+            throw new ArgumentException("Expected a safe relative directory.", nameof(relativeDirectory));
+
         lock (gate)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ObjectDisposedException.ThrowIf(Handle.IsClosed, this);
-            var entries = new List<WindowsDirectoryEntry>();
-            // FILE_DIRECTORY_INFORMATION records are aligned to an eight-byte boundary.
-            Span<long> alignedBuffer = stackalloc long[DirectoryBufferSize / sizeof(long)];
-            Span<byte> buffer = MemoryMarshal.AsBytes(alignedBuffer);
-            bool restartScan = true;
-            while (entries.Count < maximumEntries)
+            var opened = new List<SafeFileHandle>(components.Length);
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                int length = QueryBatch(Handle, buffer, restartScan);
-                if (length == 0)
-                    break;
+                var directory = Handle;
+                for (int i = 0; i < components.Length; i++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    directory = OpenDirectory(components[i], directory.DangerousGetHandle(),
+                        allowEnumeration: i == components.Length - 1);
+                    opened.Add(directory);
+                }
 
-                ReadBatch(buffer[..length], entries, maximumEntries, cancellationToken);
-                restartScan = false;
+                return ReadDirectory(directory, maximumEntries, cancellationToken);
             }
-
-            return new(entries, entries.Count == maximumEntries);
+            finally
+            {
+                DisposeHandles(opened);
+            }
         }
+    }
+
+    private static WindowsDirectoryListing ReadDirectory(SafeFileHandle directory, int maximumEntries,
+        CancellationToken cancellationToken)
+    {
+        var entries = new List<WindowsDirectoryEntry>();
+        // FILE_DIRECTORY_INFORMATION records are aligned to an eight-byte boundary.
+        Span<long> alignedBuffer = stackalloc long[DirectoryBufferSize / sizeof(long)];
+        Span<byte> buffer = MemoryMarshal.AsBytes(alignedBuffer);
+        bool restartScan = true;
+        while (entries.Count < maximumEntries)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            int length = QueryBatch(directory, buffer, restartScan);
+            if (length == 0)
+                break;
+
+            ReadBatch(buffer[..length], entries, maximumEntries, cancellationToken);
+            restartScan = false;
+        }
+
+        return new(entries, entries.Count == maximumEntries);
     }
 
     private static unsafe int QueryBatch(SafeFileHandle directory, Span<byte> buffer, bool restartScan)
