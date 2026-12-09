@@ -39,7 +39,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| MOD-H58B | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotFields.cs, tests/EMI.PolicyDrift.Fixtures/EMI.PolicyDrift.Fixtures.csproj, tests/EMI.PolicyDrift.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -54,7 +53,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H58B | In progress | Compare canonical firewall policy flags without exposing configuration values | Wave J07; supplied synthetic configured firewall flags only. No live firewall, rules, policy writes, or raw values. |
+| MOD-H58B | Verified (portable partial) | Compare canonical firewall policy flags without exposing configuration values | Wave J07; supplied synthetic configured firewall flags only. No live firewall, rules, policy writes, or raw values. |
 | DOC-J03 | Verified | Publish six verified direct-queue slices and preserve disjoint work | Documentation only; preserve Codex work, do not claim portable slices as whole criteria. |
 | MOD-H12B | Verified (portable partial) | Project event-query coverage and retention into standard report observations | Wave J06; supplied synthetic bounded read results only. No channel names, raw records, real channels, or native reconfiguration. |
 | MOD-H25B | Verified (portable partial) | Project configured backup recurrence and observed history into normalized reports | Wave J05; existing typed backup evidence only. No live scheduler, filesystem, backup or restore. |
@@ -1179,3 +1178,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H12B | Project event-query coverage and retention into standard report observations | Release and focused builds clean; 10 event-window checks through standard JSON and HTML, 1555 main .NET assertions, 88 Python tests and interactive console smoke passed. Preserved requested/evaluated/retained windows, accepted lower-bound count, empty-vs-denied/invalid/cancelled, and did not output opaque scope or record identities. No new native source or product collector. |
 | 2026-12-09 | DOC-J03 | Publish six verified direct-queue slices and preserve disjoint work | Verified forty unique canonical targets and six direct portable deliveries, linked NCSA, backup and event report fixtures, and moved two parallel claims to independent ready continuations. No criterion promotion. |
 | 2026-12-09 | MOD-H50 | Normalize supplied signed-driver records and match them to the SCM sample | Release clean, 1561 portable assertions including six new signed-driver checks, schema and console smoke passed. Provider, version, date, reported signature and signer retain independent coverage. Conflicting and unmatched records cannot assert metadata. Native acquisition and criterion credit remain open. |
+| 2026-12-09 | MOD-H58B | Compare canonical firewall policy flags without exposing configuration values | Release and focused builds clean; 9 firewall drift checks, 1555 main .NET assertions, 88 Python tests and interactive console smoke passed. Stable config comparison handles canonical Boolean flags, matching policy provenance, explicit readable absence, unknown/ambiguous states and no emitted values. Existing Windows Time regression suite passes; no real policy collection or mutation. |

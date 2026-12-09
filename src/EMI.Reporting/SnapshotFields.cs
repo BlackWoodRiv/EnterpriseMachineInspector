@@ -23,7 +23,7 @@ public sealed record SnapshotFieldComparison(
 public static class SnapshotFields
 {
     /// <summary>
-    /// Compares approved stable OS identity, service configuration and Windows Time settings. Identifiers remain subject to the destination's data policy.
+    /// Compares approved stable OS identity, service configuration, firewall policy and Windows Time settings. Identifiers remain subject to the destination's data policy.
     /// </summary>
     public static SnapshotFieldComparison CompareStableConfiguration(
         ScanReport baseline, ScanReport current, bool sameMachineConfirmed) =>
@@ -39,11 +39,20 @@ public static class SnapshotFields
     {
         "02" => field.Entity == "os" && field.Field is "version" or "architecture" or "firmwareBootMode" or
             "EditionID" or "DisplayVersion" or "CurrentBuild" or "UBR" or "InstallationType" or "ProductName",
+        "07" => IsStableFirewallPolicySetting(field.Entity, field.Field),
         "09" => !string.IsNullOrWhiteSpace(field.Entity) &&
             field.Field is "displayName" or "startMode" or "delayedAutomaticStart",
         "38" => IsStableTimeSetting(field.Entity, field.Field),
         _ => false
     };
+
+    private static bool IsStableFirewallPolicySetting(string entity, string field) =>
+        entity is "firewall.policy.domain" or "firewall.policy.private" or "firewall.policy.public" &&
+        field is "firewallEnabled" or "defaultInboundBlocked" or "defaultOutboundBlocked";
+
+    private static bool HasCanonicalFirewallPolicyShape(Observation observation) =>
+        observation is { Classification: DataClassification.Internal, EvidenceType: "Configured", Unit: null } &&
+        observation.Source is "Supplied firewall Group Policy" or "Supplied firewall local policy";
 
     private static bool IsStableTimeSetting(string entity, string field) =>
         entity is "windowsTime.local" or "windowsTime.policy" &&
@@ -102,15 +111,22 @@ public static class SnapshotFields
         JsonElement? oldValue = ReadValue(oldField);
         JsonElement? newValue = ReadValue(newField);
 
-        if (key is { ModuleId: "38", Entity: "windowsTime.policy" } && IsStableTimeSetting(key.Entity, key.Field))
+        bool timePolicy = key is { ModuleId: "38", Entity: "windowsTime.policy" } && IsStableTimeSetting(key.Entity, key.Field);
+        bool firewallPolicy = key.ModuleId == "07" && IsStableFirewallPolicySetting(key.Entity, key.Field);
+        if (timePolicy || firewallPolicy)
         {
-            // Policy absence must be observed at the same registry setting with matching coverage.
+            // Policy absence must be explicitly observed at the same source with matching coverage.
             if (oldField is null || newField is null || !SameFieldSource(oldField, newField) ||
                 coverage is not { BaselineStatus: RunStatus.Success or RunStatus.Partial,
                     CurrentStatus: RunStatus.Success or RunStatus.Partial })
                 return SnapshotFieldChange.Unknown;
-            bool wasMissing = IsExplicitlyMissingTimeSetting(oldField.Observation);
-            bool isMissing = IsExplicitlyMissingTimeSetting(newField.Observation);
+            if (firewallPolicy && (!HasCanonicalFirewallPolicyShape(oldField.Observation) ||
+                !HasCanonicalFirewallPolicyShape(newField.Observation)))
+                return SnapshotFieldChange.Unknown;
+            bool wasMissing = timePolicy ? IsExplicitlyMissingTimeSetting(oldField.Observation)
+                : oldField.Observation is { ValueStatus: "Missing", Value: null };
+            bool isMissing = timePolicy ? IsExplicitlyMissingTimeSetting(newField.Observation)
+                : newField.Observation is { ValueStatus: "Missing", Value: null };
             if ((wasMissing || isMissing) && coverage.Comparison != ModuleCoverageComparison.Complete)
                 return SnapshotFieldChange.Unknown;
             if (wasMissing && newValue.HasValue)
@@ -151,6 +167,14 @@ public static class SnapshotFields
         if (evidence?.Observation is not { ValueStatus: "Present", Value: { } value } observation ||
             string.IsNullOrWhiteSpace(observation.Source))
             return null;
+
+        if (evidence.Key.ModuleId == "07" && IsStableFirewallPolicySetting(evidence.Key.Entity, evidence.Key.Field))
+            return !HasCanonicalFirewallPolicyShape(observation) ? null : value switch
+            {
+                bool configured => JsonSerializer.SerializeToElement(configured, ReportWriter.Json),
+                JsonElement { ValueKind: JsonValueKind.True or JsonValueKind.False } element => element,
+                _ => null
+            };
 
         if (evidence.Key.ModuleId == "38" && IsStableTimeSetting(evidence.Key.Entity, evidence.Key.Field))
             return ReadStableTimeSetting(observation, value);
