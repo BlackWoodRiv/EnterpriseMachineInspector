@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| REL-04O | Jarvis | 2026-12-09 | docs/module-validation-evidence.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,17 +37,17 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REL-04O | In progress | Reconcile hosted and portable wave evidence and document pending prerequisites | Independently verify exact runs and keep release, hardware, desktop Excel and user acceptance separate. |
+| REL-04O | Verified (documentation) | Reconcile hosted and portable wave evidence and document pending prerequisites | Exact hosted/synthetic evidence recorded; release and deployment not approved. |
 | MODULE-01H | Verified (portable) | Update exact module rubric and platform evidence from completed wave rows | Ten exact implemented criteria only; no promotion of Windows or release status. |
-| WIN-03M | Verified statically; Windows CI pending | Verify cache size totals and line-size ranges against independent CIM evidence where available | Hosted evidence pending; CIM firmware values are not assumed comparable. Group-local runtime comparator is separately identified. |
+| WIN-03M | Verified (hosted Windows runtime) | Verify cache size totals and line-size ranges against independent CIM evidence where available | [Hosted Windows run 48266603577](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48266603577) confirmed three cache levels against independent legacy runtime API; no comparable CIM rows. |
 | WIN-04K | Verified (portable) | Project allocation-unit evidence availability for existing fixed roots | Portable fixtures verified; exact Windows allocation evidence pending. |
 | WIN-02C | Verified (portable) | Validate Windows release family metadata from existing documented registry values | Portable fixtures verified; no further native reads or exact edition inference. |
 | WIN-08E | Verified (portable) | Distinguish blank and unavailable install dates in normalized coverage | Portable fixtures verified; retains exact Windows registry buffer limit; Windows runtime separate. |
 | WIN-17K | Verified (portable) | Summarize observable public certificate version coverage | Portable fixtures verified; no identity or private-key read added. |
 | WIN-17J | Verified (portable) | Summarize public certificate validity-window duration bands | Portable fixtures verified; counts only, no extra certificates, keys, or trust. |
 | WIN-03N | Verified (portable) | Add typed coverage for physical versus OS-usable RAM comparisons | Portable fixtures verified; no further native reads or unexplained hardware attribution. |
-| REPORT-36I1 | Verified (portable CLI); Windows CI pending | Preserve the public summary-only comparison field contract | Original hosted Windows allowlist remains unchanged; exact push CI pending. |
-| REPORT-31AJ | Verified (portable) | Make reviewed coverage links expose scope and unavailable status to keyboard users | Portable dashboard fixtures and browser-test syntax verified; hosted Chromium keyboard test pending. |
+| REPORT-36I1 | Verified (portable CLI and hosted Windows) | Preserve the public summary-only comparison field contract | [Hosted Windows/Linux run 48263144130](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48263144130) passed the original exact comparison contract. |
+| REPORT-31AJ | Verified (hosted Chromium) | Make reviewed coverage links expose scope and unavailable status to keyboard users | [Hosted Chromium run 48264370718](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48264370718) passed keyboard descriptions and focus on offline HTML. |
 | WIN-04J | Verified (portable) | Project capacity-known and filesystem-known volume intersections | Portable fixtures verified; counts only, no extra volume reads. |
 | REPORT-37H | Verified (portable) | Verify worksheet typing for zero, missing, and not-collected values | Synthetic workbook with independent OOXML reader; desktop Excel remains separate |
 | REPORT-36J | Verified (portable) | Report omitted modules by input side in normalized drift coverage | Aggregate normalized metadata with no payload or module identifiers |
@@ -65,7 +64,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-10E | Verified (portable) | Summarize accessible process-handle count metadata when supported | Portable fixtures verified; no handle names, types, targets or per-process handle output. |
 | WIN-09J | Verified (portable) | Break down automatic-start delayed flag availability | Portable fixtures verified; no additional native calls. |
 | WIN-09I | Verified (portable) | Summarize service runtime states lacking usable process IDs | Portable fixtures verified; exact Windows PID coverage validation is separate. |
-| WIN-04I | Verified statically; Windows CI pending | Compare declared filesystem capability bits against an independent Windows native query in hosted smoke | Hosted exact flag verification pending. No new collector or CI permissions. |
+| WIN-04I | Verified (hosted Windows) | Compare declared filesystem capability bits against an independent Windows native query in hosted smoke | [Hosted Windows run 48256078655](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48256078655) confirmed four exact system-volume capability bits. |
 | WIN-08D | Verified (portable) | Add aggregate coverage of publisher and version metadata per uninstall view | Portable fixtures verified; no scope expansion. Windows package CI is separate. |
 | WIN-04H-EVIDENCE | Verified (documentation) | Record confirmed fixed-drive and processor smoke results | Status-only; scope limited to exact hosted run 48252724796. |
 | WIN-10F | Verified (portable) | Summarize process thread-count coverage | Portable fixtures verified; exact Windows thread counts pending. |
@@ -730,3 +729,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-04K | Project allocation-unit evidence availability for existing fixed roots | Release build without warnings; 1163 .NET assertions and 86 Python tests passed on the reserved baseline. Computes allocation units from positive geometry of existing sampled fixed roots only; free/total cluster counts are discarded. Coverage distinguishes denied, unresolved, and uncollected reads. |
 | 2026-12-09 | WIN-03M | Verify cache size totals and line-size ranges against independent CIM evidence where available | Added bounded independent legacy runtime comparison for compatible single-group cache levels. CIM inventory reports whether usable firmware rows exist without treating a different topology source as proof. Unsupported, missing or unmatched probes are explicitly unverified; no affinity masks or machine identifiers are logged. |
 | 2026-12-09 | MODULE-01H | Update exact module rubric and platform evidence from completed wave rows | Release build without warnings; 1164 .NET assertions and 86 Python tests passed on the reserved baseline. The curated ledger now shows 96 of 232 verified implementation criteria (41.4%), and all broader unfulfilled criteria and platform labels are retained. |
+| 2026-12-09 | REL-04O | Reconcile hosted and portable wave evidence and document pending prerequisites | Reconciled exact hosted Windows, Chromium, and portable evidence with implementation coverage and remaining real release prerequisites. No coverage inferred for incompatible CIM fields or desktop Excel. |
