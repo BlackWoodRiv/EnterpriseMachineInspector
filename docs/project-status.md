@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [3c9d92d3](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/3c9d92d32ba484bdce74d333e9ec98f7a067696d).
+Evidence snapshot: **2026-12-09 UTC** at [a24e3a88](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/a24e3a88a4b7316792e82f028d3d335d9b18d049).
 
-**Implementation coverage: 144/232 criteria (62.1%).**
+**Implementation coverage: 145/232 criteria (62.5%).**
 Modules: 5 complete, 35 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -37,7 +37,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 11 | [IIS infrastructure](#module-11) | 2/7 (28%) | Partial | Portable fixtures |
 | 12 | [Application discovery](#module-12) | 4/5 (80%) | Partial | Portable fixtures |
 | 13 | [Application configuration](#module-13) | 5/6 (83%) | Partial | Portable fixtures |
-| 14 | [Databases](#module-14) | 3/7 (42%) | Partial | Portable fixtures |
+| 14 | [Databases](#module-14) | 4/7 (57%) | Partial | Portable fixtures |
 | 15 | [Dependencies and packages](#module-15) | 5/6 (83%) | Partial | Portable fixtures |
 | 16 | [Application logs](#module-16) | 7/8 (87%) | Partial | Portable fixtures |
 | 17 | [Certificates and PKI](#module-17) | 8/10 (80%) | Partial | Scoped Windows |
@@ -232,7 +232,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 - Delivered (APP-14A): Classify explicit normalized provider identifiers without claiming a deployed or reachable engine.
 - Delivered (APP-14B): Summarize supported, unknown and absent provider hints without returning raw identifiers.
-- Open: Parse authorized passive connection metadata across the specified provider cases while keeping credentials excluded.
+- Delivered (MOD-H41B): Parse authorized passive connection metadata across the specified provider cases while keeping credentials excluded.
 - Open: Inventory approved local engine, instance and database-file metadata and relate it to application evidence.
 - Open: Verify explicit approval gates, failure distinctions and read-only catalog adapters for required disposable engines.
 - Delivered (MOD-G52): Preserve backup and health coverage, measurement windows, and cancellation without assuming missing evidence is zero.
