@@ -28,6 +28,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-04J | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/04/WindowsVolumeCollector.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,6 +39,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-04J | In progress | Project capacity-known and filesystem-known volume intersections | Aggregate prior results within same bounded sample; no extra lookups or expanded volume scope. |
 | REPORT-37H | In progress | Verify worksheet typing for zero, missing, and not-collected values | Synthetic workbook with independent OOXML reader; desktop Excel remains separate |
 | REPORT-36J | Verified (portable) | Report omitted modules by input side in normalized drift coverage | Aggregate normalized metadata with no payload or module identifiers |
 | REPORT-36I | Verified (portable) | Summarize confirmed stable changes separately from uncomparable fields | Aggregate normalized report metadata only |
