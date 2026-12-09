@@ -1,0 +1,52 @@
+using EMI.Application.Analysis;
+
+internal static class ConfigurationPresencePrecedenceTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        const ConfigurationPresence present = ConfigurationPresence.Present;
+        const ConfigurationPresence absent = ConfigurationPresence.Absent;
+        const ConfigurationPresence unknown = ConfigurationPresence.Unknown;
+
+        static ConfigurationPresenceResolution Evaluate(params ConfigurationPresenceEvidence[] rows) =>
+            ConfigurationPresencePrecedence.Resolve(rows);
+
+        check(Evaluate(new(0, present), new(10, present), new(5, absent)) ==
+            new ConfigurationPresenceResolution(ConfigurationPresenceOutcome.Present, 10),
+            "Explicit priority, not input order, identifies the decisive scope");
+        check(Evaluate(new(1, absent), new(20, absent), new(0, present)) ==
+            new ConfigurationPresenceResolution(ConfigurationPresenceOutcome.Present, 0),
+            "Absence at higher scopes allows a lower observed setting to be considered");
+        check(Evaluate(new(10, unknown), new(0, present), new(30, absent)) ==
+            new ConfigurationPresenceResolution(ConfigurationPresenceOutcome.Unknown, 10),
+            "An unexamined higher scope blocks an optimistic result from lower known presence");
+        check(Evaluate(new(1, unknown), new(2, present)) ==
+            new ConfigurationPresenceResolution(ConfigurationPresenceOutcome.Present, 2),
+            "A lower unknown scope cannot override evidence of presence at higher priority");
+        check(Evaluate(new(1, present), new(1, absent), new(0, present)) ==
+            new ConfigurationPresenceResolution(ConfigurationPresenceOutcome.Ambiguous, 1)
+            && Evaluate(new(1, absent), new(1, present)) ==
+                new ConfigurationPresenceResolution(ConfigurationPresenceOutcome.Ambiguous, 1),
+            "Conflicting evidence at the same decisive scope stays ambiguous regardless of row order");
+        check(Evaluate(new(1, present), new(1, unknown)).Outcome == ConfigurationPresenceOutcome.Unknown
+            && Evaluate(new(2, absent), new(2, unknown), new(1, present)).Outcome ==
+                ConfigurationPresenceOutcome.Unknown,
+            "Mixed known and unavailable evidence in one scope remains conservative");
+        check(Evaluate(new(4, present), new(4, present)).Outcome == ConfigurationPresenceOutcome.Present
+            && Evaluate(new(4, absent), new(4, absent), new(0, absent)) ==
+                new ConfigurationPresenceResolution(ConfigurationPresenceOutcome.Absent, null),
+            "Identical duplicate readings agree, and all observed absences produce an absent result");
+        check(Evaluate() == new ConfigurationPresenceResolution(ConfigurationPresenceOutcome.Unknown, null),
+            "No supplied scope is not evidence that a setting is absent");
+        check(Evaluate(new(int.MaxValue, present), new(-1, unknown)).Outcome == ConfigurationPresenceOutcome.InvalidEvidence
+            && Evaluate(new ConfigurationPresenceEvidence(0, (ConfigurationPresence)101)).Outcome ==
+                ConfigurationPresenceOutcome.InvalidEvidence,
+            "Malformed evidence invalidates the scan even below a higher known scope");
+        check(Evaluate(Enumerable.Repeat(new ConfigurationPresenceEvidence(3, present),
+                ConfigurationPresencePrecedence.MaxEvidence).ToArray()).Outcome == ConfigurationPresenceOutcome.Present
+            && Evaluate(Enumerable.Repeat(new ConfigurationPresenceEvidence(3, present),
+                ConfigurationPresencePrecedence.MaxEvidence + 1).ToArray()) ==
+                new ConfigurationPresenceResolution(ConfigurationPresenceOutcome.InvalidEvidence, null),
+            "Even repeated rows count toward the evidence budget without publishing partial decisions");
+    }
+}
