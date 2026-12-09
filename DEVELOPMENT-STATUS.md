@@ -19,6 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | WIN-06C | Codex IPv6 link inventory | 2026-12-09 | Module 06 collector, its fixtures and Windows smoke. README is outside this reservation. | Other independent collectors and reporting can proceed. |
+| REPORT-36A | Codex | 2026-12-09 | Own in-memory module coverage comparison and fixtures. Shared overlap: DEVELOPMENT-STATUS.md and tests/EMI.Tests/Program.cs for test registration. | Collector development and existing reporting can proceed. |
 
 ## Parallel implementation queue
 
@@ -89,6 +90,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
 | ANALYSIS-32, ANALYSIS-33, ANALYSIS-34, ANALYSIS-35, ANALYSIS-40 | Ready for fixtures | App health, evidence graph, offline advisory matching, system health and versioned compliance rules. | Use synthetic normalized observations first; live correlation depends only on relevant producers |
 | REPORT-39A | Verified (portable) | Check schema compatibility, machine identity evidence and equivalent planned module scope before comparing synthetic snapshots. | In-memory fixtures |
+| REPORT-36A | In progress | Identify module pairs whose reported coverage can support comparisons and preserve partial or unavailable coverage explicitly. | REPORT-39A and synthetic snapshots |
 | REPORT-36, REPORT-39 | Ready for fixtures | Drift and comparison with partial coverage, integrity and version compatibility. | CORE-04 for live artifact validation |
 | RELEASE-01A | Verified (Windows CI) | Expand the existing portable Windows smoke test across the new collectors and the report integrity CLI. | Windows runner for execution |
 | RELEASE-01B | Verified (Windows CI) | Diagnose the Windows smoke failure and make its test failures visible in CI annotations. | GitHub-hosted Windows runner |
