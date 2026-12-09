@@ -149,6 +149,26 @@ internal static class WindowsCertificateTests
                 pathLength.GetProperty("valueStatus").GetString() == "Missing" &&
                 pathLength.GetProperty("unit").GetString() == "count";
         }), "Absent path length stays missing and never becomes a synthetic zero");
+        check(Find(machine + "My", "sampleExpiresWithinSevenDays") is { Value: 1, Unit: "count", EvidenceType: "Inferred" } &&
+            Find(machine + "My", "sampleNotYetValid").Value is 1 &&
+            Find(machine + "Root", "sampleExpired").Value is 1 &&
+            !result.Observations.Any(item => item.Entity == machine + "CertificateAuthority" &&
+                item.Field == "sampleExpired"),
+            "Lifetime coverage keeps unreadable stores distinct and only counts their sampled certificates");
+        var expiryRows = await new WindowsCertificateCollector(() => true, (name, _) => name == StoreName.Root
+            ? new Snapshot([
+                cert with { Fingerprint = "exact-seven", NotAfterUtc = now.AddDays(7) },
+                cert with { Fingerprint = "after-seven", NotAfterUtc = now.AddDays(7).AddTicks(1) },
+                cert with { Fingerprint = "exact-thirty", NotAfterUtc = now.AddDays(30) },
+                cert with { Fingerprint = "after-thirty", NotAfterUtc = now.AddDays(30).AddTicks(1) }
+            ]) : new Snapshot([]), clock).CollectAsync(default);
+        int LifetimeCount(string field) => (int)expiryRows.Observations.Single(item =>
+            item.Entity == machine + "Root" && item.Field == field).Value!;
+        check(LifetimeCount("sampleExpiresWithinSevenDays") == 1 &&
+            LifetimeCount("sampleExpiresAfterSevenWithinThirtyDays") == 2 &&
+            LifetimeCount("sampleExpiresAfterThirtyDays") == 1,
+            "The seven- and thirty-day certificate expiry windows are inclusive and nonoverlapping");
+
         var unsupported = new WindowsCertificateCollector(() => false, (_, _) =>
             throw new InvalidOperationException(), clock);
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&

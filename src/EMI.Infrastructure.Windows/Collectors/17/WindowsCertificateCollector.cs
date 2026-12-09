@@ -65,6 +65,7 @@ public sealed class WindowsCertificateCollector : ICollector
                 observations.Add(new Observation(source, "unreadableCertificateCount", snapshot.UnreadableEntries,
                     source, observedAt, "count"));
 
+            int expired = 0, notYetValid = 0, inconsistent = 0, withinSeven = 0, withinThirty = 0, beyondThirty = 0;
             foreach (var entry in entries)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -96,7 +97,31 @@ public sealed class WindowsCertificateCollector : ICollector
                     : "WithinValidityPeriod";
                 observations.Add(new Observation(entity, "timeValidity", validity,
                     $"{source}; compared certificate dates with the scan clock", observedAt, EvidenceType: "Inferred"));
+                switch (validity)
+                {
+                    case "InconsistentDates": inconsistent++; break;
+                    case "NotYetValid": notYetValid++; break;
+                    case "Expired": expired++; break;
+                    default:
+                        var remaining = entry.NotAfterUtc - observedAt;
+                        if (remaining <= TimeSpan.FromDays(7)) withinSeven++;
+                        else if (remaining <= TimeSpan.FromDays(30)) withinThirty++;
+                        else beyondThirty++;
+                        break;
+                }
             }
+
+            // Counts describe the bounded set read from this store, never overall trust or completeness.
+            AddLifetimeCount("sampleExpired", expired);
+            AddLifetimeCount("sampleNotYetValid", notYetValid);
+            AddLifetimeCount("sampleInconsistentDates", inconsistent);
+            AddLifetimeCount("sampleExpiresWithinSevenDays", withinSeven);
+            AddLifetimeCount("sampleExpiresAfterSevenWithinThirtyDays", withinThirty);
+            AddLifetimeCount("sampleExpiresAfterThirtyDays", beyondThirty);
+
+            void AddLifetimeCount(string field, int count) =>
+                observations.Add(new Observation(source, field, count, $"{source}; compared certificate dates with the scan clock",
+                    observedAt, "count", EvidenceType: "Inferred"));
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
