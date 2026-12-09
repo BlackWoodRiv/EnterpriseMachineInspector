@@ -9,6 +9,7 @@ internal static class FirewallProfilePolicyEvidenceTests
     {
         CheckApprovedFilterAssociations(check);
         CheckApprovedStoreComparison(check);
+        CheckApprovedThirdPartyPolicy(check);
         const FirewallProfileScope domain = FirewallProfileScope.Domain;
         const FirewallProfileScope privateProfile = FirewallProfileScope.Private;
         const FirewallProfileScope publicProfile = FirewallProfileScope.Public;
@@ -173,6 +174,64 @@ internal static class FirewallProfilePolicyEvidenceTests
                     !html.Contains(identifier.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
                     !json.Contains(identifier.ToString("D"), StringComparison.OrdinalIgnoreCase)),
                 "Standard report preserves coverage gaps and excludes opaque reference tokens.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+    private static void CheckApprovedThirdPartyPolicy(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), provider = Guid.NewGuid(), other = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        var entry = new SuppliedAdapterPolicy(scope, snapshot, provider, SuppliedFirewallPolicyOrigin.ThirdPartyAdapter,
+            1, now, SuppliedAdapterPolicyCoverage.Complete, new(3, 5, 1));
+        var windows = entry with { Origin = SuppliedFirewallPolicyOrigin.WindowsPolicy, Counts = new(97, 0, 0) };
+        Collection Project(params SuppliedAdapterPolicy[] rows) =>
+            ApprovedThirdPartyFirewallPolicy.Project(scope, snapshot, now, [provider], rows);
+        Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var valid = Project(entry, entry, windows, entry with { Provider = other }, entry with { Snapshot = other },
+            entry with { Scope = other });
+        check(valid.Status == RunStatus.Success && Get(valid, "declaredAllowCount").Value is 3 &&
+            Get(valid, "declaredBlockCount").Value is 5 && Get(valid, "declaredUnclassifiedCount").Value is 1 &&
+            valid.Observations.All(o => o.EvidenceType == "Configured" && o.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "Only supplied approved third-party declarations from the exact snapshot and scope are projected.");
+        var noThirdParty = Project(windows);
+        check(noThirdParty.Status == RunStatus.Partial &&
+            Get(noThirdParty, "policyCoverage").Value is "NotCollected" && noThirdParty.Observations.Count == 1,
+            "Windows declarations cannot substantiate third-party policy coverage.");
+        var limited = ApprovedThirdPartyFirewallPolicy.Project(scope, snapshot, now, [provider, other],
+            [entry with { Coverage = SuppliedAdapterPolicyCoverage.Partial },
+             entry with { Provider = other, Coverage = SuppliedAdapterPolicyCoverage.AccessDenied, Counts = null }]);
+        check(limited.Status == RunStatus.Partial &&
+            limited.Observations.Count(o => o.Field == "policyCoverage") == 2 &&
+            limited.Observations.Any(o => o.Field == "policyCoverage" && o.Value is "AccessDenied") &&
+            limited.Observations.Any(o => o.Field == "policyCoverage" && o.Value is "Partial") &&
+            limited.Observations.Count(o => o.Field == "declaredAllowCount") == 1,
+            "Missing third-party evidence is per provider; denied coverage does not invent a zero count.");
+        check(Get(Project(entry with { SchemaVersion = 2 }), "policyCoverage").Value is "UnsupportedSchema" &&
+            Get(Project(entry with { Origin = (SuppliedFirewallPolicyOrigin)99 }), "policyCoverage").Value is "UnsupportedOrigin" &&
+            Get(Project(entry with { Counts = new(int.MaxValue, int.MaxValue, 0) }), "policyCoverage").Value is "InvalidEvidence" &&
+            Get(Project(entry with { ObservedAt = now.AddTicks(1) }), "policyCoverage").Value is "InvalidEvidence" &&
+            Get(Project(entry, entry with { Counts = new(2, 5, 1) }), "policyCoverage").Value is "Ambiguous",
+            "Unsupported, malformed, contradictory and future inputs do not produce policy claims.");
+        check(ApprovedThirdPartyFirewallPolicy.Project(scope, snapshot, now, [provider, provider], []).Observations.Count == 0,
+            "Ambiguous approved providers fail closed before projecting any declaration.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-third-party-firewall-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("07", "Windows Firewall"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("declaredAllowCount", StringComparison.Ordinal) &&
+                html.Contains("not evidence of enforcement, exposure, or reachability", StringComparison.Ordinal) &&
+                new[] {scope, snapshot, provider, other}.All(identifier =>
+                    !html.Contains(identifier.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(identifier.ToString("D"), StringComparison.OrdinalIgnoreCase)),
+                "Standard reports preserve declared third-party counts and exclude opaque tokens or exposure assertions.");
         }
         finally { directory.Delete(recursive: true); }
     }

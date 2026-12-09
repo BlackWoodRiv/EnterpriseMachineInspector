@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| WIN-07E | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedThirdPartyFirewallPolicy.cs, tests/EMI.Tests/Analysis/FirewallProfilePolicyEvidenceTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-07E | In progress | Separate supplied third-party firewall policy from Windows and exposure evidence | W70-20 / 07.4: exercise only an explicitly supported normalized fixture schema. No live vendor source, host configuration, network, actual enforcement, or endpoint inference. |
+| WIN-07E | Verified (portable normalized third-party policy fixture) | Separate supplied third-party firewall policy from Windows and exposure evidence | W70-20 / 07.4: exercise only an explicitly supported normalized fixture schema. No live vendor source, host configuration, network, actual enforcement, or endpoint inference. |
 | DOC-J54 | Verified (generated from exact published ledger) | Publish scoped firewall store comparison progress | Use exactly published ledger and distinguish supplied store evidence from native policy or network exposure. |
 | WIN-07D | Verified (portable supplied-store fixture) | Compare approved supplied local, group-policy and effective firewall stores | W70-19 / 07.3: approved supplied normalized synthetic references only. Independent coverage per store and filter collection; no native store read, configuration change or endpoint inference. |
 | DOC-J53 | Verified (generated from exact published ledger) | Publish scoped firewall filter progress | Use exactly published ledger and distinguish supplied filter metadata from actual enforcement or exposure. |
@@ -1439,3 +1438,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J53 | Publish scoped firewall filter progress | Exact WIN-07C commit 5586ffbe736c9541c6e052cc42f83923ea596753; 178/232 criteria, 13 rubric-complete, 27 partial, 54 remaining. Supplied rule and filter metadata only. |
 | 2026-12-09 | WIN-07D | Compare approved supplied local, group-policy and effective firewall stores | W70-19 / 07.3: exact approved snapshot/reference, separate local, Group Policy and supplied effective provider, independent gaps and no inference of enforcement. Release clean; 1753 .NET assertions, 88 Python tests and console smoke passed. No live Windows store validation. |
 | 2026-12-09 | DOC-J54 | Publish scoped firewall store comparison progress | Exact WIN-07D commit 24bd07373c07213d87f953ab6e70b156ba4eb377; 179/232 criteria, 13 rubric-complete, 27 partial, 53 remaining. Supplied firewall store evidence only. |
+| 2026-12-09 | WIN-07E | Separate supplied third-party firewall policy from Windows and exposure evidence | W70-20 / 07.4: supplied normalized adapter v1, independent per-provider gaps, no Windows or network exposure inference. Release clean; 1759 .NET assertions, 88 Python tests and console smoke passed. Live vendor integration not verified. |

@@ -163,8 +163,9 @@ internal static class ModuleProgressLedgerTests
             firewall.Criteria.Count(item => item.EvidenceTask == "MOD-H34") == 1 &&
             firewall.Criteria.Count(item => item.EvidenceTask == "WIN-07C") == 1 &&
             firewall.Criteria.Count(item => item.EvidenceTask == "WIN-07D") == 1 &&
-            ModuleDeliveryProgress.Calculate(firewall) is { DeliveredCriteria: 4, TotalCriteria: 5,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial } &&
+            firewall.Criteria.Count(item => item.EvidenceTask == "WIN-07E") == 1 &&
+            ModuleDeliveryProgress.Calculate(firewall) is { DeliveredCriteria: 5, TotalCriteria: 5,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial } &&
             logs.Criteria.Count(item => item.EvidenceTask == "MOD-G54") == 1 &&
             logs.Criteria.Count(item => item.EvidenceTask == "MOD-H09C") == 1 &&
             logs.Criteria.Count(item => item.EvidenceTask == "MOD-H08") == 1 &&
