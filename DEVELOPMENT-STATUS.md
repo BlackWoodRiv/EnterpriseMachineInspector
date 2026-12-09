@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H34 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/FirewallProfilePolicyReportEvidence.cs, tests/EMI.FirewallProfileReport.Fixtures/EMI.FirewallProfileReport.Fixtures.csproj, tests/EMI.FirewallProfileReport.Fixtures/Program.cs, tests/EMI.WindowsFirewallBoundarySmoke/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H34 | In progress | Report scoped effective firewall profiles with independent policy provenance | Wave J13; existing hosted read-only ActiveStore harness only, without expanding reads. No rules, endpoint probes, policy writes or user machine. |
 | DOC-J09 | Verified | Publish updated backup criteria and completed scoped system health module | Documentation only; no native collector, platform or release promotion. |
 | ANALYSIS-35H | Verified (criterion complete) | Report scoped CPU, RAM and disk saturation with explicit units and time windows | Supplementary module 35.5; supplied synthetic normalized host measurements, no live CPU/disk access, diagnostics or production load. |
 | MOD-H25C | Verified (criterion complete) | Report configured backup schedules and recent evidence per approved product | Wave J05 continuation; explicitly scoped supplied schedule and history only. No live scheduler, filesystem, backup or restore. |
