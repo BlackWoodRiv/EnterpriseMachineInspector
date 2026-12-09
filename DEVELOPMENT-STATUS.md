@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| APP-16J | In progress | P10 / MOD-G54: distinguish synthetic readable, denied, locked, unsupported and empty log evidence | No real log reads, format parser or Windows lock verification. |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -32,7 +31,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| APP-16J | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogAccessCoverage.cs, tests/EMI.LogEvidence.Fixtures/; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 
 ## Parallel implementation queue
 
@@ -42,6 +40,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-16J | Verified (portable fixture) | P11 / MOD-G54: distinguish synthetic readable, denied, locked, unsupported and empty log evidence | No real log reads, format parser or Windows lock verification. |
 | REVIEW-F24 | Verified (source review) | Audit empty module filter and empty scan distinctions | Source audit complete; no-run synthetic rendering remains a separate acceptance case. |
 | REPORT-31AK | Verified statically; Chromium CI pending | Verify offline module search handles no results and clears filters by keyboard | JavaScript syntax verified. Exact hosted Chromium acceptance pending. |
 | IIS-11C | Verified (portable fixture) | P08 / MOD-G49: classify synthetic IIS virtual-directory, site and application-pool relationships | Bounded opaque evidence only; no IIS activation, native reads, registration or Windows acceptance. |
@@ -849,3 +848,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-31AK | Verify offline module search handles no results and clears filters by keyboard | Added keyboard-only empty-filter recovery, Tab order, Enter reset and unchanged live-region focus checks; node --check passed. |
 | 2026-12-09 | REVIEW-F24 | Audit empty module filter and empty scan distinctions | Mapped independent no-run and zero-match paths and recorded a distinct true-empty fixture proposal. |
 | 2026-12-09 | IIS-11C | Model bounded, opaque virtual-directory to application/site/pool coverage | Release build clean; 1199 portable assertions and 9 dedicated fixture checks passed. CLI module 11 plan and scan dry-run confirmed NotSupported; no registration or live IIS, SNI or shared-configuration verification. |
+| 2026-12-09 | APP-16J | Classify log access, supported format and explicit window coverage without opening sources | Release build clean; 1199 portable assertions and 16 dedicated fixture checks passed. CLI module 16 plan and scan dry-run confirmed NotSupported; no parser, real-file denial or Windows lock was exercised. |
