@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| REPORT-31AB | Jarvis | 2026-12-09 | docs/report-experience-plan.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-31AB | In progress | Reconcile report acceptance with hosted results and remaining gates | Report plan status only; existing exact runs, no desktop Excel or publication claim |
 | MODULE-01E | Verified (portable) | Record narrow module delivery and hosted Windows evidence | Release build without warnings, 997 assertions and interactive console smoke passed. Four narrowly delivered criteria and actual partial Windows evidence were recorded without marking remaining criteria complete. |
 | REL-06E | Verified (synthetic CLI) | Check overlooked NotRun transitions in acceptance coverage | All 84 Python tests passed. Checked every valid transition to or from NotRun, all-unrun records, full matrix counts and agreement between row/column totals and the two candidate summaries. |
 | REL-05H | Verified (synthetic CLI) | Summarize candidate component evidence without exposing package lists | All 83 Python tests passed. Counts-only CLI reports package and version-entry totals and changes without names, versions, or paths; invalid evidence still fails without stdout. |
