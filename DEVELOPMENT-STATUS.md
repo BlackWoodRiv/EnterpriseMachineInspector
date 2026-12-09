@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H56B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/OfflineAdvisoryReportEvidence.cs, tests/EMI.OfflineAdvisoryReport.Fixtures/EMI.OfflineAdvisoryReport.Fixtures.csproj, tests/EMI.OfflineAdvisoryReport.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H56B | In progress | Report offline advisory identity, severity, provenance and safe remediation guidance | Supplementary module 34.3; synthetic supplied offline advisories only. No live lookup, target inspection, exploitation, executable guidance or patch application. |
+| MOD-H56B | Verified (criterion complete) | Report offline advisory identity, severity, provenance and safe remediation guidance | Supplementary module 34.3; synthetic supplied offline advisories only. No live lookup, target inspection, exploitation, executable guidance or patch application. |
 | DOC-J07 | Verified | Publish recorded restore evidence criterion and updated coverage | Documentation only; no native restore or release promotion. |
 | MOD-H27B | Verified (criterion complete) | Report scoped recorded restore verification independently from backup-file presence | Wave J18; supplied synthetic restore records only. No backups, restores, engine queries, file contents or real machines. |
 | DOC-J06 | Verified | Publish scoped service/event health criterion and aligned progress | Documentation only; no Windows platform or release promotion. |
@@ -1201,3 +1200,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J06 | Publish scoped service/event health criterion and aligned progress | Regenerated and checked 123/232 from exact MOD-H57 ledger commit. Validated forty direct targets with twelve partials and two completed criteria, no platform or release promotion. |
 | 2026-12-09 | MOD-H27B | Report scoped recorded restore verification independently from backup-file presence | Release and focused builds clean; 9 recorded restore report checks through standard JSON and HTML, 1573 main .NET assertions, 88 Python tests and interactive console smoke passed. Kept historical outcome, provenance, exact UTC and age distinct from current supplied file presence; ambiguous and unavailable evidence cannot imply successful restore. Criterion 30.4 verified; no actual file access, backup or restore. |
 | 2026-12-09 | DOC-J07 | Publish recorded restore evidence criterion and updated coverage | Regenerated and checked 124/232 from exact MOD-H27B ledger commit. Validated forty direct targets with twelve partials and three completed criteria. All forty module rubrics now have some evidence; no Windows platform or release promotion. |
+| 2026-12-09 | MOD-H56B | Report offline advisory identity, severity, provenance and safe remediation guidance | Release and focused builds clean; 9 offline advisory report checks through standard restricted JSON and HTML, 1573 main .NET assertions, 88 Python tests and interactive console smoke passed. Preserved synthetic identity, severity, source, confidence and snapshot date; bounded view and fixed manual guidance did not forward untrusted raw free text. Criterion 34.3 verified; no lookup, scan, exploitation or update action. |
