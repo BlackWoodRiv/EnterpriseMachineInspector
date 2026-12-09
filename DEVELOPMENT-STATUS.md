@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| PLAN-100 | Jarvis | 2026-12-09 | docs/module-completion-wave-100.md, docs/remaining-criteria-wave-70.md, README.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| PLAN-100 | In progress | Map all open module criteria into a 100-task implementation and acceptance queue | Use exact 49 open rubric criteria and reconcile earlier Wave J/H unfinished work plus cross-module release evidence. No duplicate credit, new permission, reassignments, or release publication. |
 | WIN-04S | Implemented (preflight passed; exact one-time Windows result pending) | Verify a directory-only mounted volume in the approved disposable Windows job | W70-12 / 04.6: exact owner option zero Sentinel_bedecf459a5881918c42d8ad1ccce108 on Sentinel_09114c1108148191b4d47687f764dae4. One small new disposable virtual disk only; format only its sole verified partition, one owned folder mount, native targeted reads and same-run cleanup. Never enumerate or modify existing disks, install features, rerun, or imply production coverage. |
 | WIN-04R | Implemented (portable combined scan; native gates open) | Connect scoped supplied storage layout and mount evidence to one scan module | W70-11 and W70-12 preparation only. Explicit immutable approved scope and expiry, synthetic injected sources, standard report. No native calls, automatic registration, new permissions, or rubric credit. |
 | WIN-04Q | Implemented (portable mount classifications; native gate open) | Report supplied mounted-volume coverage without inferring absent roots | W70-12 / 04.6 preparation: approved opaque synthetic volume and mount references, independent coverage of drive letters, directory mounts and volume kinds. No Windows volume enumeration, filesystem, paths, or rubric credit. |
