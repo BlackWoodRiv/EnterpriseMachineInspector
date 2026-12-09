@@ -92,7 +92,7 @@ public static class ModuleProgressCriteria01To20
                 new("Report cumulative CPU time with units and an independent availability status.", "WIN-10B"),
                 new("Classify finite cumulative CPU-time evidence counts separately from denial and uncertainty.", "WIN-10D"),
                 new("Report thread count and explicit coverage for bounded local process snapshots without recording stacks.", "WIN-10F"),
-                new("Verify PID reuse and short-lived process handling with bounded, monotonic sampling."),
+                new("Verify PID reuse and short-lived process handling with bounded, monotonic sampling.", "MOD-H37"),
                 new("Calculate timed CPU and I/O deltas without conflating totals, rates or physical disk I/O."),
                 new("Relate optional authorized endpoint and ETW evidence to supported processes with missing-event coverage."),
                 new("Report permitted additional process identity and ownership metadata without claiming inaccessible data.")),

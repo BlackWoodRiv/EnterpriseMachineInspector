@@ -27,5 +27,108 @@ internal static class ProcessSamplingWindowTests
         check(ProcessSamplingWindow.Compare(before, after with { Observations = Enumerable.Repeat(
                 new TimedProcessObservation(1, a, 1), ProcessSamplingWindow.MaximumObservationsPerSnapshot + 1).ToArray() })
             is { LimitExceeded: true }, "Observation budget is checked before joining");
+
+        CheckSamplerAsync(before, after, check).GetAwaiter().GetResult();
+    }
+
+    private static async Task CheckSamplerAsync(MonotonicProcessSnapshot before, MonotonicProcessSnapshot after,
+        Action<bool, string> check)
+    {
+        var interval = TimeSpan.FromSeconds(2);
+        var timeout = TimeSpan.FromSeconds(3);
+        var clock = new SamplingClock();
+        int reads = 0;
+        var sampling = ProcessSamplingWindow.SampleAsync(
+            _ => Task.FromResult(++reads == 1 ? before with { SampleTicks = long.MaxValue } : after with { SampleTicks = 0 }),
+            interval, timeout, clock, default);
+        clock.Advance(interval - TimeSpan.FromTicks(1));
+        check(reads == 1 && !sampling.IsCompleted, "The second snapshot waits for the full monotonic interval");
+        clock.Advance(TimeSpan.FromTicks(1));
+        var counts = await sampling;
+        check(reads == 2 && counts is { ReusedIdentifiers: 1, ObservedOnlyAtStart: 1, ObservedOnlyAtEnd: 1,
+            ComparableCounters: 1, InvalidEvidence: false },
+            "The sampler uses its own clock and preserves PID reuse and short-lived process evidence");
+
+        using var caller = new CancellationTokenSource();
+        clock = new SamplingClock();
+        reads = 0;
+        sampling = ProcessSamplingWindow.SampleAsync(_ =>
+        {
+            reads++;
+            return Task.FromResult(before);
+        }, interval, timeout, clock, caller.Token);
+        caller.Cancel();
+        try
+        {
+            await sampling;
+            check(false, "Cancelled sampling must not return counts");
+        }
+        catch (OperationCanceledException)
+        {
+            check(reads == 1, "Cancellation during the interval prevents the second snapshot");
+        }
+
+        clock = new SamplingClock();
+        var stalled = new TaskCompletionSource<MonotonicProcessSnapshot>();
+        CancellationToken readToken = default;
+        sampling = ProcessSamplingWindow.SampleAsync(token =>
+        {
+            readToken = token;
+            return stalled.Task;
+        }, interval, timeout, clock, default);
+        clock.Advance(timeout);
+        try
+        {
+            await sampling;
+            check(false, "Timed-out sampling must not return counts");
+        }
+        catch (TimeoutException)
+        {
+            check(readToken.IsCancellationRequested, "The overall deadline cancels a pending snapshot and reports timeout");
+        }
+    }
+
+    private sealed class SamplingClock : TimeProvider
+    {
+        private readonly List<OneShotTimer> timers = [];
+        private long ticks;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => ticks;
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            if (period != Timeout.InfiniteTimeSpan)
+                throw new ArgumentOutOfRangeException(nameof(period));
+            var timer = new OneShotTimer(ticks + dueTime.Ticks, callback, state);
+            timers.Add(timer);
+            return timer;
+        }
+
+        internal void Advance(TimeSpan duration)
+        {
+            ticks += duration.Ticks;
+            foreach (var timer in timers.ToArray())
+                timer.FireIfDue(ticks);
+        }
+
+        private sealed class OneShotTimer(long dueAt, TimerCallback callback, object? state) : ITimer
+        {
+            private int disposed;
+
+            public bool Change(TimeSpan dueTime, TimeSpan period) => throw new NotSupportedException();
+            public void Dispose() => Interlocked.Exchange(ref disposed, 1);
+            public ValueTask DisposeAsync()
+            {
+                Dispose();
+                return ValueTask.CompletedTask;
+            }
+
+            internal void FireIfDue(long now)
+            {
+                if (now >= dueAt && Interlocked.Exchange(ref disposed, 1) == 0)
+                    callback(state);
+            }
+        }
     }
 }

@@ -18,6 +18,43 @@ public static class ProcessSamplingWindow
     public const long MaximumWindowTicks = 10 * TimeSpan.TicksPerMinute;
 
     /// <summary>
+    /// Reads two snapshots separated by a monotonic interval. The timeout covers both
+    /// reads and the interval. Snapshot readers must return promptly and honor cancellation.
+    /// Sample timestamps come from the supplied clock and describe completed reads.
+    /// </summary>
+    public static async Task<ProcessSamplingWindowCounts> SampleAsync(
+        Func<CancellationToken, Task<MonotonicProcessSnapshot>> readSnapshot,
+        TimeSpan interval, TimeSpan timeout, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(readSnapshot);
+        ArgumentNullException.ThrowIfNull(clock);
+        if (interval.Ticks <= 0 || interval.Ticks > MaximumWindowTicks)
+            throw new ArgumentOutOfRangeException(nameof(interval));
+        if (timeout <= interval || timeout.Ticks > MaximumWindowTicks)
+            throw new ArgumentOutOfRangeException(nameof(timeout));
+
+        cancellationToken.ThrowIfCancellationRequested();
+        using var deadline = new CancellationTokenSource(timeout, clock);
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
+        try
+        {
+            var start = await readSnapshot(budget.Token).WaitAsync(budget.Token).ConfigureAwait(false);
+            long startTimestamp = clock.GetTimestamp();
+            await Task.Delay(interval, clock, budget.Token).ConfigureAwait(false);
+            budget.Token.ThrowIfCancellationRequested();
+            var end = await readSnapshot(budget.Token).WaitAsync(budget.Token).ConfigureAwait(false);
+            long elapsedTicks = clock.GetElapsedTime(startTimestamp).Ticks;
+            budget.Token.ThrowIfCancellationRequested();
+            return Compare(start with { SampleTicks = 0 }, end with { SampleTicks = elapsedTicks });
+        }
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            throw new TimeoutException("The process sampling budget expired.");
+        }
+    }
+
+    /// <summary>
     /// Compares caller-supplied monotonic samples. One visible PID can denote two instances.
     /// A process that starts and exits entirely between the samples cannot be inferred. No CPU
     /// rate, process identity or affinity is returned.

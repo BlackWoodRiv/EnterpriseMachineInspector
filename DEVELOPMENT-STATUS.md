@@ -37,7 +37,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 
 
-| MOD-H37 | Codex | 2026-12-09 | src/EMI.Application/Analysis/ProcessSamplingWindow.cs, tests/EMI.Tests/Analysis/ProcessSamplingWindowTests.cs and module 10 criterion in src/EMI.Application/ModuleProgressCriteria01To20.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, tests and modules may proceed. |
 | MOD-H12 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/EventRetentionWindow.cs, tests/EMI.Tests/Analysis/EventRetentionWindowTests.cs, tests/EMI.EventQueryProbe/DisposableEventCursorCases.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
@@ -54,7 +53,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | MOD-H12 | In progress | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
-| MOD-H37 | In progress | Verify bounded monotonic process sampling and preserve PID reuse and short-lived process evidence | Injected snapshot source and clock; cancellation and timeout fixtures. |
+| MOD-H37 | Verified (portable sampling) | Verify bounded monotonic process sampling and preserve PID reuse and short-lived process evidence | Injected snapshot source and clock. Live Windows sampling and utilization remain open. |
 | DOC-01X | Verified | Record verified Windows event cursor evidence and the Wave H checkpoint | Documentation only; no rubric, platform grade, README/Wiki links or product code changes. |
 | MOD-H27 | Verified (portable partial) | Preserve recorded restore tests independently from backup-file presence | Synthetic supplied restore records and opaque source keys only; no file scan, engine access, backup or restore. |
 | MOD-H11 | Verified (hosted scoped fixture) | Wire the bounded EMI cursor to the owned disposable Windows event channel | Only owner-approved GitHub-hosted CI; unique owned synthetic channel, metadata only, no real channels, message rendering, product registration or APP-16K edits. |
@@ -1113,3 +1112,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H11 | Wire the bounded EMI cursor to the owned disposable Windows event channel | Release and focused probe build 0 warnings/errors, portable predicate and synthetic metadata projection passed, native invocation refused on Linux, 1424 .NET assertions, 88 Python tests and interactive console smoke passed. Hosted Windows synthetic cursor and ACL denial verification pending; no product registration or rubric credit yet. |
 | 2026-12-09 | MOD-H27 | Preserve recorded restore tests independently from backup-file presence | Release 0 warnings/errors, 1434 .NET assertions (10 new), 88 Python tests and interactive console smoke passed. Latest recorded result, age, provenance and ambiguity remain independent from file presence. No file, backup or restore ran; user-visible module integration remains open. |
 | 2026-12-09 | DOC-01X | Record verified Windows event cursor evidence and the Wave H checkpoint | Confirmed exact hosted Windows fixture run 48338557820 job 148426284072, including native cursor and cleanup markers; ordinary Windows smoke and portable jobs passed. Wave H has two finished tasks and five portable partials. Rechecked 60 distinct tasks and generated 116/232 rubric; no rubric credit or platform grade change. |
+| 2026-12-09 | MOD-H37 | Verify bounded monotonic process sampling | Release build clean, 1438 portable assertions, report schema and console smoke passed. The injected clock verified interval, PID reuse, one-sided coverage, caller cancellation and a stalled read deadline. Criterion 10.5 only. |
