@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| WIN-06K | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedNetworkContextReport.cs, tests/EMI.Tests/Collectors/06/WindowsNetworkTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-06K | In progress | Separate approved supplied interface protocol route and neighbor-cache evidence | W70-15 / 06.6: synthetic normalized identity and aggregate categories only in an exact scope and snapshot; no native route/cache reads, remote targets, addresses, identifiers or network operation. |
+| WIN-06K | Verified (portable supplied network-context fixtures) | Separate approved supplied interface protocol route and neighbor-cache evidence | W70-15 / 06.6: synthetic normalized identity and aggregate categories only in an exact scope and snapshot; no native route/cache reads, remote targets, addresses, identifiers or network operation. |
 | QA-W70-62B | Verified (portable reconciliation audit) | Make Wave 70 criterion and evidence reconciliation reproducible | Use repository text only; require one-to-one mapping, stable rubric text and tracked evidence; this check does not award implementation credit or platform validation. |
 | DOC-J57 | Verified (generated from exact published ledger) | Publish distinct local listener and declared firewall association coverage | Use exactly published ledger and distinguish supplied observations or declarations from verified reachability. |
 | WIN-27B | Verified (portable supplied listener-policy fixtures) | Correlate approved supplied local listener and firewall declarations without exposure inference | W70-53 / 27.2: exact opaque associations in an approved synthetic snapshot window only. No listener enumeration, remote check, port or endpoint output, configuration change or reachability inference. |
@@ -1453,3 +1452,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-27B | Correlate approved supplied local listener and firewall declarations without exposure inference | W70-53 / 27.2: exact supplied policy reference and independent local observation within the same snapshot window, gaps and declarations remain independent, no endpoint output or reachability. Release clean; 1769 .NET assertions, 88 Python tests and console smoke passed. Native WinRM remains out of scope. |
 | 2026-12-09 | DOC-J57 | Publish distinct local listener and declared firewall association coverage | Exact WIN-27B commit 3c9917e338ff6999d0acf4a9885cb8f0c1d90bdf; 182/232 criteria, 14 rubric-complete, 26 partial, 50 remaining. No remote reachability or native WinRM claim. |
 | 2026-12-09 | QA-W70-62B | Make Wave 70 criterion and evidence reconciliation reproducible | Reproduced 182/232, 50 open criteria each mapped once, 11 verified Wave 70 criteria and 9 non-credit quality gates. Six audit tests, 94 Python in total, 1769 .NET assertions, console smoke and clean Release build. No criterion or platform credit. |
+| 2026-12-09 | WIN-06K | Separate approved supplied interface protocol route and neighbor-cache evidence | W70-15 / 06.6: approved normalized interface category and exact scoped per-family protocol, route and neighbor coverage, aggregated without raw identities, addresses or reachability. Clean Release, 1775 .NET assertions, 94 Python tests and console smoke. Native endpoint ownership and proxy scope not verified. |

@@ -2,6 +2,8 @@ using EMI.Application.Analysis;
 using System.Net;
 using System.Net.NetworkInformation;
 using EMI.Domain;
+using EMI.Reporting;
+using System.Text.Json;
 using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
 using Adapter = EMI.Infrastructure.Windows.Collectors.WindowsNetworkCollector.AdapterProbe;
@@ -11,6 +13,7 @@ internal static class WindowsNetworkTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckApprovedNetworkContext(check);
         CheckPassiveRouteCoverage(check);
         var adapter = new Adapter("fixture", "Test Adapter", NetworkInterfaceType.Ethernet, OperationalStatus.Up,
             1_000_000_000, () =>
@@ -241,6 +244,74 @@ internal static class WindowsNetworkTests
         try { _ = PassiveRouteCoverage.Summarize(complete, [default4 with { PrefixLength = 33 }]); }
         catch (ArgumentException) { rejected = true; }
         check(rejected, "Out-of-family prefix lengths are rejected without inspecting any address");
+    }
+
+    private static void CheckApprovedNetworkContext(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), adapter = Guid.NewGuid(), neighbor = Guid.NewGuid(), route = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        const SuppliedNetworkContextCoverage complete = SuppliedNetworkContextCoverage.Complete;
+        var link = new SuppliedNetworkContext(scope, snapshot, adapter, SuppliedNetworkContextSource.InterfaceIdentity,
+            now, complete, Link: SuppliedLinkCategory.Virtual);
+        var protocol4 = link with { Source = SuppliedNetworkContextSource.Ipv4Protocol, Link = null, Protocol = SuppliedProtocolMode.Dhcp };
+        var protocol6 = protocol4 with { Source = SuppliedNetworkContextSource.Ipv6Protocol, Protocol = SuppliedProtocolMode.RouterAdvertised };
+        var routes4 = protocol4 with { Source = SuppliedNetworkContextSource.Ipv4Routes, Protocol = null,
+            Routes = [new(route, PassiveRouteFamily.Ipv4, 0, 20)] };
+        var routes6 = routes4 with { Source = SuppliedNetworkContextSource.Ipv6Routes, Routes = [] };
+        var cache4 = routes4 with { Source = SuppliedNetworkContextSource.Ipv4Neighbors, Routes = null, Neighbors = new(2, 1) };
+        var cache6 = cache4 with { Source = SuppliedNetworkContextSource.Ipv6Neighbors, Neighbors = new(0, 0) };
+        Collection Project(params SuppliedNetworkContext[] supplied) =>
+            ApprovedNetworkContextReport.Project(scope, snapshot, now, [adapter], supplied);
+        Observation Find(Collection report, SuppliedNetworkContextSource source, string field) =>
+            report.Observations.Single(item => item.Entity.EndsWith("." + source, StringComparison.Ordinal) && item.Field == field);
+
+        var valid = Project(link, protocol4, protocol6, routes4, routes6, cache4, cache6,
+            cache4 with { Snapshot = neighbor }, protocol4 with { Scope = neighbor }, link with { InterfaceReference = neighbor });
+        check(valid.Status == RunStatus.Success && Find(valid, link.Source, "linkCategory").Value is "Virtual" &&
+            Find(valid, protocol4.Source, "suppliedProtocolMode").Value is "Dhcp" &&
+            Find(valid, protocol6.Source, "suppliedProtocolMode").Value is "RouterAdvertised" &&
+            Find(valid, routes4.Source, "defaultPrefixCount").Value is 1 &&
+            Find(valid, routes6.Source, "boundedRouteCount").Value is 0 &&
+            Find(valid, cache4.Source, "unresolvedNeighborCacheCount").Value is 1 &&
+            valid.Observations.All(item => item.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "Approved local adapter categories and per-family metadata remain independent in the exact supplied snapshot.");
+        var limited = Project(routes4, cache4 with { Coverage = SuppliedNetworkContextCoverage.AccessDenied, Neighbors = null });
+        check(limited.Status == RunStatus.Partial && Find(limited, routes4.Source, "boundedRouteCount").Value is 1 &&
+            Find(limited, cache4.Source, "sourceCoverage").Value is "AccessDenied" &&
+            Find(limited, cache6.Source, "sourceCoverage").Value is "NotCollected" &&
+            !limited.Observations.Any(item => item.Field == "boundedNeighborCacheCount"),
+            "A denied cache cannot be inferred from route evidence or reported as an observed zero.");
+        var conflict = Project(link, link with { Link = SuppliedLinkCategory.Physical },
+            routes4 with { Routes = [new(route, PassiveRouteFamily.Ipv6, 64)] },
+            routes6 with { Routes = [new(route, PassiveRouteFamily.Ipv6, 64), new(route, PassiveRouteFamily.Ipv6, 128)] },
+            cache4 with { Neighbors = new(0, 1) });
+        check(conflict.Status == RunStatus.Partial &&
+            Find(conflict, link.Source, "sourceCoverage").Value is "Ambiguous" &&
+            Find(conflict, routes4.Source, "sourceCoverage").Value is "InvalidEvidence" &&
+            Find(conflict, routes6.Source, "sourceCoverage").Value is "Partial" &&
+            Find(conflict, cache4.Source, "sourceCoverage").Value is "InvalidEvidence",
+            "Contradictory claims and invalid family/count combinations cannot produce full source coverage.");
+        check(ApprovedNetworkContextReport.Project(scope, snapshot, now, [adapter, adapter], []).Observations.Count == 0,
+            "Duplicate approvals fail closed before projecting adapter categories.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-network-context-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("06", "Network"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("unresolvedNeighborCacheCount", StringComparison.Ordinal) &&
+                html.Contains("not proof of connectivity, reachability, or policy", StringComparison.Ordinal) &&
+                new[] {scope, snapshot, adapter, neighbor, route}.All(id =>
+                    !html.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase)),
+                "Standard reports preserve normalized route and cache coverage without exposing opaque input tokens.");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 
 }

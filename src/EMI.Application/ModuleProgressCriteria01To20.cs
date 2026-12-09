@@ -60,7 +60,7 @@ public static class ModuleProgressCriteria01To20
                 new("Report IPv6 interface index and MTU with independent coverage.", "WIN-06C"),
                 new("Count observed local unicast families, adapter states and incomplete addressing coverage.", "WIN-06F"),
                 new("Separate observed DHCP modes and unavailable local IPv4 properties in the bounded adapter sample.", "WIN-06H"),
-                new("Report additional interface identity, protocol configuration, routes and neighbor evidence with source limitations."),
+                new("Report additional interface identity, protocol configuration, routes and neighbor evidence with source limitations.", "WIN-06K"),
                 new("Report authorized local TCP and UDP endpoint ownership, distinguishing wildcard, loopback and remote peers."),
                 new("Report optional local proxy, VPN, and remote-access configuration with an explicit read scope.")),
             new("07", ModulePlatformValidation.WindowsPartial,

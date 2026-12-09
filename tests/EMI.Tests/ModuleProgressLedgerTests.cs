@@ -65,6 +65,12 @@ internal static class ModuleProgressLedgerTests
             definition.Validation != ModulePlatformValidation.WindowsComplete),
             "Exact verified subfeatures enter the ledger without closing broader scope or full Windows acceptance");
 
+        var network = definitions.Single(item => item.Id == "06");
+        check(network.Criteria.Count(item => item.EvidenceTask == "WIN-06K") == 1 &&
+            ModuleDeliveryProgress.Calculate(network) is { DeliveredCriteria: 6, TotalCriteria: 8,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
+            "Supplied network metadata does not complete native endpoint or proxy coverage");
+
         var followupSlices = new (string Module, string Evidence)[]
         {
             ("02", "WIN-02D"), ("03", "WIN-03N"), ("04", "WIN-04K"),
