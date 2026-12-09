@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G22 | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/22/WindowsSecurityPostureCollector.cs, tests/EMI.Tests/Collectors/22/WindowsSecurityPostureTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G22 | In progress | Normalize supplied defensive provider status version and signature age | Synthetic typed evidence only; no provider discovery, live security query, changes, remediation, signature contents or operational targeting. |
+| MOD-G22 | Implemented (portable partial) | Normalize supplied defensive provider status version and signature age | Only supplied restricted fixture metadata; no actual Windows provider query, tuning, remediation, signature content or operational coverage claims. |
 | MOD-G20 | Implemented (portable partial) | Preserve read-only scheduled-task result codes without assuming execution | Only read-only bounded local result codes; native fixture acceptance, triggers and last/next execution times remain open. |
 | MOD-G26 | Implemented (portable partial) | Normalize scoped driver package version provider and date evidence | Supplied fixture only; no native package files, driver paths, certificates, installation or activation/driver update checks. |
 | MOD-G48 | Implemented (portable partial) | Preserve explicit scoped service-origin provenance without name inference | Typed supplied declarations only; native SCM origin, elevated/standard scope acceptance and genuine trust verification not claimed. |
@@ -991,3 +990,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G48 | Preserve explicit scoped service-origin provenance without name inference | Release 0 warnings/errors; 1331 .NET assertions, 88 Python tests; explicitly configured origin, mismatched provenance, missing and denied cases. |
 | 2026-12-09 | MOD-G26 | Normalize scoped driver package version provider and date evidence | Release 0 warnings/errors; 1333 .NET assertions, 88 Python tests; independent package metadata, runtime status, unknown fields, denied and mismatched fixture scope. |
 | 2026-12-09 | MOD-G20 | Preserve read-only scheduled-task result codes without assuming execution | Release 0 warnings/errors; 1335 .NET assertions, 88 Python tests; unrun sentinel, reported zero, numeric signed/unsigned, denied and unresolved result access. |
+| 2026-12-09 | MOD-G22 | Normalize supplied defensive provider status version and signature age | Release 0 warnings/errors; 1337 .NET assertions, 88 Python tests; independent provider version/state and nonnegative signature age, denied and unavailable states. |
