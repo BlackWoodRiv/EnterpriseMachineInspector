@@ -669,6 +669,51 @@ public static class EmiWindowsSmokeVolumeProbe
         throw 'Process inventory did not contain the scanner and its working set.'
     }
 
+    $stage = 'Hosted process thread-count coverage'
+    $processRows = $observationsByModule['10']
+    $threadRows = @($processRows | Where-Object { $_.field -ceq 'threadCount' })
+    $processCount = @($processRows | Where-Object { $_.field -ceq 'processId' }).Count
+    $threadSource = 'Process.Threads.Count'
+    if ($threadRows.Count -ne $processCount -or $processCount -le 0) {
+        throw 'Thread coverage did not contain one field per sampled process.'
+    }
+    $expectedThreads = @{ threadCountReported = 0; threadCountDenied = 0; threadCountUnresolved = 0 }
+    foreach ($row in $threadRows) {
+        if ($row.source -cne $threadSource -or $row.unit -cne 'count') {
+            throw 'Thread-count observation did not preserve units and source.'
+        }
+        switch -CaseSensitive ($row.valueStatus) {
+            'Present' {
+                if (($row.value -isnot [int] -and $row.value -isnot [long]) -or $row.value -lt 0) {
+                    throw 'A present thread count was not a nonnegative integer.'
+                }
+                $expectedThreads.threadCountReported++
+            }
+            'NotAccessible' {
+                if ($null -ne $row.value) { throw 'A denied thread count had a value.' }
+                $expectedThreads.threadCountDenied++
+            }
+            'Unresolved' {
+                if ($null -ne $row.value) { throw 'An unresolved thread count had a value.' }
+                $expectedThreads.threadCountUnresolved++
+            }
+            default { throw 'Unsupported thread-count evidence status.' }
+        }
+    }
+    $scannerThreadCount = @($threadRows | Where-Object { $_.entity -ceq $scannerProcess.entity })
+    if ($scannerThreadCount.Count -ne 1 -or $scannerThreadCount[0].valueStatus -cne 'Present' -or
+        $scannerThreadCount[0].value -le 0) {
+        throw 'The scan did not observe a positive thread count for itself.'
+    }
+    foreach ($field in $expectedThreads.Keys) {
+        $summary = @($processRows | Where-Object { $_.entity -ceq 'process:coverage' -and $_.field -ceq $field })
+        if ($summary.Count -ne 1 -or $summary[0].valueStatus -cne 'Present' -or $summary[0].unit -cne 'count' -or
+            $summary[0].source -cne $threadSource -or $summary[0].value -ne $expectedThreads[$field]) {
+            throw 'Thread-count aggregate did not match the same hosted process snapshot.'
+        }
+    }
+    Write-Host "Verified thread-count evidence across $processCount hosted process snapshot rows."
+
     $stage = 'Certificate inventory'
     $rootFingerprints = $observationsByModule['17'] | Where-Object {
         $_.field -eq 'sha256' -and $_.entity -like 'X509Store:LocalMachine/Root/*' -and
