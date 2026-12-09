@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| WIN-20G | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedTaskExecutionEvidence.cs, tests/EMI.Tests/Collectors/20/WindowsScheduledTaskTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-20G | In progress | Report supplied scheduled task trigger and execution history metadata | W70-44 / 20.3. Approved synthetic task identity, enabled/trigger metadata and recorded history only. No actual tasks, scheduler query, account, execution, command, host or network. |
 | DOC-J50 | Verified | Publish scoped service configuration progress and track offline dashboard CI | Use exactly published ledger and keep service metadata and dashboard verification separate. |
 | REPORT-NAV1 | Implemented; exact hosted CI pending | Make the offline module return link the first keyboard stop | W70-65 parallel correction. Existing offline static synthetic dashboard only. Retain details closed by default, native fragment navigation, keyboard access with and without JavaScript, and no new networking. |
 | MOD-H36B | Verified (portable criterion) | Report scoped service relationships triggers and ordered recovery settings | W70-24/J03/09.7 continuation. Approved supplied synthetic service declarations only. No process/service query or change, action execution, identities, paths, command arguments, live SCM or credential access. |
