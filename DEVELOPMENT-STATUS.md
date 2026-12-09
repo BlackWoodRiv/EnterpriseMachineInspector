@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-39D | Codex | 2026-12-09 | Own verified snapshot loading from report bundles and its fixtures. Shared overlap: ReportValidator and DEVELOPMENT-STATUS.md. Reuse an existing reporting fixture entry point. | Collector development, CLI and Windows smoke can proceed. |
 | WIN-37A | Codex Windows edition task | 2026-12-09 | New module 37 collector and fixtures, collector registration, shared fixture runner, Windows smoke and README. Coordinate shared test edits. | Other independent collectors and reporting can proceed. |
 
 ## Parallel implementation queue
@@ -104,7 +103,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-36A | Verified (portable) | Identify module pairs whose reported coverage can support comparisons and preserve partial or unavailable coverage explicitly. | REPORT-39A and synthetic snapshots |
 | REPORT-39B | Verified (portable) | Compare explicitly selected stable fields while preserving unavailable, incomplete and ambiguous evidence. | REPORT-36A and synthetic snapshots |
 | REPORT-39C | Verified (portable) | Select stable OS and service configuration fields for comparison while omitting volatile observations. | REPORT-39B and synthetic snapshots |
-| REPORT-39D | In progress | Load bounded snapshot data from the same summary bytes verified against the report bundle. | CORE-04A and synthetic bundles |
+| REPORT-39D | Verified (portable) | Load bounded snapshot data from the same summary bytes verified against the report bundle. | CORE-04A and synthetic bundles |
 | REPORT-36, REPORT-39 | Ready for fixtures | Drift and comparison with partial coverage, integrity and version compatibility. | CORE-04 for live artifact validation |
 | RELEASE-01A | Verified (Windows CI) | Expand the existing portable Windows smoke test across the new collectors and the report integrity CLI. | Windows runner for execution |
 | RELEASE-01B | Verified (Windows CI) | Diagnose the Windows smoke failure and make its test failures visible in CI annotations. | GitHub-hosted Windows runner |
@@ -177,3 +176,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-39C | Added stable OS and service configuration comparison that excludes uptime, service runtime state and process IDs. | Release build passed with zero warnings and 243 portable assertions passed. Trusted snapshot loading and CLI/export integration remain pending. |
 | 2026-12-09 | CORE-02E | Added a scan-local owner that binds each explicitly approved scope to one cumulative budget and rejects duplicate or cross-scan approvals. | Release build passed with zero warnings and 254 portable assertions passed. Trusted consent intake and live adapter enforcement remain pending. |
 | 2026-12-09 | WIN-21A | Added bounded, Restricted startup registration names from Run and RunOnce in machine and current-user scopes. Command values remain excluded. | Release build and 247 portable assertions passed. The Windows Server 2022 smoke check passed in [GitHub Actions run 48217535167](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48217535167). Scoped startup folder data remain pending. |
+| 2026-12-09 | REPORT-39D | Added a 16 MiB snapshot loader that parses the same summary bytes checked against the manifest and checksum list, then verifies summary identity. | Release build passed with zero warnings, 261 portable assertions passed, and summary schema and CLI menu smoke passed. Provenance confirmation and CLI/export integration remain pending. |

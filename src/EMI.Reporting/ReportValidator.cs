@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using EMI.Domain;
 
 namespace EMI.Reporting;
 
@@ -8,6 +9,7 @@ public static class ReportValidator
 {
     private const int MaxManifestBytes = 16 * 1024;
     private const int MaxChecksumsBytes = 1024;
+    private const int MaxSnapshotBytes = 16 * 1024 * 1024;
     private const long MaxArtifactBytes = 256L * 1024 * 1024;
     private const string SupportedSchema = "0.1.0";
 
@@ -19,8 +21,23 @@ public static class ReportValidator
 
     // The operator supplies a local report directory under their control.
     // Validation checks integrity against the manifest. It does not authenticate the manifest.
-    public static ReportValidation Validate(DirectoryInfo directory)
+    public static ReportValidation Validate(DirectoryInfo directory) =>
+        ValidateBundle(directory, loadSnapshot: false, out _);
+
+    /// <summary>
+    /// Loads a summary of up to 16 MiB from a local report bundle under operator control.
+    /// Integrity checks cover the bytes used for parsing. Provenance requires separate evidence.
+    /// </summary>
+    public static SnapshotLoadResult LoadSnapshot(DirectoryInfo directory)
     {
+        var validation = ValidateBundle(directory, loadSnapshot: true, out var report);
+        return new(validation, report);
+    }
+
+    private static ReportValidation ValidateBundle(
+        DirectoryInfo directory, bool loadSnapshot, out ScanReport? report)
+    {
+        report = null;
         try
         {
             for (DirectoryInfo? ancestor = directory; ancestor is not null; ancestor = ancestor.Parent)
@@ -40,6 +57,7 @@ public static class ReportValidator
                 !manifest.Artifacts.Any(artifact => artifact?.Path == "index.html"))
                 return new(false, "InvalidArtifactList");
 
+            byte[]? summary = null;
             var checksums = new StringBuilder();
             foreach (var artifact in manifest.Artifacts)
             {
@@ -52,7 +70,18 @@ public static class ReportValidator
                 if (stream.Length != artifact.SizeBytes)
                     return new(false, "ArtifactSizeMismatch");
 
-                var hash = HashArtifact(stream, artifact.SizeBytes.Value);
+                string hash;
+                if (loadSnapshot && artifact.Path == "summary.json")
+                {
+                    if (artifact.SizeBytes > MaxSnapshotBytes)
+                        return new(false, "SnapshotTooLarge");
+                    summary = ReadExactFile(stream, (int)artifact.SizeBytes.Value);
+                    hash = Convert.ToHexStringLower(SHA256.HashData(summary));
+                }
+                else
+                {
+                    hash = HashArtifact(stream, artifact.SizeBytes.Value);
+                }
                 if (!hash.Equals(artifact.Sha256, StringComparison.OrdinalIgnoreCase))
                     return new(false, "ArtifactHashMismatch");
                 checksums.Append(hash).Append("  ").Append(artifact.Path).Append('\n');
@@ -62,6 +91,17 @@ public static class ReportValidator
             var actual = ReadSmallFile(directory, "checksums.sha256", MaxChecksumsBytes);
             if (!actual.AsSpan().SequenceEqual(expected))
                 return new(false, "ChecksumListMismatch");
+
+            if (summary is not null)
+            {
+                var parsed = SnapshotSummary.Read(summary);
+                if (parsed is null)
+                    return new(false, "InvalidSnapshotSummary");
+                if (parsed.SchemaVersion != manifest.SchemaVersion || parsed.ScanId != manifest.ScanId ||
+                    parsed.MachineId != manifest.MachineId || parsed.Profile != manifest.Profile)
+                    return new(false, "SnapshotIdentityMismatch");
+                report = parsed;
+            }
 
             return new(true, "Valid");
         }
@@ -102,10 +142,15 @@ public static class ReportValidator
         long length = stream.Length;
         if (length > maximum)
             throw new InvalidDataException("Report metadata exceeds the supported size.");
-        var bytes = new byte[(int)length];
+        return ReadExactFile(stream, (int)length);
+    }
+
+    private static byte[] ReadExactFile(FileStream stream, int length)
+    {
+        var bytes = new byte[length];
         stream.ReadExactly(bytes);
         if (stream.ReadByte() != -1)
-            throw new InvalidDataException("Report metadata changed during validation.");
+            throw new InvalidDataException("Report file changed during validation.");
         return bytes;
     }
 
@@ -117,8 +162,11 @@ public static class ReportValidator
         return File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
     }
 
-    private sealed record Manifest(string? SchemaVersion, Guid ScanId, Artifact?[]? Artifacts);
+    private sealed record Manifest(
+        string? SchemaVersion, Guid ScanId, Artifact?[]? Artifacts, string? MachineId, string? Profile);
     private sealed record Artifact(string? Path, long? SizeBytes, string? Sha256);
 }
 
 public sealed record ReportValidation(bool Valid, string Code);
+
+public sealed record SnapshotLoadResult(ReportValidation Validation, ScanReport? Report);

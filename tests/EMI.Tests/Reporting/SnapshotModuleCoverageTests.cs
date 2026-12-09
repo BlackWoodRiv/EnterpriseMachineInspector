@@ -47,6 +47,7 @@ internal static class SnapshotModuleCoverageTests
             unconfirmed.Modules.Count == 0, "Ineligible snapshots produce no module comparison");
         CheckFieldChanges(check, baseline, current, os, services, now);
         CheckStableConfiguration(check, baseline, current, os, services, now);
+        SnapshotLoadingTests.Run(check, baseline);
     }
 
     private static void CheckStableConfiguration(Action<bool, string> check, ScanReport baseline, ScanReport current,
