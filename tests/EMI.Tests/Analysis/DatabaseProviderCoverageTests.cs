@@ -6,6 +6,7 @@ internal static class DatabaseProviderCoverageTests
     internal static void Run(Action<bool, string> check)
     {
         CheckBackupAndHealthWindow(check);
+        CheckConnectionMetadataShape(check);
         string?[] evidence =
         [
             "Microsoft.Data.SqlClient", "System.Data.SqlClient", "Microsoft.Data.SqlClient",
@@ -148,6 +149,46 @@ internal static class DatabaseProviderCoverageTests
             Reject(() => Evaluate(new(observed, DatabaseBackupHealthWindow.MaxObservations + 1, start),
                 new(unavailable))),
             "Window duration and normalized evidence counts have explicit bounds");
+    }
+
+    private static void CheckConnectionMetadataShape(Action<bool, string> check)
+    {
+        const ConnectionMetadataCoverage observed = ConnectionMetadataCoverage.Observed;
+        const ConnectionFieldKind embedded = ConnectionFieldKind.EmbeddedSource;
+        const ConnectionFieldKind server = ConnectionFieldKind.ServerReference;
+        const ConnectionFieldKind timeout = ConnectionFieldKind.TimeoutOption;
+        const ConnectionFieldKind driver = ConnectionFieldKind.DriverReference;
+        const ConnectionFieldKind encryption = ConnectionFieldKind.EncryptionOption;
+
+        var sqlite = ConnectionMetadataShape.Summarize(DatabaseProviderFamily.Sqlite, observed,
+            [timeout, server, embedded, server]);
+        check(sqlite.ObservedKinds.SequenceEqual([embedded, timeout]) && sqlite.OutOfScopeKindCount == 1,
+            "Embedded database metadata remains distinct from server shapes, with duplicate categories bounded");
+        var network = ConnectionMetadataShape.Summarize(DatabaseProviderFamily.PostgreSqlProtocol, observed,
+            [encryption, server, timeout, embedded]);
+        var generic = ConnectionMetadataShape.Summarize(DatabaseProviderFamily.GenericOdbc, observed,
+            [driver, server, timeout, encryption]);
+        check(network.ObservedKinds.SequenceEqual([server, encryption, timeout]) && network.OutOfScopeKindCount == 1 &&
+            generic.ObservedKinds.SequenceEqual([timeout, driver]) && generic.OutOfScopeKindCount == 2,
+            "Server and generic driver categories never expose connection values or infer a connection route");
+
+        var denied = ConnectionMetadataShape.Summarize(DatabaseProviderFamily.SqlServer, ConnectionMetadataCoverage.AccessDenied, []);
+        check(denied is { Coverage: ConnectionMetadataCoverage.AccessDenied, ObservedKinds.Count: 0 } &&
+            ConnectionMetadataShape.Summarize(DatabaseProviderFamily.SqlServer, observed, []).Coverage == observed,
+            "An absent observed field list and lack of access remain distinct");
+
+        static bool Reject(Action operation)
+        {
+            try { operation(); }
+            catch (ArgumentException) { return true; }
+            return false;
+        }
+        check(Reject(() => ConnectionMetadataShape.Summarize(DatabaseProviderFamily.SqlServer,
+                ConnectionMetadataCoverage.AccessDenied, [server])) &&
+            Reject(() => ConnectionMetadataShape.Summarize(DatabaseProviderFamily.SqlServer, observed, [(ConnectionFieldKind)999])) &&
+            Reject(() => ConnectionMetadataShape.Summarize(DatabaseProviderFamily.SqlServer, observed,
+                Enumerable.Repeat(server, ConnectionMetadataShape.MaxInputFields + 1))),
+            "Denied scopes, unknown field kinds and oversized inputs fail closed");
     }
 
 }
