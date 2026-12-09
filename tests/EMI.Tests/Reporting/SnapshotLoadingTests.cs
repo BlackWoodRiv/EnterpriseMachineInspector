@@ -120,6 +120,35 @@ internal static class SnapshotLoadingTests
             check(SnapshotBundles.Compare(baseline, baseline, sameMachineConfirmed: true)
                 is { Changes.Classification: DataClassification.Internal },
                 "Two internal bundles produce an internal comparison");
+
+            var beforeScope = baseline.CreateSubdirectory("narrow-scope");
+            var afterScope = current.CreateSubdirectory("different-scope");
+            CollectorRun ScopeRun(string module, RunStatus status) => first with
+            {
+                RunId = Guid.NewGuid(),
+                Collector = first.Collector with { Id = module },
+                Result = first.Result with { Status = status, Observations = [] }
+            };
+            var unchanged = ScopeRun("01", RunStatus.Success);
+            var omitted = ScopeRun("03", RunStatus.AccessDenied);
+            var added = ScopeRun("04", RunStatus.Skipped);
+            ReportWriter.Write(original with { Status = RunStatus.Partial, Runs = [unchanged, omitted] }, beforeScope);
+            ReportWriter.Write(revised with { Status = RunStatus.Partial, Runs = [added, unchanged] }, afterScope);
+
+            var verifiedBefore = ReportValidator.LoadSnapshot(beforeScope);
+            var verifiedAfter = ReportValidator.LoadSnapshot(afterScope);
+            check(verifiedBefore.Validation.Valid && verifiedAfter.Validation.Valid &&
+                SnapshotBundles.Compare(beforeScope, afterScope, sameMachineConfirmed: true) is
+                    { Code: "PlannedScopeMismatch", Changes: null } &&
+                SnapshotBundles.Compare(beforeScope, afterScope, sameMachineConfirmed: false) is
+                    { Code: "MachineIdentityUnconfirmed", Changes: null },
+                "Adding and omitting modules makes verified field comparisons ineligible even with confirmed identity");
+            var coverage = SnapshotCoverageTransitions.TrySummarize(
+                verifiedBefore.Report!.Runs, verifiedAfter.Report!.Runs);
+            check(coverage is { ComparedModules: 1, BaselineOnly: 1, CurrentOnly: 1 } &&
+                coverage.Counts.Contains(new SnapshotCoverageTransitionCount(RunStatus.AccessDenied, null, 1)) &&
+                coverage.Counts.Contains(new SnapshotCoverageTransitionCount(null, RunStatus.Skipped, 1)),
+                "Independent coverage aggregation distinguishes omitted runs from observed denied or skipped states");
         }
         finally
         {
