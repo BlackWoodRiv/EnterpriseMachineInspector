@@ -90,6 +90,29 @@ internal static class WindowsRuntimeTests
             WindowsRuntimeCollector.AssessSdkRegistrationScopes([
                 new((SdkArchitecture)99, SdkView.Installer32, [])]) is null,
             "Duplicate architectures, unsupported views and unrecognized scopes fail without partial results");
+        var sdkCollector = new WindowsRuntimeCollector(() => true, () => 533320, (_, _) => null, true,
+            (architecture, _) => architecture switch
+            {
+                SdkArchitecture.X64 => WindowsRuntimeCollector.AssessSdkRegistrationFixture(
+                    [("10.0.404", 1), ("11.0.100-preview.1", "1")]),
+                SdkArchitecture.Arm64 => throw new UnauthorizedAccessException("fixture"),
+                _ => new("Truncated", [])
+            });
+        var sdkReport = await sdkCollector.CollectAsync(default);
+        check(sdkReport.ErrorCode == "SdkInventoryLimit" &&
+            sdkReport.Observations.Single(item => item.Field == "registeredSdkVersion") is
+                { Entity: "registeredSdk:x64/10.0.404", Value: "10.0.404", EvidenceType: "Configured" } registeredSdk &&
+            registeredSdk.Source.EndsWith(@"\x64\sdk (32-bit view)", StringComparison.Ordinal),
+            "Only typed SDK registry declarations are emitted, with architecture and registry-view provenance");
+        check(sdkReport.Observations.Single(item => item.Entity == "registeredSdk:x64" &&
+                item.Field == "sdkRegistrationCoverage").Value is "Partial" &&
+            sdkReport.Observations.Single(item => item.Entity == "registeredSdk:arm64" &&
+                item.Field == "sdkRegistrationCount") is { Value: null, ValueStatus: "NotAccessible" } &&
+            sdkReport.Observations.Single(item => item.Entity == "registeredSdk:x86" &&
+                item.Field == "sdkRegistrationCount") is { Value: null, ValueStatus: "Truncated" } &&
+            sdkReport.Observations.Any(item => item.Field == "fullRelease" && item.Value is 533320),
+            "Truncated and denied SDK scopes do not discard independent SDK or Framework metadata");
+
         var unsupported = new WindowsRuntimeCollector(() => false, () =>
             throw new InvalidOperationException("Unsupported platforms must not read the registry."),
             (_, _) => throw new InvalidOperationException(), true);

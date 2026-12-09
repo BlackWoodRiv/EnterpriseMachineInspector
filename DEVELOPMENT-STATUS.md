@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| WIN-31E | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/31/WindowsRuntimeCollector.cs, tests/EMI.Tests/Collectors/31/WindowsRuntimeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-31E | In progress | Collect installer-declared .NET SDK versions by architecture | Local read-only documented 32-bit installer view, bounded typed version names only, no disk discovery |
+| WIN-31E | Verified (portable) | Collect installer-declared .NET SDK versions by architecture | Release build without warnings and 1031 assertions passed. Reads only documented installer DWORD version flags by architecture in the bounded 32-bit view, reports missing/denied/partial scopes separately and never asserts installation on disk. |
 | WAVE-30D | Verified (planning) | Track the new 30 module development tasks | Tracking-only; verify each wave row independently |
 | REPORT-31AI | Verified (documentation) | Record exact browser and workbook acceptance for the report-quality wave | Documentation only; Desktop Excel and release gates remain unrun. |
 | MODULE-01F | Verified (portable) | Track exact new hardware and time criteria separately from native validation | Release build without warnings, 1029 assertions and interactive console smoke passed. Added two scoped delivered criteria and partial Windows Time validation for configured mode; fixture-only SDK is not counted as live. |
@@ -588,3 +587,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MODULE-01F | Track exact new hardware and time criteria separately from native validation |  |
 | 2026-12-09 | REPORT-31AI | Record exact browser and workbook acceptance for the report-quality wave | Verified successful Chromium, Windows package and cross-platform export job results; documented exact gaps without claiming Desktop Excel or release acceptance. |
 | 2026-12-09 | WAVE-30D | Track the new 30 module development tasks | Checked 30 unique task IDs against the current development queue. Planning itself does not count; module implementations and hosted verification are kept separate. |
+| 2026-12-09 | WIN-31E | Collect installer-declared .NET SDK versions by architecture |  |

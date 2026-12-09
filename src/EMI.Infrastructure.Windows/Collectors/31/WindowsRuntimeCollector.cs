@@ -29,19 +29,22 @@ public sealed class WindowsRuntimeCollector : ICollector
 
     private readonly Func<string, bool, string[]?> readVersionNames;
     private readonly bool has64BitRegistryView;
+    private readonly Func<SdkRegistryArchitecture, CancellationToken, SdkRegistrationAssessment> readSdk;
 
     public WindowsRuntimeCollector() : this(OperatingSystem.IsWindows, ReadFrameworkRelease,
-        ReadVersionNames, Environment.Is64BitOperatingSystem)
+        ReadVersionNames, Environment.Is64BitOperatingSystem, ReadRegisteredSdk)
     {
     }
 
     internal WindowsRuntimeCollector(Func<bool> isSupported, Func<object?> readFrameworkRelease,
-        Func<string, bool, string[]?> readVersionNames, bool has64BitRegistryView)
+        Func<string, bool, string[]?> readVersionNames, bool has64BitRegistryView,
+        Func<SdkRegistryArchitecture, CancellationToken, SdkRegistrationAssessment>? readSdk = null)
     {
         this.isSupported = isSupported;
         this.readFrameworkRelease = readFrameworkRelease;
         this.readVersionNames = readVersionNames;
         this.has64BitRegistryView = has64BitRegistryView;
+        this.readSdk = readSdk ?? ((_, _) => new("Missing", []));
     }
 
     public CollectorDescriptor Descriptor { get; } = new("31", "Environment");
@@ -84,10 +87,11 @@ public sealed class WindowsRuntimeCollector : ICollector
                 ReleaseSource + "; Microsoft .NET Framework release thresholds", observedAt,
                 ValueStatus: minimumVersion is null ? "Unresolved" : "Present", EvidenceType: "Inferred"));
         }
-        bool limited = CollectSharedRuntimeRegistrations(observations, cancellationToken);
+        bool sharedLimited = CollectSharedRuntimeRegistrations(observations, cancellationToken);
+        bool sdkLimited = CollectSdkRegistrations(observations, cancellationToken);
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Current EMI runtime and registered Framework and shared runtime versions. SDKs and unregistered installations are pending.",
-            observations, limited ? "SharedRuntimeInventoryLimit" : null));
+            "Current EMI runtime and registered Framework, shared runtime, and SDK declarations. On-disk and unregistered SDK installations are not verified.",
+            observations, sharedLimited ? "SharedRuntimeInventoryLimit" : sdkLimited ? "SdkInventoryLimit" : null));
     }
 
     private bool CollectSharedRuntimeRegistrations(List<Observation> observations, CancellationToken token)
@@ -134,11 +138,78 @@ public sealed class WindowsRuntimeCollector : ICollector
         return limited;
     }
 
+    private bool CollectSdkRegistrations(List<Observation> observations, CancellationToken token)
+    {
+        bool limited = false;
+        foreach (var architecture in Enum.GetValues<SdkRegistryArchitecture>())
+        {
+            token.ThrowIfCancellationRequested();
+            string source = $@"Registry:HKLM\{SdkPath(architecture)} (32-bit view)";
+            string entity = $"registeredSdk:{SdkLabel(architecture)}";
+            var now = DateTimeOffset.UtcNow;
+            SdkRegistrationAssessment registration;
+            try
+            {
+                registration = readSdk(architecture, token);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException)
+            {
+                registration = new("NotAccessible", []);
+            }
+            limited |= registration.Coverage == "Truncated";
+            int? readableCount = registration.Coverage is "Complete" or "Partial"
+                ? registration.VersionLabels.Count : null;
+            observations.Add(new Observation(entity, "sdkRegistrationCoverage", registration.Coverage,
+                source, now, EvidenceType: "Configured"));
+            observations.Add(new Observation(entity, "sdkRegistrationCount", readableCount, source, now, "count",
+                readableCount.HasValue ? "Present" : registration.Coverage, EvidenceType: "Configured"));
+            foreach (string version in registration.VersionLabels)
+            {
+                token.ThrowIfCancellationRequested();
+                observations.Add(new Observation($"{entity}/{version}", "registeredSdkVersion", version,
+                    source, now, EvidenceType: "Configured"));
+            }
+        }
+        return limited;
+    }
+
+    private static string SdkLabel(SdkRegistryArchitecture architecture) => architecture.ToString().ToLowerInvariant();
+
+    private static string SdkPath(SdkRegistryArchitecture architecture) =>
+        $@"SOFTWARE\dotnet\Setup\InstalledVersions\{SdkLabel(architecture)}\sdk";
+
+    private static SdkRegistrationAssessment ReadRegisteredSdk(SdkRegistryArchitecture architecture, CancellationToken token)
+    {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException();
+        using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry32);
+        using var key = machine.OpenSubKey(SdkPath(architecture), writable: false);
+        if (key is null)
+            return new("Missing", []);
+        if (key.ValueCount > MaximumSdkRegistrationRows)
+            return new("Truncated", []);
+
+        string[] names = key.GetValueNames();
+        if (names.Length > MaximumSdkRegistrationRows)
+            return new("Truncated", []);
+        var rows = new List<(string? Version, object? Value)>(names.Length);
+        foreach (string name in names)
+        {
+            token.ThrowIfCancellationRequested();
+            // The documented SDK registration is a numeric flag. Never load arbitrary registrant strings or blobs.
+            object? value = name.Length <= 128 && VersionName.IsMatch(name) &&
+                key.GetValueKind(name) == RegistryValueKind.DWord
+                ? key.GetValue(name, defaultValue: null, RegistryValueOptions.DoNotExpandEnvironmentNames) : null;
+            rows.Add((name, value));
+        }
+        return AssessSdkRegistrationFixture(rows);
+    }
+
     internal const int MaximumSdkRegistrationRows = 256;
 
     // The Windows SDK installer writes its version as a DWORD name with value 1 under <arch>/sdk.
     // https://github.com/dotnet/installer/blob/c949c4571bf2c334c30d2894f3de87552395c94b/src/redist/packaging/windows/registrykeys.wxs#L5-L9
-    // Fixture-only contract: registrations establish installer metadata, not on-disk SDK availability.
+    // This bounded normalized contract does not establish on-disk SDK availability.
     internal static SdkRegistrationAssessment AssessSdkRegistrationFixture(
         IEnumerable<(string? Version, object? Value)>? rows)
     {
