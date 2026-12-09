@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| ANALYSIS-32A | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/ServiceHealthEvidence.cs`, `tests/EMI.Tests/ServiceHealthEvidenceTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this status entry. Root serializes both shared files; no schema, CI, Windows smoke or CLI change. | Other agents may proceed; reconcile any fixture runner updates before publish. |
 | ANALYSIS-35A | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/StorageCapacityHealth.cs`, `tests/EMI.Tests/StorageCapacityHealthTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this status entry. Root serializes both shared files; no schema, CI, Windows smoke or CLI change. | Other agents may proceed; reconcile any fixture runner updates before publish. |
 | CORE-02G | Codex | 2026-12-09 | Own native Windows directory handles for approved local roots and dedicated reparse-boundary fixtures. Shared overlap: DEVELOPMENT-STATUS.md and a dedicated step in .github/workflows/ci.yml. Preserve the existing Windows smoke script and fixture runner. | Other collectors and release workflows can proceed. |
 
@@ -132,6 +133,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-01C | Verified locally; CI pending | Exercise the separate portable release-tool unit suite on CI without changing the existing smoke pipeline. | Python unit suite on isolated hosted runners; CI results tracked separately |
 | REL-04B | Verified (documentation) | Document reproducible CLI usage and evidence boundaries for the release helpers. | Synthetic local command walkthrough only; no release approval |
 | ANALYSIS-35A | In progress | Evaluate disk capacity thresholds for bounded normalized numbers; preserve missing and invalid evidence. | Portable synthetic fixtures; no collector integration or live read |
+| ANALYSIS-32A | In progress | Evaluate explicit expected-running service evidence while distinguishing transitional, missing and conflicting observations. | Portable synthetic fixtures; no SCM calls or app discovery |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
