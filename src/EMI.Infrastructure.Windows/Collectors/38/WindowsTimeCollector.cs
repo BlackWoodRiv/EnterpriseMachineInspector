@@ -81,6 +81,7 @@ public sealed class WindowsTimeCollector : ICollector
             ("windowsTime.policy", PolicyPath, "SpecialPollInterval", "specialPollInterval", true, "seconds")
         };
 
+        var coverage = new Dictionary<(string Scope, string Status), int>();
         foreach (var setting in settings)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -102,9 +103,23 @@ public sealed class WindowsTimeCollector : ICollector
                 valueStatus = "NotAccessible";
             }
 
+            var bucket = (setting.Entity, valueStatus);
+            coverage[bucket] = coverage.GetValueOrDefault(bucket) + 1;
             observations.Add(new Observation(setting.Entity, setting.Field, value,
                 $@"Registry:HKLM\{setting.Path}\{setting.Name}", clock.GetUtcNow(),
                 setting.Unit, valueStatus, EvidenceType: "Configured"));
+        }
+
+        foreach (var scope in new[] { "windowsTime.local", "windowsTime.policy" })
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            const string summarySource = "Windows Time registry setting coverage";
+            foreach (var (suffix, status) in new (string, string)[]
+                { ("Present", "Present"), ("Missing", "Missing"), ("NotAccessible", "NotAccessible"), ("Unresolved", "Unresolved") })
+            {
+                observations.Add(new Observation(scope + ".coverage", "settingCount" + suffix,
+                    coverage.GetValueOrDefault((scope, status)), summarySource, utc, "count", EvidenceType: "Inferred"));
+            }
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,

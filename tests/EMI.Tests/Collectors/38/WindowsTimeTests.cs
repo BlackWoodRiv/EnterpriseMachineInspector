@@ -43,11 +43,24 @@ internal static class WindowsTimeTests
             Find("windowsTime.local", "specialPollInterval") is { Value: null, ValueStatus: "Unresolved" },
             "Registry denial and an unexpected value type remain distinct");
 
+        check(Find("windowsTime.local.coverage", "settingCountPresent") is
+                { Value: 3, Unit: "count", EvidenceType: "Inferred" } &&
+            Find("windowsTime.local.coverage", "settingCountUnresolved").Value is 1 &&
+            Find("windowsTime.policy.coverage", "settingCountPresent").Value is 2 &&
+            Find("windowsTime.policy.coverage", "settingCountNotAccessible").Value is 1 &&
+            Find("windowsTime.policy.coverage", "settingCountMissing").Value is 0,
+            "Local configuration and policy keep independently counted settings and explicit zero buckets");
+
         var empty = new WindowsTimeCollector(new FixtureClock(), (_, _) => null, () => true);
         var emptyResult = await empty.CollectAsync(default);
         check(emptyResult.Observations.Where(item => item.EvidenceType == "Configured").All(
             item => item is { Value: null, ValueStatus: "Missing" }),
             "Unset settings are reported as missing");
+        check(emptyResult.Observations.Single(item => item.Entity == "windowsTime.local.coverage" &&
+                item.Field == "settingCountMissing").Value is 4 &&
+            emptyResult.Observations.Single(item => item.Entity == "windowsTime.policy.coverage" &&
+                item.Field == "settingCountMissing").Value is 3,
+            "Absent settings count separately in local and policy scopes without inferring synchronization");
         check(WindowsInventory.CreateCollectors().Single(item => item.Descriptor.Id == "38") is WindowsTimeCollector,
             "The Windows registry uses the independent time collector");
 
