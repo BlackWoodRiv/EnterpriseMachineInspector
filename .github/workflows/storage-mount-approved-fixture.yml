@@ -1,0 +1,32 @@
+name: One-time approved directory-mounted volume fixture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/storage-mount-approved-fixture.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  mounted-volume:
+    if: >-
+      github.repository == 'BlackWoodRiv/EnterpriseMachineInspector' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1' &&
+      startsWith(github.event.head_commit.message, 'WIN-04S: Verify a directory-only mounted volume in the approved disposable Windows job')
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Verify and remove the owned virtual volume
+        shell: powershell
+        env:
+          EMI_ONE_TIME_STORAGE_SCOPE: WIN-04S-v1
+        run: ./tests/WindowsApprovedStorageMount.ps1
