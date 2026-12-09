@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| QA-W70-67B | Jarvis | 2026-12-09 | tests/ConsoleMenuSmoke.py; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| QA-W70-67B | In progress | Verify integrity and supported-schema comparison through the console entry point | W70-67: use synthetic local bundles only, validate equal-length tampering, unsupported schema and identity mismatch without any migration or release credit. |
 | DOC-J58 | Verified (generated from exact published ledger) | Publish scoped local network evidence and current rubric coverage | Use exactly published ledger and distinguish supplied categories from native endpoint or proxy coverage. |
 | WIN-06K | Verified (portable supplied network-context fixtures) | Separate approved supplied interface protocol route and neighbor-cache evidence | W70-15 / 06.6: synthetic normalized identity and aggregate categories only in an exact scope and snapshot; no native route/cache reads, remote targets, addresses, identifiers or network operation. |
 | QA-W70-62B | Verified (portable reconciliation audit) | Make Wave 70 criterion and evidence reconciliation reproducible | Use repository text only; require one-to-one mapping, stable rubric text and tracked evidence; this check does not award implementation credit or platform validation. |
