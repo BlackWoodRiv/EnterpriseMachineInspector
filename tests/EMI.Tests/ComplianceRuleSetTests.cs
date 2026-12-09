@@ -23,6 +23,20 @@ internal static class ComplianceRuleSetTests
                 ComplianceCriterionEvidence.Satisfied).Outcome == ComplianceCriterionOutcome.CoverageBlocked,
             "Ambiguous coverage cannot certify an otherwise satisfied claim");
 
+        var summarized = ComplianceRuleSet.SummarizeCriteria([
+            new(ComplianceCriterionOutcome.Satisfied, 0), new(ComplianceCriterionOutcome.Unknown, 0),
+            new(ComplianceCriterionOutcome.Noncompliant, 0), new(ComplianceCriterionOutcome.CoverageBlocked, 2),
+            new(ComplianceCriterionOutcome.CoverageBlocked, 1)
+        ]);
+        check(summarized == new ComplianceCriterionCounts(1, 1, 2, 1) &&
+            ComplianceRuleSet.SummarizeCriteria([]) == new ComplianceCriterionCounts(0, 0, 0, 0),
+            "Aggregate counts retain blocked criteria and explicit noncompliance separately without inventing evidence");
+        check(ComplianceRuleSet.SummarizeCriteria([new(ComplianceCriterionOutcome.Noncompliant, 1)]) is null &&
+            ComplianceRuleSet.SummarizeCriteria([new(ComplianceCriterionOutcome.CoverageBlocked, 0)]) is null &&
+            ComplianceRuleSet.SummarizeCriteria([new((ComplianceCriterionOutcome)99, 0)]) is null &&
+            ComplianceRuleSet.SummarizeCriteria(new ComplianceCriterionAssessment[ComplianceRuleSet.MaxRules + 1]) is null,
+            "Inconsistent states, unknown outcomes and oversized sets return no partial aggregate");
+
         var plain = ComplianceRuleSet.Create("2026.1",
             [new("rule-a", ["02", "03"], [])]);
         var pass = plain.Evaluate(Now, [new("02", RunStatus.Success), new("03", RunStatus.Success)]);

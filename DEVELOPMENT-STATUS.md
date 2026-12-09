@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| ANALYSIS-40F | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ComplianceRuleSet.cs, tests/EMI.Tests/ComplianceRuleSetTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| ANALYSIS-40F | In progress | Explain aggregate policy criteria without merging blocked coverage into failure | Synthetic normalized criterion outcomes only; not certification or live policy probes |
+| ANALYSIS-40F | Verified (portable) | Explain aggregate policy criteria without merging blocked coverage into failure | Release build without warnings and 1020 assertions passed. Checked mixed blocked and explicitly failed criteria, empty input, semantic consistency, and no partial aggregate on invalid input. |
 | ANALYSIS-35K | Verified (portable) | Reject a joint storage-health verdict when fresh samples are too far apart | Release build without warnings and 1018 assertions passed. Checked exact inclusive skew, mixed offsets, missing and individually invalid measurements, and no combined verdict for independently fresh but separated samples. |
 | REPORT-37G | Verified (synthetic CLI) | Exercise sidecar limits and checksum rejection at the workbook CLI | Review CLI smoke passed on missing/empty/oversized checksum files, wrong checksum with intact workbook, exact manifest boundary and restoration. |
 | REPORT-37F | Verified (synthetic CLI) | Verify detailed workbook preserves permitted counts while excluding restricted typed readings | Python review CLI smoke passed. An exact allowable memory count survived in the hardware sheet while a second Restricted numeric measurement was absent from every package part; classification remained Restricted. |
@@ -560,3 +559,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-37F | Verify detailed workbook preserves permitted counts while excluding restricted typed readings |  |
 | 2026-12-09 | REPORT-37G | Exercise sidecar limits and checksum rejection at the workbook CLI |  |
 | 2026-12-09 | ANALYSIS-35K | Reject a joint storage-health verdict when fresh samples are too far apart |  |
+| 2026-12-09 | ANALYSIS-40F | Explain aggregate policy criteria without merging blocked coverage into failure |  |

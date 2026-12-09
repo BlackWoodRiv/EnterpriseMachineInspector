@@ -12,6 +12,9 @@ public enum ComplianceCriterionOutcome { CoverageBlocked, Unknown, Satisfied, No
 public readonly record struct ComplianceCriterionAssessment(
     ComplianceCriterionOutcome Outcome, int BlockedModules);
 
+public readonly record struct ComplianceCriterionCounts(
+    int Satisfied, int Noncompliant, int CoverageBlocked, int Unknown);
+
 /// <summary>
 /// One organization-defined rule: the collectors whose successful coverage it requires, and the
 /// collectors whose observation makes it applicable. An empty applicability list means always.
@@ -175,6 +178,35 @@ public sealed class ComplianceRuleSet
             ComplianceCriterionEvidence.ExplicitlyUnsatisfied => ComplianceCriterionOutcome.Noncompliant,
             _ => ComplianceCriterionOutcome.Unknown
         }, 0);
+    }
+
+    /// <summary>
+    /// Counts independent caller-supplied criterion assessments. A blocked criterion never counts
+    /// as explicit noncompliance. No rule IDs, waiver text or certification claims are returned.
+    /// </summary>
+    public static ComplianceCriterionCounts? SummarizeCriteria(IReadOnlyList<ComplianceCriterionAssessment> assessments)
+    {
+        ArgumentNullException.ThrowIfNull(assessments);
+        if (assessments.Count > MaxRules)
+            return null;
+
+        int satisfied = 0, noncompliant = 0, blocked = 0, unknown = 0;
+        foreach (var assessment in assessments)
+        {
+            if (assessment.BlockedModules < 0 || assessment.BlockedModules > MaxModulesPerRule ||
+                (assessment.Outcome == ComplianceCriterionOutcome.CoverageBlocked) != (assessment.BlockedModules > 0))
+                return null;
+
+            switch (assessment.Outcome)
+            {
+                case ComplianceCriterionOutcome.Satisfied: satisfied++; break;
+                case ComplianceCriterionOutcome.Noncompliant: noncompliant++; break;
+                case ComplianceCriterionOutcome.CoverageBlocked: blocked++; break;
+                case ComplianceCriterionOutcome.Unknown: unknown++; break;
+                default: return null;
+            }
+        }
+        return new(satisfied, noncompliant, blocked, unknown);
     }
 
     private RuleResult EvaluateRule(
