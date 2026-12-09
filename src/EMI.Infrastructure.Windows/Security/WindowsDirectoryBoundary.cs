@@ -12,9 +12,11 @@ public sealed partial class WindowsDirectoryBoundary : IDisposable
     private const uint ListDirectory = 0x0001;
     private const uint Traverse = 0x0020;
     private const uint ReadAttributes = 0x0080;
+    private const uint ReadControl = 0x00020000;
     private const uint Synchronize = 0x00100000;
     private const uint ShareReadWrite = 0x00000003;
     private const uint DirectoryFile = 0x00000001;
+    private const uint NonDirectoryFile = 0x00000040;
     private const uint SynchronousIoNonAlert = 0x00000020;
     private const uint OpenReparsePoint = 0x00200000;
     private const uint DontReparse = 0x00001000;
@@ -98,7 +100,21 @@ public sealed partial class WindowsDirectoryBoundary : IDisposable
 
     // NtOpenFile's RootDirectory binds a single name to the already-open parent.
     // Omit delete sharing on all components and refuse every reparse point.
-    private static unsafe SafeFileHandle OpenDirectory(string path, nint parent, bool allowEnumeration)
+    private static SafeFileHandle OpenDirectory(string path, nint parent, bool allowEnumeration) =>
+        OpenComponent(path, parent, Traverse | ReadAttributes | (allowEnumeration ? ListDirectory : 0), DirectoryFile);
+
+    internal SafeFileHandle OpenOwnershipFile(string name)
+    {
+        if (!WindowsFileScope.IsSafeComponent(name))
+            throw new ArgumentException("Expected a single file name.", nameof(name));
+        lock (gate)
+        {
+            ObjectDisposedException.ThrowIf(Handle.IsClosed, this);
+            return OpenComponent(name, Handle.DangerousGetHandle(), ReadControl | ReadAttributes, NonDirectoryFile);
+        }
+    }
+
+    private static unsafe SafeFileHandle OpenComponent(string path, nint parent, uint access, uint objectType)
     {
         if (path.Length > ushort.MaxValue / sizeof(char) - 1)
             throw new IOException("A directory component exceeds the Windows path limit.");
@@ -118,19 +134,21 @@ public sealed partial class WindowsDirectoryBoundary : IDisposable
                 ObjectName = &name,
                 Attributes = DontReparse
             };
-            uint desiredAccess = Traverse | ReadAttributes | Synchronize | (allowEnumeration ? ListDirectory : 0);
-            int status = NtOpenFile(out nint raw, desiredAccess, &attributes, out _,
-                ShareReadWrite, DirectoryFile | SynchronousIoNonAlert | OpenReparsePoint);
+            int status = NtOpenFile(out nint raw, access | Synchronize, &attributes, out _,
+                ShareReadWrite, objectType | SynchronousIoNonAlert | OpenReparsePoint);
+            if (objectType == NonDirectoryFile && status == unchecked((int)0xC0000022))
+                throw new UnauthorizedAccessException("Access to file ownership metadata was denied.");
             if (status < 0)
-                throw new IOException($"Directory open failed without following reparse points (NTSTATUS 0x{status:X8}).");
+                throw new IOException($"Scoped open failed without following reparse points (NTSTATUS 0x{status:X8}).");
 
             var handle = new SafeFileHandle(raw, ownsHandle: true);
+            FileAttributes expectedType = objectType == DirectoryFile ? FileAttributes.Directory : 0;
             if (GetFileInformationByHandleEx(handle, FileAttributeTagInfo, out var info, (uint)sizeof(AttributeTag)) &&
-                ((FileAttributes)info.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == FileAttributes.Directory)
+                ((FileAttributes)info.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == expectedType)
                 return handle;
 
             handle.Dispose();
-            throw new IOException("The opened directory has an unverified type or is a reparse point.");
+            throw new IOException("The opened object has an unverified type or is a reparse point.");
         }
     }
 
