@@ -26,7 +26,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
-| REPORT-31Z | Jarvis | 2026-12-09 | docs/report-visual-acceptance.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -258,7 +257,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-17E | Verified (portable) | Report declared Basic Constraints in machine-store certificates | Public certificate extension metadata only |
 | CORE-02H | Verified (portable) | Summarize in-memory consent audit decisions without approval or scope identifiers | Only normalized sanitized audit outcomes |
 | REPORT-36F | Verified (portable) | Assess coverage state changes between two verified summary snapshots | Synthetic aggregate statuses; no field values or machine IDs |
-| REPORT-31Z | In progress | Document the redesigned navigator and closed module details in operator help | Use exact output contract and browser evidence |
+| REPORT-31Z | Verified (documentation) | Document the redesigned navigator and closed module details in operator help | Use exact output contract and browser evidence |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
@@ -469,3 +468,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-17E | Report declared Basic Constraints in machine-store certificates | Five synthetic assertion groups passed. Reports CA and path length only, with missing or malformed explicit; no trust inference or keys. |
 | 2026-12-09 | CORE-02H | Summarize bounded in-memory consent audit decisions | Eight synthetic checks passed for fixed outcome counts and fail-closed invalid inputs. No scope or approval metadata returned. |
 | 2026-12-09 | REPORT-36F | Assess coverage state changes between two supplied snapshots | Seven synthetic checks passed; exact status pairs distinguish omitted modules from failure. No IDs, observations or machine claims. |
+| 2026-12-09 | REPORT-31Z | Document the redesigned navigator and closed module details in operator help | Verified current hosted Chromium desktop, mobile, filters and no-JavaScript behavior. Print disclosure limitations are explicit. |

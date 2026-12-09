@@ -14,17 +14,19 @@ Use a disposable Windows VM or an approved test computer with synthetic data. Th
    .\emi.exe validate --report C:\EMI-fixture\new-report
    ```
 
-3. Open `index.html` from that exact new directory. Look for **EMI · Offline inventory**, **Scan overview**, **Module coverage**, **Reading this evidence**, and **Jump to a module**. With JavaScript enabled and module results present, look for **Search module ID or title** and **Clear filters**. Generating a new report does not rewrite a previously saved HTML file. If the output looks unchanged, compare the actual executable digest and opened report path before attributing a cause.
+3. Open `index.html` from that exact new directory. Look for **EMI · Offline inventory**, **Scan overview**, **Module coverage**, **Reading this evidence**, and **Jump to a module**. Each card shows the module ID, name and execution status. All module details start closed. Choosing a card jumps to its heading without opening the details; click the heading or press Enter to open them. Use **Back to module navigation** from within an open section. With JavaScript enabled and module results present, use **Search module ID or title** and the execution-status filter together. The visible count changes as you filter; **Clear filters** restores the cards. Generating a new report does not rewrite a previously saved HTML file. If the output looks unchanged, compare the actual executable digest and opened report path before attributing a cause.
 
 ## Browser checks
 
 | Scenario | What to check |
 | --- | --- |
-| Desktop | At about 1280 CSS pixels, scan status and classification are visible; navigation jumps to the right module. Search/status filters update counts and results, clear restores all modules, and denied/partial evidence is not presented as healthy. |
-| Keyboard | Use Tab and Shift+Tab without a mouse. The skip link works, focus stays visible, filters and module summaries are reachable, Enter or Space operates controls as appropriate, and no control traps focus. Look for labels and status text, not color alone. |
+| Desktop | At about 1280 CSS pixels, scan status and classification are visible; selecting a card jumps to the right closed heading, and opening is a separate action. Search/status filters update counts and results, clear restores all modules, and denied/partial evidence is not presented as healthy. |
+| Keyboard | Use Tab and Shift+Tab without a mouse. The skip link works, focus stays visible, filters, module summaries and return links are reachable, Enter or Space operates controls as appropriate, and no control traps focus. Look for labels and status text, not color alone. |
 | Narrow screen | At 320 CSS pixels, read the overview and open several modules. Check wrapping and touch targets. Only deliberately wide evidence tables may scroll horizontally; the full page should not require horizontal scrolling. Try long mixed-direction labels and a zoomed view. |
 | Offline kiosk, no JavaScript | Disable network access and browser JavaScript, or open in the target kiosk policy. Overview, module links and expandable details should still be usable. Search and status filters are not expected with scripts disabled. Record policy restrictions rather than bypassing them. |
-| Print | For a full printout, expand the details you want printed and preview all pages. Set a screen filter first to check that modules excluded **on screen** still appear in print. Check wrapping, repeated table headers where supported, and no clipping or omitted expanded observations. Use browser Save as PDF only; this is not a native EMI exporter. |
+| Print | For a full printout, first expand the details you want printed and preview all pages. A closed section prints its heading, not its evidence. Set a screen filter first to check that modules excluded **on screen** still appear in print. Check wrapping, repeated table headers where supported, and no clipping or omitted expanded observations. Use browser Save as PDF only; this is not a native EMI exporter. |
+
+The [hosted Chromium run for the closed-by-default navigator](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48231983637) passed with synthetic data at desktop and mobile widths, including no-JavaScript and filter behavior. That run does not replace acceptance of a specific user report.
 
 ## Desktop Excel on Windows
 
