@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REPORT-05G | Codex | 2026-12-09 | src/EMI.Reporting/SnapshotWindowCoverage.cs and tests/EMI.Tests/Reporting/SnapshotWindowCoverageTests.cs. Shared overlap: DEVELOPMENT-STATUS.md. | Independent reporting, collector and release work outside these paths can proceed. |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-05G | In progress | Compute the longest uncovered span in a bounded snapshot review window | Caller-supplied normalized timestamps and synthetic fixtures only. |
 | WIN-02D | Verified (portable) | Separate OS build revision availability from major build evidence | Portable fixtures verified; registry evidence is independent from observed runtime version. |
 | WIN-31H | Verified (portable) | Distinguish readable no-runtime entries from unavailable installer scopes | Portable fixtures verified; no additional reads or disk-presence claims. |
 | WIN-31G | Verified (portable) | Summarize declared SDK major versions by installer architecture | Portable fixtures verified; no additional reads or disk-presence claims. |
