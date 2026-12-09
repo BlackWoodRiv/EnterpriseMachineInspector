@@ -4,7 +4,7 @@ Enterprise Machine Inspector (EMI) is a .NET 10 console tool for **read-only inv
 
 **This is an alpha development build, not a release candidate.** The catalog describes 40 planned modules; a catalog entry does not guarantee a live collector or complete coverage. Start with the [current project status](docs/project-status.md), which lists the implementation percentage, delivered and open criteria, and applicable platform evidence for every module.
 
-[Master Plan](EMI-MASTER-PLAN-v1.0.0.md) · [Task and ownership ledger](DEVELOPMENT-STATUS.md) · [Report guide](docs/report-review.md) · [Export formats](docs/report-export-matrix.md) · [CI and quality evidence](docs/ci-workflow-audit.md) · [Wiki](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/wiki)
+[Master Plan](EMI-MASTER-PLAN-v1.0.0.md) · [Task and ownership ledger](DEVELOPMENT-STATUS.md) · [60-task module completion queue](docs/module-completion-wave-h.md) · [Report guide](docs/report-review.md) · [Export formats](docs/report-export-matrix.md) · [CI and quality evidence](docs/ci-workflow-audit.md) · [Wiki](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/wiki)
 
 ## Quick start on Windows x64
 
@@ -38,7 +38,7 @@ An explicit `--output` must be an existing directory on a fixed local drive that
 | Certificates, .NET and Windows edition | Public certificate metadata from selected stores; installer-declared runtimes and SDKs; observed edition SKU | No private keys, live trust evaluation, on-disk SDK verification or activation claims |
 | Reports and application analysis | Offline dashboard, verified stable-field comparison, and selected fixture-backed dependency, configuration and application analyses | A synthetic fixture is not a live IIS or database adapter, and inventory is not a findings or compliance assessment |
 
-For all 40 modules, exact evidence, and work still open, see [Project status](docs/project-status.md). For task dependencies and reservations, use [Development Status](DEVELOPMENT-STATUS.md).
+For all 40 modules and exact evidence, see [Project status](docs/project-status.md). The [60-task Wave H queue](docs/module-completion-wave-h.md) prioritizes unfinished modules and links each task to an open plan criterion; it is not evidence that the tasks shipped. Track reservations, verification, and the difference between synthetic and live Windows coverage in [Development Status](DEVELOPMENT-STATUS.md).
 
 ## How a scan becomes a report
 
