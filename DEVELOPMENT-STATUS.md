@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| ANALYSIS-35C | Jarvis | 2026-12-09 | Own `src/EMI.Application/Analysis/StorageHealthSummary.cs`, `tests/EMI.Tests/StorageHealthSummaryTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 
 ## Parallel implementation queue
 
@@ -147,6 +148,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-05C | Verified (synthetic CLI) | Export bounded CycloneDX component evidence from normalized dependency inventory with explicit candidate version. | Synthetic fixtures; candidate supply-chain attestation and signing remain separate |
 | REL-04C | Verified (documentation) | Record independently verifiable Windows and Linux release tool CI evidence and explain supported usage. | Documentation; not release acceptance |
 | REPORT-39H | Verified (portable CLI) | Expose a summary-only snapshot comparison option after normal bundle verification without returning field or entity identifiers. | Portable fixture CLI and full solution; no new scan or schema change |
+| ANALYSIS-35C | In progress | Summarize capacity assessments from supplied module 04 observations without emitting volume identities. | Portable fixtures; no new native collection |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
