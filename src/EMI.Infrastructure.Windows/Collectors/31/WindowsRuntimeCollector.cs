@@ -118,13 +118,24 @@ public sealed class WindowsRuntimeCollector : ICollector
             {
                 observations.Add(new Observation(entity, "registrationCount", null, source, now, "count",
                     "NotAccessible", EvidenceType: "Configured"));
+                observations.Add(new Observation(entity, "runtimeRegistrationCoverage", "NotAccessible",
+                    source, now, EvidenceType: "Inferred"));
                 continue;
             }
 
             var validNames = names?.Where(name => name.Length <= 128 && VersionName.IsMatch(name))
                 .Order(StringComparer.Ordinal).Take(MaximumVersionsPerSource + 1).ToArray();
-            if (validNames?.Length > MaximumVersionsPerSource)
-                limited = true;
+            bool sourceLimited = validNames?.Length > MaximumVersionsPerSource;
+            limited |= sourceLimited;
+            string coverage = validNames switch
+            {
+                null => "Missing",
+                { Length: 0 } => "ReadableWithoutVersionLabels",
+                _ when sourceLimited => "Truncated",
+                _ => "ReadableWithVersionLabels"
+            };
+            observations.Add(new Observation(entity, "runtimeRegistrationCoverage", coverage,
+                source, now, EvidenceType: "Inferred"));
             int? count = validNames is null ? null : Math.Min(validNames.Length, MaximumVersionsPerSource);
             observations.Add(new Observation(entity, "registrationCount", count, source, now, "count",
                 names is null ? "Missing" : "Present", EvidenceType: "Configured"));

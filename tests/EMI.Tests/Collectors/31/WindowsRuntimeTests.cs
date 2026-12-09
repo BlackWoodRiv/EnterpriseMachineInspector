@@ -55,6 +55,29 @@ internal static class WindowsRuntimeTests
             sharedResult.Observations.Any(item => item.Field == "registrationCount" && item.ValueStatus == "NotAccessible"),
             "Missing and inaccessible shared runtime registrations remain distinct");
 
+        var runtimeCoverage = await new WindowsRuntimeCollector(() => true, () => null, (path, use64) =>
+        {
+            if (use64) return null;
+            if (path.EndsWith(@"x64\sharedfx\Microsoft.NETCore.App", StringComparison.Ordinal))
+                return ["InstallLocation", "not-a-version"];
+            if (path.EndsWith(@"x86\sharedfx\Microsoft.NETCore.App", StringComparison.Ordinal))
+                return Enumerable.Range(0, 130).Select(i => $"10.0.{i}").ToArray();
+            if (path.EndsWith(@"arm64\sharedfx\Microsoft.NETCore.App", StringComparison.Ordinal))
+                throw new UnauthorizedAccessException();
+            return ["10.0.4"];
+        }, true).CollectAsync(default);
+        Observation RuntimeScope(string suffix, string field) =>
+            runtimeCoverage.Observations.Single(item => item.Entity == "sharedRuntime:" + suffix && item.Field == field);
+        check(RuntimeScope("x64/Microsoft.NETCore.App/32-bit", "runtimeRegistrationCoverage").Value is "ReadableWithoutVersionLabels" &&
+            RuntimeScope("x64/Microsoft.NETCore.App/32-bit", "registrationCount") is { Value: 0, ValueStatus: "Present" } &&
+            RuntimeScope("x64/Microsoft.NETCore.App/64-bit", "runtimeRegistrationCoverage").Value is "Missing" &&
+            RuntimeScope("arm64/Microsoft.NETCore.App/32-bit", "runtimeRegistrationCoverage").Value is "NotAccessible",
+            "A readable shared-runtime registration key without safe labels is distinct from missing or denied scopes");
+        check(RuntimeScope("x86/Microsoft.NETCore.App/32-bit", "runtimeRegistrationCoverage").Value is "Truncated" &&
+            RuntimeScope("x64/Microsoft.AspNetCore.App/32-bit", "runtimeRegistrationCoverage").Value is "ReadableWithVersionLabels" &&
+            runtimeCoverage.ErrorCode == "SharedRuntimeInventoryLimit",
+            "Each scope retains its own registration coverage when another one hits the limit");
+
         var sdk = WindowsRuntimeCollector.AssessSdkRegistrationFixture([
             ("9.0.306", 1), ("10.0.100-preview.1", 1), ("10.0.100-PREVIEW.1", 1),
             ("8.0.100", 1), ("8.0.100", 0), ("7.0.404", "1"), ("6.0.100", 1L), ("install/path", 1)
