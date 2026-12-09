@@ -7,6 +7,7 @@ internal static class DatabaseProviderCoverageTests
     {
         CheckBackupAndHealthWindow(check);
         CheckConnectionMetadataShape(check);
+        CheckRedactedConnectionMetadata(check);
         string?[] evidence =
         [
             "Microsoft.Data.SqlClient", "System.Data.SqlClient", "Microsoft.Data.SqlClient",
@@ -149,6 +150,62 @@ internal static class DatabaseProviderCoverageTests
             Reject(() => Evaluate(new(observed, DatabaseBackupHealthWindow.MaxObservations + 1, start),
                 new(unavailable))),
             "Window duration and normalized evidence counts have explicit bounds");
+    }
+
+    private static void CheckRedactedConnectionMetadata(Action<bool, string> check)
+    {
+        const ConnectionMetadataCoverage observed = ConnectionMetadataCoverage.Observed;
+        const ConnectionFieldKind server = ConnectionFieldKind.ServerReference;
+        const ConnectionFieldKind embedded = ConnectionFieldKind.EmbeddedSource;
+        const ConnectionFieldKind driver = ConnectionFieldKind.DriverReference;
+        foreach (var (provider, label, expected) in new (string, string, ConnectionFieldKind)[]
+        {
+            ("Microsoft.Data.SqlClient", " network address ", server),
+            ("Npgsql", "Host", server),
+            ("MySqlConnector", "Server", server),
+            ("Oracle.ManagedDataAccess.Client", "Data Source", server),
+            ("MongoDB.Driver", "Host", server),
+            ("StackExchange.Redis", "Host", server),
+            ("FirebirdSql.Data.FirebirdClient", "DataSource", server),
+            ("Microsoft.Data.Sqlite", "Filename", embedded),
+            ("System.Data.Odbc", "Driver", driver),
+            ("System.Data.OleDb", "Provider", driver)
+        })
+        {
+            var result = ConnectionMetadataShape.NormalizeRedactedFields(provider, observed,
+                [label, label, "User ID", "Password", "Access Token", "PRIVATE-CANARY"]);
+            check(result is { Status: RedactedConnectionMetadataStatus.Observed, Profile.ObservedKinds.Count: 1 } &&
+                result.Profile.ObservedKinds.Single() == expected && result.Profile.OutOfScopeKindCount == 0 &&
+                !System.Text.Json.JsonSerializer.Serialize(result).Contains("PRIVATE-CANARY", StringComparison.Ordinal),
+                "A recognized redacted field maps once to a fixed provider shape without credential markers or input labels");
+        }
+
+        var sourceDenied = ConnectionMetadataShape.NormalizeRedactedFields("Npgsql",
+            ConnectionMetadataCoverage.AccessDenied, []);
+        check(sourceDenied is { Status: RedactedConnectionMetadataStatus.AccessDenied,
+                Profile: { Provider: DatabaseProviderFamily.PostgreSqlProtocol, ObservedKinds.Count: 0 } } &&
+            ConnectionMetadataShape.NormalizeRedactedFields(null, observed, []) is
+                { Status: RedactedConnectionMetadataStatus.Absent, Profile: null } &&
+            ConnectionMetadataShape.NormalizeRedactedFields("Unknown.Driver", observed, ["Host"]) is
+                { Status: RedactedConnectionMetadataStatus.Unsupported, Profile: null },
+            "Provider family evidence and source denial stay distinct from absent or unsupported declarations");
+        var incomplete = ConnectionMetadataShape.NormalizeRedactedFields("Npgsql", observed, ["Port", "SSL Mode"]);
+        check(incomplete is { Status: RedactedConnectionMetadataStatus.Incomplete } &&
+            incomplete.Profile!.ObservedKinds.SequenceEqual([ConnectionFieldKind.PortOption, ConnectionFieldKind.EncryptionOption]) &&
+            ConnectionMetadataShape.NormalizeRedactedFields(null, observed, ["Host"]) is
+                { Status: RedactedConnectionMetadataStatus.Incomplete, Profile: null },
+            "Validated options survive an incomplete declaration without inventing a provider or reference");
+        check(ConnectionMetadataShape.NormalizeRedactedFields("Npgsql", observed, ["Host", "Password=PRIVATE-CANARY"]) is
+                { Status: RedactedConnectionMetadataStatus.Malformed, Profile: null } &&
+            ConnectionMetadataShape.NormalizeRedactedFields("Npgsql;Host=PRIVATE-CANARY", observed, ["Host"]) is
+                { Status: RedactedConnectionMetadataStatus.Malformed, Profile: null } &&
+            ConnectionMetadataShape.NormalizeRedactedFields("Npgsql", ConnectionMetadataCoverage.AccessDenied, ["Host"]) is
+                { Status: RedactedConnectionMetadataStatus.Malformed, Profile: null },
+            "Value-bearing fragments and fields attributed to a denied source are rejected before reporting");
+        check(ConnectionMetadataShape.NormalizeRedactedFields("Npgsql", observed,
+                Enumerable.Repeat<string?>("Host", ConnectionMetadataShape.MaxInputFields + 1).ToArray()) is
+                { Status: RedactedConnectionMetadataStatus.Malformed, Profile: null },
+            "Oversized marker lists fail without partial metadata");
     }
 
     private static void CheckConnectionMetadataShape(Action<bool, string> check)
