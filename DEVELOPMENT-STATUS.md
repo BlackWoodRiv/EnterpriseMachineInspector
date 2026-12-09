@@ -41,7 +41,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| MOD-H32 | Codex | 2026-12-09 | module 05 collector files under src/EMI.Infrastructure.Windows/Collectors/05/ and tests/EMI.Tests/Collectors/05/WindowsLocalGroupTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
 
 ## Wave H module-completion queue
 
@@ -64,7 +63,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
-| MOD-H32 | In progress | Normalize supplied local account disabled and lockout flag coverage | Wave J07; bounded synthetic flags only. |
+| MOD-H32 | Verified (portable partial) | Normalize supplied local account disabled and lockout flag coverage | Wave J07; independent supplied flag coverage. Native user sampling and criterion credit remain open. |
 | MOD-H53 | Verified (portable partial) | Report approved application environment precedence without key names or values | Wave J06; opaque supplied key presence and independent source coverage. Application source integration remains open. |
 | DOC-02C | Verified (documentation) | Publish the refreshed Module 15 rubric and Wave H checkpoint | Evidence snapshot generated and checked against the portable-verified ledger. |
 | MOD-H43 | Verified (portable parsing) | Parse supplied NuGet lock and assets files into versioned target-specific edges | Wave J05; synthetic lock v1/v2 and assets v3. Criterion 15.4 only. |
@@ -1162,3 +1161,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H43 | Parse supplied NuGet lock and assets files into versioned target-specific edges | Release clean, 1515 portable assertions with 14 new parser checks, schema and console smoke passed. Missing, malformed, ambiguous, unsupported and over-limit inputs are distinct. Target-local version resolution excludes project rows and unrelated metadata. Criterion 15.4 only. |
 | 2026-12-09 | DOC-02C | Publish the refreshed Module 15 rubric and Wave H checkpoint | Generated status reproduced from the exact credited ledger at fa2a645. Module 15 is 4/6 with portable evidence and the project has 121/232 verified criteria. |
 | 2026-12-09 | MOD-H53 | Report approved application environment precedence without key names or values | Release clean, 1521 portable assertions including six new environment checks, schema and console smoke passed. The report retains separate application and machine counts and rejects foreign scope, unapproved keys and over-budget evidence. Application source integration and criterion credit remain open. |
+| 2026-12-09 | MOD-H32 | Normalize supplied local account disabled and lockout flag coverage | Release clean, 1526 portable assertions with five new flag checks, schema and console smoke passed. Distinct flags and per-flag uncertainty survive denied group coverage. Invalid and oversized inputs carry no counts. Native account inventory and criterion credit remain open. |

@@ -15,17 +15,19 @@ public sealed partial class WindowsLocalGroupCollector : ICollector
     private readonly Func<bool> isSupported;
     private readonly Func<CancellationToken, GroupSnapshot> readGroups;
     private readonly LocalAccountPolicyEvidence? suppliedPolicy;
+    private readonly LocalUserFlagSample? suppliedUserFlags;
 
     public WindowsLocalGroupCollector() : this(OperatingSystem.IsWindows, ReadLocalGroups)
     {
     }
 
     internal WindowsLocalGroupCollector(Func<bool> isSupported, Func<CancellationToken, GroupSnapshot> readGroups,
-        LocalAccountPolicyEvidence? suppliedPolicy = null)
+        LocalAccountPolicyEvidence? suppliedPolicy = null, LocalUserFlagSample? suppliedUserFlags = null)
     {
         this.isSupported = isSupported;
         this.readGroups = readGroups;
         this.suppliedPolicy = suppliedPolicy;
+        this.suppliedUserFlags = suppliedUserFlags;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("05", "Windows users and groups");
@@ -54,9 +56,15 @@ public sealed partial class WindowsLocalGroupCollector : ICollector
             cancellationToken.ThrowIfCancellationRequested();
             AddPolicyCoverage(observations, policy, observedAt);
         }
-        return Task.FromResult(new Collection(RunStatus.Partial, suppliedPolicy is null
+        if (suppliedUserFlags is { } userFlags)
+            AddUserFlagCoverage(observations, userFlags, observedAt, cancellationToken);
+
+        string coverage = suppliedPolicy is null
             ? "Visible group names from the local Windows account database."
-            : "Visible local group names and supplied scoped account-policy declarations. No account policy was queried.",
+            : "Visible local group names and supplied scoped account-policy declarations. No account policy was queried.";
+        if (suppliedUserFlags is not null)
+            coverage += " Supplied local user flag counts.";
+        return Task.FromResult(new Collection(RunStatus.Partial, coverage,
             observations, snapshot.Truncated ? "LocalGroupInventoryLimit" : null));
     }
 

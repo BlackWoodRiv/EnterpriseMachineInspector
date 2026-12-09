@@ -3,11 +3,16 @@ using EMI.Infrastructure.Windows.Collectors;
 
 using Policy = EMI.Infrastructure.Windows.Collectors.WindowsLocalGroupCollector.LocalAccountPolicyEvidence;
 using Coverage = EMI.Infrastructure.Windows.Collectors.WindowsLocalGroupCollector.LocalAccountPolicyCoverage;
+using UserFlags = EMI.Infrastructure.Windows.Collectors.WindowsLocalGroupCollector.LocalUserFlags;
+using UserFlagSample = EMI.Infrastructure.Windows.Collectors.WindowsLocalGroupCollector.LocalUserFlagSample;
+using UserFlagCoverage = EMI.Infrastructure.Windows.Collectors.WindowsLocalGroupCollector.LocalUserFlagCoverage;
+using StateFlags = EMI.Infrastructure.Windows.Collectors.WindowsLocalGroupCollector.LocalUserStateFlags;
 
 internal static class WindowsLocalGroupTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        await CheckUserFlagsAsync(check);
         var collector = new WindowsLocalGroupCollector(() => true,
             _ => new WindowsLocalGroupCollector.GroupSnapshot(["Zeta", "Administrateurs"], "Present", Truncated: true));
         var result = await collector.CollectAsync(default);
@@ -60,5 +65,51 @@ internal static class WindowsLocalGroupTests
         {
             check(true, "Local group inventory propagates cancellation");
         }
+    }
+
+    private static async Task CheckUserFlagsAsync(Action<bool, string> check)
+    {
+        static Task<Collection> Sample(UserFlagSample sample) => new WindowsLocalGroupCollector(() => true,
+            _ => new WindowsLocalGroupCollector.GroupSnapshot([], "NotAccessible"), suppliedUserFlags: sample)
+            .CollectAsync(default);
+        static Observation Find(Collection report, string field) =>
+            report.Observations.Single(item => item.Entity == "localUsers.supplied" && item.Field == field);
+        const StateFlags disabled = StateFlags.Disabled;
+        const StateFlags locked = StateFlags.Locked;
+        const StateFlags both = disabled | locked;
+        var partial = await Sample(new(UserFlagCoverage.Partial, [
+            new(both, both), new(both, disabled), new(both, locked), new(disabled, 0), new(locked, 0), new(0, 0)
+        ]));
+        check(Find(partial, "sampleCoverage") is { Value: "Partial" } &&
+            Find(partial, "sampledUserRows") is { Value: 6, Unit: "count" } &&
+            Find(partial, "observedDisabledRows") is { Value: 2 } &&
+            Find(partial, "observedNotDisabledRows") is { Value: 2 } &&
+            Find(partial, "disabledFlagUnknownRows") is { Value: 2 } &&
+            Find(partial, "observedLockedRows") is { Value: 2 } &&
+            Find(partial, "observedNotLockedRows") is { Value: 2 } &&
+            Find(partial, "lockoutFlagUnknownRows") is { Value: 2 },
+            "Disabled and locked counts have independent unknown coverage and can both apply to the same row");
+        check(partial.Observations.Single(item => item.Entity == "localGroups") is
+                { Value: null, ValueStatus: "NotAccessible" } &&
+            partial.Observations.Where(item => item.Entity == "localUsers.supplied")
+                .All(item => item.Classification == DataClassification.Restricted && item.Value is string or int),
+            "Supplied user flags preserve group coverage and expose only classified counts and coverage");
+        var denied = await Sample(new(UserFlagCoverage.AccessDenied, []));
+        var empty = await Sample(new(UserFlagCoverage.Observed, []));
+        check(Find(denied, "sampledUserRows") is { Value: null, ValueStatus: "NotAccessible" } &&
+            Find(empty, "sampledUserRows") is { Value: 0, ValueStatus: "Present" },
+            "Access denial differs from an observed empty account sample");
+        var mismatched = await Sample(new(UserFlagCoverage.Observed, [new(disabled, locked)]));
+        var unexpected = await Sample(new(UserFlagCoverage.Partial, [new((StateFlags)1, 0)]));
+        var deniedWithRows = await Sample(new(UserFlagCoverage.AccessDenied, [new(both, 0)]));
+        check(new[] { mismatched, unexpected, deniedWithRows }.All(report =>
+                Find(report, "sampleCoverage") is { Value: "InvalidEvidence" } &&
+                Find(report, "observedLockedRows") is { Value: null, ValueStatus: "Unresolved" }),
+            "Contradictory samples cannot produce apparent known account state");
+        var excessive = await Sample(new(UserFlagCoverage.Observed,
+            Enumerable.Repeat(new UserFlags(both, 0), WindowsLocalGroupCollector.MaximumUserRows + 1).ToArray()));
+        check(Find(excessive, "sampleCoverage") is { Value: "LimitExceeded" } &&
+            Find(excessive, "sampledUserRows") is { Value: null, ValueStatus: "Unresolved" },
+            "Excessive account flag samples expose the limit without partial counts");
     }
 }
