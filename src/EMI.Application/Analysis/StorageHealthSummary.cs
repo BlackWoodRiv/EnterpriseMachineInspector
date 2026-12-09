@@ -4,6 +4,10 @@ namespace EMI.Application.Analysis;
 
 public readonly record struct StorageHealthCounts(int Healthy, int Warning, int Critical, int Unknown, int Invalid);
 
+public readonly record struct StorageTimingCounts(
+    int ObservedVolumes, int ComparablePairs, int SkewedPairs, int UnassessedPairs,
+    int VolumesWithStaleEvidence, int VolumesWithMissingEvidence, int VolumesWithInvalidEvidence, bool ValidInput);
+
 public static class StorageHealthSummary
 {
     private const int ObservationLimit = 4096;
@@ -19,30 +23,9 @@ public static class StorageHealthSummary
     {
         ArgumentNullException.ThrowIfNull(observations);
         _ = StorageCapacityHealth.Classify(null, null, warningPercent, criticalPercent);
-        if (observations.Count > ObservationLimit)
+        var groups = GroupCapacityEvidence(observations);
+        if (groups is null)
             return new(0, 0, 0, 0, 1);
-
-        var groups = new Dictionary<string, List<Observation>>(StringComparer.OrdinalIgnoreCase);
-        foreach (Observation observation in observations)
-        {
-            if (observation.EvidenceType != "Observed" || !IsCapacityField(observation))
-                continue;
-            if (string.IsNullOrWhiteSpace(observation.Entity))
-                return new(0, 0, 0, 0, 1);
-            if (!groups.ContainsKey(observation.Entity))
-            {
-                if (groups.Count >= EntityLimit)
-                    return new(0, 0, 0, 0, 1);
-                groups.Add(observation.Entity, []);
-            }
-        }
-
-        foreach (Observation observation in observations)
-        {
-            if (IsCapacityField(observation) && observation.Entity is not null
-                && groups.TryGetValue(observation.Entity, out var group))
-                group.Add(observation);
-        }
 
         int healthy = 0, warning = 0, critical = 0, unknown = 0, invalid = 0;
         foreach (var (entity, evidence) in groups)
@@ -57,6 +40,77 @@ public static class StorageHealthSummary
             }
         }
         return new(healthy, warning, critical, unknown, invalid);
+    }
+
+    /// <summary>
+    /// Counts timing states once per volume from one normalized snapshot. Stale, missing, and
+    /// invalid evidence counts can overlap; comparison states are mutually exclusive.
+    /// </summary>
+    public static StorageTimingCounts SummarizeTimed(IReadOnlyList<Observation> observations,
+        decimal warningPercent, decimal criticalPercent, DateTimeOffset reference, TimeSpan maximumAge, TimeSpan maximumPairSkew)
+    {
+        ArgumentNullException.ThrowIfNull(observations);
+        _ = StorageCapacityHealth.Classify(null, null, warningPercent, criticalPercent);
+        if (reference == default)
+            throw new ArgumentOutOfRangeException(nameof(reference));
+        if (maximumAge < TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(maximumAge));
+        if (maximumPairSkew < TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(maximumPairSkew));
+
+        var groups = GroupCapacityEvidence(observations);
+        if (groups is null)
+            return default;
+
+        int comparable = 0, skewed = 0, unassessed = 0, stale = 0, missing = 0, invalid = 0;
+        foreach (var (entity, evidence) in groups)
+        {
+            var assessment = StorageObservationAssessment.AssessContemporaneous(entity, evidence, warningPercent,
+                criticalPercent, reference, maximumAge, maximumPairSkew);
+            switch (assessment.PairTiming)
+            {
+                case StoragePairTiming.Comparable: comparable++; break;
+                case StoragePairTiming.Skewed: skewed++; break;
+                default: unassessed++; break;
+            }
+            if (assessment.Capacity == StorageSampleFreshness.Stale || assessment.Free == StorageSampleFreshness.Stale)
+                stale++;
+            if (assessment.Capacity == StorageSampleFreshness.Missing || assessment.Free == StorageSampleFreshness.Missing)
+                missing++;
+            if (assessment.Health.Status == StorageCapacityStatus.InvalidEvidence)
+                invalid++;
+        }
+        return new(groups.Count, comparable, skewed, unassessed, stale, missing, invalid, true);
+    }
+
+    private static Dictionary<string, List<Observation>>? GroupCapacityEvidence(IReadOnlyList<Observation> observations)
+    {
+        if (observations.Count > ObservationLimit)
+            return null;
+
+        var groups = new Dictionary<string, List<Observation>>(StringComparer.OrdinalIgnoreCase);
+        foreach (Observation observation in observations)
+        {
+            if (observation.EvidenceType != "Observed" || !IsCapacityField(observation))
+                continue;
+            if (string.IsNullOrWhiteSpace(observation.Entity))
+                return null;
+            if (!groups.ContainsKey(observation.Entity))
+            {
+                if (groups.Count >= EntityLimit)
+                    return null;
+                groups.Add(observation.Entity, []);
+            }
+        }
+
+        foreach (Observation observation in observations)
+        {
+            if (IsCapacityField(observation) && observation.Entity is not null
+                && groups.TryGetValue(observation.Entity, out var group))
+                group.Add(observation);
+        }
+
+        return groups;
     }
 
     private static bool IsCapacityField(Observation observation) => observation.Field is "capacity" or "free";

@@ -55,5 +55,21 @@ internal static class StorageHealthSummaryTests
             && Summarize(Enumerable.Repeat(ByteCount("Fixture", "used", 5), 4097).ToArray())
                 == new StorageHealthCounts(0, 0, 0, 0, 1),
             "The observation limit applies before classification");
+
+        StorageTimingCounts Timing(params Observation[] evidence) => StorageHealthSummary.SummarizeTimed(evidence,
+            20, 10, timestamp.AddMinutes(2), TimeSpan.FromMinutes(1), TimeSpan.FromSeconds(15));
+        var freshAt = timestamp.AddMinutes(2);
+        var timing = Timing(
+            ByteCount("LabMatching", "capacity", 100) with { ObservedAtUtc = freshAt },
+            ByteCount("LABMATCHING", "free", 30) with { ObservedAtUtc = freshAt.AddSeconds(-15) },
+            ByteCount("LabSkewed", "capacity", 100) with { ObservedAtUtc = freshAt },
+            ByteCount("LabSkewed", "free", 30) with { ObservedAtUtc = freshAt.AddSeconds(-16) },
+            ByteCount("LabOld", "capacity", 100),
+            ByteCount("LabInvalid", "free", 30) with { ObservedAtUtc = freshAt.AddTicks(1) });
+        check(timing == new StorageTimingCounts(4, 1, 1, 2, 1, 2, 1, true) &&
+            !JsonSerializer.Serialize(timing).Contains("Lab", StringComparison.Ordinal),
+            "Timing counts use each volume once, preserve overlapping gaps and carry no volume identifiers");
+        check(Timing(ByteCount(" ", "capacity", 100)) == default && Timing() is { ValidInput: true, ObservedVolumes: 0 },
+            "An invalid input group is not confused with an observed empty summary");
     }
 }
