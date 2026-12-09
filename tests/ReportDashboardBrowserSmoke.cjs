@@ -128,8 +128,11 @@ async function verifyFilters(page) {
 
     const absent = "fixture-no-matching-module-z2k17";
     assert.ok(!records.some(record => normalize(record.label).includes(absent)));
-    await query.fill(absent);
+    await query.focus();
+    await page.keyboard.type(absent);
     await verifyCounts(page, 0, total);
+    assert.equal(await query.evaluate(node => node === document.activeElement), true,
+        "empty-results feedback does not steal focus from the keyboard search");
     await page.emulateMedia({ media: "print" });
     assert.equal(await page.locator(ids.detail + ":visible").count(), total, "print ignores active filters");
     assert.equal(await page.locator(ids.detail + "[open]").count(), 0, "print does not open evidence implicitly");
@@ -137,7 +140,15 @@ async function verifyFilters(page) {
     await page.emulateMedia({ media: "screen" });
     await verifyCounts(page, 0, total);
 
-    await page.locator(ids.reset).click();
+    const reset = page.locator(ids.reset);
+    await query.focus();
+    await page.keyboard.press("Tab");
+    assert.equal(await status.evaluate(node => node === document.activeElement), true,
+        "the exact status selector follows search in the keyboard order");
+    await page.keyboard.press("Tab");
+    assert.equal(await reset.evaluate(node => node === document.activeElement), true,
+        "Clear filters is reachable by keyboard when no modules match");
+    await page.keyboard.press("Enter");
     assert.equal(await query.inputValue(), "", "reset clears the search");
     assert.equal(await status.inputValue(), "", "reset clears exact status");
     assert.equal(await query.evaluate(node => document.activeElement === node), true, "reset returns focus to search");
