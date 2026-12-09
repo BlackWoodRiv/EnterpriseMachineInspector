@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H49 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedShareAclEvidence.cs, tests/EMI.Tests/Collectors/24/WindowsShareTests.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H49 | In progress | Report approved share ACL observations separately from opaque NTFS evidence | J28 and criterion 24.3. Supplied synthetic local share ACL and separately approved opaque NTFS reference only. No path, network, SMB session, live ACL read or merge of permissions. |
 | MOD-H23 | Verified (portable criterion) | Estimate supported NTFS ACL access conservatively from scoped supplied evidence | J24 and criterion 25.4. Ordered approvals on owned synthetic ACL/token data only and explicit unknowns. No real token query, ACL access/change, access grant, bypass, or native AccessCheck parity. |
 | DOC-J35 | Verified | Publish verified offline NTFS principal criterion and direct queue status | Regenerate from exactly published ledger and keep Windows verification scoped. |
 | MOD-H22 | Verified (portable criterion) | Resolve approved offline NTFS principal references with explicit unresolved evidence | J23 and criterion 25.3. Approved synthetic supplied identifiers only. No account names, directory or network lookups, paths, ACL changes, or permission estimates. |
