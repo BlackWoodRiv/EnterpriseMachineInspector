@@ -19,6 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | REPORT-39B | Codex | 2026-12-09 | Own selected snapshot field comparison and reporting fixtures. Shared overlap: DEVELOPMENT-STATUS.md. Extend the existing invoked reporting fixture without editing the shared fixture runner. | Collector development, Windows smoke and existing report integrity tooling can proceed. |
+| WIN-31B | Codex shared runtime inventory | 2026-12-09 | Module 31 collector and fixtures, Windows smoke and README. Coordinate changes to runtime evidence and shared smoke files. | Other independent collectors and reporting can proceed. |
 
 ## Parallel implementation queue
 
@@ -54,7 +55,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-04A | Verified (portable) | Separate the fixed-volume collector and add volume GUID, label, free/used capacity and provenance. | Local Windows read APIs |
 | WIN-04 | Partial | Physical disks, partitions, mount-only volumes and BitLocker coverage remain pending. | Local APIs |
 | WIN-31A | Verified (portable) | Separate module 31 and add local .NET Framework 4 Full release evidence with conservative version mapping. | Local registry reads |
-| WIN-31 | Partial | SDK/shared runtime inventory and approved environment metadata. | Route environment values through the CORE-02 policy |
+| WIN-31B | In progress | Report allowlisted shared runtime versions from Windows installer registration. | Local registry reads only |
+| WIN-31 | Partial | Add SDK inventory, unregistered installations and approved environment metadata. | Route environment values through the CORE-02 policy |
 | WIN-38A | Verified (portable) | Separate module 38 and collect locally configured Windows Time mode, peers and client settings with source and coverage. | Local registry reads |
 | WIN-38 | Partial | Obtain live Windows Time synchronization source and last-sync evidence. Local and Group Policy configuration are collected separately. | Read-only Windows validation |
 | WIN-08A | Verified (portable) | Add machine and current-user uninstall registry inventory with source coverage. | Local registry reads |
