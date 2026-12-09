@@ -61,13 +61,13 @@ public sealed partial class WindowsLicenseCollector : ICollector
             WindowsActivationEvidence? activation = readApprovedActivation();
             var (observedState, activationStatus) = Normalize(activation?.Coverage, activation?.State);
             observations.Add(new("windowsLicense.activation", "activationState", observedState,
-                "Supplied normalized activation evidence", DateTimeOffset.UtcNow, ValueStatus: activationStatus));
-            if (activation?.Licensing is { } licensing)
-            {
-                var (channel, channelStatus) = Normalize(licensing.Coverage, licensing.Channel);
-                observations.Add(new("windowsLicense.licensing", "licenseChannel", channel,
-                    "Supplied normalized licensing metadata", DateTimeOffset.UtcNow, ValueStatus: channelStatus));
-            }
+                "Supplied normalized activation evidence", DateTimeOffset.UtcNow,
+                ValueStatus: activationStatus, Classification: DataClassification.Restricted));
+            var licensing = activation?.Licensing;
+            var (channel, channelStatus) = Normalize(licensing?.Coverage ?? WindowsLicensingCoverage.NotCollected, licensing?.Channel);
+            observations.Add(new("windowsLicense.licensing", "licenseChannel", channel,
+                "Supplied normalized licensing metadata", DateTimeOffset.UtcNow,
+                ValueStatus: channelStatus, Classification: DataClassification.Restricted));
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial, readApprovedActivation is null

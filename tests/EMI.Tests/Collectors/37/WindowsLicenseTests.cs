@@ -1,3 +1,4 @@
+using EMI.Reporting;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
@@ -74,6 +75,36 @@ internal static class WindowsLicenseTests
                 Activation(result) is { Value: "Activated", ValueStatus: "Present" },
                 "License channel denial and uncertainty preserve independent activation evidence");
         }
+
+        check(recognized.Observations.Single() is { Classification: DataClassification.Internal } &&
+            channelWithoutActivation.Observations.Single(item => item.Field == "editionSku") is
+                { Classification: DataClassification.Internal },
+            "Edition-only evidence remains internal, even when supplied licensing makes the report restricted");
+        check(Activation(channelWithoutActivation).Classification == DataClassification.Restricted &&
+            Channel(channelWithoutActivation).Classification == DataClassification.Restricted &&
+            Channel(activatedWithoutEdition) is { Value: null, ValueStatus: "NotCollected", Classification: DataClassification.Restricted },
+            "Supplied channel and activation keep independent restricted labels, including an uncollected channel");
+
+        var reportTime = DateTimeOffset.UnixEpoch.AddDays(1);
+        var directory = Directory.CreateTempSubdirectory("emi-licensing-report-");
+        try
+        {
+            var descriptor = new CollectorDescriptor("37", "Licenses");
+            var report = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", reportTime, reportTime,
+                RunStatus.Partial, [new(Guid.NewGuid(), descriptor, reportTime, reportTime, 0, channelWithoutActivation)]);
+            ReportWriter.Write(report, directory);
+            var snapshot = ReportValidator.LoadSnapshot(directory);
+            check(snapshot is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                snapshot.Report?.Runs.SingleOrDefault()?.Result.Observations.Single(item => item.Field == "licenseChannel")
+                    .Classification == DataClassification.Restricted,
+                "The standard validated JSON bundle retains the restricted classification");
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            check(html.Contains("Classification: Restricted", StringComparison.Ordinal) &&
+                html.Contains("licenseChannel", StringComparison.Ordinal) &&
+                !html.Contains("productKey", StringComparison.OrdinalIgnoreCase),
+                "The standard HTML output marks the bundle without adding secret identifiers");
+        }
+        finally { directory.Delete(recursive: true); }
 
         var unsupported = new WindowsLicenseCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
