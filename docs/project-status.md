@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [8f36ea5d](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/8f36ea5d34b7b81b1a10a7bf9fc26ed4c7b6f57f).
+Evidence snapshot: **2026-12-09 UTC** at [4e5ac892](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/4e5ac892ba58754fa3e39df00529a3f57c840a38).
 
-**Implementation coverage: 117/232 criteria (50.4%).**
+**Implementation coverage: 118/232 criteria (50.9%).**
 Modules: 1 complete, 37 partial, 2 not started, out of 40.
 Platform evidence: 0 full Windows, 23 scoped Windows, 13 portable fixtures, 4 not verified.
 
@@ -25,7 +25,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | ID | Module | Criteria | Implementation | Platform evidence |
 | --- | --- | ---: | --- | --- |
 | 01 | [Execution context](#module-01) | 3/6 (50%) | Partial | Scoped Windows |
-| 02 | [Operating system](#module-02) | 3/7 (42%) | Partial | Scoped Windows |
+| 02 | [Operating system](#module-02) | 4/7 (57%) | Partial | Scoped Windows |
 | 03 | [Hardware](#module-03) | 9/12 (75%) | Partial | Scoped Windows |
 | 04 | [Storage](#module-04) | 5/9 (55%) | Partial | Scoped Windows |
 | 05 | [Windows users and groups](#module-05) | 1/5 (20%) | Partial | Scoped Windows |
@@ -85,7 +85,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-02A): Report baseline OS identity, architecture, reported install date, and inferred boot time.
 - Delivered (WIN-02B): Report observed BIOS or UEFI boot mode without guessing an unknown mode.
 - Delivered (WIN-02D): Report registry numeric build and revision coverage independently of live OS version.
-- Open: Cross-check build and architecture and distinguish upgrade-reported installation date from an original install date.
+- Delivered (MOD-H28): Cross-check build and architecture and distinguish upgrade-reported installation date from an original install date.
 - Open: Report supported servicing lifecycle, activation metadata, and current device or domain join state.
 - Open: Report applicable runtime and SDK, feature and role, regional, and system settings inventory.
 - Open: Report OS security, update history, virtualization, and recovery evidence with source limitations.

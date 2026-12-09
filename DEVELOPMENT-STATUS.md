@@ -45,11 +45,10 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| DOC-01Z | Codex | 2026-12-09 | docs/project-status.md and docs/module-completion-wave-h.md; shared overlap: DEVELOPMENT-STATUS.md. | Other implementation work may proceed. |
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 117/232 (50.4%). Wave H has three finished tasks (MOD-H11/H13/H37), two newly credited criteria (MOD-H13/H37), and seven partials (MOD-H02/H03/H07/H09/H12/H27/H38). The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 118/232 (50.9%). Wave H has three finished tasks (MOD-H11/H13/H37), two newly credited criteria (MOD-H13/H37), and seven partials (MOD-H02/H03/H07/H09/H12/H27/H38). The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -62,7 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
-| DOC-01Z | In progress | Publish the refreshed Module 02 rubric and Wave H checkpoint | Generate the evidence snapshot from the hosted-verified ledger. |
+| DOC-01Z | Verified (documentation) | Publish the refreshed Module 02 rubric and Wave H checkpoint | Evidence snapshot generated and checked against the hosted-verified ledger. |
 | MOD-H59 | Verified (portable partial) | Separate supplied licensing metadata from Windows edition and activation | Typed synthetic licensing channel coverage. Native source and entitlement evidence remain open. |
 | MOD-H28 | Verified (hosted Windows smoke) | Cross-check OS architecture and installation record evidence | [Windows job 148435494091](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48341107319/job/148435494091) passed on the exact delivery commit. Registry records remain scoped to reported timestamps. |
 | MOD-H38 | Verified (portable partial) | Calculate timed CPU and process I/O counter deltas | Supplied process samples only. Native Windows process counter acquisition and report integration remain open. |
@@ -1133,3 +1132,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H28 | Cross-check OS architecture and installation record evidence | Eight new portable checks cover independent registry and architecture sources, agreement, conflicts, and missing or malformed evidence. Release, schema and console smoke passed. Hosted Windows assertions compare native results to CIM and registry observations. Criterion credit pending hosted verification. |
 | 2026-12-09 | MOD-H59 | Separate supplied licensing metadata from Windows edition and activation | Release build clean, 1473 portable assertions with six new licensing checks, schema and console smoke passed. Typed channel metadata preserves denied, missing, uncollected and contradictory coverage independently of edition and activation. No native or criterion credit. |
 | 2026-12-09 | MOD-H28 | Credit OS criterion 02.4 with hosted smoke evidence | Exact delivery 5ce42eb passed [Windows smoke](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48341107319/job/148435494091) and portable CI. The hosted smoke checks install record comparisons, runtime build, and the native architecture against the approved local evidence. |
+| 2026-12-09 | DOC-01Z | Publish the refreshed Module 02 rubric and Wave H checkpoint | Generated status reproduced from the exact credited ledger at 4e5ac89. Module 02 is 4/7 and the project has 118/232 verified criteria. |
