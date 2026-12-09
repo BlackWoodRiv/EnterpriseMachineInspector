@@ -36,6 +36,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | MOD-H22 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedAclPrincipalEvidence.cs, tests/EMI.Tests/Analysis/AclEntryEvidenceTests.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| DOC-J35 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,6 +51,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J35 | In progress | Publish verified offline NTFS principal criterion and direct queue status | Regenerate from exactly published ledger and keep Windows verification scoped. |
 | MOD-H22 | In progress | Resolve approved offline NTFS principal references with explicit unresolved evidence | J23 and criterion 25.3. Approved synthetic supplied identifiers only. No account names, directory or network lookups, paths, ACL changes, or permission estimates. |
 | DOC-J34 | Verified | Publish verified startup criteria and exact module completion status | Regenerate from exactly published ledger and keep Windows verification scoped. |
 | WIN-21C | Verified (portable criterion) | Report scoped startup artifact signer evidence and static version metadata | Criterion 21.4 for approved synthetic artifacts and already-declared signer evidence only, exact byte fingerprint match. No opening external paths, startup execution, private keys, live signer trust or Windows validation. |
