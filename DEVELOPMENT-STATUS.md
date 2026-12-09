@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| APP-12J | Jarvis | 2026-12-09 | tests/EMI.StaticBundle.Fixtures/VerifyOwnedPublish.py; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| APP-12J | In progress | Make owned single-file publish acceptance reproducible for Linux and Windows targets | Criterion 12.5 supplemental fixture only. Default offline restore against the installed SDK; optional caller-supplied local official host pack. Never execute, inspect external artifacts, or claim Windows runtime verification. |
+| APP-12J | Verified (portable partial) | Make owned single-file publish acceptance reproducible for Linux and Windows targets | Criterion 12.5 supplemental fixture only. Default offline restore against the installed SDK; optional caller-supplied local official host pack. Never execute, inspect external artifacts, or claim Windows runtime verification. |
 | APP-12I | Verified (portable partial) | Validate bounded single-file deployment evidence with owned publish fixtures | Criterion 12.5 portable slice. Use synthetic and owned SDK publish outputs only. Inspect fixed marker/header fields, no extraction, no execution, no user artifacts, and no inferred obfuscation or deployment outside reviewed support. |
 | DOC-J16 | Verified | Publish static application identity and runtime criterion | Documentation only. No live application discovery, runtime check or direct queue slot increase. |
 | APP-12H | Verified (criterion complete) | Report scoped application identity, image architecture, hosting and declared runtime | Criterion 12.4. Explicit typed normalized input and owned synthetic PE bytes only; no target execution, file discovery, runtime activity claim, live application paths or configuration values. |
@@ -1253,3 +1252,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-12H | Report scoped application identity, image architecture, hosting and declared runtime | Release 0 warnings/errors, 1610 .NET assertions (six new), 88 Python checks and console smoke. Restricted JSON/HTML preserve approved labels, PE header machine, declared runtime and corroborated/contradictory hosting. No target load or execution. Module 12 live roots and target-fixture acceptance remain open. |
 | 2026-12-09 | DOC-J16 | Publish static application identity and runtime criterion | Generated exact ledger snapshot and passed generator check. 135/232 (58.2%); module 12 has 3 of 5 criteria, no Windows or discovery claims. |
 | 2026-12-09 | APP-12I | Validate bounded single-file deployment evidence with owned publish fixtures | Release 0 warnings/errors, 1610 .NET assertions, 88 Python checks and console smoke. Ten focused checks, including actual SDK 10.0.404 linux-x64 framework-dependent single-file and normal apphost publishes; fixtures not executed. First real publish caught a marker mismatch, corrected before final regression. Windows target and independently verified obfuscated fixture remain open; no 12.5 credit. |
+| 2026-12-09 | APP-12J | Make owned single-file publish acceptance reproducible for Linux and Windows targets | Python syntax check and 10 focused checks for each linux-x64 and win-x64 with SDK 10.0.404. Windows binaries were cross-published from the official 10.0.15 host pack and only inspected, not run. Network restore disabled in fixture script. Independently verified obscured metadata fixture remains open; 12.5 not credited. |
