@@ -73,5 +73,28 @@ internal static class DatabaseProviderCoverageTests
             DatabaseProviderCoverage.CompareAmbiguity([maximum, ["Npgsql"]], []) is null &&
             DatabaseProviderCoverage.CompareAmbiguity([], [maximum, ["Npgsql"]]) is null,
             "An empty comparison invents no evidence and either input limit rejects the comparison atomically");
+        DatabaseMetadataPresence[] metadata =
+        [
+            new(true, true), new(true, false), new(false, true),
+            new(false, false), new(true, true)
+        ];
+        var presence = DatabaseProviderCoverage.SummarizeMetadata(metadata);
+        check(presence == new DatabaseMetadataPresenceCounts(2, 1, 1, 1, false) &&
+            DatabaseProviderCoverage.SummarizeMetadata(metadata.Reverse().ToArray()) == presence,
+            "Metadata presence counts all four independent declaration combinations, regardless of order");
+        check(DatabaseProviderCoverage.SummarizeMetadata([]) == default,
+            "Empty metadata evidence invents no declarations");
+        var maximumMetadata = Enumerable.Repeat(new DatabaseMetadataPresence(false, true),
+            DatabaseProviderCoverage.MaximumEvidenceRows).ToArray();
+        check(DatabaseProviderCoverage.SummarizeMetadata(maximumMetadata) ==
+            new DatabaseMetadataPresenceCounts(0, 0, DatabaseProviderCoverage.MaximumEvidenceRows, 0, false) &&
+            DatabaseProviderCoverage.SummarizeMetadata([.. maximumMetadata, new(true, true)]) ==
+            new DatabaseMetadataPresenceCounts(0, 0, 0, 0, true),
+            "Metadata coverage enforces the exact row budget and rejects overflow atomically");
+        bool nullRejected = false;
+        try { DatabaseProviderCoverage.SummarizeMetadata(null!); }
+        catch (ArgumentNullException) { nullRejected = true; }
+        check(nullRejected, "Null metadata input is rejected rather than counted as absent declarations");
+
     }
 }
