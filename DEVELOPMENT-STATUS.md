@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H46 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedStartupProducerLink.cs, tests/EMI.Tests/Collectors/21/WindowsStartupTests.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H46 | In progress | Correlate approved startup entries with normalized app service and task declarations | Criterion 21.3/J27 with mocked existing normalized producer outputs and exact scoped identities only. No path expansion, command values, registry/native reads, task execution or inferred startup activity. |
 | MODULE-18AC | Verified (criterion complete) | Credit exact synthetic event retention and denied-range coverage | Criterion 18.3/J06: existing hosted synthetic job 148431037609 plus normalized portable EventWindowReport evidence. No rerun, additional source, live Application channel or real retention scope. |
 | MODULE-18AB | Verified (criterion complete) | Credit verified hosted event filtering and structured fallback | Criterion 18.2 only. Exact already-approved hosted synthetic job 148426284072; no rerun, source mutation, product registration, live Application channel or retention claim. |
 | DOC-J33 | Verified | Publish verified entity comparison and scoped Event Log criteria | Documentation only. Compare verified fixture plus two exact historically approved disposable Windows Event Log criteria; no live reader, new Windows execution or migration claim. |
