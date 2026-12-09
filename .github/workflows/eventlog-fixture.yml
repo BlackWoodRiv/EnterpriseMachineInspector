@@ -1,0 +1,25 @@
+name: Disposable Windows Event Log fixture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/eventlog-fixture.yml'
+      - 'tests/WindowsEventLogFixtureSmoke.ps1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  eventlog-fixture:
+    if: github.repository == 'BlackWoodRiv/EnterpriseMachineInspector' && github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the synthetic channel and read-only event queries
+        shell: powershell
+        run: ./tests/WindowsEventLogFixtureSmoke.ps1
