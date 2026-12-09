@@ -30,6 +30,7 @@ public static class ModuleProgressCriteria01To20
                 new("Distinguish installed physical bytes from OS-usable RAM.", "WIN-03C"),
                 new("Distinguish process-visible CPU count from Windows active processor and group counts.", "WIN-03D"),
                 new("Report the Windows process memory page size in bytes with source context.", "WIN-03F"),
+                new("Report native virtual-memory allocation granularity independently of page size.", "WIN-03G"),
                 new("Inventory physical CPU topology, cache, clocks, and memory modules."),
                 new("Inventory GPUs and display, device, battery, sensor, and TPM evidence with unknowns preserved."),
                 new("Inventory physical disks and distinguish them from virtual devices without treating unsupported sensors as zero.")),

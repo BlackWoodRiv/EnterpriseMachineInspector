@@ -114,8 +114,9 @@ internal static class ModuleProgressCriteria21To40
             new("Report approved product activation and licensing metadata separately from edition"),
             new("Present supplied entitlement evidence and visible expiry metadata without claiming legal compliance")),
 
-        new("38", ModulePlatformValidation.PortableFixtures,
+        new("38", ModulePlatformValidation.WindowsPartial,
             new("Report locally configured Windows Time mode, peers and client settings with explicit coverage", "WIN-38A"),
+            new("Derive local time and offset from one UTC instant, with skipped and repeated wall-hour coverage in fixtures", "WIN-38C"),
             new("Verify local time, UTC time and timezone correspondence across supported Windows configurations"),
             new("Report actual synchronization status, source and last successful sync separately from configuration"),
             new("Report existing offset evidence without initiating synchronization or unapproved network requests")),

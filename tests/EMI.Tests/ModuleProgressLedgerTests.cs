@@ -43,6 +43,17 @@ internal static class ModuleProgressLedgerTests
                 definition.Criteria.Any(criterion => criterion.EvidenceTask is null)),
             "A specific delivered slice and Windows smoke evidence do not promote unfinished collectors to complete");
 
+        var hardware = definitions.Single(item => item.Id == "03");
+        var windowsTime = definitions.Single(item => item.Id == "38");
+        var sdk = definitions.Single(item => item.Id == "31");
+        check(hardware.Criteria.Count(criterion => criterion.EvidenceTask == "WIN-03G") == 1 &&
+            windowsTime.Validation == ModulePlatformValidation.WindowsPartial &&
+            windowsTime.Criteria.Count(criterion => criterion.EvidenceTask == "WIN-38C") == 1 &&
+            windowsTime.Criteria.Any(criterion => criterion.EvidenceTask is null &&
+                criterion.Title.Contains("actual synchronization", StringComparison.Ordinal)) &&
+            !sdk.Criteria.Any(criterion => criterion.EvidenceTask is "WIN-31C" or "WIN-31D"),
+            "Shipped hardware and time slices count without closing synchronization or a fixture-only SDK adapter");
+
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,
             new ModuleDeliveryCriterion("Synthetic completed criterion", "FIXTURE-01")));
