@@ -43,8 +43,22 @@ class CandidateChecksumTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertEqual(json.loads(result.stdout), {"verified": 2})
 
+    def test_path_timestamp_disagreement_does_not_hide_windows_file_identity(self):
+        import runpy
+        from types import SimpleNamespace
+        compare = runpy.run_path(str(TOOL))["same_path_entry"]
+        current = SimpleNamespace(st_dev=2, st_ino=3, st_size=4, st_mtime_ns=6, st_ctime_ns=7)
+        stale_path = SimpleNamespace(**(vars(current) | {"st_mtime_ns": 5}))
+        replaced = SimpleNamespace(**(vars(stale_path) | {"st_ino": 8}))
+        resized = SimpleNamespace(**(vars(stale_path) | {"st_size": 5}))
+        self.assertTrue(compare(stale_path, current, compare_times=False))
+        self.assertFalse(compare(stale_path, current, compare_times=True))
+        self.assertFalse(compare(replaced, current, compare_times=False))
+        self.assertFalse(compare(resized, current, compare_times=False))
+
     def test_equal_size_tampering_is_rejected(self):
         created = self.cli("create", "emi.exe")
+        self.assertEqual(created.returncode, 0, created.stderr)
         (self.directory / "emi.exe").write_bytes(b"X" * len(b"synthetic release binary"))
         self.assert_rejected(self.cli("verify", data=created.stdout), 1)
 

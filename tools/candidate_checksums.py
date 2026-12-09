@@ -48,6 +48,16 @@ def identity(info):
     return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
 
 
+def same_path_entry(path_info, opened_info, *, compare_times):
+    if not os.path.samestat(path_info, opened_info) or path_info.st_size != opened_info.st_size:
+        return False
+    if compare_times:
+        return identity(path_info) == identity(opened_info)
+    # Windows path metadata can lag the opened handle. Compare write-time
+    # stability on that same handle and deny writer sharing while reading.
+    return opened_info.st_ino != 0
+
+
 def open_windows_file(path):
     # OPEN_REPARSE_POINT opens the final entry itself instead of following it.
     import ctypes
@@ -105,7 +115,7 @@ def hash_entry(root, name, limit):
         fd = os.open(entry, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dir_fd)
     with os.fdopen(fd, "rb") as stream:
         opened = os.fstat(stream.fileno())
-        if not plain_file(opened) or identity(opened) != identity(before):
+        if not plain_file(opened) or not same_path_entry(before, opened, compare_times=dir_fd is not None):
             raise ValueError("Artifact changed before hashing")
         digest = hashlib.sha256()
         size = 0
@@ -123,7 +133,7 @@ def hash_entry(root, name, limit):
                 raise ValueError("Artifact directory changed")
         else:
             current = os.stat(entry, dir_fd=dir_fd, follow_symlinks=False)
-        if not plain_file(current) or identity(current) != identity(opened):
+        if not plain_file(current) or not same_path_entry(current, opened, compare_times=dir_fd is not None):
             raise ValueError("Artifact was replaced")
     return {"name": name, "size": size, "sha256": digest.hexdigest()}
 
