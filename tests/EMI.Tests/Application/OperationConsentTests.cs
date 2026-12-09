@@ -91,6 +91,7 @@ internal static class OperationConsentTests
         CheckCumulativeBudget(check, request, approval, now);
         CheckScanOwnership(check, request, approval, now);
         CheckWindowsFileScope(check);
+        WindowsFileTraversalTests.Run(check);
     }
 
     private static void CheckCumulativeBudget(Action<bool, string> check, OperationRequest request,

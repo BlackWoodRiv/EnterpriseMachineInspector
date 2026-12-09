@@ -19,7 +19,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | WIN-03D | Codex processor counts | 2026-12-09 | Own module 03 collector and fixtures. Shared overlap: tests/WindowsSmoke.ps1, README.md and DEVELOPMENT-STATUS.md. | Other collectors and release tools can proceed. |
-| FS-19A | Codex | 2026-12-09 | Own fixture-backed traversal policy for module 19 with depth, entry and reparse boundaries. Shared overlap: DEVELOPMENT-STATUS.md. Reuse an existing fixture entry point or coordinate runner changes. | Live collector registration, CI and Windows smoke can proceed. |
 
 ## Parallel implementation queue
 
@@ -104,7 +103,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-20 | Partial | Add bounded folder traversal and approved task schedule metadata. | Local read APIs and scoped policy |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
 | APP-12, APP-13, APP-14, APP-15, APP-16 | Ready for fixtures | Application discovery, config precedence, passive DB connection metadata, dependencies/SBOM, log parsing and analytics. Develop separately from synthetic roots and inputs. | CORE-02 for live file access; distinct approval for active DB |
-| FS-19A | In progress | Exercise bounded scoped traversal with synthetic entries, refusing reparse descent and recording incomplete coverage. | Synthetic traversal fixtures; live I/O stays gated by CORE-02 |
+| FS-19A | Verified (portable fixtures) | Exercise bounded scoped traversal with synthetic entries, refusing reparse descent and recording incomplete coverage. | Synthetic traversal fixtures; live I/O stays gated by CORE-02 |
 | FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
 | ANALYSIS-32, ANALYSIS-33, ANALYSIS-34, ANALYSIS-35, ANALYSIS-40 | Ready for fixtures | App health, evidence graph, offline advisory matching, system health and versioned compliance rules. | Use synthetic normalized observations first; live correlation depends only on relevant producers |
 | REPORT-39A | Verified (portable) | Check schema compatibility, machine identity evidence and equivalent planned module scope before comparing synthetic snapshots. | In-memory fixtures |
@@ -206,3 +205,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REL-05A | Add bounded candidate artifact checksums | Six end-to-end synthetic tests passed including tamper and symlink rejection. Windows opening, real artifacts, signing and SBOM remain unverified. |
 | 2026-12-09 | REL-06A | Document operator acceptance scenarios and sign-off | Verified three repo links and five scenario/result rows. No Windows UAT was run and owner acceptance remains open. |
 | 2026-12-09 | WIN-20A | Added Restricted path, enablement and runtime state for visible tasks in the local root and two fixed Windows folders. Each folder is capped at 128 entries. | Release build and 318 portable assertions passed, module 20 planning reported partial availability, and the [Windows Server 2022 smoke check passed](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48219084972/job/148014340592). It requires a readable root and checks the inbox Defrag task when present. Broader folder traversal and approved schedule metadata remain pending. |
+| 2026-12-09 | FS-19A | Added bounded traversal over a rooted provider with depth and entry limits, Windows child-name checks, reparse exclusion and incomplete coverage counters. | Release build passed with zero warnings, 324 assertions passed and report schema validation passed. Live traversal remains gated on a handle-based provider and consent enforcement. |

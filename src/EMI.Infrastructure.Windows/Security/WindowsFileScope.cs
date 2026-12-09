@@ -34,11 +34,11 @@ public static class WindowsFileScope
     private static bool HasOnlySafeComponents(string path) =>
         path.Split('\\').All(IsSafeComponent);
 
-    private static bool IsSafeComponent(string component)
+    internal static bool IsSafeComponent(string component)
     {
         if (component.Length == 0 || char.IsWhiteSpace(component[0]) ||
             component[^1] is '.' or ' ' || component.Any(char.IsControl) ||
-            component.IndexOfAny(['<', '>', ':', '"', '|', '?', '*']) >= 0)
+            component.IndexOfAny(['<', '>', ':', '"', '|', '?', '*', '/', '\\']) >= 0)
             return false;
 
         int dot = component.IndexOf('.');
