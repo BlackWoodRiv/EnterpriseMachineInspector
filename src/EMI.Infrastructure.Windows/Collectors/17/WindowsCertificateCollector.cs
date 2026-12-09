@@ -78,6 +78,9 @@ public sealed class WindowsCertificateCollector : ICollector
                 observations.Add(new Observation(entity, "keyUsageFlags", entry.KeyUsage?.Flags,
                     $"{source}; X.509 Key Usage (2.5.29.15)", observedAt,
                     ValueStatus: entry.KeyUsage?.Status ?? "Missing"));
+                observations.Add(new Observation(entity, "extendedKeyUsageOids", entry.ExtendedKeyUsage?.Oids,
+                    $"{source}; X.509 Extended Key Usage (2.5.29.37)", observedAt,
+                    ValueStatus: entry.ExtendedKeyUsage?.Status ?? "Missing"));
                 string validity = entry.NotBeforeUtc > entry.NotAfterUtc ? "InconsistentDates"
                     : observedAt < entry.NotBeforeUtc ? "NotYetValid"
                     : observedAt > entry.NotAfterUtc ? "Expired"
@@ -110,7 +113,7 @@ public sealed class WindowsCertificateCollector : ICollector
                         new DateTimeOffset(certificate.NotBefore).ToUniversalTime(),
                         new DateTimeOffset(certificate.NotAfter).ToUniversalTime(),
                         certificate.SignatureAlgorithm.Value, certificate.GetKeyAlgorithm(),
-                        ReadKeyUsage(certificate.Extensions)));
+                        ReadKeyUsage(certificate.Extensions), ReadExtendedKeyUsage(certificate.Extensions)));
                 }
                 catch (CryptographicException)
                 {
@@ -147,9 +150,41 @@ public sealed class WindowsCertificateCollector : ICollector
         }
     }
 
+    internal static ExtendedKeyUsageEvidence ReadExtendedKeyUsage(IEnumerable<X509Extension> extensions)
+    {
+        const string extendedKeyUsageOid = "2.5.29.37";
+        const int maximumEncodedBytes = 16 * 1024;
+        const int maximumOids = 256;
+        var matches = extensions.Where(extension => extension.Oid?.Value == extendedKeyUsageOid).Take(2).ToArray();
+        if (matches.Length == 0)
+            return new(null, "Missing");
+        if (matches.Length > 1)
+            return new(null, "Unresolved");
+        if (matches[0].RawData.Length > maximumEncodedBytes)
+            return new(null, "Truncated");
+
+        try
+        {
+            var usage = new X509EnhancedKeyUsageExtension(matches[0], matches[0].Critical);
+            var oids = usage.EnhancedKeyUsages.Cast<Oid>().Select(oid => oid.Value).ToArray();
+            if (oids.Length > maximumOids)
+                return new(null, "Truncated");
+            if (oids.Length == 0 || oids.Any(string.IsNullOrEmpty))
+                return new(null, "Unresolved");
+
+            return new(string.Join(",", oids), "Present");
+        }
+        catch (CryptographicException)
+        {
+            return new(null, "Unresolved");
+        }
+    }
+
+    internal sealed record ExtendedKeyUsageEvidence(string? Oids, string Status);
     internal sealed record KeyUsageEvidence(int? Flags, string Status);
     internal sealed record CertificateEntry(string Fingerprint, DateTimeOffset NotBeforeUtc, DateTimeOffset NotAfterUtc,
-        string? SignatureAlgorithmOid = null, string? PublicKeyAlgorithmOid = null, KeyUsageEvidence? KeyUsage = null);
+        string? SignatureAlgorithmOid = null, string? PublicKeyAlgorithmOid = null, KeyUsageEvidence? KeyUsage = null,
+        ExtendedKeyUsageEvidence? ExtendedKeyUsage = null);
     internal sealed record StoreSnapshot(IReadOnlyList<CertificateEntry> Entries, bool Truncated = false,
         int UnreadableEntries = 0);
 }

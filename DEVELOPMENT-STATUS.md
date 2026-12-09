@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-17D | Codex | 2026-12-09 | Own module 17 Extended Key Usage metadata and fixtures, plus README.md and DEVELOPMENT-STATUS.md. | Other collectors and Windows smoke can proceed. |
 | WIN-24A | Codex local share inventory | 2026-12-09 | New module 24 collector and fixtures, collector registration, shared fixture runner and Windows smoke. README is outside this reservation. | Other independent collectors and reporting can proceed. |
 
 ## Parallel implementation queue
@@ -74,8 +73,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-17A | Verified (portable) | Read selected LocalMachine certificate stores and report public fingerprints and validity metadata. | Local read APIs |
 | WIN-17B | Verified (Windows CI) | Report public-key and signature algorithm OIDs without key export or trust evaluation. | Local certificate stores |
 | WIN-17C | Verified (portable) | Report the declared X.509 Key Usage extension flags from existing certificate stores. | Local certificate stores and synthetic extensions |
-| WIN-17D | In progress | Report declared Extended Key Usage OIDs from the existing machine-store inventory. | Local certificate stores and synthetic extensions |
-| WIN-17 | Partial | Add store coverage, extended key usage and offline-safe trust or binding analysis in later scopes. | WIN-17A and policy |
+| WIN-17D | Verified (portable) | Report declared Extended Key Usage OIDs from the existing machine-store inventory. | Local certificate stores and synthetic extensions |
+| WIN-17 | Partial | Add store coverage and offline-safe trust or binding analysis in later scopes. | WIN-17A and policy |
 | WIN-11, WIN-18 | Ready | IIS topology and authorized event data. | Explicit scope gate for extra event channels or ETW, IIS fixture for live verification |
 | WIN-23A | Verified (Windows CI) | Add read-only Windows restart-marker inventory with source-specific results. | Local registry reads |
 | WIN-23 | Partial | Add installed KB, update history, support and policy metadata. | Local servicing and history APIs |
@@ -157,3 +156,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-17C | Added the declared X.509 Key Usage bitmask, preserving missing and unresolved extensions. | Release build passed with zero warnings, 193 portable assertions passed, and schema and module planning passed. Live Windows collection of these flags remains unverified. |
 | 2026-12-09 | REPORT-36A | Added module pairing for compatible snapshots with explicit incomplete, changed version and changed coverage outcomes. | Release build passed with zero warnings and 206 portable assertions passed. Entity matching, field deltas and CLI integration remain pending. |
 | 2026-12-09 | WIN-06C | Added Restricted IPv6 interface index and MTU observations with explicit inapplicable and inaccessible states. | Release build and 195 portable assertions passed. [GitHub Actions run 48216277442](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48216277442) passed; Windows smoke compares both fields when the runner exposes an IPv6 interface. Routes and endpoint ownership remain pending. |
+| 2026-12-09 | WIN-17D | Added declared Extended Key Usage purpose OIDs with explicit missing, unresolved and truncated results. | Release build passed with zero warnings, 210 portable assertions passed, and schema and module planning passed. Live Windows verification of these fields remains pending. |

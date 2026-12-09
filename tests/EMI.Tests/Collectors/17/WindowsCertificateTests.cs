@@ -24,7 +24,21 @@ internal static class WindowsCertificateTests
             WindowsCertificateCollector.ReadKeyUsage([extension, extension]) is { Flags: null, Status: "Unresolved" },
             "Missing, malformed and duplicate Key Usage extensions preserve coverage");
 
-        var cert = new Entry(fingerprint, now.AddDays(-3), now, "1.2.840.113549.1.1.11", "1.2.840.113549.1.1.1", keyUsage);
+        var purposes = new OidCollection { new("1.3.6.1.5.5.7.3.1"), new("1.3.6.1.5.5.7.3.2") };
+        var extended = new X509EnhancedKeyUsageExtension(purposes, critical: false);
+        var extendedUsage = WindowsCertificateCollector.ReadExtendedKeyUsage([extended]);
+        var malformedExtended = new X509Extension("2.5.29.37", [0x05, 0x00], critical: false);
+        var largeExtended = new X509Extension("2.5.29.37", new byte[16 * 1024 + 1], critical: false);
+        check(extendedUsage is { Oids: "1.3.6.1.5.5.7.3.1,1.3.6.1.5.5.7.3.2", Status: "Present" },
+            "Extended Key Usage preserves the declared purpose OIDs");
+        check(WindowsCertificateCollector.ReadExtendedKeyUsage([]) is { Oids: null, Status: "Missing" } &&
+            WindowsCertificateCollector.ReadExtendedKeyUsage([malformedExtended]) is { Oids: null, Status: "Unresolved" } &&
+            WindowsCertificateCollector.ReadExtendedKeyUsage([extended, extended]) is { Oids: null, Status: "Unresolved" },
+            "Missing, malformed and duplicate Extended Key Usage remain distinct");
+        check(WindowsCertificateCollector.ReadExtendedKeyUsage([largeExtended]) is { Oids: null, Status: "Truncated" },
+            "Oversize Extended Key Usage does not enter the report or decoder");
+
+        var cert = new Entry(fingerprint, now.AddDays(-3), now, "1.2.840.113549.1.1.11", "1.2.840.113549.1.1.1", keyUsage, extendedUsage);
         var collector = new WindowsCertificateCollector(() => true, (name, _) => name switch
         {
             StoreName.My => new Snapshot([cert, new Entry("future", now.AddDays(1), now.AddDays(2))]),
@@ -59,6 +73,10 @@ internal static class WindowsCertificateTests
             && observedFlags == (int)flags &&
             Find(machine + "My/future", "keyUsageFlags") is { Value: null, ValueStatus: "Missing" },
             "The report preserves declared key usage and distinguishes an absent extension");
+
+        check(Equals(Find(machine + "My/" + fingerprint, "extendedKeyUsageOids").Value, extendedUsage.Oids) &&
+            Find(machine + "My/future", "extendedKeyUsageOids") is { Value: null, ValueStatus: "Missing" },
+            "Report distinguishes declared Extended Key Usage from an absent extension");
 
         var unsupported = new WindowsCertificateCollector(() => false, (_, _) =>
             throw new InvalidOperationException(), clock);
