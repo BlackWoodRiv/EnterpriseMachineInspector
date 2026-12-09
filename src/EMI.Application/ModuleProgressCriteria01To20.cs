@@ -109,7 +109,7 @@ public static class ModuleProgressCriteria01To20
                 new("Discover and deduplicate only approved application roots and preserve multiple applications in one root."),
                 new("Classify supported published or source-present technologies using static deployment evidence.", "APP-12G"),
                 new("Report supported application identity, architecture, hosting and runtime metadata without loading executable code.", "APP-12H"),
-                new("Verify publish-only, single-file, obfuscated and unavailable evidence cases in target fixtures.")),
+                new("Verify publish-only, single-file, obfuscated and unavailable evidence cases in target fixtures.", "APP-12K")),
             new("13", ModulePlatformValidation.PortableFixtures,
                 new("Resolve synthetic configuration presence and precedence evidence without reading names or values.", "APP-13A"),
                 new("Aggregate bounded normalized configuration outcomes without using setting names, values, or files.", "APP-13D"),

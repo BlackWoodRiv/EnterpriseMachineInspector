@@ -28,13 +28,24 @@ def verify(dotnet: str, rid: str, pack_source: Path | None) -> None:
             '</PropertyGroup></Project>',
             encoding="utf-8",
         )
-        (root / "Program.cs").write_text(
-            'System.Console.WriteLine("Owned fixture, not executed.");\n', encoding="utf-8"
-        )
+        program = root / "Program.cs"
+
+        def write_program(symbol: str) -> None:
+            program.write_text(
+                "internal static class Fixture {"
+                f"private static string {symbol}() => \"Owned static fixture.\";"
+                f"public static string Describe() => {symbol}();"
+                "}internal static class Program {"
+                "private static void Main() => System.Console.WriteLine(Fixture.Describe());"
+                "}\n",
+                encoding="utf-8",
+            )
+
         targets: list[Path] = []
         executable = "OwnedTarget.exe" if rid == "win-x64" else "OwnedTarget"
-        for single in ("true", "false"):
-            output = root / ("single" if single == "true" else "normal")
+
+        def publish(label: str, single: str) -> Path:
+            output = root / label
             subprocess.run(
                 [dotnet, "publish", str(project), "-c", "Release", "-r", rid, "--self-contained", "false",
                  f"-p:PublishSingleFile={single}", f"-p:RestoreConfigFile={nuget_config}", "-p:UseSharedCompilation=false",
@@ -44,7 +55,18 @@ def verify(dotnet: str, rid: str, pack_source: Path | None) -> None:
             target = output / executable
             if not target.is_file() or target.is_symlink() or target.stat().st_size == 0:
                 raise RuntimeError(f"Missing owned publish output for {rid}, single-file={single}")
-            targets.append(target)
+            if any(path.suffix in (".cs", ".csproj") for path in output.iterdir()):
+                raise RuntimeError("Owned publish directory unexpectedly contains source fixtures.")
+            return target
+
+        write_program("ExplainPrivateFixtureValue")
+        targets.extend((publish("single", "true"), publish("normal", "false")))
+        normal_assembly = root / "normal" / "OwnedTarget.dll"
+        if not (root / "normal" / "OwnedTarget.runtimeconfig.json").is_file() or not normal_assembly.is_file():
+            raise RuntimeError("The publish-only fixture lacks explicit runtime configuration or assembly evidence.")
+        write_program("a")
+        publish("renamed", "false")
+        targets.extend((normal_assembly, root / "renamed" / "OwnedTarget.dll"))
 
         subprocess.run(
             [dotnet, "build", str(fixtures), "-c", "Release", "--nologo", "-m:1", "-nr:false",

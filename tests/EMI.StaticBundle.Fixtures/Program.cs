@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using EMI.Application.Analysis;
 using EMI.Domain;
 using EMI.Reporting;
@@ -74,14 +76,43 @@ finally { dir.Delete(recursive: true); }
 
 if (args.Length != 0)
 {
-    if (args.Length != 2)
-        throw new ArgumentException("Supply owned single-file and normal apphost fixtures together.");
+    if (args.Length is not (2 or 4))
+        throw new ArgumentException("Supply owned single-file and normal apphosts, optionally followed by original and symbol-renamed assemblies.");
     var single = ReadOwnedFixture(args[0]);
     var normal = ReadOwnedFixture(args[1]);
     Check(StaticBundleMarkerEvidence.Inspect(single) is { State: StaticBundleState.BundleHeaderIndicated, HeaderMajor: 6 },
         "The actual SDK single-file output contains a supported header.");
     Check(StaticBundleMarkerEvidence.Inspect(normal).State == StaticBundleState.UnbundledAppHostMarker,
         "An actual normal SDK apphost output has an unbundled marker.");
+    if (args.Length == 4)
+    {
+        var originalAssembly = ReadOwnedFixture(args[2]);
+        var renamedAssembly = ReadOwnedFixture(args[3]);
+        var originalNames = ReadMethodNames(originalAssembly);
+        var renamedNames = ReadMethodNames(renamedAssembly);
+        Check(originalNames.Contains("ExplainPrivateFixtureValue") && !originalNames.Contains("a") &&
+            !renamedNames.Contains("ExplainPrivateFixtureValue") && renamedNames.Contains("a"),
+            "The controlled fixture really differs in its private managed metadata symbol.");
+        var metadata = new StaticApplicationMetadata("owned-fixture", "1.0", DeclaredApplicationRuntime.DotNet, "10.0");
+        var firstReport = StaticApplicationMetadataReport.Project(metadata, originalAssembly, [], now);
+        var renamedReport = StaticApplicationMetadataReport.Project(metadata, renamedAssembly, [], now);
+        Check(firstReport.Observations.SequenceEqual(renamedReport.Observations) &&
+            firstReport.Observations.Any(o => o is { Field: "assemblyVersion", Value: string }),
+            "The same platform and version evidence survives a private symbol rename without guessing obfuscation status.");
+        var publishedOnly = ApplicationDeploymentEvidence.Project(
+            [new(StaticDeploymentMarker.DotNetProject, false), new(StaticDeploymentMarker.DotNetRuntimeConfiguration, true)], now);
+        var unobservedSource = ApplicationDeploymentEvidence.Project(
+            [new(StaticDeploymentMarker.DotNetRuntimeConfiguration, true)], now);
+        Check(publishedOnly.Observations.Any(o => o is
+                { Entity: "application.deployment.DotNet", Field: "deploymentLayout", Value: "PublishedOnly" }) &&
+            unobservedSource.Observations.Any(o => o is
+                { Entity: "application.deployment.DotNet", Field: "deploymentLayout", Value: "PublicationWithUnknownSource" }),
+            "The examined publish output is publish-only within its checked scope, not when source coverage is unavailable.");
+        var unavailable = StaticApplicationMetadataReport.Project(new(null, null, null, null), ReadOnlyMemory<byte>.Empty, [], now);
+        Check(unavailable.Observations.Any(o => o is { Field: "imageHeaderMachine", Value: null, ValueStatus: "NotCollected" }) &&
+            unavailable.Observations.Any(o => o is { Field: "approvedApplicationIdentity", Value: null }),
+            "Unavailable binaries and identity declarations never acquire positive metadata.");
+    }
 }
 Console.WriteLine($"Static bundle evidence: {checks} checks passed.");
 
@@ -93,4 +124,13 @@ static byte[] ReadOwnedFixture(string path)
     var bytes = new byte[(int)file.Length];
     file.ReadExactly(bytes);
     return bytes;
+}
+
+static HashSet<string> ReadMethodNames(byte[] image)
+{
+    using var stream = new MemoryStream(image, writable: false);
+    using var reader = new PEReader(stream);
+    var metadata = reader.GetMetadataReader(MetadataReaderOptions.None);
+    return metadata.MethodDefinitions.Select(handle =>
+        metadata.GetString(metadata.GetMethodDefinition(handle).Name)).ToHashSet(StringComparer.Ordinal);
 }
