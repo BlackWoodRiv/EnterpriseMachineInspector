@@ -24,6 +24,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | APP-15A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PackageEvidenceCoverage.cs, tests/EMI.Tests/Analysis/PackageEvidenceCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | APP-16F | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticBucketCoverage.cs, tests/EMI.Tests/Analysis/DiagnosticBucketCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | ANALYSIS-32C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHealthReadiness.cs, tests/EMI.Tests/Analysis/ApplicationHealthReadinessTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| CORE-04C | Jarvis | 2026-12-09 | src/EMI.Reporting/ModuleCoverageJsonLines.cs, tests/EMI.Tests/Reporting/ModuleCoverageJsonLinesTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -205,6 +206,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REL-05F | Verified (synthetic CLI) | Provide candidate acceptance evidence template from explicit SHA arguments | Inert NotRun template only; depends on REL-06B |
 | APP-16F | In progress | Evaluate diagnostic coverage per explicit hourly UTC bucket without payloads | Bounded synthetic normalized timestamps; no logs |
 | ANALYSIS-32C | In progress | Summarize explicit application health readiness from component outcomes | Synthetic typed outcomes; no discovery or active probes |
+| CORE-04C | In progress | Render minimal deterministic JSON lines for module coverage | Synthetic summary evidence; no observations or identity |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
