@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-06G | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/06/WindowsNetworkCollector.cs, tests/EMI.Tests/Collectors/06/WindowsNetworkTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-06G | In progress | Emit aggregate interface MTU coverage by address family | Aggregate bounded existing local values; no new native calls, addresses, or network activity. |
 | WIN-10E | Verified (portable) | Summarize accessible process-handle count metadata when supported | Portable fixtures verified; no handle names, types, targets or per-process handle output. |
 | WIN-09J | Verified (portable) | Break down automatic-start delayed flag availability | Portable fixtures verified; no additional native calls. |
 | WIN-09I | Verified (portable) | Summarize service runtime states lacking usable process IDs | Portable fixtures verified; exact Windows PID coverage validation is separate. |
