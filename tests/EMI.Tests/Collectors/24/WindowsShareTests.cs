@@ -13,6 +13,7 @@ internal static class WindowsShareTests
     {
         CheckScopedShareMetadata(check);
         CheckScopedShareAcl(check);
+        CheckApprovedShareValues(check);
         var collector = new WindowsShareCollector(() => true, _ => new Snapshot(
             [new Entry("Fixture", 0), new Entry("IPC$", 0x80000003), new Entry("Future", 71)], true));
         var result = await collector.CollectAsync(default);
@@ -116,6 +117,65 @@ internal static class WindowsShareTests
                 new[] { scope, share }.All(identifier => !html.Contains(identifier.ToString("N"), StringComparison.Ordinal) &&
                     !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
                 "Standard bundles keep independent share and NTFS provenance without approval IDs or effective access claims.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    private static void CheckApprovedShareValues(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), share = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.FromHours(3.5));
+        const string path = @"C:\EMI Share\synthetic";
+        const string description = "EMI fixture <draft>";
+        var approval = new ShareMetadataApproval(scope, share, ApprovedShareFields.Path | ApprovedShareFields.Description);
+        var presence = new ShareMetadataObservation(scope, share, ShareFieldEvidence.ObservedPresent,
+            ShareFieldEvidence.ObservedPresent);
+        var source = new SuppliedShareMetadata(presence, now, path, description);
+        Collection Project(ShareMetadataApproval requested, SuppliedShareMetadata data) =>
+            ApprovedShareMetadataReport.Project(requested, data);
+        Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var both = Project(approval, source);
+        var pathOnly = Project(approval with { Fields = ApprovedShareFields.Path }, source);
+        var descriptionOnly = Project(approval with { Fields = ApprovedShareFields.Description }, source);
+        check(both.Status == RunStatus.Success && Equals(Get(both, "sharePath").Value, path) &&
+            Equals(Get(both, "shareDescription").Value, description) &&
+            pathOnly.Observations.All(row => row.Field.StartsWith("sharePath", StringComparison.Ordinal)) &&
+            descriptionOnly.Observations.All(row => row.Field.StartsWith("shareDescription", StringComparison.Ordinal)) &&
+            both.Observations.All(row => row.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "Exact share field approvals preserve approved literal values and UTC source metadata independently.");
+        var denied = Project(approval, source with { Presence = presence with
+            { PathPresence = ShareFieldEvidence.ObservedAbsent, DescriptionPresence = ShareFieldEvidence.AccessDenied } });
+        var absent = Project(approval, source with { Path = null, Presence = presence with
+            { PathPresence = ShareFieldEvidence.ObservedAbsent } });
+        check(Get(denied, "sharePathCoverage").Value is "ConflictingPayload" &&
+            Get(denied, "shareDescriptionCoverage").Value is "AccessDenied" &&
+            Get(denied, "sharePath").Value is null && Get(denied, "shareDescription").Value is null &&
+            Get(absent, "sharePathCoverage").Value is "Absent" && Get(absent, "sharePath").ValueStatus == "Missing",
+            "Contradictory, denied and absent fields stay distinct and never expose unavailable payload.");
+        string[] invalidPaths = [@"\\isolated-fixture\share", @"\\?\C:\Fixture", @"C:relative",
+            @"C:\Fixture\..\Sibling", @"C:\Fixture\NUL.txt", @"C:\Fixture:stream", @"C:\Fixture."];
+        check(invalidPaths.All(candidate => Project(approval, source with { Path = candidate }) is { Status: RunStatus.Partial } invalid &&
+            Get(invalid, "sharePathCoverage").Value is "InvalidOrMissingPayload" && Get(invalid, "sharePath").Value is null) &&
+            Get(Project(approval, source with { Description = "bad\nlabel" }), "shareDescription").Value is null &&
+            Project(approval, source with { Presence = presence with { ShareId = Guid.NewGuid() } })
+                is { ErrorCode: "ShareMetadataScopeNotApproved", Observations.Count: 0 },
+            "Remote, device, traversal, reserved, control-bearing and foreign data fails closed without path access.");
+        var directory = Directory.CreateTempSubdirectory("emi-approved-share-metadata-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, both.Status,
+                [new(Guid.NewGuid(), new("24", "Shared folders"), now, now, 0, both)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("EMI Share", StringComparison.Ordinal) && html.Contains("&lt;draft&gt;", StringComparison.Ordinal) &&
+                !html.Contains("<draft>", StringComparison.Ordinal) &&
+                new[] { scope, share }.All(identifier => !html.Contains(identifier.ToString("N"), StringComparison.Ordinal) &&
+                    !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
+                "Standard restricted bundles render approved data safely and omit scope/share approval identifiers.");
         }
         finally { directory.Delete(recursive: true); }
     }
