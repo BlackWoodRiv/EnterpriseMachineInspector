@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-05A | Codex local group inventory | 2026-12-09 | Own module 05 collector and fixtures. Shared overlap: collector registration, fixture runner, existing Windows smoke, README and DEVELOPMENT-STATUS.md. | Other collectors and release tools can proceed without editing the shared paths. |
 | CORE-02G | Codex | 2026-12-09 | Own native Windows directory handles for approved local roots and dedicated reparse-boundary fixtures. Shared overlap: DEVELOPMENT-STATUS.md and a dedicated step in .github/workflows/ci.yml. Preserve the existing Windows smoke script and fixture runner. | Other collectors and release workflows can proceed. |
 
 ## Parallel implementation queue
@@ -74,8 +73,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-06B | Verified (Windows CI) | Read interface index, MTU and IPv4 DHCP state per adapter using local IP properties. | Local read APIs |
 | WIN-06C | Verified (portable and Windows CI) | Add IPv6 interface index and MTU with independent coverage. | Local read APIs |
 | WIN-06 | Partial | Add route, endpoint and additional network metadata after interface inventory. | Local read APIs only |
-| WIN-05A | In progress | Enumerate a bounded page of visible local group names with classification and explicit coverage. | Local NetAPI only |
-| WIN-05 | Ready | Add identity, SID, membership, session and policy metadata after the local group baseline. | Read-only local APIs and scoped policy |
+| WIN-05A | Verified (portable and Windows CI) | Enumerate a bounded page of visible local group names with classification and explicit coverage. | Local NetAPI only |
+| WIN-05 | Partial | Add identity, SID, membership, session and policy metadata after the local group baseline. | Read-only local APIs and scoped policy |
 | WIN-07 | Ready | Add passive local firewall policy collection. | Read-only APIs; no network sweep or active probing |
 | WIN-10A | Verified (portable) | Add bounded, read-only local process identity and memory snapshots. | Local process APIs |
 | WIN-10B | Verified (portable and Windows scan regression) | Add cumulative process CPU time with explicit availability and units. | Local process APIs |
@@ -221,3 +220,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REL-04B | Document release helper commands and evidence boundaries | Six repository links checked and all three command examples ran with synthetic inputs. Real acceptance remains open. |
 | 2026-12-09 | REL-05B | Export neutral NuGet package inventory from saved SDK reports | Six synthetic CLI tests passed; the version-1 JSON shape was checked against the NuGet renderer. Live capture, SBOM, and signing are not verified. |
 | 2026-12-09 | REL-01C | Add Linux and Windows CI for portable release helpers | Checked workflow structure and locally passed 34 Python tests. Hosted runner results are separate; existing Windows smoke workflow unchanged. |
+| 2026-12-09 | WIN-05A | Added Restricted local Windows group names from one bounded NetAPI page, with explicit denial, unresolved and truncated results. | Release build and 330 portable assertions passed, and module 05 planning reported partial availability. [Windows Server 2022 smoke passed](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48219902799/job/148017109060), matching the localized Administrators group by its built-in SID. User accounts, group SIDs and membership, sessions and policy evidence remain pending. |
