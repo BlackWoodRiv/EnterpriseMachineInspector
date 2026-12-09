@@ -39,3 +39,6 @@ jobs:
       - name: Verify the local scheduled-task collector
         shell: pwsh
         run: ./tests/WindowsTaskSmoke.ps1 -Executable ./artifacts/win-x64/emi.exe
+      - name: Compare verified Windows report bundles
+        shell: pwsh
+        run: ./tests/WindowsComparisonSmoke.ps1 -Executable ./artifacts/win-x64/emi.exe
