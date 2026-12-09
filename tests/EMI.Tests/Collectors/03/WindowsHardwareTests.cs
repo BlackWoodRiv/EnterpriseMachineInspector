@@ -16,7 +16,7 @@ internal static class WindowsHardwareTests
             "BIOSVersion" => 15,
             "BIOSVendor" => throw new UnauthorizedAccessException(),
             _ => null
-        }, () => 6UL, () => (128u, (ushort)2), () => 65_536);
+        }, () => 6UL, () => (128u, (ushort)2), () => 4096, () => 65_536u);
         var result = await collector.CollectAsync(default);
         Observation Find(string entity, string field) =>
             result.Observations.Single(item => item.Entity == entity && item.Field == field);
@@ -50,13 +50,15 @@ internal static class WindowsHardwareTests
             "System-wide processor evidence includes all groups and preserves the process-visible count separately");
 
         check(Find("memory", "systemPageSize") is
-                { Value: 65_536, Unit: "bytes", Source: "Environment.SystemPageSize",
+                { Value: 4096, Unit: "bytes", Source: "Environment.SystemPageSize",
                     ValueStatus: "Present", EvidenceType: "Observed" } &&
-            !result.Observations.Any(item => item.Field.Contains("granularity", StringComparison.OrdinalIgnoreCase)),
-            "OS page size uses the positive observed bytes and does not infer allocation granularity");
+            Find("memory", "nativeAllocationGranularity") is
+                { Value: 65_536u, Unit: "bytes", Source: "GetNativeSystemInfo.dwAllocationGranularity",
+                    ValueStatus: "Present", EvidenceType: "Observed" },
+            "OS page size and native allocation granularity preserve independent byte measurements");
 
         var noMemory = new WindowsHardwareCollector(() => true, () => null, (_, _) => "fixture", () => null,
-            () => (0u, (ushort)1), () => 0);
+            () => (0u, (ushort)1), () => 0, () => 0u);
         var missingMemory = await noMemory.CollectAsync(default);
         check(missingMemory.Observations.Single(item => item.Field == "usablePhysical") is
             { Value: null, ValueStatus: "NotAccessible" } &&
@@ -71,16 +73,21 @@ internal static class WindowsHardwareTests
             "A failed active processor count does not discard the independently observed group count");
 
         var negativePage = new WindowsHardwareCollector(() => true, () => (4096UL, 1024UL), (_, _) => null,
-            () => null, () => (1u, (ushort)1), () => -1);
+            () => null, () => (1u, (ushort)1), () => -1, () => 65_536u);
         var negativePageResult = await negativePage.CollectAsync(default);
         check(new[] { missingMemory, negativePageResult }.All(collection => collection.Status == RunStatus.Partial &&
                 collection.Observations.Single(item => item.Field == "systemPageSize") is
                     { Value: null, Unit: "bytes", ValueStatus: "Unresolved" }),
             "Zero and negative page sizes stay unresolved without discarding other partial evidence");
 
+        check(missingMemory.Observations.Single(item => item.Field == "nativeAllocationGranularity") is
+                { Value: null, Unit: "bytes", ValueStatus: "Unresolved" } &&
+            negativePageResult.Observations.Single(item => item.Field == "nativeAllocationGranularity") is
+                { Value: 65_536u, Unit: "bytes", ValueStatus: "Present" },
+            "Unknown granularity never becomes a zero and does not depend on page size validity");
         var unsupported = new WindowsHardwareCollector(() => false, () => throw new InvalidOperationException(),
             (_, _) => throw new InvalidOperationException(), () => throw new InvalidOperationException(),
-            () => throw new InvalidOperationException(), () => throw new InvalidOperationException());
+            () => throw new InvalidOperationException(), () => throw new InvalidOperationException(), () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "03") is WindowsHardwareCollector,
             "Module 03 registers an independent platform-guarded collector");

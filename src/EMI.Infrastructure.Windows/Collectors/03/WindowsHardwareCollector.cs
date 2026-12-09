@@ -30,15 +30,17 @@ public sealed partial class WindowsHardwareCollector : ICollector
     private readonly Func<ulong?> readInstalledKilobytes;
     private readonly Func<(uint LogicalProcessors, ushort Groups)> readActiveProcessors;
     private readonly Func<int> readPageSize;
+    private readonly Func<uint> readAllocationGranularity;
 
     public WindowsHardwareCollector() : this(OperatingSystem.IsWindows, ReadMemory, ReadRegistry, ReadInstalledKilobytes,
-        ReadActiveProcessors, static () => Environment.SystemPageSize)
+        ReadActiveProcessors, static () => Environment.SystemPageSize, ReadAllocationGranularity)
     {
     }
 
     internal WindowsHardwareCollector(Func<bool> isSupported, Func<(ulong Total, ulong Available)?> readMemory,
         Func<string, string, object?> readRegistry, Func<ulong?> readInstalledKilobytes,
-        Func<(uint LogicalProcessors, ushort Groups)> readActiveProcessors, Func<int> readPageSize)
+        Func<(uint LogicalProcessors, ushort Groups)> readActiveProcessors, Func<int> readPageSize,
+        Func<uint> readAllocationGranularity)
     {
         this.isSupported = isSupported;
         this.readMemory = readMemory;
@@ -46,6 +48,7 @@ public sealed partial class WindowsHardwareCollector : ICollector
         this.readInstalledKilobytes = readInstalledKilobytes;
         this.readActiveProcessors = readActiveProcessors;
         this.readPageSize = readPageSize;
+        this.readAllocationGranularity = readAllocationGranularity;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("03", "Hardware");
@@ -70,6 +73,8 @@ public sealed partial class WindowsHardwareCollector : ICollector
         cancellationToken.ThrowIfCancellationRequested();
         // Environment.SystemPageSize reports the OS memory page size in bytes, not allocation granularity.
         int pageSize = readPageSize();
+        cancellationToken.ThrowIfCancellationRequested();
+        uint granularity = readAllocationGranularity();
         var now = DateTimeOffset.UtcNow;
         var observations = new List<Observation>
         {
@@ -81,6 +86,8 @@ public sealed partial class WindowsHardwareCollector : ICollector
                 "GetActiveProcessorGroupCount", now, "count", groups == 0 ? "Unresolved" : "Present"),
             new("memory", "systemPageSize", pageSize > 0 ? pageSize : null,
                 "Environment.SystemPageSize", now, "bytes", pageSize > 0 ? "Present" : "Unresolved"),
+            new("memory", "nativeAllocationGranularity", granularity == 0 ? null : granularity,
+                "GetNativeSystemInfo.dwAllocationGranularity", now, "bytes", granularity == 0 ? "Unresolved" : "Present"),
             new("memory", "installedPhysical", installedBytes, "GetPhysicallyInstalledSystemMemory", now, "bytes",
                 installedStatus),
             new("memory", "usablePhysical", memory?.Total, "GlobalMemoryStatusEx", now, "bytes",
@@ -111,7 +118,7 @@ public sealed partial class WindowsHardwareCollector : ICollector
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Process-visible and system-wide active processor counts, installed and usable RAM, the OS memory page size, logical processor 0 labels and selected firmware registry metadata.",
+            "Process-visible and system-wide active processor counts, installed and usable RAM, the OS memory page size and native allocation granularity, logical processor 0 labels and selected firmware registry metadata.",
             observations));
     }
 
@@ -146,6 +153,32 @@ public sealed partial class WindowsHardwareCollector : ICollector
         using var key = machine.OpenSubKey(path, writable: false);
         return key?.GetValue(name, defaultValue: null, RegistryValueOptions.DoNotExpandEnvironmentNames);
     }
+
+    private static uint ReadAllocationGranularity()
+    {
+        GetNativeSystemInfo(out SystemInfo info);
+        return info.AllocationGranularity;
+    }
+
+    // SYSTEM_INFO includes architecture-dependent pointer-sized fields. Only the granularity is emitted.
+    // https://learn.microsoft.com/windows/win32/api/sysinfoapi/ns-sysinfoapi-system_info
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SystemInfo
+    {
+        public uint ArchitectureAndReserved;
+        public uint PageSize;
+        public nint MinimumApplicationAddress;
+        public nint MaximumApplicationAddress;
+        public nuint ActiveProcessorMask;
+        public uint NumberOfProcessors;
+        public uint ProcessorType;
+        public uint AllocationGranularity;
+        public ushort ProcessorLevel;
+        public ushort ProcessorRevision;
+    }
+
+    [LibraryImport("kernel32.dll")]
+    private static partial void GetNativeSystemInfo(out SystemInfo info);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct MemoryStatus
