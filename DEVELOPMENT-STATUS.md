@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H36B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedServiceConfigurationReport.cs, tests/EMI.Tests/Collectors/09/WindowsServiceTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H36B | In progress | Report scoped service relationships triggers and ordered recovery settings | W70-24/J03/09.7 continuation. Approved supplied synthetic service declarations only. No process/service query or change, action execution, identities, paths, command arguments, live SCM or credential access. |
 | DOC-J49 | Verified | Publish scoped process-counter progress and concurrent report verification | Use exactly published ledger and separate process and release-verification scopes. |
 | MOD-H38C | Verified (portable criterion) | Integrate scoped monotonic process CPU and I/O deltas without conflating rates | W70-26 / J02 continuation and criterion 10.6. Approved synthetic supplied counter windows only, exact process instance and timebase; no process, filesystem, endpoints, payloads, real identity or native claims. |
 | DOC-J48 | Verified | Publish supplied supplemental OS inventory and verified Wave 70 progress | Regenerate from exactly published ledger and distinguish supplied OS inventory from native Windows validation. |
