@@ -1,3 +1,6 @@
+using EMI.Reporting;
+using EMI.Application.Analysis;
+using System.Text.Json;
 using System.Runtime.InteropServices;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
@@ -9,6 +12,7 @@ internal static class WindowsScheduledTaskTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckApprovedTaskScheduleAndExecution(check);
         var collector = new WindowsScheduledTaskCollector(() => true, _ =>
         [
             new Folder(@"\", [new Entry(@"\Fixture", false, 1), new Entry(@"\Unknown", true, 0)], "Present",
@@ -84,5 +88,60 @@ internal static class WindowsScheduledTaskTests
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "20") is WindowsScheduledTaskCollector,
             "Module 20 is independently registered and platform-guarded");
+    }
+    private static void CheckApprovedTaskScheduleAndExecution(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), task = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        var schedule = new SuppliedTaskSchedule(scope, task, now.AddMinutes(-2), false, TaskObservationCoverage.Complete,
+            [TaskTriggerCategory.Logon, TaskTriggerCategory.Calendar], now.AddHours(1));
+        var execution = new SuppliedTaskExecution(scope, task, now, TaskObservationCoverage.Complete,
+            now.AddHours(-2), RecordedTaskOutcome.Failed);
+        Collection Project(SuppliedTaskSchedule? scheduled, SuppliedTaskExecution? observed) =>
+            ApprovedTaskExecutionEvidence.Project(scope, task, now, scheduled, observed);
+        Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var valid = Project(schedule, execution);
+        check(valid.Status == RunStatus.Success &&
+            Get(valid, "configuredEnabled") is { Value: false, EvidenceType: "Configured" } &&
+            Get(valid, "observedTriggerCount").Value is 2 &&
+            Get(valid, "triggerCategory1").Value is "Logon" &&
+            Get(valid, "nextScheduledUtc").Value is string next && next.EndsWith("+00:00", StringComparison.Ordinal) &&
+            Get(valid, "lastRunUtc").Value is string last && last != next &&
+            Get(valid, "lastResult") is { Value: "Failed", EvidenceType: "Observed" } &&
+            Get(valid, "lastResult").Source != Get(valid, "configuredEnabled").Source,
+            "Approved scheduled declarations and recorded run results retain UTC and distinct sources; disabled does not erase history.");
+        var denied = Project(schedule with { TriggerCoverage = TaskObservationCoverage.AccessDenied, Triggers = [] }, execution);
+        var foreign = Project(schedule, execution with { Task = Guid.NewGuid() });
+        var empty = Project(schedule with { Triggers = [] }, null);
+        check(Get(denied, "triggerCoverage").Value is "AccessDenied" && Get(denied, "observedTriggerCount").Value is null &&
+            Get(denied, "lastResult").Value is "Failed" &&
+            Get(foreign, "historyCoverage").Value is "ScopeMismatch" && Get(foreign, "lastRunUtc").Value is null &&
+            Get(empty, "observedTriggerCount").Value is 0 && Get(empty, "historyCoverage").Value is "NotCollected",
+            "Denied, foreign and empty task sources do not fabricate timestamps or erase unrelated evidence.");
+        var malformed = Project(schedule with { NextScheduledAt = now.AddHours(-1) },
+            execution with { LastRunAt = now.AddTicks(1) });
+        var tooMany = Project(schedule with { Triggers = new TaskTriggerCategory[33] }, execution);
+        check(malformed.Status == RunStatus.Partial &&
+            Get(malformed, "nextScheduledUtc") is { Value: null, ValueStatus: "InvalidEvidence" } &&
+            Get(malformed, "lastRunUtc") is { Value: null, ValueStatus: "InvalidEvidence" } &&
+            Get(malformed, "lastResult").Value is null && Get(tooMany, "triggerCoverage").Value is "LimitExceeded",
+            "Unordered, future and oversize inputs do not become plausible task results.");
+        var directory = Directory.CreateTempSubdirectory("emi-approved-task-execution-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("20", "Scheduled tasks"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("nextScheduledUtc", StringComparison.Ordinal) && html.Contains("No task was opened or executed", StringComparison.Ordinal) &&
+                new[] {scope, task}.All(identifier => !html.Contains(identifier.ToString("N"), StringComparison.Ordinal) &&
+                    !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
+                "Standard reports preserve schedule semantics without task identifiers, actual commands, or execution claims.");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 }
