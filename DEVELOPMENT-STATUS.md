@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | CORE-04C | Jarvis | 2026-12-09 | src/EMI.Reporting/ModuleCoverageJsonLines.cs, tests/EMI.Tests/Reporting/ModuleCoverageJsonLinesTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-36E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDriftPriority.cs, tests/EMI.Tests/Reporting/SnapshotDriftPriorityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
+| REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -211,6 +212,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-04C | In progress | Render minimal deterministic JSON lines for module coverage | Synthetic summary evidence; no observations or identity |
 | REPORT-36E | In progress | Classify aggregate drift review priority with uncertain evidence kept explicit | Synthetic compared fields; no investigator targets or identifiers |
 | REL-04H | In progress | Document offline evidence boundaries and verification status vocabulary | Independent public docs; no release approval |
+| REL-06C | In progress | Integrate the candidate template and validator with release CI using synthetic evidence | Hosted disposable fixture; no real release or approval |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
