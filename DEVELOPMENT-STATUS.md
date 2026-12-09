@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G41A | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G41A | In progress | Verify the typed permissions command on hosted Windows | Only the existing read-only permissions command, no elevation, consent granting, scoped access, or target execution. |
 | MOD-G41 | Verified (portable implementation) | Expose platform limitations access denial and scoped consent separately in CLI | Only preexisting local capability probes; never opens scoped targets, elevates, authorizes or runs scoped operations. Native CLI boundary verification pending. |
 | DOC-01K | Verified (generated status) | Publish updated passive remote access rubric evidence | Generated from exact committed ledger; no firewall, remote reachability or WinRM claim. |
 | MODULE-01P | Verified (rubric reconciliation) | Credit hosted Windows local listener and untested reachability evidence | Only exact MOD-G27 criterion with hosted MOD-G27A evidence; no remote reachability, firewall correlation, or WinRM credited. |
