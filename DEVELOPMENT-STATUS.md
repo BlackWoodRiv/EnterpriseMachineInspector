@@ -47,6 +47,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
+| MOD-H21 | Codex | 2026-12-09 | src/EMI.Application/Analysis/AclEntryEvidence.cs, tests/EMI.Tests/Analysis/AclEntryEvidenceTests.cs, test registration in tests/EMI.Tests/Program.cs, and module 25 rubric criterion; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed outside the reserved files. |
+
 ## Wave H module-completion queue
 
 [Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 118/232 (50.9%). Wave H has three finished tasks (MOD-H11/H13/H37), two newly credited criteria (MOD-H13/H37), and seven partials (MOD-H02/H03/H07/H09/H12/H27/H38). The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
@@ -62,6 +64,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
+| MOD-H21 | In progress | Preserve ordered allow and deny entries with explicit and inherited flags | Bounded synthetic DACL evidence. |
 | MOD-H58 | Verified (portable partial) | Distinguish explicit policy removal from unavailable evidence in stable snapshot drift | Canonical Windows Time policy only. Equivalent complete coverage and matching field evidence required for additions or removals. |
 | DOC-01Z | Verified (documentation) | Publish the refreshed Module 02 rubric and Wave H checkpoint | Evidence snapshot generated and checked against the hosted-verified ledger. |
 | MOD-H59 | Verified (portable partial) | Separate supplied licensing metadata from Windows edition and activation | Typed synthetic licensing channel coverage. Native source and entitlement evidence remain open. |
