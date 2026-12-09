@@ -106,6 +106,16 @@ internal static class ModuleProgressLedgerTests
                 State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.PortableFixtures },
             "Completing portable policy analysis and report criteria does not change the platform grade");
 
+        var database = definitions.Single(item => item.Id == "14");
+        var dependency = definitions.Single(item => item.Id == "15");
+        check(database.Criteria.Count(item => item.EvidenceTask == "MOD-G52") == 1 &&
+            dependency.Criteria.Count(item => item.EvidenceTask == "MOD-G15") == 1 &&
+            ModuleDeliveryProgress.Calculate(database) is { DeliveredCriteria: 3, TotalCriteria: 7,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures } &&
+            ModuleDeliveryProgress.Calculate(dependency) is { DeliveredCriteria: 3, TotalCriteria: 6,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures },
+            "Normalized database measurement and PE metadata count without closing native or package-feed gates");
+
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,
             new ModuleDeliveryCriterion("Synthetic completed criterion", "FIXTURE-01")));

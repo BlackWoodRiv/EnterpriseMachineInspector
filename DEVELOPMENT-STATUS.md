@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MODULE-01N | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 | DOC-01I | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
@@ -48,7 +47,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | DOC-01I | In progress | Publish updated package and database rubric evidence | Regenerate from exact published MODULE-01N ledger; no hand edits or platform promotion. |
-| MODULE-01N | In progress | Reconcile verified package metadata and database measurement criteria | Credit only independently delivered exact scoped criteria; no live/database, package-feed or Windows grade change. |
+| MODULE-01N | Verified (rubric reconciliation) | Reconcile verified package metadata and database measurement criteria | Only exact normalized MOD-G15 and MOD-G52 criteria; no native database, feeds or Windows grade change. |
 | MOD-G52 | Verified (portable fixtures) | Preserve normalized database backup and health window coverage | Normalized caller-supplied evidence only; no database connections, actual backups or native engine acceptance. |
 | MOD-G15 | Verified (portable fixtures) | Inspect approved portable executable and managed assembly metadata without loading code | Bounded provided bytes only; package label supplied independently; no file discovery or trust verdict. |
 | DOC-01H | Verified (generated status) | Publish scoped policy module completion in the rubric | Generated from exact committed ledger; portable grade and live acceptance unchanged. |
@@ -941,3 +940,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-01H | Publish scoped policy module completion in the rubric | Generator exact --check passed against ledger e78b14de7330d976494df90a47896c742be540b1; 103/232 (44.4%) overall; policy evaluation 4/4 (100%) in portable scope. |
 | 2026-12-09 | MOD-G15 | Inspect approved portable executable and managed assembly metadata without loading code | Release 0 warnings/errors; 1271 .NET assertions, 88 Python tests; managed header, metadata absence, format mismatch, truncation, bounds and independent package label tested. |
 | 2026-12-09 | MOD-G52 | Preserve normalized database backup and health window coverage | Release 0 warnings/errors; 1277 .NET assertions, 88 Python tests; UTC window, backup age, partial, missing, cancelled, observed zero and malformed counts. |
+| 2026-12-09 | MODULE-01N | Reconcile verified package metadata and database measurement criteria | MOD-G15 0b60c67014e952a11a228b12e999840227c1bb85 and MOD-G52 19e1becfb3a2baee1f3fe16e0651a7962a6e267e; 1278 .NET assertions, 88 Python tests. |
