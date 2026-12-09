@@ -19,6 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | ANALYSIS-34A | Freebuff agent on `freebuff/5e3f6e42ecf1c8dfe1445ed5` | 2026-12-09 | Owns `src/EMI.Application/Analysis/VulnerabilityAdvisoryMatcher.cs` and `tests/EMI.Tests/VulnerabilityAdvisoryMatcherTests.cs`. Shared edits: one line in `tests/EMI.Tests/Program.cs` and this file. No other agent should edit those two lines at merge time. | Collectors, CLI, profiles, schemas, Windows smoke and other analysis tasks can proceed. |
+| REPORT-04F | Jarvis | 2026-12-09 | tests/ReviewFixtureSmoke.py; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -165,6 +166,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-35E | Verified (portable) | Summarize normalized hardware reports over multiple snapshots with coverage counts only | Synthetic normalized module 03 observations; no new native collection |
 | REPORT-05B | Verified (portable) | Summarize bounded normalized timeline cadence without exposing snapshot identifiers | In-memory timestamps; no filesystem or host identity claim |
 | REL-04E | Verified (documentation) | Document a candidate evidence cross-reference and reproducible artifact retention procedure | Documentation; not operator acceptance or signing |
+| REPORT-04F | In progress | Exercise review rejection and classification stability on validly hashed synthetic edge cases | Synthetic validly hashed bundles; no live collection |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
