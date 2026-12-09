@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| REVIEW-F28 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REVIEW-F28 | In progress | Audit snapshot comparison coverage and result interpretation | Review offline comparison documentation and aggregate output; do not compare real machine reports. |
 | REPORT-39L | Verified (portable CLI) | Verify comparing identical normalized inputs has stable public schema and no false drift | Portable synthetic CLI verified; no real machine, scans or public schema change. |
 | REVIEW-F27 | Verified (source review) | Audit JSON report compatibility and version boundaries | Source audit complete; no unsupported version or source-data migration accepted. |
 | APP-16L | Verified (portable fixture) | Summarize bounded expected log windows without treating unavailable evidence as empty | Synthetic evidence only; APP-16K files unchanged and live log access unverified. |
