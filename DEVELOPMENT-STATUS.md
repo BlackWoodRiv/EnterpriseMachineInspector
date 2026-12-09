@@ -26,6 +26,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
+| REPORT-31AA | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/ReportDashboardBrowserSmoke.cjs; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -260,6 +261,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31Z | Verified (documentation) | Document the redesigned navigator and closed module details in operator help | Use exact output contract and browser evidence |
 | WIN-03F | Verified statically; Windows CI pending | Verify page-size evidence on hosted Windows | Use existing hosted win-x64 smoke scoped to disposable runner and SystemPageSize evidence; no user's computer |
 | WIN-09E | Verified statically; Windows CI pending | Verify service process model on hosted Windows | Use existing hosted smoke and independent EventLog service type from Get-Service; no user's computer |
+| REPORT-31AA | In progress | Add incremental evidence rows and local search inside large module tables | Synthetic large tables only; preserve all rows, closed defaults, no offline CSP relaxation and no uploaded data |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
