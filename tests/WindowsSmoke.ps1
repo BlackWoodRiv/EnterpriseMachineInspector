@@ -221,6 +221,19 @@ public static class EmiWindowsSmokeLegacyCache
         public int Level { get; set; }
         public uint Size { get; set; }
         public ushort Line { get; set; }
+        public ulong ProcessorMask { get; set; }
+    }
+    public static int CountRepresentedProcessors(CacheRow[] rows)
+    {
+        ulong union = 0;
+        foreach (CacheRow row in rows) union |= row.ProcessorMask;
+        int count = 0;
+        while (union != 0)
+        {
+            union &= union - 1;
+            count++;
+        }
+        return count;
     }
     public static CacheRow[] Read()
     {
@@ -242,6 +255,7 @@ public static class EmiWindowsSmokeLegacyCache
                 if (Marshal.ReadInt32(buffer, offset + 8) != 2) continue;
                 rows.Add(new CacheRow
                 {
+                    ProcessorMask = unchecked((ulong)Marshal.ReadInt64(buffer, offset)),
                     Level = Marshal.ReadByte(buffer, offset + 16),
                     Line = unchecked((ushort)Marshal.ReadInt16(buffer, offset + 18)),
                     Size = unchecked((uint)Marshal.ReadInt32(buffer, offset + 20))
@@ -255,6 +269,7 @@ public static class EmiWindowsSmokeLegacyCache
 '@
         $legacy = @([EmiWindowsSmokeLegacyCache]::Read())
         $comparableCacheLevels = 0
+        $comparableCacheRows = [System.Collections.Generic.List[EmiWindowsSmokeLegacyCache+CacheRow]]::new()
         foreach ($group in @($legacy | Where-Object { $_.Level -ge 1 -and $_.Level -le 4 } | Group-Object Level)) {
             $cacheEntity = 'cpu:cache:L' + $group.Name
             $rows = @($observationsByModule['03'] | Where-Object { $_.entity -ceq $cacheEntity })
@@ -276,10 +291,17 @@ public static class EmiWindowsSmokeLegacyCache
                 $minLine[0].value -ne $lineRange.Minimum -or $maxLine[0].value -ne $lineRange.Maximum) {
                 throw 'Conforming single-group cache observations disagree with the legacy runtime topology API.'
             }
+            foreach ($cacheRow in $group.Group) { $comparableCacheRows.Add($cacheRow) }
             $comparableCacheLevels++
         }
         if ($comparableCacheLevels -gt 0) {
             Write-Host "Verified cache size totals and line-size ranges against the legacy topology API for $comparableCacheLevels comparable levels."
+            # Per-record masks stay in the local test. Count their union, never emit mask positions.
+            $representedProcessors = [EmiWindowsSmokeLegacyCache]::CountRepresentedProcessors($comparableCacheRows.ToArray())
+            if ($representedProcessors -lt 1 -or $representedProcessors -gt $activeLogical.value) {
+                throw 'Comparable legacy cache records did not represent a valid subset of active processors.'
+            }
+            Write-Host "Comparable legacy cache levels represent $representedProcessors of $($activeLogical.value) active logical processors on the hosted fixture."
         }
         else {
             Write-Host 'Cache comparison not run: legacy and package coverage did not provide compatible populated levels.'

@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-03O | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-03O | In progress | Count processors represented by legacy runtime cache cross-check coverage | Aggregate union count within existing single-group hosted fixture only; no per-processor or mask output. |
+| WIN-03O | Verified statically; Windows CI pending | Count processors represented by legacy runtime cache cross-check coverage | Hosted exact result pending. Aggregate fixture coverage only; no per-processor or mask output. |
 | REVIEW-F03 | Verified (source review) | Audit hosted processor topology provenance and evidence limits | Source review done; restricted-affinity and multi-group acceptance remain separate. |
 | WIN-04N | Verified (portable) | Add a synthetic regression for inconsistent available and total volume capacity | Existing collector covered via portable fixtures; no changed Windows API calls. |
 | REVIEW-F02 | Verified (source review) | Audit user-facing Windows installation timestamp wording | Source review done; synthetic Chromium acceptance remains proposed. |
@@ -762,3 +761,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REVIEW-F02 | Audit user-facing Windows installation timestamp wording | Mapped capture scope and the generic HTML renderer. Recorded display-only wording and regression acceptance; no runtime claim. |
 | 2026-12-09 | WIN-04N | Add a synthetic regression for inconsistent available and total volume capacity | Release build: 0 warnings; 1177 .NET assertions and 88 Python tests passed. An independent caller space observation cannot override total-capacity consistency or generate usage from conflicting input. |
 | 2026-12-09 | REVIEW-F03 | Audit hosted processor topology provenance and evidence limits | Mapped all three logical-count sources and exact hosted scope; no new native run, no topology feature credit. |
+| 2026-12-09 | WIN-03O | Count processors represented by legacy runtime cache cross-check coverage | Checked the documented single-group mask layout and unique-bit aggregation; actual Windows verification pending. |
