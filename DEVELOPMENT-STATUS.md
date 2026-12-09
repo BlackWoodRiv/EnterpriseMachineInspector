@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| MODULE-01E | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs, docs/release-verification.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,12 +32,12 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MODULE-01E | In progress | Record narrow module delivery and hosted Windows evidence | Only exact confirmed scope and hosted results; preserve broader criteria and don't claim complete Windows validation |
+| MODULE-01E | Verified (portable) | Record narrow module delivery and hosted Windows evidence | Release build without warnings, 997 assertions and interactive console smoke passed. Four narrowly delivered criteria and actual partial Windows evidence were recorded without marking remaining criteria complete. |
 | REL-06E | Verified (synthetic CLI) | Check overlooked NotRun transitions in acceptance coverage | All 84 Python tests passed. Checked every valid transition to or from NotRun, all-unrun records, full matrix counts and agreement between row/column totals and the two candidate summaries. |
 | REL-05H | Verified (synthetic CLI) | Summarize candidate component evidence without exposing package lists | All 83 Python tests passed. Counts-only CLI reports package and version-entry totals and changes without names, versions, or paths; invalid evidence still fails without stdout. |
 | APP-12C | Verified (portable) | Separate corroborated and contradictory normalized hosting hints | Release build without warnings and 996 assertions passed. Repeated same-channel claims are deduplicated and competing declarations remain contradictory even with corroboration. |
-| REPORT-37D | Verified statically; hosted Chromium pending | Verify focused keyboard jump and return across forty modules | Release build without warnings and 993 assertions passed; generated HTML verified with 40 module disclosures, CSP policy and Node syntax. Hosted browser will verify the last-module jump, explicit opening, Tab return and focus continuity. |
-| REPORT-37C | Verified statically; hosted Chromium pending | Verify print disclosures with independent opened and closed modules | Node syntax and generated HTML policy passed. Added an independent mixed-disclosure scenario for print with active filters and without JS; hosted Chromium remains pending. |
+| REPORT-37D | Verified (hosted Chromium) | Verify focused keyboard jump and return across forty modules | Browser run 48239702728 passed keyboard jump and focus restoration across 40 modules. |
+| REPORT-37C | Verified (hosted Chromium) | Verify print disclosures with independent opened and closed modules | Browser run 48239535311 passed mixed disclosure printing, including no-JS. |
 | REPORT-37B | Verified (portable) | Reject duplicate and extra workbook manifest fields in CLI smoke | Python CLI review smoke passed. Duplicate and extra top-level and artifact properties are rejected with no output classification even when the real synthetic workbook bytes and canonical checksum remain intact. |
 | REPORT-37A | Verified (portable) | Verify lossless workbook integers using independent report fixtures | Python CLI review smoke passed. Independently authored a maximum 64-bit unsigned integer and the exact 15-digit boundary, verifying original decimal characters and correct inline-string or numeric cell types. |
 | REPORT-39J | Verified (portable) | Verify report comparisons with new and omitted module coverage | Release build without warnings and 993 assertions passed. Checked real synthetic bundles with a changed scope and separate aggregate omission semantics without treating either side as a failed run. |
@@ -54,7 +53,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | APP-13B | Verified (portable) | Report ordered configuration presence coverage by scope | Normalized presence only; no live discovery |
 | WIN-38B | Verified (portable) | Validate local offset against one captured UTC instant | Portable tests passed; no assertion of effective synchronization |
 | WIN-04B | Verified (portable) | Bound fixed-drive coverage and preserve partial inventory | Portable fixtures passed; hosted Windows remains separate |
-| WIN-17F | Verified statically; Windows CI pending | Verify declared certificate Basic Constraints in hosted Windows smoke | Disposable hosted Windows public metadata only; hosted runtime pending |
+| WIN-17F | Verified (hosted Windows) | Verify declared certificate Basic Constraints in hosted Windows smoke | Windows run 48239702779 passed the public Basic Constraints comparison. |
 | CORE-01 | Verified (portable) | Centralize trusted registration and derive availability from registered collectors. Validate duplicate/unknown IDs, maintain deterministic scan order and add one integration point for each provider. | Existing contract |
 | CORE-02A | Verified (Windows CI) | Mark topology observations as Restricted and propagate the maximum sensitivity to generated HTML and manifest artifacts. | Existing private report ACL |
 | CORE-02B | Verified (portable) | Evaluate explicit, time-bound consent for an exact scan, module, operation and resource with a bounded request. | Synthetic fixtures and no live I/O |
@@ -278,11 +277,11 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-02H | Verified (portable) | Summarize in-memory consent audit decisions without approval or scope identifiers | Only normalized sanitized audit outcomes |
 | REPORT-36F | Verified (portable) | Assess coverage state changes between two verified summary snapshots | Synthetic aggregate statuses; no field values or machine IDs |
 | REPORT-31Z | Verified (documentation) | Document the redesigned navigator and closed module details in operator help | Use exact output contract and browser evidence |
-| WIN-03F | Verified statically; Windows CI pending | Verify page-size evidence on hosted Windows | Use existing hosted win-x64 smoke scoped to disposable runner and SystemPageSize evidence; no user's computer |
-| WIN-09E | Verified statically; Windows CI pending | Verify service process model on hosted Windows | Use existing hosted smoke and independent EventLog service type from Get-Service; no user's computer |
+| WIN-03F | Verified (hosted Windows) | Verify page-size evidence on hosted Windows | Windows run 48239702779 matched the process page-size field. |
+| WIN-09E | Verified (hosted Windows; via WIN-09E2) | Verify service process model on hosted Windows | Superseding comparison matched observed SCM state in Windows run 48239702779. |
 | REPORT-31AA | Verified (portable); browser CI pending | Add incremental evidence rows and local search inside large module tables | Synthetic large tables only; preserve all rows, closed defaults, no offline CSP relaxation and no uploaded data |
 | WIN-09E1 | Verified statically; Windows CI pending | Correct the Windows fixture comparison of numeric SCM process type | Use numeric comparison of the read-only local EventLog Type registry value in the hosted test; no user machine |
-| WIN-09E2 | Verified statically; Windows CI pending | Compare observed service hosting against observed SCM status, not registry configuration | Use fixed EventLog local read-only sc.exe query in disposable CI; preserve unresolved semantics |
+| WIN-09E2 | Verified (hosted Windows) | Compare observed service hosting against observed SCM status, not registry configuration | The SCM EventLog comparison passed in Windows run 48239702779. |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
@@ -520,3 +519,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-12C | Separate corroborated and contradictory normalized hosting hints |  |
 | 2026-12-09 | REL-05H | Summarize candidate component evidence without exposing package lists |  |
 | 2026-12-09 | REL-06E | Check overlooked NotRun transitions in acceptance coverage |  |
+| 2026-12-09 | MODULE-01E | Record narrow module delivery and hosted Windows evidence |  |

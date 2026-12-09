@@ -51,6 +51,19 @@ values. Check that long identifiers/integers are not rounded or made into
 formulas, and that aggregate export does not expose detailed evidence by
 default. Attach only sanitized test evidence; do not attach operator reports.
 
+## Scoped module evidence
+
+The [hosted Windows smoke run on commit `283c742`](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48239702779) exercises these exact slices. The menu records Windows validation separately from delivery criteria.
+
+| Module | Confirmed scope | Still open |
+| --- | --- | --- |
+| 03 Hardware | Process page-size field agrees with the Windows runner. | Full device inventory and support matrix. |
+| 04 Storage | Fixed system volume GUID shape and available bytes; enumeration limits and denial are tested separately in portable fixtures. | Physical disks, partitions, mount-only volumes, wider access cases. |
+| 09 Services | Observed process hosting of the known EventLog service agrees with the runner's SCM status. | Broader ownership, service behavior and access scopes. |
+| 17 Certificates | One machine-store certificate's public declared Basic Constraints agree with the platform decoder. | Trust, revocation and binding coverage; no private key access. |
+
+The [mixed-disclosure print check](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48239535311) and [40-module keyboard check](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48239702728) also passed in hosted Chromium. They are browser evidence, not release acceptance or Desktop Excel evidence.
+
 ## CLI startup timing
 
 Use [the startup timing harness](../tests/MeasureReleaseStartup.py) with Python 3.9 or later and the trusted candidate binary:

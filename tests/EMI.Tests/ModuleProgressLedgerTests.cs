@@ -33,6 +33,16 @@ internal static class ModuleProgressLedgerTests
                 && Enum.IsDefined(validation) && validation == pair.First.Validation;
         }), "Delivery state follows explicit criteria and never promotes the declared platform validation");
 
+        var hostedScopes = new (string Module, string Evidence)[]
+        {
+            ("03", "WIN-03F"), ("04", "WIN-04B"), ("09", "WIN-09E2"), ("17", "WIN-17F")
+        };
+        check(hostedScopes.All(item => definitions.Single(module => module.Id == item.Module) is
+                { Validation: ModulePlatformValidation.WindowsPartial } definition &&
+                definition.Criteria.Count(criterion => criterion.EvidenceTask == item.Evidence) == 1 &&
+                definition.Criteria.Any(criterion => criterion.EvidenceTask is null)),
+            "A specific delivered slice and Windows smoke evidence do not promote unfinished collectors to complete");
+
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,
             new ModuleDeliveryCriterion("Synthetic completed criterion", "FIXTURE-01")));
