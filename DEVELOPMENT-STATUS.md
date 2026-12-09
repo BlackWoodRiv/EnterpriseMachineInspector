@@ -38,6 +38,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | MOD-H40 | Codex | 2026-12-09 | src/EMI.Application/Analysis/ScopedConfigurationParsing.cs, tests/EMI.Tests/Analysis/ScopedConfigurationParsingTests.cs and its test registration; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
+| MOD-H12B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/EventWindowReportEvidence.cs, tests/EMI.EventWindowReport.Fixtures/EMI.EventWindowReport.Fixtures.csproj, tests/EMI.EventWindowReport.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -52,6 +53,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H12B | In progress | Project event-query coverage and retention into standard report observations | Wave J06; supplied synthetic bounded read results only. No channel names, raw records, real channels, or native reconfiguration. |
 | MOD-H25B | Verified (portable partial) | Project configured backup recurrence and observed history into normalized reports | Wave J05; existing typed backup evidence only. No live scheduler, filesystem, backup or restore. |
 | MOD-H07B | Verified (portable partial) | Count bounded NCSA common log records without retaining payloads | Wave J04; explicitly supplied synthetic Common Log inputs only. No file, real log, archive, host, user data or APP-16K reads. |
 | DOC-J02 | Verified | Replace five independently taken tasks with distinct direct continuations | Planning only; retain forty personally executed positions; no module credit or broadened approvals. |
