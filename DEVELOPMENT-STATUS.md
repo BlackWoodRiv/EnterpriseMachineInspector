@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| IIS-11E | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/IisPoolWorkerEvidence.cs, tests/EMI.IisEvidence.Fixtures/PoolWorkerCases.cs, tests/EMI.IisEvidence.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| IIS-11E | In progress | Separate IIS pool auto-start from sampled worker evidence | Normalized opaque synthetic IIS fixture only. No live reads, activation, task-owner overlap or process inspection. |
 | DOC-11A | Verified (planning) | Record direct IIS and application-log development handoff | Handoff recorded; targeted prior fixture evidence preserved. Live IIS and log verification remain gated. |
 | REPORT-37I | Verified (portable Office round-trip) | Verify workbook round-trip for numeric levels and unit labels with synthetic data | LibreOffice headless and independent reader verified on synthetic CLI export. Microsoft Excel not tested. |
 | REVIEW-F26 | Verified (source review) | Audit workbook typing and spreadsheet interoperability limits | Source audit complete; desktop application open/reopen remains unrun. |
