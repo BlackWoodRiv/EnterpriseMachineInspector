@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REPORT-04E | Jarvis | 2026-12-09 | Own `tests/ReviewFixtureSmoke.py`, `.github/workflows/report-review.yml`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | REPORT-04D | Jarvis | 2026-12-09 | Own `src/EMI.Console/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | REPORT-04C | Jarvis | 2026-12-09 | Own `src/EMI.Reporting/ReportReviewSummary.cs`, `tests/EMI.Tests/ReportReviewSummaryTests.cs`, one named fixture registration in shared `tests/EMI.Tests/Program.cs`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
 | REPORT-39I | Jarvis | 2026-12-09 | Own `tests/WindowsComparisonSmoke.ps1`, and this task's status row. Root serializes shared status and fixture runner updates. | Existing Codex reservations and disjoint paths can proceed. |
@@ -163,6 +164,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-39I | In progress | Protect summary-only output and integrity behavior in the disposable Windows comparison smoke fixture. | PowerShell and hosted Windows smoke; no actual user machine |
 | REPORT-04C | In progress | Project a validated local report to safe module counts and observed health counts without exposing payloads. | Existing read-only bundle verification; portable fixtures |
 | REPORT-04D | In progress | Expose a read-only review command for aggregate JSON or minimal module-coverage CSV. | Portable CLI fixtures; no new scan or schema change |
+| REPORT-04E | In progress | Test aggregate review and coverage export against deterministic locally generated bundles in hosted CI. | Synthetic fixtures; independent workflow, existing CI unchanged |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
