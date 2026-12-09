@@ -30,10 +30,10 @@ class CandidateComponentDriftTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         path.write_bytes(result.stdout)
 
-    def cli(self):
+    def cli(self, *args):
         return subprocess.run(
             [sys.executable, str(TOOLS / "compare_candidate_components.py"), "--baseline", str(self.baseline),
-             "--current", str(self.current)], capture_output=True, check=False,
+             "--current", str(self.current), *args], capture_output=True, check=False,
         )
 
     def rejected(self):
@@ -62,6 +62,29 @@ class CandidateComponentDriftTests(unittest.TestCase):
             "changed_versions": [{"id": "multi.package", "before": ["1.0.0", "2.0.0"],
                                   "after": ["2.0.0", "3.0.0"], "added": ["3.0.0"], "removed": ["1.0.0"]}],
         })
+
+    def test_counts_only_omits_labels_and_counts_distinct_version_entries(self):
+        self.write_inventory(self.baseline, [
+            pkg("hidden.old", "1.0.0"), pkg("hidden.multi", "1.0.0"), pkg("hidden.multi", "2.0.0"),
+            pkg("hidden.same", "1.0.0"),
+        ])
+        self.write_inventory(self.current, [
+            pkg("hidden.new", "8.0.0"), pkg("hidden.multi", "3.0.0"), pkg("hidden.same", "1.0.0", ["transitive"]),
+        ], "9.0.0")
+        result = self.cli("--counts-only")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(json.loads(result.stdout), {
+            "scope": "component-evidence-package-version-set-counts-only",
+            "baseline_packages": 3, "current_packages": 3,
+            "baseline_version_entries": 4, "current_version_entries": 3,
+            "added_packages": 1, "removed_packages": 1, "changed_version_sets": 1, "unchanged_version_sets": 1,
+        })
+        for marker in (b"hidden.", b"9.0.0", b"8.0.0", str(self.directory).encode()):
+            self.assertNotIn(marker, result.stdout)
+        self.current.write_bytes(b'{}')
+        rejected = self.cli("--counts-only")
+        self.assertEqual(rejected.returncode, 2)
+        self.assertFalse(rejected.stdout)
 
     def test_identical_version_sets_ignore_relationship_only_changes(self):
         self.write_inventory(self.baseline, [pkg("same.package", "1.0.0", ["direct"])])

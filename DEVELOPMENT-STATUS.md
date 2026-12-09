@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| REL-05H | Jarvis | 2026-12-09 | tools/compare_candidate_components.py, tests/test_compare_candidate_components.py, docs/component-evidence.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -33,7 +32,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REL-05H | In progress | Summarize candidate component evidence without exposing package lists | Canonical local synthetic inventories only; no binaries, package trust, advisory lookups or release approval |
+| REL-05H | Verified (synthetic CLI) | Summarize candidate component evidence without exposing package lists | All 83 Python tests passed. Counts-only CLI reports package and version-entry totals and changes without names, versions, or paths; invalid evidence still fails without stdout. |
 | APP-12C | Verified (portable) | Separate corroborated and contradictory normalized hosting hints | Release build without warnings and 996 assertions passed. Repeated same-channel claims are deduplicated and competing declarations remain contradictory even with corroboration. |
 | REPORT-37D | Verified statically; hosted Chromium pending | Verify focused keyboard jump and return across forty modules | Release build without warnings and 993 assertions passed; generated HTML verified with 40 module disclosures, CSP policy and Node syntax. Hosted browser will verify the last-module jump, explicit opening, Tab return and focus continuity. |
 | REPORT-37C | Verified statically; hosted Chromium pending | Verify print disclosures with independent opened and closed modules | Node syntax and generated HTML policy passed. Added an independent mixed-disclosure scenario for print with active filters and without JS; hosted Chromium remains pending. |
@@ -516,3 +515,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-37C | Verify print disclosures with independent opened and closed modules |  |
 | 2026-12-09 | REPORT-37D | Verify focused keyboard jump and return across forty modules |  |
 | 2026-12-09 | APP-12C | Separate corroborated and contradictory normalized hosting hints |  |
+| 2026-12-09 | REL-05H | Summarize candidate component evidence without exposing package lists |  |

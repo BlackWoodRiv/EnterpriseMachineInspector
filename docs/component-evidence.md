@@ -34,6 +34,12 @@ after independently checking each against its candidate record.
 python tools/compare_candidate_components.py --baseline scratch/baseline-components.json --current scratch/current-components.json
 ```
 
+Add `--counts-only` for aggregate totals without package identifiers, version
+labels, or paths. It counts distinct package names and package/version pairs,
+and reports added and removed packages and changed or unchanged version sets.
+It validates both inputs just like the detailed mode; counts are not a trust or
+release-readiness claim.
+
 The report lists added and removed NuGet IDs and changes to resolved version
 sets. A package moving from direct to transitive use with no version change
 is not reported. A clean comparison is not proof of matching binaries,

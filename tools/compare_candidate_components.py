@@ -50,13 +50,33 @@ def compare(baseline, current):
     }
 
 
+def compare_counts(baseline, current):
+    _, before = baseline
+    _, after = current
+    shared = before.keys() & after.keys()
+    changed = sum(before[name] != after[name] for name in shared)
+    return {
+        "scope": "component-evidence-package-version-set-counts-only",
+        "baseline_packages": len(before),
+        "current_packages": len(after),
+        "baseline_version_entries": sum(map(len, before.values())),
+        "current_version_entries": sum(map(len, after.values())),
+        "added_packages": len(after.keys() - before.keys()),
+        "removed_packages": len(before.keys() - after.keys()),
+        "changed_version_sets": changed,
+        "unchanged_version_sets": len(shared) - changed,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", type=Path, required=True, help="Local baseline component evidence JSON")
     parser.add_argument("--current", type=Path, required=True, help="Local current component evidence JSON")
+    parser.add_argument("--counts-only", action="store_true", help="Omit package IDs and version labels")
     args = parser.parse_args()
     try:
-        result = compare(read_inventory(args.baseline), read_inventory(args.current))
+        baseline, current = read_inventory(args.baseline), read_inventory(args.current)
+        result = compare_counts(baseline, current) if args.counts_only else compare(baseline, current)
     except (OSError, ValueError, RecursionError):
         print("Invalid, unsupported, or inaccessible candidate component evidence.", file=sys.stderr)
         return 2
