@@ -226,6 +226,25 @@ try {
         throw 'SCM inventory did not match the Windows Event Log service state.'
     }
 
+    $stage = 'Service process hosting'
+    # Get-Service provides an independent read of the fixture service type. Check only
+    # the standard Win32 hosting bits for this known EventLog service, not its live PID.
+    $expectedHosting = switch (([int]$eventLog.ServiceType) -band 0x30) {
+        0x10 { 'OwnProcess' }
+        0x20 { 'SharedProcess' }
+        default { throw 'The Windows smoke fixture does not have a known EventLog hosting type.' }
+    }
+    $hosting = @($observationsByModule['09'] | Where-Object {
+        $_.entity -eq $eventLog.Name -and $_.field -eq 'processHosting'
+    })
+    if ($hosting.Count -ne 1 -or $hosting[0].valueStatus -cne 'Present' -or
+        $hosting[0].source -cne 'Service Control Manager:EnumServicesStatusExW' -or
+        $hosting[0].value -cne $expectedHosting) {
+        throw 'Reported service hosting did not match the Windows Event Log service type.'
+    }
+    Write-Host 'Verified single service hosting observation against the Windows runner.'
+    $stage = 'Service startup configuration'
+
     $startMode = $observationsByModule['09'] | Where-Object {
         $_.entity -eq $eventLog.Name -and $_.field -eq 'startModeCode'
     }
