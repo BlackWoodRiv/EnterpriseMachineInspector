@@ -36,6 +36,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | MODULE-01O | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| DOC-01J | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,6 +47,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-01J | In progress | Publish canonical saved-snapshot Windows Time drift rubric evidence | Regenerate from exact published MODULE-01O ledger; no hand edits or platform promotion. |
 | MODULE-01O | In progress | Credit canonical saved-snapshot Windows Time drift evidence | Only exact MOD-G36 portable snapshot criterion; authorized policy comparison and Windows validation unchanged. |
 | MOD-G36 | Verified (portable fixtures) | Compare approved stable Windows Time configuration across saved snapshots | Canonical local and policy fields from saved snapshots; output keys and changes only, no raw peers, clock values, access, or synchronization. |
 | DOC-01I | Verified (generated status) | Publish updated package and database rubric evidence | Generated from exact committed ledger; portable grade and live acceptance unchanged. |
