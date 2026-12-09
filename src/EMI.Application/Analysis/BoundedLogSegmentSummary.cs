@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace EMI.Application.Analysis;
 
-public enum LogSegmentFormat { W3c, JsonLines }
+public enum LogSegmentFormat { W3c, JsonLines, NcsaCommon }
 public readonly record struct LogSegmentInput(LogSegmentFormat Format, ReadOnlyMemory<byte> Bytes);
 public readonly record struct LogSegmentBudget(int Bytes, int Lines);
 public enum LogSegmentLimit { None, Segments, Bytes, Lines }
@@ -87,7 +87,13 @@ public static class BoundedLogSegmentSummary
                 if (w3c && line[0] == '#')
                     continue;
 
-                bool good = w3c ? fields > 0 && CountDataFields(line) == fields : IsJsonObject(line);
+                bool good = segment.Format switch
+                {
+                    LogSegmentFormat.W3c => fields > 0 && CountDataFields(line) == fields,
+                    LogSegmentFormat.JsonLines => IsJsonObject(line),
+                    LogSegmentFormat.NcsaCommon => NcsaCommonLogLine.IsRecord(line),
+                    _ => false
+                };
                 if (good) valid++;
                 else malformed++;
             }

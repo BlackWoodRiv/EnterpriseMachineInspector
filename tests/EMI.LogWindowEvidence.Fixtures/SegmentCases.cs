@@ -47,5 +47,34 @@ internal static class SegmentCases
             { MalformedLines: 1, ValidRecords: 0 },
             "A record cannot evade the physical line cap through whitespace trimming");
         Console.WriteLine("Bounded W3C/JSONL synthetic log segment fixture: 9 checks passed.");
+
+        const string prefix = "example.invalid - fixture-user [29/Feb/2024:23:59:58 -0730] ";
+        string accepted = prefix + "\"GET /" + Canary + " HTTP/1.1\" 200 26";
+        string escaped = prefix + "\"GET /quoted\\\"slash\\\\hex\\x20 HTTP/1.0\" 404 -";
+        var ncsa = Input(LogSegmentFormat.NcsaCommon, "\ufeff" + accepted + "\r\n" + escaped + "\n");
+        var rotation = Input(LogSegmentFormat.NcsaCommon, prefix + "\"-\" 204 0");
+        var ncsaLogs = Analyze(ncsa, rotation);
+        check(ncsaLogs == new LogSegmentSummary(2, 0, 3, 3, 0, LogSegmentLimit.None),
+            "Common Log supports explicitly supplied rotation, BOM, quoted escapes and missing response size.");
+        check(!JsonSerializer.Serialize(ncsaLogs).Contains(Canary, StringComparison.Ordinal) &&
+            !JsonSerializer.Serialize(ncsaLogs).Contains("fixture-user", StringComparison.Ordinal),
+            "Common Log output does not retain hosts, users, request text or source input.");
+        check(Analyze(Input(LogSegmentFormat.NcsaCommon, accepted.Replace("29/Feb/2024", "29/Feb/2025") + "\n" +
+            accepted.Replace("-0730", "-1560") + "\n" + accepted.Replace("200 26", "999 26"))) is
+            { ValidRecords: 0, MalformedLines: 3 }, "Invalid calendar dates, offsets and status codes are rejected.");
+        check(Analyze(Input(LogSegmentFormat.NcsaCommon, accepted.Replace("200 26", "200 18446744073709551616") + "\n" +
+            accepted + " \"extra\" \"combined\"" + "\n" + accepted.Replace("HTTP/1.1\"", "HTTP/1.1"))) is
+            { ValidRecords: 0, MalformedLines: 3 }, "Overflow, Combined Log fields and unterminated quotes are rejected.");
+        check(Analyze(Input(LogSegmentFormat.NcsaCommon, accepted.Replace(" 200", "200") + "\n" +
+            accepted.Replace(Canary, "\\xGZ") + "\n" + accepted.Replace(Canary, "\u0001"))) is
+            { ValidRecords: 0, MalformedLines: 3 }, "Invalid separators, escape bytes and raw control bytes are rejected.");
+        check(BoundedLogSegmentSummary.Analyze([ncsa, rotation], new(ncsa.Bytes.Length, 8)) is
+            { CompletedSegments: 1, ValidRecords: 2, Limit: LogSegmentLimit.Bytes } &&
+            BoundedLogSegmentSummary.Analyze([ncsa], new(ncsa.Bytes.Length, 1)) is
+            { CompletedSegments: 0, ValidRecords: 1, Limit: LogSegmentLimit.Lines },
+            "Common Log shares the segment byte and physical line limits.");
+        check(Analyze(Input(LogSegmentFormat.NcsaCommon, new string(' ', BoundedLogSegmentSummary.MaxLineBytes) + accepted)) is
+            { ValidRecords: 0, MalformedLines: 1 }, "Raw line length is bounded before any normalization.");
+        Console.WriteLine("Bounded synthetic NCSA Common Log fixture: 7 checks passed.");
     }
 }
