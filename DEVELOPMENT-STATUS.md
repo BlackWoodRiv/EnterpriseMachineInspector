@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| APP-13K | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ScopedConfigurationParsing.cs, src/EMI.Application/Analysis/ScopedConfigurationReport.cs, tests/EMI.Tests/Analysis/ScopedConfigurationParsingTests.cs, tests/EMI.ScopedConfigurationReport.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-13K | In progress | Parse bounded JSONC and INI declarations with ordered override coverage | Criterion 13.4 portable slice for approved synthetic JSONC and limited INI declarations. No includes, interpolation, external loads, names/values in exports, or live files. Existing JSON/XML remain supported; unverified formats remain open. |
 | APP-13J | Verified (portable partial) | Summarize supported configuration source ownership in scoped reports | Criterion 13.3 portable slice; typed synthetic recognized source and owner tokens only. No path traversal, file opens, keys, values, runtime source, or change to APP-16K/FS-19G. |
 | DOC-J19 | Verified | Publish bounded configuration substitution provenance criterion | Documentation only. No live configuration files, broader formats or release claims. |
 | APP-13I | Verified (criterion complete) | Report verified and inferred scoped substitution outcomes separately | Criterion 13.5 for bounded typed Boolean references only. No raw value, token or setting name in output; no lookups or arbitrary expression evaluation. |
