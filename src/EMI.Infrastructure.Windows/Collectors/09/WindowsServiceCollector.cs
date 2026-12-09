@@ -55,6 +55,7 @@ public sealed partial class WindowsServiceCollector : ICollector
         var observations = new List<Observation>();
         var stateCounts = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var hostingCounts = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        var configurationByState = new Dictionary<string, (int Sampled, int Reported)>(StringComparer.Ordinal);
         foreach (var service in snapshot.Services.OrderBy(service => service.Name, StringComparer.OrdinalIgnoreCase))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -88,6 +89,10 @@ public sealed partial class WindowsServiceCollector : ICollector
             };
             var readAt = config?.ObservedAtUtc ?? snapshot.ObservedAtUtc;
             string configStatus = config?.Status ?? "NotCollected";
+            string coverageGroup = state switch { "Running" => "running", "Stopped" => "stopped", _ => "otherState" };
+            var previous = configurationByState.GetValueOrDefault(coverageGroup);
+            configurationByState[coverageGroup] = (previous.Sampled + 1,
+                previous.Reported + (configStatus == "Present" && mode is not null ? 1 : 0));
             observations.Add(new Observation(service.Name, "startModeCode", config?.Code, ConfigSource, readAt,
                 ValueStatus: configStatus, EvidenceType: "Configured"));
             observations.Add(new Observation(service.Name, "startMode", mode, ConfigSource, readAt,
@@ -118,6 +123,17 @@ public sealed partial class WindowsServiceCollector : ICollector
         void AddCoverageCount(string field, int count) =>
             observations.Add(new Observation("scm:coverage", field, count, Source, snapshot.ObservedAtUtc, "count",
                 EvidenceType: "Inferred"));
+
+        foreach (string group in new[] { "running", "stopped", "otherState" })
+        {
+            var counts = configurationByState.GetValueOrDefault(group);
+            string entity = "scm:configurationCoverage:" + group;
+            foreach (var (field, count) in new (string, int)[]
+                { ("sampledServices", counts.Sampled), ("startModeReported", counts.Reported),
+                    ("startModeUnavailable", counts.Sampled - counts.Reported) })
+                observations.Add(new Observation(entity, field, count, ConfigSource, snapshot.ObservedAtUtc, "count",
+                    EvidenceType: "Inferred"));
+        }
 
         string coverage = snapshot.Truncated
             ? "The local SCM enumeration limit was reached. Start modes are read for a bounded set of visible services."

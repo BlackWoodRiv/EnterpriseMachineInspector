@@ -1,9 +1,32 @@
+using EMI.Domain;
 using EMI.Application.Analysis;
 
 internal static class StorageCapacityHealthTests
 {
     public static void Run(Action<bool, string> check)
     {
+        var now = DateTimeOffset.UnixEpoch;
+        Observation Row(string field, object? value, string source, string status = "Present", string unit = "bytes") =>
+            new("memory", field, value, source, now, unit, status);
+        var shared = Row("installedPhysical", 2048UL, "GetPhysicallyInstalledSystemMemory");
+        var memoryQuality = HardwareMemoryEvidenceQuality.Summarize([
+            Row("systemPageSize", 4096, "Environment.SystemPageSize", unit: "KiB"),
+            shared, shared,
+            Row("usablePhysical", null, "GlobalMemoryStatusEx", "NotAccessible"),
+            Row("availablePhysical", 0UL, "GlobalMemoryStatusEx"),
+            Row("fixtureIgnored", "private synthetic text", "fixture")
+        ]);
+        check(memoryQuality == new HardwareMemoryQuality(1, 1, 1, 1, 1, 1, false),
+            "Hardware quality distinguishes valid zero, unavailable, missing, mismatched units and ambiguous samples");
+        check(HardwareMemoryEvidenceQuality.Summarize([
+                Row("nativeAllocationGranularity", 0u, "GetNativeSystemInfo.dwAllocationGranularity"),
+                Row("usablePhysical", 8192UL, "unverified source"),
+                Row("systemPageSize", 4096, "Environment.SystemPageSize")]) is
+                { Observed: 1, Invalid: 2 } &&
+            HardwareMemoryEvidenceQuality.Summarize(new Observation[HardwareMemoryEvidenceQuality.MaximumEvidenceRows + 1])
+                is { LimitExceeded: true, Observed: 0 },
+            "Bad provenance and duplicate/over-budget input cannot manufacture observed hardware coverage");
+
         static StorageCapacityAssessment Assess(long? total, long? free) =>
             StorageCapacityHealth.Classify(total, free, warningPercent: 20, criticalPercent: 10);
 

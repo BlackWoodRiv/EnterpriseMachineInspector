@@ -22,10 +22,10 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| WIN-09H | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/09/WindowsServiceCollector.cs, tests/EMI.Tests/Collectors/09/WindowsServiceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 | APP-14E | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/DatabaseProviderCoverage.cs, tests/EMI.Tests/Analysis/DatabaseProviderCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+
 
 ## Parallel implementation queue
 
@@ -35,8 +35,16 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MODULE-01G | Verified (portable) | Record narrow module advancement from verified implementation slices | Release build without warnings, 1080 assertions and console keyboard/redirected smoke passed. Added ten exact verified subfeatures while preserving wider criteria and platform evidence. |
+| REPORT-36H | Verified (portable) | Show per-module execution coverage transitions and remaining comparability gates | Release build without warnings and 1079 assertions passed. Checked ordered fixed module IDs, one-sided omission, gained or lost success, incomplete and unchanged states, and atomic rejection of bad input. |
+| APP-16I | Verified (portable) | Summarize explicitly observed diagnostic intervals and gaps | Release build without warnings and 1077 assertions passed. Overlapping and adjacent intervals are clipped and merged by UTC instant, with explicit uncovered gaps and bounded-input validation. |
+| APP-12E | Verified (portable) | Distinguish deployment declarations from contradictory runtime hints | Release build without warnings and 1074 assertions passed. Mismatching, missing, agreeing and ambiguous deployment/runtime hints remain separate; package hints never stand in for deployment evidence. |
+| ANALYSIS-35M | Verified (portable) | Summarize storage timing and evidence quality across supplied volume assessments | Release build without warnings and 1072 assertions passed. Case aliases count as one volume; timing statuses and overlapping stale/missing/invalid gaps remain distinct; no volume identities enter the result. |
+| ANALYSIS-35L | Verified (portable) | Summarize memory evidence quality without exposing hardware values | Portable normalized inputs only; no real machine assessment. |
+| WIN-10D | Verified (portable) | Add finite cumulative CPU-time coverage for the existing process sample | Release build without warnings and 1068 assertions passed. Negative, nonfinite and denied CPU counters cannot appear in the report; coverage keeps valid zero and denied or unresolved counters distinct. |
+| WIN-10C | Verified (portable) | Add aggregate working-set evidence coverage to the local process sample | Release build without warnings and 1066 assertions passed. The bounded sample now distinguishes positive or zero reports, denied values and unresolved/invalid measurements. |
 | APP-14E | In progress | Summarize declared provider/version metadata presence without connectivity assertions | Synthetic values only; no connection strings, queries or connections |
-| WIN-09H | In progress | Distinguish start-mode coverage across local service runtime states | Existing local SCM snapshot only; counts not service identities, configuration changes or availability inference |
+| WIN-09H | Verified (portable) | Distinguish start-mode coverage across local service runtime states | Release build without warnings and 1064 assertions passed. Observed running, stopped and other states now each report independent configured start-mode coverage; missing or denied reports do not become runtime conclusions. |
 | WIN-08C | Verified (portable) | Report bounded uninstall registry dates with independent coverage | Release build without warnings and 1062 assertions passed. Configured date uses a fixed string-only native buffer, preserves valid ISO calendar dates, and never emits malformed text or claims this is the first install time. |
 | WIN-17I | Verified (portable) | Summarize declared certificate extension coverage by sampled store | Release build without warnings and 1060 assertions passed. Each readable store reports independent present, missing and unavailable counts for three existing extensions, without inferring trust or inventing counts for an unreadable store. |
 | WIN-04F | Verified (portable) | Report basic read-only filesystem capabilities for sampled fixed volumes | Release build without warnings and 1058 assertions passed. Selected filesystem feature bits retain true, false, inaccessible and not-collected states; no contents, labels or serial numbers are requested by the new API call. |
@@ -631,3 +639,12 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-04F | Report basic read-only filesystem capabilities for sampled fixed volumes |  |
 | 2026-12-09 | WIN-17I | Summarize declared certificate extension coverage by sampled store |  |
 | 2026-12-09 | WIN-08C | Report bounded uninstall registry dates with independent coverage |  |
+| 2026-12-09 | WIN-09H | Distinguish start-mode coverage across local service runtime states |  |
+| 2026-12-09 | WIN-10C | Add aggregate working-set evidence coverage to the local process sample |  |
+| 2026-12-09 | WIN-10D | Add finite cumulative CPU-time coverage for the existing process sample |  |
+| 2026-12-09 | ANALYSIS-35L | Summarize memory evidence quality without exposing hardware values | Release build without warnings and 1070 assertions passed. Checked typed byte values, valid available zero, exact provenance, conflicting evidence, empty/missing slots and bounded input. |
+| 2026-12-09 | ANALYSIS-35M | Summarize storage timing and evidence quality across supplied volume assessments |  |
+| 2026-12-09 | APP-12E | Distinguish deployment declarations from contradictory runtime hints |  |
+| 2026-12-09 | APP-16I | Summarize explicitly observed diagnostic intervals and gaps |  |
+| 2026-12-09 | REPORT-36H | Show per-module execution coverage transitions and remaining comparability gates |  |
+| 2026-12-09 | MODULE-01G | Record narrow module advancement from verified implementation slices |  |

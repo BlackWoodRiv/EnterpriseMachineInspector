@@ -54,6 +54,17 @@ internal static class ModuleProgressLedgerTests
             !sdk.Criteria.Any(criterion => criterion.EvidenceTask is "WIN-31C" or "WIN-31D"),
             "Shipped hardware and time slices count without closing synchronization or a fixture-only SDK adapter");
 
+        var moduleSlices = new (string Module, string Evidence)[]
+        {
+            ("03", "WIN-03I"), ("03", "WIN-03K"), ("04", "WIN-04F"), ("06", "WIN-06F"), ("08", "WIN-08C"),
+            ("09", "WIN-09H"), ("10", "WIN-10D"), ("17", "WIN-17I"), ("31", "WIN-31F"), ("38", "WIN-38D")
+        };
+        check(moduleSlices.All(slice => definitions.Single(module => module.Id == slice.Module) is { } definition &&
+            definition.Criteria.Count(criterion => criterion.EvidenceTask == slice.Evidence) == 1 &&
+            definition.Criteria.Any(criterion => criterion.EvidenceTask is null) &&
+            definition.Validation != ModulePlatformValidation.WindowsComplete),
+            "Exact verified subfeatures enter the ledger without closing broader scope or full Windows acceptance");
+
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,
             new ModuleDeliveryCriterion("Synthetic completed criterion", "FIXTURE-01")));

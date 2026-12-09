@@ -1,3 +1,4 @@
+using System.Globalization;
 using EMI.Domain;
 
 namespace EMI.Reporting;
@@ -7,6 +8,14 @@ public sealed record SnapshotCoverageTransitionCount(RunStatus? Baseline, RunSta
 
 public sealed record SnapshotCoverageTransitionSummary(
     int ComparedModules, int BaselineOnly, int CurrentOnly, IReadOnlyList<SnapshotCoverageTransitionCount> Counts);
+
+public enum ModuleCoverageSignal
+{
+    BaselineOnly, CurrentOnly, SuccessOnBoth, GainedSuccess, LostSuccess, SameIncompleteStatus, ChangedIncompleteStatus
+}
+
+public readonly record struct ModuleCoverageTransition(
+    string ModuleId, RunStatus? Baseline, RunStatus? Current, ModuleCoverageSignal Signal);
 
 public static class SnapshotCoverageTransitions
 {
@@ -48,6 +57,40 @@ public static class SnapshotCoverageTransitions
             .Select(entry => new SnapshotCoverageTransitionCount(entry.Key.Baseline, entry.Key.Current, entry.Value))
             .ToArray();
         return new(compared, baselineOnly, currentOnly, Array.AsReadOnly(rows));
+    }
+
+    /// <summary>
+    /// Explains execution-status changes by catalog module. Success on both sides is only a coverage
+    /// signal: verified scope, provenance, collector version and same-machine gates still apply.
+    /// </summary>
+    public static IReadOnlyList<ModuleCoverageTransition>? TryDescribeByModule(
+        IReadOnlyList<CollectorRun> baseline, IReadOnlyList<CollectorRun> current)
+    {
+        ArgumentNullException.ThrowIfNull(baseline);
+        ArgumentNullException.ThrowIfNull(current);
+        if (!TryIndex(baseline, out var before) || !TryIndex(current, out var after))
+            return null;
+
+        var rows = new List<ModuleCoverageTransition>(MaximumModules);
+        for (int i = 0; i < MaximumModules; i++)
+        {
+            var left = before[i];
+            var right = after[i];
+            if (left is null && right is null)
+                continue;
+            var signal = (left, right) switch
+            {
+                (null, _) => ModuleCoverageSignal.CurrentOnly,
+                (_, null) => ModuleCoverageSignal.BaselineOnly,
+                (RunStatus.Success, RunStatus.Success) => ModuleCoverageSignal.SuccessOnBoth,
+                (_, RunStatus.Success) => ModuleCoverageSignal.GainedSuccess,
+                (RunStatus.Success, _) => ModuleCoverageSignal.LostSuccess,
+                _ when left == right => ModuleCoverageSignal.SameIncompleteStatus,
+                _ => ModuleCoverageSignal.ChangedIncompleteStatus
+            };
+            rows.Add(new((i + 1).ToString("D2", CultureInfo.InvariantCulture), left, right, signal));
+        }
+        return rows.AsReadOnly();
     }
 
     private static bool TryIndex(IReadOnlyList<CollectorRun> runs, out RunStatus?[] statuses)

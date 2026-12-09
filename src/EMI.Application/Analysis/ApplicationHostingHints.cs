@@ -29,6 +29,11 @@ public readonly record struct HostingDeclarationAssessment(
 public readonly record struct HostingDeclarationCounts(
     ApplicationHostingHintKind Kind, int Unknown, int SingleDeclaration, int Corroborated, int Contradictory);
 
+public enum DeploymentRuntimeEvidence { NotComparable, Agrees, Contradicts, Ambiguous }
+
+public readonly record struct DeploymentRuntimeAssessment(ApplicationHostingHintKind Kind,
+    ApplicationHostingHintState Deployment, ApplicationHostingHintState Runtime, DeploymentRuntimeEvidence Relation);
+
 public static class ApplicationHostingHints
 {
     public const int MaxCandidates = 128;
@@ -152,6 +157,46 @@ public static class ApplicationHostingHints
                 counts[index, (int)HostingCorroboration.Corroborated],
                 counts[index, (int)HostingCorroboration.Contradictory]);
         }).ToArray());
+    }
+
+    /// <summary>
+    /// Compares only explicit deployment and runtime declarations for one supplied candidate.
+    /// Agreement does not establish a deployed or running application. Package and service
+    /// hints do not substitute for either declaration channel.
+    /// </summary>
+    public static IReadOnlyList<DeploymentRuntimeAssessment>? CompareDeploymentRuntime(
+        IReadOnlyList<DeclaredHostingHint> hints)
+    {
+        ArgumentNullException.ThrowIfNull(hints);
+        if (hints.Count > MaxHintsPerCandidate ||
+            hints.Any(item => !Enum.IsDefined(item.Kind) || !Enum.IsDefined(item.Channel)))
+            return null;
+
+        var normalized = Evaluate([Channel(HostingDeclarationChannel.DeploymentMetadata),
+            Channel(HostingDeclarationChannel.RuntimeMetadata)]);
+        var deployment = normalized.Candidates[0];
+        var runtime = normalized.Candidates[1];
+        return Array.AsReadOnly(new[]
+        {
+            Compare(ApplicationHostingHintKind.NativeExecutable, deployment.NativeExecutable, runtime.NativeExecutable),
+            Compare(ApplicationHostingHintKind.ManagedRuntime, deployment.ManagedRuntime, runtime.ManagedRuntime),
+            Compare(ApplicationHostingHintKind.WebDeploymentMetadata, deployment.WebDeploymentMetadata, runtime.WebDeploymentMetadata),
+            Compare(ApplicationHostingHintKind.ServiceRegistration, deployment.ServiceRegistration, runtime.ServiceRegistration)
+        });
+
+        ApplicationHostingCandidate Channel(HostingDeclarationChannel channel) => new(hints
+            .Where(item => item.Channel == channel).Select(item => new ApplicationHostingHint(item.Kind, item.Present)).ToArray());
+
+        static DeploymentRuntimeAssessment Compare(ApplicationHostingHintKind kind, ApplicationHostingHintState declared,
+            ApplicationHostingHintState observed)
+        {
+            var relation = declared == ApplicationHostingHintState.Conflicting || observed == ApplicationHostingHintState.Conflicting
+                ? DeploymentRuntimeEvidence.Ambiguous
+                : declared == ApplicationHostingHintState.Unknown || observed == ApplicationHostingHintState.Unknown
+                    ? DeploymentRuntimeEvidence.NotComparable
+                    : declared == observed ? DeploymentRuntimeEvidence.Agrees : DeploymentRuntimeEvidence.Contradicts;
+            return new(kind, declared, observed, relation);
+        }
     }
 
     private static ApplicationHostingHintsResult Invalid() => new(false, []);
