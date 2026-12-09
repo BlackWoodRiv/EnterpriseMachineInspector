@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-09K | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-09K | In progress | Verify aggregate automatic service delay coverage on hosted Windows | Compare aggregate coverage to emitted comparable automatic rows; do not duplicate the existing EventLog check. |
 | REVIEW-F07 | Verified (source review) | Audit IPv4 and IPv6 local prefix coverage semantics | Source audit complete; detail-row validation proposed separately. |
 | WIN-08G | Verified (portable) | Test wrong-type uninstall metadata without treating it as empty | Portable fixtures verified; no further registry reads and no invalid values emitted. |
 | REVIEW-F06 | Verified (source review) | Audit hosted Windows-smoke diagnostic status and stage reporting | Source audit complete; deliberate stage-failure fixture remains a follow-up. |
