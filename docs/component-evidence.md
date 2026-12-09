@@ -1,0 +1,49 @@
+# Compare candidate component evidence
+
+Use this procedure for REL-05 alongside the [candidate evidence index](candidate-evidence-index.md).
+Run from the root of the candidate checkout with Python 3.9 or later. Supply
+only files in a disposable, local directory; do not capture production reports
+or credentials in a release record.
+
+## Prepare and verify one candidate
+
+1. Export a dependency inventory from the candidate's explicitly produced
+   `dotnet package list` JSON using [the inventory helper](../tools/export_dependency_inventory.py).
+2. Pass the normalized inventory to [the component exporter](../tools/export_candidate_components.py)
+   with the exact candidate version.
+3. Place the resulting `components.json` beside the candidate binary. Create a
+   manifest of the exact approved set, including that component file:
+
+   ```bash
+   python tools/candidate_checksums.py create --directory artifacts/win-x64 emi.exe components.json > artifacts/win-x64/checksums.json
+   python tools/verify_candidate_evidence.py --directory artifacts/win-x64 --manifest checksums.json --components components.json --candidate-version 0.1.0-rc.1 emi.exe components.json
+   ```
+
+Record the candidate SHA, exact package digest, evidence digest, tool output
+and signing status separately. The verifier checks regular-file content and
+the canonical component format against the expected version; it does not
+inspect the executable, authenticate the manifest, determine component
+completeness or approve the release.
+
+## Compare two verified evidence sets
+
+Copy the two component files to distinct paths under your working directory
+after independently checking each against its candidate record.
+
+```bash
+python tools/compare_candidate_components.py --baseline scratch/baseline-components.json --current scratch/current-components.json
+```
+
+The report lists added and removed NuGet IDs and changes to resolved version
+sets. A package moving from direct to transitive use with no version change
+is not reported. A clean comparison is not proof of matching binaries,
+licenses, dependencies, security posture or signatures. If individual package
+changes matter to the release, review the candidate's source and actual build
+evidence. Compare the final artifact digest against a trusted release record
+and validate any signing evidence through the project's release process.
+
+Both tools return 0 for a successful check (even when component comparison
+finds changes). The verifier returns 1 for an evidence mismatch and 2 for
+invalid or inaccessible inputs; the comparator returns 2 when it cannot read
+or validate its inputs. Keep invalid results and unsigned status explicit.
+See the [release verification gates](release-verification.md).

@@ -24,7 +24,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | ANALYSIS-35E | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MemoryHealthSummary.cs, tests/EMI.Tests/Analysis/MemoryHealthSummaryTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-05B | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotCadence.cs, tests/EMI.Tests/Reporting/SnapshotCadenceTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04E | Jarvis | 2026-12-09 | docs/candidate-evidence-index.md; no other owned implementation paths | Independent work outside those paths can proceed |
-| REL-04F | Jarvis | 2026-12-09 | docs/component-evidence.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -183,7 +182,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-35G | Verified (portable) | Assess fixed-volume and memory observation freshness against explicit UTC as-of and max age | Supplied synthetic normalized capacity timestamps |
 | REPORT-05D | Verified (portable) | Evaluate coverage of supplied snapshot times against an explicit review window | Synthetic timestamps; no scan or storage |
 | REP-03D | Verified (portable) | Export safe deterministic text coverage from already normalized report statuses | Synthetic report data; no observation or machine information |
-| REL-04F | In progress | Document signature and component evidence distinctions and candidate comparison procedures | Documentation; no signing or owner acceptance |
+| REL-04F | Verified (documentation) | Document signature and component evidence distinctions and candidate comparison procedures | Documentation; no signing or owner acceptance |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
@@ -320,3 +319,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | ANALYSIS-35G | Assess fixed-volume and memory observation freshness against supplied time | Nine new portable fixture checks passed. Future, stale, missing and invalid observations remain distinct; no identifiers or actual clock. |
 | 2026-12-09 | REPORT-05D | Evaluate supplied snapshot timestamp coverage inside an explicit window | Eight new synthetic fixture checks passed. UTC half-open range, missing evidence and limits are explicit. |
 | 2026-12-09 | REP-03D | Render deterministic plain-text module coverage | Eight new portable fixture checks passed. Output only contains module IDs and execution statuses; CLI not yet wired. |
+| 2026-12-09 | REL-04F | Document signature evidence and candidate component comparison | Validated local tool option names and evidence claims against released helpers. Real signing, acceptance, and release remain separate. |
