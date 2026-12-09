@@ -12,6 +12,7 @@ internal static class WindowsVolumeTests
         CheckApprovedStorageTopology(check);
         CheckApprovedVolumeMounts(check);
         await CheckScopedStorageScan(check);
+        CheckApprovedVolumeProtection(check);
         const string guid = @"\\?\Volume{d58debd1-06c4-48da-8a38-089d7bcf8eca}\";
         var fixedVolume = new WindowsVolumeCollector.VolumeProbe(@"C:\", DriveType.Fixed,
             () => "NTFS", () => "", () => guid, () => 1000L, () => 400L, () => 200L);
@@ -478,5 +479,68 @@ internal static class WindowsVolumeTests
     {
         public DateTimeOffset Now { get; set; } = now;
         public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private static void CheckApprovedVolumeProtection(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), volume = Guid.NewGuid(), foreign = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        const SuppliedStorageCoverage full = SuppliedStorageCoverage.Complete;
+        var fs = new SuppliedVolumePostureEvidence<SuppliedVolumeFileSystem>(scope, snapshot, volume, now, full,
+            SuppliedVolumeFileSystem.Ntfs);
+        var online = new SuppliedVolumePostureEvidence<SuppliedVolumeOnlineState>(scope, snapshot, volume, now, full,
+            SuppliedVolumeOnlineState.Offline);
+        var encryption = new SuppliedVolumePostureEvidence<SuppliedBitLockerPosture>(scope, snapshot, volume, now, full,
+            new(SuppliedBitLockerApplicability.Applicable, SuppliedBitLockerProtection.Off, SuppliedBitLockerConversion.FullyEncrypted));
+        Collection Project(SuppliedVolumePostureEvidence<SuppliedVolumeFileSystem>[] first,
+            SuppliedVolumePostureEvidence<SuppliedVolumeOnlineState>[] second, params SuppliedVolumePostureEvidence<SuppliedBitLockerPosture>[] third) =>
+            ApprovedVolumeProtectionReport.Project(scope, snapshot, now, [volume], first, second, third);
+        Observation Get(Collection report, string field) => report.Observations.Single(item => item.Field == field);
+
+        var valid = Project([fs, fs with { Scope = foreign }], [online], encryption, encryption);
+        check(valid.Status == RunStatus.Success && Get(valid, "observedFileSystem").Value is "Ntfs" &&
+            Get(valid, "observedOnlineState").Value is "Offline" && Get(valid, "bitLockerProtection").Value is "Off" &&
+            Get(valid, "bitLockerConversion").Value is "FullyEncrypted" &&
+            valid.Observations.All(item => item.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "An offline volume with inactive protection can still have independently reported full encryption.");
+        var limited = Project([fs], [online with { Coverage = SuppliedStorageCoverage.AccessDenied, Value = null }],
+            encryption with { Coverage = SuppliedStorageCoverage.Partial,
+                Value = new(SuppliedBitLockerApplicability.Applicable, SuppliedBitLockerProtection.On) });
+        check(limited.Status == RunStatus.Partial && Get(limited, "onlineStateCoverage").Value is "AccessDenied" &&
+            Get(limited, "bitLockerProtection").Value is "On" &&
+            limited.Observations.All(item => item.Field is not ("bitLockerConversion" or "observedOnlineState")),
+            "Denied online state and partial encryption metadata do not invent values.");
+        var irrelevant = Project([fs], [online], encryption with { Value = new(SuppliedBitLockerApplicability.NotApplicable) });
+        var failed = Project([fs], [online], encryption with { Coverage = SuppliedStorageCoverage.Unavailable, Value = null });
+        check(irrelevant.Status == RunStatus.Success && Get(irrelevant, "bitLockerApplicability").Value is "NotApplicable" &&
+            failed.Status == RunStatus.Partial && Get(failed, "bitLockerCoverage").Value is "Unavailable" &&
+            failed.Observations.All(item => item.Field != "bitLockerApplicability"),
+            "Explicit not-applicable status differs from an unavailable provider.");
+        var malformed = Project([fs with { ObservedAt = now.AddTicks(1) }],
+            [online, online with { Value = SuppliedVolumeOnlineState.Online }],
+            encryption with { Snapshot = foreign });
+        check(malformed.Status == RunStatus.Partial && Get(malformed, "fileSystemCoverage").Value is "InvalidEvidence" &&
+            Get(malformed, "onlineStateCoverage").Value is "Ambiguous" &&
+            Get(malformed, "bitLockerCoverage").Value is "NotCollected",
+            "Future, contradictory and foreign evidence never become approved posture facts.");
+
+        var destination = Directory.CreateTempSubdirectory("emi-approved-volume-protection-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("04", "Storage"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, destination);
+            var validation = ReportValidator.LoadSnapshot(destination);
+            string html = File.ReadAllText(Path.Combine(destination.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(destination.FullName, "summary.json"));
+            check(validation is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("bitLockerProtection", StringComparison.Ordinal) &&
+                html.Contains("bitLockerConversion", StringComparison.Ordinal) &&
+                new[] {scope, snapshot, volume, foreign}.All(id =>
+                    !html.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase)),
+                "Standard reports preserve only scoped posture categories and exclude input identities.");
+        }
+        finally { destination.Delete(recursive: true); }
     }
 }
