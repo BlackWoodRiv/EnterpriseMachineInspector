@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| WIN-09H | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/09/WindowsServiceCollector.cs, tests/EMI.Tests/Collectors/09/WindowsServiceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-09H | In progress | Distinguish start-mode coverage across local service runtime states | Existing local SCM snapshot only; counts not service identities, configuration changes or availability inference |
 | WIN-08C | Verified (portable) | Report bounded uninstall registry dates with independent coverage | Release build without warnings and 1062 assertions passed. Configured date uses a fixed string-only native buffer, preserves valid ISO calendar dates, and never emits malformed text or claims this is the first install time. |
 | WIN-17I | Verified (portable) | Summarize declared certificate extension coverage by sampled store | Release build without warnings and 1060 assertions passed. Each readable store reports independent present, missing and unavailable counts for three existing extensions, without inferring trust or inventing counts for an unreadable store. |
 | WIN-04F | Verified (portable) | Report basic read-only filesystem capabilities for sampled fixed volumes | Release build without warnings and 1058 assertions passed. Selected filesystem feature bits retain true, false, inaccessible and not-collected states; no contents, labels or serial numbers are requested by the new API call. |
