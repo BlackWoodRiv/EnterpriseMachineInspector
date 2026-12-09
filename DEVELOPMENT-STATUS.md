@@ -32,6 +32,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | WIN-17E | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/17/WindowsCertificateCollector.cs, tests/EMI.Tests/Collectors/17/WindowsCertificateTests.cs; no other owned implementation paths | Independent work outside those paths can proceed |
 | CORE-02H | Jarvis | 2026-12-09 | src/EMI.Application/OperationAuditSummary.cs, tests/EMI.Tests/OperationAuditSummaryTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-36F | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotCoverageTransitions.cs, tests/EMI.Tests/Reporting/SnapshotCoverageTransitionsTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REPORT-31Z | Jarvis | 2026-12-09 | docs/report-visual-acceptance.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -263,6 +264,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-17E | In progress | Report declared Basic Constraints in machine-store certificates | Public certificate extension metadata only |
 | CORE-02H | In progress | Summarize in-memory consent audit decisions without approval or scope identifiers | Only normalized sanitized audit outcomes |
 | REPORT-36F | In progress | Assess coverage state changes between two verified summary snapshots | Synthetic aggregate statuses; no field values or machine IDs |
+| REPORT-31Z | In progress | Document the redesigned navigator and closed module details in operator help | Use exact output contract and browser evidence |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
