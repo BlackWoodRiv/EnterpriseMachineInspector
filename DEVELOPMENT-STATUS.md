@@ -28,6 +28,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | APP-16E | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticSeverityRate.cs, tests/EMI.Tests/Analysis/DiagnosticSeverityRateTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | ANALYSIS-35G | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/CapacityEvidenceFreshness.cs, tests/EMI.Tests/Analysis/CapacityEvidenceFreshnessTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-05D | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotWindowCoverage.cs, tests/EMI.Tests/Reporting/SnapshotWindowCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REP-03D | Jarvis | 2026-12-09 | src/EMI.Reporting/ModuleCoverageText.cs, tests/EMI.Tests/Reporting/ModuleCoverageTextTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -185,6 +186,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | APP-16E | In progress | Calculate comparable diagnostic count rates in two bounded explicit windows | Synthetic severity counters only |
 | ANALYSIS-35G | In progress | Assess fixed-volume and memory observation freshness against explicit UTC as-of and max age | Supplied synthetic normalized capacity timestamps |
 | REPORT-05D | In progress | Evaluate coverage of supplied snapshot times against an explicit review window | Synthetic timestamps; no scan or storage |
+| REP-03D | In progress | Export safe deterministic text coverage from already normalized report statuses | Synthetic report data; no observation or machine information |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
