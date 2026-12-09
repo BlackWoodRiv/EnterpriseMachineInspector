@@ -1,0 +1,43 @@
+# Module development wave F: source and acceptance reviews
+
+This is the separate thirty-review queue for [wave F](module-development-wave-f.md). Reviews produce evidence and a disposition; they do not count as a code change, release approval, or a completed module criterion. The implementation and review queues are both owned by Dot. Follow the [repository rules](../AGENTS.md) for reservation and delivery.
+
+| ID | Review target |
+|---|---|
+| REVIEW-F01 | OS version source contracts |
+| REVIEW-F02 | OS install-date wording audit |
+| REVIEW-F03 | Hardware topology provenance |
+| REVIEW-F04 | Hardware absent-evidence wording |
+| REVIEW-F05 | Fixed-volume source contracts |
+| REVIEW-F06 | Portable Windows-smoke diagnostics |
+| REVIEW-F07 | IPv4/IPv6 family reporting semantics |
+| REVIEW-F08 | Application inventory provenance |
+| REVIEW-F09 | Service source and coverage labeling |
+| REVIEW-F10 | Process report accessibility |
+| REVIEW-F11 | Certificate metadata presentation |
+| REVIEW-F12 | IIS fixture readiness |
+| REVIEW-F13 | Configuration report privacy labels |
+| REVIEW-F14 | Database synthetic evidence contract |
+| REVIEW-F15 | Application-log synthetic fixture coverage |
+| REVIEW-F16 | Task Scheduler user-facing descriptions |
+| REVIEW-F17 | Startup inventory wording |
+| REVIEW-F18 | Update/restart result semantics |
+| REVIEW-F19 | Driver display limitations |
+| REVIEW-F20 | Virtualization wording |
+| REVIEW-F21 | Installed .NET report guidance |
+| REVIEW-F22 | Time configuration versus observed sync |
+| REVIEW-F23 | HTML keyboard navigation source audit |
+| REVIEW-F24 | Module filter empty state review |
+| REVIEW-F25 | Offline HTML behavior checklist |
+| REVIEW-F26 | Workbook typing interoperability |
+| REVIEW-F27 | JSON compatibility review |
+| REVIEW-F28 | Comparison coverage documentation |
+| REVIEW-F29 | Module rubric arithmetic and traceability |
+| REVIEW-F30 | Release and hosted-evidence checklist |
+
+## REVIEW-F01: OS version evidence contract
+
+- Source at `c3dcbf2`: [collector, runtime fields](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/blob/c3dcbf26f864df64fe2c1ec022960e7a4e375200/src/EMI.Infrastructure.Windows/Collectors/02/WindowsOsCollector.cs#L49-L56), [collector, registry and agreement](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/blob/c3dcbf26f864df64fe2c1ec022960e7a4e375200/src/EMI.Infrastructure.Windows/Collectors/02/WindowsOsCollector.cs#L87-L152), and [portable comparison cases](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/blob/c3dcbf26f864df64fe2c1ec022960e7a4e375200/tests/EMI.Tests/Collectors/02/WindowsOsTests.cs#L100-L117).
+- Result: observed OS version and architecture remain separate from configured numeric registry build/revision. The inferred agreement is `Match` or `Different` only when both values are comparable; an absent or malformed source leaves it unresolved. The original source status keeps the reason, including denied access.
+- Existing acceptance: the portable matrix covers matching, differing, absent and malformed configured values and absent runtime build. [Hosted run 48270442809](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48270442809) independently compared runtime build and OS bit width against CIM; it did not confirm an exact CPU ISA or lifecycle state.
+- Follow-up: add one assertion for access-denied `CurrentBuild`: registry numeric evidence remains `NotAccessible`, derived agreement is `Unresolved`, and observed runtime version survives. No change to production behavior recommended.
