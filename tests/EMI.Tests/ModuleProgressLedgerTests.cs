@@ -215,9 +215,10 @@ internal static class ModuleProgressLedgerTests
 
         var update = definitions.Single(item => item.Id == "23");
         check(update.Criteria.Count(item => item.EvidenceTask == "WIN-23C") == 1 &&
-            ModuleDeliveryProgress.Calculate(update) is { DeliveredCriteria: 2, TotalCriteria: 4,
+            update.Criteria.Count(item => item.EvidenceTask == "WIN-23D") == 1 &&
+            ModuleDeliveryProgress.Calculate(update) is { DeliveredCriteria: 3, TotalCriteria: 4,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
-            "Offline Windows servicing dates do not close installed update history or update policy coverage");
+            "Supplied servicing dates, source policy and latest outcomes do not close native installed update inventory and history");
 
         var shares = definitions.Single(item => item.Id == "24");
         check(shares.Criteria.Count(item => item.EvidenceTask == "MOD-H49") == 1 &&

@@ -1,3 +1,4 @@
+using EMI.Reporting;
 using EMI.Application.Analysis;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
@@ -8,6 +9,7 @@ internal static class WindowsUpdateTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckApprovedSourceOutcomes(check);
         CheckSuppliedHistory(check);
         var unavailable = new WindowsUpdateCollector(() => true, marker => marker.Field switch
         {
@@ -118,4 +120,62 @@ internal static class WindowsUpdateTests
             "Report observations omit authorization scope and raw history event identities");
     }
 
+    private static void CheckApprovedSourceOutcomes(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), foreign = Guid.NewGuid(), first = Guid.NewGuid(), second = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.FromHours(3.5));
+        var success = new WindowsUpdateOutcomeClaim(first, now.AddMinutes(-4), UpdateHistoryOperation.Install, UpdateHistoryOutcome.Succeeded);
+        var failure = new WindowsUpdateOutcomeClaim(second, now.AddMinutes(-1), UpdateHistoryOperation.Install, UpdateHistoryOutcome.Failed);
+        var policy = new WindowsUpdatePolicyClaim(scope, now.AddMinutes(-2), UpdateEvidenceCoverage.ObservedComplete,
+            WindowsUpdateSourceKind.ManagedIntranet);
+        var history = new WindowsUpdateOutcomeWindow(scope, now.AddHours(-2), now, UpdateEvidenceCoverage.ObservedComplete,
+            [success, failure, success]);
+        Collection Project(WindowsUpdatePolicyClaim? declaration, WindowsUpdateOutcomeWindow? outcomes) =>
+            ApprovedWindowsUpdateSourceReport.Project(scope, declaration, outcomes, now);
+        Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var valid = Project(policy, history);
+        check(valid.Status == RunStatus.Success &&
+            Get(valid, "declaredUpdateSource") is { Value: "ManagedIntranet", EvidenceType: "Configured" } &&
+            Get(valid, "declaredUpdateSource").ObservedAtUtc == policy.ObservedAt.ToUniversalTime() &&
+            Get(valid, "latestObservedOutcome") is { Value: "Failed", EvidenceType: "Observed" } &&
+            Get(valid, "observedEventCount").Value is 2 &&
+            Get(valid, "latestObservedSuccessUtc").Value is string successAt && successAt.EndsWith("+00:00", StringComparison.Ordinal) &&
+            Get(valid, "latestObservedFailureUtc").Value is string failureAt && failureAt != successAt,
+            "Approved separate Windows Update policy and bounded old success/recent failure preserve source and UTC metadata.");
+        var tied = Project(policy, history with { Events = [success with { ObservedAt = failure.ObservedAt }, failure] });
+        var deniedPolicy = Project(policy with { Coverage = UpdateEvidenceCoverage.AccessDenied, DeclaredSource = null }, history);
+        var empty = Project(policy, history with { Events = [] });
+        check(tied.Status == RunStatus.Partial && Get(tied, "latestObservedOutcome").Value is "Ambiguous" &&
+            Get(tied, "latestObservedSuccessUtc").Value is string && Get(tied, "latestObservedFailureUtc").Value is string &&
+            Get(deniedPolicy, "declaredUpdateSource").Value is null && Get(deniedPolicy, "latestObservedOutcome").Value is "Failed" &&
+            Get(empty, "observedEventCount").Value is 0 && Get(empty, "latestObservedOutcome").Value is null,
+            "Equal-time ambiguity, denied policy and completely observed empty histories neither merge nor invent results.");
+        var foreignHistory = Project(policy, history with { Scope = foreign });
+        var invalid = Project(policy, history with { Events = [success, success with { Outcome = UpdateHistoryOutcome.Failed }] });
+        var bounded = Project(policy, history with { Events = new WindowsUpdateOutcomeClaim[1025] });
+        check(Get(foreignHistory, "outcomeCoverage").Value is "ScopeMismatch" &&
+            Get(foreignHistory, "observedEventCount").Value is null &&
+            Get(invalid, "outcomeCoverage").Value is "InvalidEvidence" &&
+            Get(bounded, "outcomeCoverage").Value is "LimitExceeded",
+            "Foreign, contradictory and oversized outcome samples cannot inherit policy or supply update dates.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-update-source-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("23", "Windows Update"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("latestObservedFailureUtc", StringComparison.Ordinal) &&
+                html.Contains("No update was run", StringComparison.Ordinal) &&
+                new[] { scope, first, second }.All(identifier => !html.Contains(identifier.ToString("N"), StringComparison.Ordinal) &&
+                    !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
+                "Standard reports carry aggregate policy and outcome fields but not scope, event IDs, or live update claims.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
 }
