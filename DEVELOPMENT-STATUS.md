@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| REL-05I | Jarvis | 2026-12-09 | tests/test_compare_candidate_components.py; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REL-05I | In progress | Verify count-only component comparison ignores input order and relationship-only edits | Canonical synthetic inventories; no signing, binary trust or package execution |
 | CORE-03G | Verified (portable) | Exercise budget coverage at exact ticks and reordered priorities | Release build without warnings and 1021 assertions passed; checked 54 duration/order combinations, per-slot allowance and aggregate full, clamped and exhausted counts. |
 | ANALYSIS-40F | Verified (portable) | Explain aggregate policy criteria without merging blocked coverage into failure | Release build without warnings and 1020 assertions passed. Checked mixed blocked and explicitly failed criteria, empty input, semantic consistency, and no partial aggregate on invalid input. |
 | ANALYSIS-35K | Verified (portable) | Reject a joint storage-health verdict when fresh samples are too far apart | Release build without warnings and 1018 assertions passed. Checked exact inclusive skew, mixed offsets, missing and individually invalid measurements, and no combined verdict for independently fresh but separated samples. |
