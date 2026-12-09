@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REL-04K | Jarvis | 2026-12-09 | docs/report-validation-evidence.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -249,7 +248,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MODULE-01D | Verified (portable) | Verify the 40-module progress ledger is complete and consistent | Coverage across registered and unimplemented modules |
 | PLAN-32A | Verified (documentation) | Require evidence-backed module progress updates in contributor and master plan guidance | Never increase percentage without newly delivered criterion evidence |
 | MENU-01B | Verified (portable PTY) | Exercise interactive navigation and progress display from a pseudo-terminal | Keep unattended and browse behavior regression-tested |
-| REL-04K | In progress | Document verified browser, Windows and Excel validation distinctions | Cite exact runs when verified, otherwise explicitly pending |
+| REL-04K | Verified (documentation) | Document verified browser, Windows and Excel validation distinctions | Cite exact runs when verified, otherwise explicitly pending |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
@@ -450,3 +449,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MODULE-01D | Expose and verify one complete 40-module progress ledger | Seven portable assertions cover completeness, exact ordered IDs, floor percentages, isolation from validation, and ledger immutability. |
 | 2026-12-09 | MENU-01A | Redesign interactive console navigation and show module delivery progress | Release build and real Linux PTY passed, including 40 rows, detailed evidence, blank/back and single EOF exit. Unattended CLI unchanged. |
 | 2026-12-09 | MENU-01B | Exercise interactive navigation and module progress in a pseudo-terminal | Actual staged command passed progress navigation and independent redirected CLI behavior; native Windows display remains separate. |
+| 2026-12-09 | REL-04K | Document verified browser, Windows and Excel validation distinctions | Verified exact hosted run links, CLI/fixture scopes and remaining native Excel and packaged-report gap. |
