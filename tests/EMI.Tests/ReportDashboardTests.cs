@@ -46,8 +46,10 @@ internal static class ReportDashboardTests
             check(html.Contains("class=\"skip-link\" href=\"#report-main\"") &&
                 html.Contains("<main id=\"report-main\"") && html.Contains("aria-labelledby=\"navigation-heading\"") &&
                 Enumerable.Range(1, runs.Length).All(i => html.Contains($"href=\"#module-{i}\"") &&
-                    html.Contains($"id=\"module-{i}\" open><summary>")),
-                "Dashboard: keyboard skip and native module navigation targets");
+                    html.Contains($"<details class=\"module\"><summary id=\"module-{i}\" tabindex=\"0\">")) &&
+                Regex.Matches(html, "<details[^>]*>").Count == runs.Length &&
+                Regex.Matches(html, "Back to module navigation").Count == runs.Length + 1,
+                "Dashboard: keyboard skip and native jump targets leave every disclosure initially closed");
             check(html.Contains("<bdi dir=\"auto\">") && html.Contains("Example ") &&
                 html.Contains("&lt;script&gt;") && !html.Contains(hostile),
                 "Dashboard: untrusted mixed-direction content is isolated and escaped, never executable");

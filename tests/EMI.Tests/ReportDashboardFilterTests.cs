@@ -52,10 +52,14 @@ internal static class ReportDashboardFilterTests
             "Dashboard filters: labels, hidden progressive controls and live feedback rendered");
         check(html.Contains("<li data-status=\"Success\"><a href=\"#module-1\">") &&
             html.Contains("<li data-status=\"AccessDenied\"><a href=\"#module-2\">") &&
-            html.Contains("id=\"module-1\" open") && html.Contains("id=\"module-2\" open") &&
+            html.Contains("<span class=\"module-id\"><bdi dir=\"auto\">01</bdi></span>") &&
+            html.Contains("<span class=\"module-name\"><bdi dir=\"auto\">Overview ") &&
+            html.Contains("<details class=\"module\"><summary id=\"module-1\" tabindex=\"0\">") &&
+            html.Contains("<details class=\"module\"><summary id=\"module-2\" tabindex=\"0\">") &&
             !empty.Contains("id=\"module-filters\""),
             "Dashboard filters: no-JS and empty bundles retain sensible defaults");
-        check(html.Contains("@media screen{.filter-excluded") && html.Contains("Printing ignores filters"),
+        check(html.Contains("@media screen{.filter-excluded") &&
+            html.Contains("Printing ignores filters, but only open sections include observation detail."),
             "Dashboard filters: screen filtering does not conceal printable modules");
     }
 }

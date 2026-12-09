@@ -80,25 +80,36 @@ public static class ReportWriter
         .kv div,.stats div{padding:.68rem .78rem;border:1px solid var(--line);background:#f5f8fc;border-radius:.45rem;min-width:0}
         dt{font-size:.84rem;font-weight:650;color:var(--muted)} dd{margin:0;font-weight:650}
         .stats dd{font-size:1.27rem;font-variant-numeric:tabular-nums}
-        .module-filters{margin:.5rem 0 1rem}
-        .filter-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.6rem;align-items:end}
+        .module-navigator{border-top:4px solid var(--accent);scroll-margin:1rem}
+        .module-navigator h2{margin-bottom:.35rem}
+        .module-filters{margin:.75rem 0 1rem;padding:.7rem;border:1px solid var(--line);border-radius:.55rem;background:#edf3f9}
+        .filter-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) auto;gap:.6rem;align-items:end}
         .filter-fields label{display:grid;gap:.24rem;color:var(--text);font-weight:650;min-width:0}
         .filter-fields input,.filter-fields select,.filter-fields button{font:inherit;color:var(--text);background:var(--surface);border:1px solid #71869b;border-radius:.42rem;padding:.38rem .55rem;min-height:44px;min-width:0}
         .filter-fields button{cursor:pointer;justify-self:start}
         .filter-fields button:hover{background:#e8f1fb}
         .filter-fields :focus-visible{outline:3px solid #0065ac;outline-offset:3px}
-        .filter-feedback{margin:.65rem 0 0;color:var(--muted)}
+        .filter-feedback{margin:.55rem 0 0;color:var(--muted);font-size:.87rem;font-weight:650}
+        .filter-feedback[data-empty="true"]{color:#684707}
+        @media(max-width:38rem){.filter-fields{grid-template-columns:1fr}}
         @media screen{.filter-excluded{display:none!important}}
-        .module-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.5rem;list-style:none;margin:0;padding:0}
-        .module-index a{display:flex;align-items:center;justify-content:space-between;gap:.45rem;min-height:44px;padding:.5rem .65rem;background:#f5f8fc;border:1px solid var(--line);border-radius:.45rem}
-        .module-index a:hover{background:#e8f1fb}
+        .module-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.5rem;list-style:none;margin:0;padding:0}
+        .module-index li{min-width:0}
+        .module-index a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:start;gap:.35rem .5rem;min-height:55px;padding:.52rem .6rem;color:var(--text);background:#f8fafd;border:1px solid var(--line);border-radius:.5rem;text-decoration:none}
+        .module-index a:hover{background:#e8f1fb;border-color:#7899ba}
+        .module-index a:hover .module-name,.module-index a:focus-visible .module-name{text-decoration:underline}
+        .module-label{display:flex;align-items:flex-start;gap:.45rem;min-width:0}
+        .module-id{flex:none;padding:.04rem .3rem;border-radius:.27rem;background:#dce9f5;color:#204767;font-size:.81rem;font-weight:750;font-variant-numeric:tabular-nums}
+        .module-name{min-width:0;line-height:1.28;font-weight:650}
+        .module-index .badge{justify-self:end;text-align:center}
         .badge{display:inline-block;max-width:100%;padding:.08rem .43rem;border:1px solid #aebed0;border-radius:.28rem;background:#eef3f8;color:#233c54;font-size:.8rem;font-weight:700;text-decoration:none}
         .status-Success{background:#e2f5eb;color:#174e38;border-color:#95b9a7}
         .status-Partial{background:#fff1d2;color:#684707;border-color:#c3a265}
         .status-Failed,.status-AccessDenied{background:#fae8e8;color:#762d2d;border-color:#d6a1a1}
-        .module{background:var(--surface);border:1px solid var(--line);border-radius:.65rem;margin:.7rem 0;padding:.05rem .85rem .65rem;scroll-margin:1rem}
-        .module:target{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
-        summary{cursor:pointer;min-height:44px;padding:.55rem .25rem;font-weight:700}
+        .module{background:var(--surface);border:1px solid var(--line);border-radius:.65rem;margin:.55rem 0;padding:0 .8rem}
+        .module[open]{padding-bottom:.55rem}
+        .module summary:target{outline:2px solid var(--accent);outline-offset:-1px;border-radius:.35rem;background:#eef5fc}
+        summary{cursor:pointer;min-height:44px;padding:.55rem .25rem;font-weight:700;scroll-margin:1rem}
         summary .badge{margin-inline-start:.35rem}
         .module-body{padding:.15rem .15rem .45rem}
         .module-body p{margin:.45rem 0}
@@ -135,8 +146,15 @@ public static class ReportWriter
           const modules = Array.from(document.querySelectorAll(".module-index li")).map(item => {
             const link = item.querySelector("a");
             const label = item.querySelector(".module-label");
+            const target = document.getElementById(link.hash.slice(1));
+            // Follow the native fragment link. After its default action, focus the closed summary
+            // without toggling it or undoing the browser's scroll.
+            link.addEventListener("click", event => {
+              if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+              requestAnimationFrame(() => target.focus({ preventScroll: true }));
+            });
             return {
-              item, detail: document.getElementById(link.hash.slice(1)),
+              item, detail: target.closest("details"),
               label: normalize(label.textContent), status: item.dataset.status
             };
           });
@@ -149,8 +167,9 @@ public static class ReportWriter
               module.detail.classList.toggle("filter-excluded", !show);
               if (show) count++;
             }
+            feedback.dataset.empty = String(count === 0);
             feedback.textContent = count + " of " + modules.length + " modules shown." +
-              (count === 0 ? " Try changing or clearing the filters." : "");
+              (count === 0 ? " No matches. Try changing or clearing the filters." : "");
           }
           query.addEventListener("input", update);
           status.addEventListener("change", update);
@@ -218,8 +237,9 @@ public static class ReportWriter
             <h2 id="evidence-heading">Reading this evidence</h2>
             <p class="eyeline">Execution statuses are not findings or severity ratings. Missing, denied and unsupported evidence do not imply a healthy system. This view does not evaluate compliance.</p>
             </section>
-            <nav id="module-navigation" class="panel jump" aria-labelledby="navigation-heading">
+            <nav id="module-navigation" class="panel jump module-navigator" aria-labelledby="navigation-heading" tabindex="-1">
             <h2 id="navigation-heading">Jump to a module</h2>
+            <p class="eyeline">Select a card to go to its module and press Enter or click the heading to open its evidence.</p>
             """);
         if (report.Runs.Count == 0)
             page.Append("<p>No module results were recorded.</p>");
@@ -242,9 +262,10 @@ public static class ReportWriter
             {
                 var run = report.Runs[i];
                 page.Append("<li data-status=\"").Append(run.Result.Status).Append("\"><a href=\"#")
-                    .Append(Anchor(i)).Append("\"><span class=\"module-label\">")
-                    .Append(Bidi(run.Collector.Id)).Append(" · ").Append(Bidi(run.Collector.Name))
-                    .Append("</span>").Append(Status(run.Result.Status)).Append("</a></li>");
+                    .Append(Anchor(i)).Append("\"><span class=\"module-label\"><span class=\"module-id\">")
+                    .Append(Bidi(run.Collector.Id)).Append("</span> <span class=\"module-name\">")
+                    .Append(Bidi(run.Collector.Name)).Append("</span></span>")
+                    .Append(Status(run.Result.Status)).Append("</a></li>");
             }
             page.Append("</ul>");
         }
@@ -254,12 +275,12 @@ public static class ReportWriter
         if (report.Runs.Count == 0)
             page.Append("<p>No observation detail is available.</p>");
         else
-            page.Append("<p class=\"eyeline screen-only\">Expand or collapse any module. Printing ignores filters; leave modules open for full observation detail. You can scroll wide evidence tables horizontally.</p>");
+            page.Append("<p class=\"eyeline screen-only\">Module details start closed. Open the sections you want to read or print. Printing ignores filters, but only open sections include observation detail. You can scroll wide evidence tables horizontally.</p>");
 
         for (int i = 0; i < report.Runs.Count; i++)
         {
             var run = report.Runs[i];
-            page.Append("<details class=\"module\" id=\"").Append(Anchor(i)).Append("\" open><summary>")
+            page.Append("<details class=\"module\"><summary id=\"").Append(Anchor(i)).Append("\" tabindex=\"0\">")
                 .Append(Bidi(run.Collector.Id)).Append(" · ").Append(Bidi(run.Collector.Name))
                 .Append(Status(run.Result.Status)).Append("</summary><div class=\"module-body\"><p><strong>Coverage:</strong> ")
                 .Append(Bidi(run.Result.Coverage)).Append("</p><p class=\"meta\">Collector version: ")
@@ -292,7 +313,7 @@ public static class ReportWriter
                 }
                 page.Append("</tbody></table></div>");
             }
-            page.Append("</div></details>");
+            page.Append("<p class=\"jump\"><a href=\"#module-navigation\">Back to module navigation</a></p></div></details>");
         }
         return page.Append("""
             </section><p class="jump"><a href="#module-navigation">Back to module navigation</a></p></main>

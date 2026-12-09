@@ -28,7 +28,7 @@ async function verifyCounts(page, expected, total) {
         assert.match(text, /changing or clearing/, "empty result suggests recovery");
 }
 
-async function verifyLayout(page, width) {
+async function verifyLayout(page, width, evidenceOpen = false) {
     const metrics = await page.evaluate(() => ({
         viewport: document.documentElement.clientWidth,
         document: document.documentElement.scrollWidth,
@@ -44,28 +44,49 @@ async function verifyLayout(page, width) {
     assert.ok(metrics.tables.length > 0, "fixture must have a real evidence table");
     assert.ok(metrics.tables.every(table => table.handling === "auto" || table.handling === "scroll"),
         "wide evidence stays in a local scroll region");
-    if (width === 320)
-        assert.ok(metrics.tables.some(table => table.content > table.viewport), "mobile evidence can scroll locally");
+    if (width === 320 && evidenceOpen)
+        assert.ok(metrics.tables.some(table => table.viewport > 0 && table.content > table.viewport),
+            "open mobile evidence can scroll locally");
 }
 
-async function verifyNavigation(page) {
+async function verifyNavigation(page, width) {
     await page.keyboard.press("Tab");
     assert.equal(await page.locator(":focus").getAttribute("class"), "skip-link", "skip link is first in keyboard order");
     await page.keyboard.press("Enter");
     assert.equal(new URL(page.url()).hash, "#report-main", "keyboard skip reaches overview");
 
+    assert.equal(await page.locator(ids.detail + "[open]").count(), 0, "all disclosures start closed");
     const link = page.locator(ids.navigation + " a").first();
     const target = await link.getAttribute("href");
     assert.match(target, /^#module-\d+$/);
+    const summary = page.locator("summary" + target);
+    const detail = page.locator(ids.detail).filter({ has: summary });
+    const body = detail.locator(".module-body");
+
     await link.click();
     assert.equal(new URL(page.url()).hash, target, "navigation reaches module disclosure");
-    const detail = page.locator(target);
-    assert.equal(await detail.getAttribute("open"), "", "module starts with evidence available");
-    await detail.locator("summary").click();
-    assert.equal(await detail.getAttribute("open"), null, "native disclosure can close");
-    await detail.locator("summary").focus();
+    await page.waitForFunction(hash => document.activeElement?.id === hash.slice(1), target, { timeout: 5000 });
+    assert.equal(await detail.getAttribute("open"), null, "jump must not open the target");
+    assert.equal(await body.isVisible(), false, "evidence remains hidden after the jump");
+
+    await summary.click();
+    assert.equal(await detail.getAttribute("open"), "", "pointer explicitly opens the native disclosure");
+    assert.equal(await body.isVisible(), true, "evidence is revealed only after opening");
+    await verifyLayout(page, width, true);
+    await body.getByRole("link", { name: "Back to module navigation" }).click();
+    assert.equal(new URL(page.url()).hash, "#module-navigation", "back link reaches the navigation panel");
+
+    await summary.click();
+    assert.equal(await detail.getAttribute("open"), null, "native disclosure can close again");
+    await link.focus();
     await page.keyboard.press("Enter");
-    assert.equal(await detail.getAttribute("open"), "", "native disclosure opens from keyboard");
+    assert.equal(new URL(page.url()).hash, target, "keyboard activates the same jump target");
+    await page.waitForFunction(hash => document.activeElement?.id === hash.slice(1), target, { timeout: 5000 });
+    assert.equal(await detail.getAttribute("open"), null, "keyboard jump also leaves evidence closed");
+    await page.keyboard.press("Enter");
+    assert.equal(await detail.getAttribute("open"), "", "a second, explicit Enter opens the focused summary");
+    await page.keyboard.press("Enter");
+    assert.equal(await detail.getAttribute("open"), null, "keyboard can close the detail again");
 }
 
 async function verifyFilters(page) {
@@ -105,6 +126,7 @@ async function verifyFilters(page) {
     await verifyCounts(page, 0, total);
     await page.emulateMedia({ media: "print" });
     assert.equal(await page.locator(ids.detail + ":visible").count(), total, "print ignores active filters");
+    assert.equal(await page.locator(ids.detail + "[open]").count(), 0, "print does not open evidence implicitly");
     assert.equal(await page.locator(ids.filters).isVisible(), false, "print omits controls");
     await page.emulateMedia({ media: "screen" });
     await verifyCounts(page, 0, total);
@@ -149,7 +171,7 @@ async function testContext(browser, fixture, width, javaScriptEnabled) {
         let count;
         if (javaScriptEnabled) {
             await page.locator(ids.filters).waitFor({ state: "visible" });
-            await verifyNavigation(page);
+            await verifyNavigation(page, width);
             count = await verifyFilters(page);
             assert.deepEqual(await page.evaluate(() => window.emiCspViolationDirectives), [], "CSP violations");
         } else {
@@ -158,7 +180,7 @@ async function testContext(browser, fixture, width, javaScriptEnabled) {
             assert.ok(count >= 2, "no-JS fixture uses at least two modules");
             assert.equal(await page.locator(ids.detail + ":visible").count(), count, "all evidence remains available");
             assert.equal(await page.locator(ids.navigation + ":visible").count(), count, "all navigation remains available");
-            await verifyNavigation(page);
+            await verifyNavigation(page, width);
         }
         assert.deepEqual(unexpectedRequests, [], "only the supplied local fixture may be requested");
         assert.deepEqual(consoleErrors, [], "browser console errors, including CSP");
