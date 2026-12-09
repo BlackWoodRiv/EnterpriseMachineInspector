@@ -5,6 +5,17 @@ using EMI.Application;
 using EMI.Domain;
 using EMI.Reporting;
 
+if (args is ["--verify-windows-time-zones"])
+{
+    await WindowsTimeTests.RunNativeWindowsZonesAsync((condition, message) =>
+    {
+        if (!condition)
+            throw new InvalidOperationException(message);
+    });
+    Console.WriteLine("Windows named zones and daylight-saving transition fixtures verified.");
+    return;
+}
+
 bool emitSummary = args is ["--emit-summary"];
 bool emitHtml = args is ["--emit-html"];
 bool emitFixture = emitSummary || emitHtml;

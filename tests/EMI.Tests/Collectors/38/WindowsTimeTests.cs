@@ -181,6 +181,41 @@ internal static class WindowsTimeTests
         }
     }
 
+    internal static async Task RunNativeWindowsZonesAsync(Action<bool, string> check)
+    {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException("The named-zone fixture requires Windows.");
+
+        // Resolve real Windows time-zone IDs, then drive the collector with deterministic UTC
+        // samples and its usual zone conversion. No machine clock or local zone is changed.
+        (string ZoneId, DateTimeOffset Instant, int OffsetMinutes, bool DaylightSaving)[] cases =
+        [
+            ("UTC", new(2026, 1, 15, 12, 0, 0, TimeSpan.Zero), 0, false),
+            ("Nepal Standard Time", new(2026, 1, 15, 12, 0, 0, TimeSpan.Zero), 345, false),
+            ("Eastern Standard Time", new(2026, 3, 8, 6, 59, 0, TimeSpan.Zero), -300, false),
+            ("Eastern Standard Time", new(2026, 3, 8, 7, 0, 0, TimeSpan.Zero), -240, true),
+            ("Eastern Standard Time", new(2026, 11, 1, 5, 59, 0, TimeSpan.Zero), -240, true),
+            ("Eastern Standard Time", new(2026, 11, 1, 6, 0, 0, TimeSpan.Zero), -300, false)
+        ];
+
+        foreach (var sample in cases)
+        {
+            var zone = TimeZoneInfo.FindSystemTimeZoneById(sample.ZoneId);
+            var fixture = new WindowsTimeCollector(new FixtureClock(zone, sample.Instant), (_, _) => null, () => true);
+            var result = await fixture.CollectAsync(default);
+            var fields = result.Observations.Where(row => row.Entity == "clock").ToDictionary(row => row.Field);
+            check(fields.Values.All(row => row.ObservedAtUtc == sample.Instant) &&
+                fields["timeZone"].Value is string name && name == sample.ZoneId &&
+                fields["utcTime"].Value is DateTimeOffset utc && utc.EqualsExact(sample.Instant) &&
+                fields["localTime"].Value is DateTimeOffset local && local.ToUniversalTime().EqualsExact(sample.Instant) &&
+                local.Offset.TotalMinutes == sample.OffsetMinutes &&
+                fields["utcOffsetMinutes"].Value is long minutes && minutes == sample.OffsetMinutes &&
+                fields["utcOffset"].Value is long seconds && seconds == sample.OffsetMinutes * 60L &&
+                fields["daylightSavingTimeActive"].Value is bool dst && dst == sample.DaylightSaving,
+                $"Windows named-zone correspondence: {sample.ZoneId} at {sample.Instant:O}.");
+        }
+    }
+
     private sealed class FixtureClock(TimeZoneInfo? zone = null, DateTimeOffset? instant = null, bool denyZone = false)
         : TimeProvider
     {
