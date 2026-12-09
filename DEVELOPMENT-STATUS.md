@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| WIN-04V | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedVolumeProtectionReport.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-04V | In progress | Separate supplied filesystem online and encryption posture evidence | W100-021 / W70-13 portable preparation only: normalized synthetic filesystem, online status and BitLocker conversion/protection categories; no platform access, key material, identifiers, configuration changes or rubric credit. |
 | WIN-04T | Verified (portable guard correction; no replay) | Fix the PowerShell runner-root guard without replaying the approved fixture | Use exact failed job 148744575977: PSIsContainer unavailable on DirectoryInfo.Parent before any VHD creation. Repair with typed directory ancestry and portable tests only; do not touch the one-shot workflow, dispatch, or rerun without fresh scope approval. |
 | PLAN-100 | Verified (100-task evidence-linked plan) | Map all open module criteria into a 100-task implementation and acceptance queue | Use exact 49 open rubric criteria and reconcile earlier Wave J/H unfinished work plus cross-module release evidence. No duplicate credit, new permission, reassignments, or release publication. |
 | WIN-04S | Blocked (one-time hosted preflight failed before VHD creation; fresh approval required) | Verify a directory-only mounted volume in the approved disposable Windows job | W70-12 / 04.6: exact owner option zero Sentinel_bedecf459a5881918c42d8ad1ccce108 on Sentinel_09114c1108148191b4d47687f764dae4. One small new disposable virtual disk only; format only its sole verified partition, one owned folder mount, native targeted reads and same-run cleanup. Never enumerate or modify existing disks, install features, rerun, or imply production coverage. |
