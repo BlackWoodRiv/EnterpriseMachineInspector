@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/eventlog-fixture.yml'
       - 'tests/WindowsEventLogFixtureSmoke.ps1'
+      - 'tests/EMI.EventQueryProbe/**'
+      - 'src/EMI.Application/Analysis/WindowsEventQueryFilter.cs'
   workflow_dispatch:
 
 permissions:
@@ -20,6 +22,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build the fixture query probe
+        run: dotnet build tests/EMI.EventQueryProbe -c Release
       - name: Verify the synthetic channel and read-only event queries
         shell: powershell
         run: ./tests/WindowsEventLogFixtureSmoke.ps1

@@ -87,6 +87,14 @@ try {
     $filtered = @(Read-FixtureRows $select)
     Assert-Fixture ($filtered.Count -eq 1 -and $filtered[0].Id -eq 301) 'Native level exclusion did not match.'
 
+    # Pass only the exact synthetic UTC endpoints to the fixture probe.
+    $probe = Join-Path $PSScriptRoot 'EMI.EventQueryProbe\bin\Release\net10.0\EMI.EventQueryProbe.dll'
+    $generated = @(& dotnet $probe $start $end)
+    Assert-Fixture ($LASTEXITCODE -eq 0 -and $generated.Count -eq 1) 'The EMI probe did not emit one predicate.'
+    $applicationFiltered = @(Read-FixtureRows $generated[0])
+    Assert-Fixture ($applicationFiltered.Count -eq 1 -and
+        $applicationFiltered[0].RecordId -eq $filtered[0].RecordId) 'The EMI query did not match the independent native oracle.'
+
     $config = [System.Diagnostics.Eventing.Reader.EventLogConfiguration]::new($channel)
     try { $original = $config.SecurityDescriptor }
     finally { $config.Dispose() }
@@ -136,4 +144,5 @@ finally {
     }
 }
 Assert-Fixture (-not [System.Diagnostics.EventLog]::Exists($channel)) 'Synthetic channel was not removed.'
+Write-Output 'EMI_GENERATED_EVENT_QUERY_PASSED: the EMI predicate and native oracle selected the same synthetic record.'
 Write-Output 'EMI_DISPOSABLE_EVENT_LOG_PASSED: exact UTC endpoints, level exclusion, native access denial, unchanged event metadata, and cleanup.'
