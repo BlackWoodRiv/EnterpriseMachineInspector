@@ -40,6 +40,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | MOD-H48 | Codex | 2026-12-09 | src/EMI.Application/Analysis/InstalledUpdateHistoryEvidence.cs and tests/EMI.Tests/Collectors/23/WindowsUpdateTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
+| MOD-H36 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ServiceConfigurationEvidence.cs, tests/EMI.ServiceEvidence.Fixtures/EMI.ServiceEvidence.Fixtures.csproj, tests/EMI.ServiceEvidence.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+
 
 ## Wave H module-completion queue
 
@@ -53,6 +55,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H36 | In progress | Summarize declared service dependencies, triggers and recovery independently from runtime | Wave J03; synthetic typed service evidence only. No command lines, identities, native SCM reads or writes. |
 | MOD-H60 | Verified (portable partial) | Separate observed time synchronization, peer category and last-success age | Wave J01; supplied synthetic timestamps and normalized source states only. No w32tm, resynchronization, network requests or real machine reads. |
 | WAVE-40J-PLAN | Verified | Define a prioritized forty-task owner queue without duplicate claims | Planning only; individual main reservations remain serialized and prior approvals/dependencies are unchanged. |
 | MOD-H30 | Verified (portable partial) | Reconcile bounded memory-module reports without inventing slot contents or speeds | Portable synthetic slot observations only; no native inventory, machine identifiers, or shared test runner edits. |
