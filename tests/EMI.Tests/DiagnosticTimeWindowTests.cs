@@ -33,6 +33,21 @@ internal static class DiagnosticTimeWindowTests
         check(Throws<OverflowException>(() => DiagnosticTimeWindow.Aggregate(from, to,
             [new(from, NormalizedDiagnosticSeverity.Warning, long.MaxValue), new(from, NormalizedDiagnosticSeverity.Error, 1)])),
             "In-window count overflow is not wrapped");
+        const NormalizedDiagnosticSeverity warning = NormalizedDiagnosticSeverity.Warning;
+        const NormalizedDiagnosticSeverity error = NormalizedDiagnosticSeverity.Error;
+        var incomplete = DiagnosticTimeWindow.Assess(from, to, [error, warning],
+            [new(from, warning, 0), new(to, error, 0), new(to.AddTicks(-1), (NormalizedDiagnosticSeverity)99, 2)]);
+        check(incomplete is { Coverage: DiagnosticIntervalCoverage.Partial, UnmappedRows: 1 } &&
+            incomplete.MissingSeverities.SequenceEqual([error]) && incomplete.Summary.Total == 2,
+            "Explicit zero is covered, exclusive-end samples are not, and unmapped rows do not stand in for a severity");
+        check(DiagnosticTimeWindow.Assess(from, to, [warning], [new(from, warning, 0)]).Coverage ==
+                DiagnosticIntervalCoverage.Ready &&
+            DiagnosticTimeWindow.Assess(from, to, [warning], []).Coverage == DiagnosticIntervalCoverage.NoEvidence,
+            "Ready all-zero counters are distinct from an absence of evidence");
+        check(Throws<ArgumentException>(() => DiagnosticTimeWindow.Assess(from, to, [warning, warning], [])) &&
+            Throws<ArgumentException>(() => DiagnosticTimeWindow.Assess(from, to, [NormalizedDiagnosticSeverity.Unknown], [])),
+            "A caller must specify unique named severity requirements");
+
     }
 
     private static bool Throws<T>(Action action) where T : Exception
