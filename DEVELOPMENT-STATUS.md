@@ -42,6 +42,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | MOD-H28 | Codex | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/02/WindowsOsCollector.cs and tests/EMI.Tests/Collectors/02/WindowsOsTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
+| MOD-H25 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/BackupScheduleHistory.cs, tests/EMI.Tests/Analysis/BackupScheduleHistoryTests.cs, tests/EMI.Tests/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+
 
 ## Wave H module-completion queue
 
@@ -55,6 +57,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H25 | In progress | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
 | MOD-H28 | In progress | Cross-check OS architecture and installation record evidence | Read-only native source and synthetic registry/runtime coverage. |
