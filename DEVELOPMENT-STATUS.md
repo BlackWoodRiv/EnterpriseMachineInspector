@@ -35,12 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-
-
-
-
-
-
+| DOC-J02 | Jarvis | 2026-12-09 | docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -55,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J02 | In progress | Replace five independently taken tasks with distinct direct continuations | Planning only; retain forty personally executed positions; no module credit or broadened approvals. |
 | MOD-H38B | Verified (portable partial) | Project bounded process-counter deltas into normalized report evidence | Wave J02; supplied process samples only. No live process access, PIDs or opaque IDs in output, native performance provider or shared runner edit. |
 | DOC-J01 | Verified | Keep the forty-task direct queue disjoint and record its first verified slices | Documentation only; preserve Codex MOD-H20 and MOD-H48; maintain forty direct slots without duplicate criterion credit. |
 | MOD-H36 | Verified (portable partial) | Summarize declared service dependencies, triggers and recovery independently from runtime | Wave J03; synthetic typed service evidence only. No command lines, identities, native SCM reads or writes. |
