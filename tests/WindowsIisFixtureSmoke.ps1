@@ -98,7 +98,10 @@ try {
     $binding = $bindings[0]
     Assert-Fixture ($binding['protocol'] -ceq 'https' -and ([int]$binding['sslFlags'] -band 1) -eq 1 -and $binding['bindingInformation'] -ceq '127.0.0.1:49153:emi-fixture.invalid') 'Configured HTTPS SNI flags or fixture host did not match.'
     $logSettings = $site.GetChildElement('logFile')
-    Assert-Fixture ([string]$logSettings['logFormat'] -ceq 'W3C' -and $logSettings['directory'] -ceq $logRoot) 'Synthetic W3C log configuration did not match.'
+    # IIS exposes logFormat as an enum value, not necessarily the XML spelling.
+    $nativeFormat = $logSettings['logFormat']
+    Assert-Fixture ($null -ne $nativeFormat -and [Microsoft.Web.Administration.LogFormat]$nativeFormat -eq [Microsoft.Web.Administration.LogFormat]::W3c) 'Synthetic W3C log format did not match.'
+    Assert-Fixture ($logSettings['directory'] -ceq $logRoot) 'The log directory did not match the owned fixture directory.'
     $lines = [System.IO.File]::ReadAllLines($logFile)
     Assert-Fixture ($lines.Count -eq 3 -and ($lines -join [char]10) -ceq ($logLines -join [char]10)) 'Synthetic W3C log did not match its predefined rows.'
     Assert-Fixture ((Get-FileHash -LiteralPath $config -Algorithm SHA256).Hash -ceq $beforeConfig) 'Fixture IIS configuration changed during read.'

@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| IIS-11G | Jarvis | 2026-12-09 | tests/WindowsIisFixtureSmoke.ps1; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| IIS-11G | In progress | Compare the native IIS log-format enum in the disposable fixture | Scope unchanged: owner-approved GitHub-hosted CI only; exact Windows rerun required. |
+| IIS-11G | Scoped correction; hosted CI pending | Compare the native IIS log-format enum in the disposable fixture | Scope unchanged: owner-approved GitHub-hosted CI only; exact Windows rerun required. |
 | IIS-11F | Verified statically; hosted CI pending | Verify isolated IIS configuration and synthetic W3C log fixtures on hosted Windows | Owner-approved GitHub-hosted CI only; no live site, real log reads, shared configuration, or APP-16K edits. |
 | DOC-01R | Verified (documentation) | Reconcile the remaining wave-G prerequisites after Startup and share evidence | Supplemental only; reflect exact evidence and keep fixture/SBOM decisions pending. No new task count, criterion or approval inferred. |
 | DOC-01Q | Verified (proposal only) | Specify a reviewable bounded CycloneDX schema proposal | Proposal only. No package scans, native exporter, release SBOM, external submissions or rubric credit before owner approval. |
@@ -1059,3 +1058,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-01Q | Specify a reviewable bounded CycloneDX schema proposal | Primary CycloneDX 1.6 schema reference and bounded synthetic input/validation proposal; explicitly no export or report promotion. |
 | 2026-12-09 | DOC-01R | Reconcile the remaining wave-G prerequisites after Startup and share evidence | Reconciled ten open gates with verified hosted Startup and portable share annotations, and linked the proposed SBOM schema. |
 | 2026-12-09 | IIS-11F | Verify isolated IIS configuration and synthetic W3C log fixtures on hosted Windows | Validated workflow restrictions and synthetic XML; Release build had zero warnings/errors; 35 portable IIS and 16 portable log checks passed. Exact Windows run remains pending. Inert local configuration only; no shared configuration, bound TLS, native EMI adapter, or live log discovery claim. |
+| 2026-12-09 | IIS-11G | Compare the native IIS log-format enum in the disposable fixture | First run 48315703019 reached the isolated configuration and passed site/pool/directory/SNI assertions, then failed at the combined log-format assertion. Static diff now compares the documented native W3c enum and verifies the owned log directory independently. No assertion waived; exact Windows rerun pending. |
