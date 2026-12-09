@@ -32,6 +32,25 @@ dotnet publish src/EMI.Console -c Release -r win-x64 --self-contained -p:Publish
 
 Record the SHA, OS build, account privilege, scenario, outcome, and job link or sanitized evidence. Keep unrun cases distinct from failures and never attach machine reports with sensitive data. Use the README's exit-code contract: a scan can return 1 for partial coverage and still produce a report. A passing smoke test is not a substitute for the wider matrix or owner acceptance.
 
+## Report delivery evidence
+
+The following runs cover exact development commits, not a released candidate.
+Re-run the relevant checks on a candidate before recording acceptance.
+
+| Scenario | Source commit and test | Limits |
+| --- | --- | --- |
+| Offline module navigation | `fb07194`, [Chromium browser run](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48231983637) | Tests initially closed module details, keyboard and pointer navigation, and the report without JavaScript, using synthetic data. |
+| Large observation tables | `c72f232`, [Chromium browser run](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48233282009) | Tests responsive pagination, full in-module search, print and no-script access on synthetic data. Browser print is not an independently generated PDF. |
+| Windows package and report | `4521822`, [hosted Windows smoke run](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48236935747) | Publishes and exercises a self-contained win-x64 binary and validates the fresh report. Not coverage of every Windows edition or privilege level. |
+| XLSX and complementary exports | `4521822`, [Windows and Linux review fixtures](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48236935659) | Automated synthetic outputs cover workbook structure, bundle validation and report compatibility. Desktop Excel open, display and usability remain **not run**. |
+
+When desktop Excel is available, open a **synthetic** workbook from the actual
+candidate package. Record the package SHA, Excel version, whether Excel repaired
+the file, worksheet and header readability, and display of blank or missing
+values. Check that long identifiers/integers are not rounded or made into
+formulas, and that aggregate export does not expose detailed evidence by
+default. Attach only sanitized test evidence; do not attach operator reports.
+
 ## CLI startup timing
 
 Use [the startup timing harness](../tests/MeasureReleaseStartup.py) with Python 3.9 or later and the trusted candidate binary:

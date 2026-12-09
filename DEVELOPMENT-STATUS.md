@@ -25,7 +25,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REPORT-36E | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotDriftPriority.cs, tests/EMI.Tests/Reporting/SnapshotDriftPriorityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
-| REL-04L | Jarvis | 2026-12-09 | docs/release-verification.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -36,7 +35,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REL-04L | In progress | Record verified dashboard and Windows packaging evidence | Exact completed synthetic/hosted runs; no release approval or desktop Excel claim |
+| REL-04L | Verified (documentation) | Record verified dashboard and Windows packaging evidence | Desktop Excel and candidate acceptance remain open |
 | WIN-31C | Verified (portable fixture contract) | Validate the declared SDK version registry contract with fixtures | SDK installer declaration verified by fixtures; no integrated registry discovery or disk validation |
 | APP-13B | Verified (portable) | Report ordered configuration presence coverage by scope | Normalized presence only; no live discovery |
 | WIN-38B | Verified (portable) | Validate local offset against one captured UTC instant | Portable tests passed; no assertion of effective synchronization |
@@ -491,3 +490,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-38B | Validate local offset against one captured UTC instant | Release build without warnings and 966 assertions passed; checked a fractional-hour zone, clamped instant and unavailable zone without discarding UTC or configured settings. |
 | 2026-12-09 | APP-13B | Report ordered configuration presence coverage by scope | Release build without warnings and 968 assertions passed; checked order, lower-priority conflicts, duplicate collapse and invalid evidence without partial coverage. |
 | 2026-12-09 | WIN-31C | Validate the declared SDK version registry contract with fixtures | Release build without warnings and 971 assertions passed; checked untrusted labels, conflicting or wrong-type flags, and bounded input. Microsoft installer source linked in code; collector does not call the fixture contract. |
+| 2026-12-09 | REL-04L | Record verified dashboard and Windows packaging evidence | Verified exact hosted Chromium, Windows package, and Windows/Linux export fixture run results. Recorded the unrun desktop Excel gate and synthetic acceptance steps separately. |
