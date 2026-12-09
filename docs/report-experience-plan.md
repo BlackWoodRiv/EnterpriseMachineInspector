@@ -15,6 +15,22 @@ light, dark and print states, and preserve explicit coverage when improving
 findings navigation. Keep actual Excel review separate from workbook structure
 checks; use only a synthetic workbook for that review.
 
+## Report-quality wave acceptance update
+
+The [report-quality wave](report-quality-wave.md) delivered these scoped
+changes and verification. None of the runs used an operator report or Desktop
+Excel.
+
+| Area | Confirmed evidence | Remaining gap |
+| --- | --- | --- |
+| Browsing and accessibility | [Hosted Chromium](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48242335467) checked selected text and control contrast pairs, accessible table labels, the per-module reset, native report section navigation and long mixed Persian/Latin values at a narrow viewport. | Broader assistive-technology and browser coverage; visual sign-off beyond the tested fixture. |
+| Source report preservation | [Self-contained Windows smoke](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48244458388) validated an opt-in hardware export and compared the original report identity and artifact bytes before and after the export. | No manual use of Excel or actual release acceptance. |
+| Workbook and text exports | [Windows and Linux fixtures](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48244775914) passed sparse and empty coverage boundaries, no raw restricted workbook labels, restricted numeric-row exclusion, and canonical checksum/size handling. | An actual Desktop Excel open, filter, readability and no-repair check remains not run. |
+
+Complete the Desktop Excel check only in an explicitly authorized fixture
+environment. Bind the result to the candidate hash and Excel version; do not
+infer desktop acceptance from OOXML parsing or browser print.
+
 ## Scope and design
 
 1. **Offline HTML dashboard.** Put overall scan status, coverage and important
