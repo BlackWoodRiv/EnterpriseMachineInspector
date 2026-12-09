@@ -16,7 +16,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-No active reservations. Check this section after fetching GitHub before editing.
+| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
+|---|---|---|---|---|
+| WIN-09C | Codex service startup task | 2026-12-09 | Module 09 collector and fixtures, Windows smoke and README. Coordinate changes to the SCM reader and service report fields. | Other independent collectors and reporting can proceed. |
 
 ## Parallel implementation queue
 
@@ -56,7 +58,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-08 | Partial | MSIX/AppX and expanded runtime inventory remain pending. | Local read APIs |
 | WIN-09A | Verified (portable) | Enumerate Win32 services and their observed states and process IDs through SCM. | Local read APIs |
 | WIN-09B | Verified (Windows CI) | Read bounded per-service start mode through SCM and distinguish configuration from observed runtime state. | Local SERVICE_QUERY_CONFIG access |
-| WIN-09 | Partial | Add delayed start, service types and relationship details. | Local read APIs |
+| WIN-09C | In progress | Read the delayed automatic start flag for automatic services through SCM. | Local SERVICE_QUERY_CONFIG access |
+| WIN-09 | Partial | Add service types and relationship details. | Local read APIs |
 | WIN-06A | Verified (portable) | Read local interface identities and IP configuration, preserving prefixes, address families and per-adapter coverage. | Passive local APIs |
 | WIN-06 | Partial | Add route, endpoint and additional network metadata after interface inventory. | Local read APIs only |
 | WIN-05, WIN-07 | Ready | Separate collectors for users/groups and firewall policy. | Read-only APIs; no network sweep or active probing |
