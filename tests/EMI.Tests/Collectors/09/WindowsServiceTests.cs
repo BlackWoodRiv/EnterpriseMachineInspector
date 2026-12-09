@@ -76,6 +76,26 @@ internal static class WindowsServiceTests
                 $"SCM process hosting fixture {i}: observed type preserves unknowns and never implies a live process");
         }
 
+        var maskCases = Enumerable.Range(0, 512).Select(value => (uint)value)
+            .Concat([uint.MaxValue, 0x80000010u, 0x80000020u, 0x00000210u]).ToArray();
+        var syntheticServices = maskCases.Select((mask, index) =>
+            new Entry($"mask-{index:D3}", "Synthetic service", 4, 321, ServiceType: mask)).ToArray();
+        var allMasks = await new WindowsServiceCollector(() => true, _ => new Snapshot(syntheticServices, time, false))
+            .CollectAsync(default);
+        var modeled = allMasks.Observations.Where(item => item.Field == "processHosting")
+            .ToDictionary(item => item.Entity, StringComparer.Ordinal);
+        var allowed = hostCases.Where(item => item.Expected is not null).ToDictionary(item => item.ServiceType);
+        check(modeled.Count == syntheticServices.Length && maskCases.Select((mask, index) =>
+        {
+            var observation = modeled[syntheticServices[index].Name];
+            return allowed.TryGetValue(mask, out var expected)
+                ? observation is { ValueStatus: "Present" } && Equals(observation.Value, expected.Expected)
+                : observation is { Value: null, ValueStatus: "Unresolved" };
+        }).All(match => match), "All low SCM combinations and selected high bits retain an exact allowlist");
+        check(allMasks.Observations.Count(item => item.Field == "processId" &&
+                item is { Value: 321u, ValueStatus: "Present" }) == syntheticServices.Length,
+            "An independently valid PID never turns an unknown hosting flag combination into a classified host model");
+
         var unsupported = new WindowsServiceCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "09") is WindowsServiceCollector,
