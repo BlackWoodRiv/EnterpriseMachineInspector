@@ -16,9 +16,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 ## Active reservations
 
-| Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
-| CORE-02G | Codex | 2026-12-09 | Own native Windows directory handles for approved local roots and dedicated reparse-boundary fixtures. Shared overlap: DEVELOPMENT-STATUS.md and a dedicated step in .github/workflows/ci.yml. Preserve the existing Windows smoke script and fixture runner. | Other collectors and release workflows can proceed. |
+No active reservations. Check this section after fetching GitHub before editing.
 
 ## Parallel implementation queue
 
@@ -35,7 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CORE-02D | Verified (portable) | Account for cumulative scoped-operation limits per approval before I/O, including competing requests. | CORE-02B, CORE-02C and synthetic fixtures |
 | CORE-02E | Verified (portable) | Route exact-scope requests to one cumulative approval budget owned by a scan. | CORE-02D and synthetic fixtures |
 | CORE-02F | Verified (portable) | Build canonical Windows drive-path resource identifiers beneath approved roots, rejecting traversal and ambiguous Win32 path forms. | CORE-02E and synthetic paths |
-| CORE-02G | In progress | Open approved Windows local directories relative to verified parent handles, refusing reparse points before enumeration. | CORE-02F and disposable Windows fixtures |
+| CORE-02G | Verified (Windows CI) | Open approved Windows local directories relative to verified parent handles, refusing reparse points before enumeration. | CORE-02F and disposable Windows fixtures |
 | CORE-02 | Ready | Add capability results, consent and audit contracts, scoped adapter enforcement and path boundary tests. | Live scoped features depend on this |
 | CORE-03A | Verified (portable) | Apply a cooperative deadline per collector, distinguish user cancellation from deadline expiry and preserve sequential isolation. | Synthetic fixtures |
 | CORE-03 | Partial | Add isolated hard timeouts for unresponsive synchronous native calls and remaining scheduler budgets. | CORE-03A baseline |
@@ -229,3 +227,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | ANALYSIS-32A | Evaluate expected-running service evidence | Fifteen new fixture assertions including conflicts and unavailable evidence. Release build and portable suite passed; no live service or application-wide result. |
 | 2026-12-09 | ANALYSIS-40A | Evaluate explicit required module coverage | Fifteen new fixture assertions. Release build and portable suite passed; no host compliance result, live policy or runtime integration. |
 | 2026-12-09 | REPORT-36C | Summarize snapshot change counts without identifiers | Six new fixture assertions. Release build and 378 combined portable assertions passed; no CLI, schema or Windows runtime change. |
+| 2026-12-09 | CORE-02G | Added approved local directory opening through a captured direct volume and a chain of parent-relative read-only handles. Refused reparse points and held ancestor handles without delete sharing. | Latest Release build passed with zero warnings and 372 portable assertions passed. [Windows Server 2022 smoke passed](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48220271902), including final and intermediate junction denial and ancestor pinning. Bounded enumeration and consent wiring remain pending. |
