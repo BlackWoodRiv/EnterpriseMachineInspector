@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-G12 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedApplicationRootCoverage.cs, tests/EMI.Tests/Analysis/ApprovedApplicationRootCoverageTests.cs, tests/EMI.Tests/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-G12 | In progress | Deduplicate approved normalized application roots and preserve distinct application placements | Use caller-confirmed opaque root and application keys with no root traversal, path parsing or approval inference; shared fixture registration only. |
 | MOD-G04 | Verified (portable) | Report fixed-volume free GiB and percentage for coherent capacity pairs | Portable fixtures verified; isolated Windows source and full module acceptance separate. |
 | REL-04P | Verified (wave evidence closure) | Record exact new wave validation, remaining gates and regenerate project status if rubric changes | All 60 wave F rows reconciled; exact verified hosted scopes and still-open full release gates retained. |
 | REVIEW-F30 | Verified (source review) | Audit hosted evidence and release acceptance boundaries | Source audit complete; full Windows/Desktop Excel, signing and operator acceptance remain open. |
