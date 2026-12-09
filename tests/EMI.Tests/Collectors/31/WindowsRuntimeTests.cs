@@ -14,6 +14,7 @@ internal static class WindowsRuntimeTests
     {
         CheckApprovedRuntimeConfig(check);
         CheckApprovedEnvironment(check);
+        CheckApprovedRuntimeFootprint(check);
         CheckIndependentToolchainSources(check);
         static Task<Collection> Scan(Func<object?> read) =>
             new WindowsRuntimeCollector(() => true, read, (_, _) => null, false).CollectAsync(default);
@@ -328,6 +329,79 @@ internal static class WindowsRuntimeTests
                 new[] { "Program Files", "SyntheticUser", "UnapprovedFixturePath", scope.ToString("N") }
                     .All(marker => !html.Contains(marker, StringComparison.Ordinal) && !json.Contains(marker, StringComparison.Ordinal)),
                 "Standard reports show approved path categories and keep all path text and environment values out.");
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+    private static void CheckApprovedRuntimeFootprint(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), root = Guid.NewGuid(), sdkId = Guid.NewGuid(), runtimeId = Guid.NewGuid(), toolId = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.FromHours(3.5));
+        var directory = Directory.CreateTempSubdirectory("emi-runtime-footprint-");
+        try
+        {
+            // Owned inert files are tested by exact name only; no process execution or directory enumeration.
+            string marker = Path.Combine(directory.FullName, "fixture-sdk.marker");
+            string descriptor = Path.Combine(directory.FullName, "fixture-sdk.descriptor");
+            File.WriteAllText(marker, "synthetic marker");
+            File.WriteAllText(descriptor, "synthetic descriptor");
+            var approval = new RuntimeFootprintApproval(scope, root, RuntimeFootprintArchitecture.X64);
+            RuntimeFootprintClaim[] claims =
+            [
+                new(sdkId, RuntimeFootprintKind.Sdk, "10.0.100", File.Exists(marker), File.Exists(descriptor)),
+                new(runtimeId, RuntimeFootprintKind.NetCoreRuntime, "10.0.1", true, true),
+                new(toolId, RuntimeFootprintKind.Tool, "10.0.1", true, true, RuntimeFootprintTool.DotNetFormat)
+            ];
+            var footprints = new SuppliedRuntimeFootprint(scope, root, RuntimeFootprintArchitecture.X64,
+                now, RuntimeFootprintCoverage.Complete, claims);
+            var installer = new SuppliedRuntimeInstallerEvidence(scope, root, RuntimeFootprintArchitecture.X64,
+                now.AddMinutes(-1), RuntimeFootprintCoverage.Complete, [new(RuntimeFootprintKind.Sdk, "10.0.100")]);
+            Collection Project(SuppliedRuntimeFootprint? supplied, SuppliedRuntimeInstallerEvidence? registry) =>
+                ApprovedRuntimeFootprintReport.Project(approval, supplied, registry, now);
+            Observation Get(Collection report, Guid? id, string field) => report.Observations.Single(row =>
+                row.Entity == (id is Guid reference ? "runtime.footprint:" + reference.ToString("N") : "runtime.footprint") &&
+                row.Field == field);
+
+            var matched = Project(footprints, installer);
+            check(matched.Status == RunStatus.Success &&
+                Get(matched, sdkId, "footprintState").Value is "CorroboratedSuppliedFootprint" &&
+                Get(matched, sdkId, "registrationState").Value is "MatchingRegistration" &&
+                Get(matched, runtimeId, "registrationState").Value is "NoMatchingRegistrationInCompleteScope" &&
+                Get(matched, toolId, "knownTool").Value is "DotNetFormat" &&
+                Get(matched, toolId, "registrationState").Value is "NotApplicable" &&
+                Get(matched, runtimeId, "registrationState").ObservedAtUtc == installer.ObservedAt.ToUniversalTime(),
+                "Exact authorized footprint and installer evidence preserve known SDK, runtime and tool distinctions.");
+            var partial = Project(footprints, installer with { Coverage = RuntimeFootprintCoverage.Truncated });
+            var otherArch = Project(footprints, installer with { Architecture = RuntimeFootprintArchitecture.Arm64 });
+            var otherRoot = Project(footprints, installer with { Root = Guid.NewGuid() });
+            var stale = Project(footprints, installer with { ObservedAt = now.AddHours(-1) });
+            check(Get(partial, sdkId, "registrationState").Value is "MatchingRegistration" &&
+                new[] { partial, otherArch, otherRoot, stale }.All(report => report.Status == RunStatus.Partial &&
+                    Get(report, runtimeId, "registrationState").Value is "Unresolved") &&
+                Get(otherArch, null, "installerCoverage").Value is "ScopeMismatch",
+                "Partial, foreign or stale installation evidence cannot classify a runtime as unregistered.");
+            File.Delete(descriptor);
+            var incomplete = Project(footprints with { Claims = [claims[0] with { DescriptorPresent = File.Exists(descriptor) },
+                claims[1], claims[1] with { Version = "10.0.2" }] }, installer);
+            var denied = Project(footprints with { Coverage = RuntimeFootprintCoverage.Denied, Claims = [] }, installer);
+            check(Get(incomplete, sdkId, "footprintState").Value is "InsufficientMarkers" &&
+                Get(incomplete, sdkId, "registrationState").Value is "Unresolved" &&
+                Get(incomplete, runtimeId, "footprintState").Value is "Ambiguous" &&
+                Get(denied, null, "observedFootprintCount").Value is null,
+                "A single layout marker, duplicated contradictory identity or denied sample does not establish installation.");
+
+            var artifacts = directory.CreateSubdirectory("report");
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, matched.Status,
+                [new(Guid.NewGuid(), new("31", ".NET Runtime"), now, now, 0, matched)]);
+            ReportWriter.Write(scan, artifacts);
+            var validator = ReportValidator.LoadSnapshot(artifacts);
+            string html = File.ReadAllText(Path.Combine(artifacts.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("NoMatchingRegistrationInCompleteScope", StringComparison.Ordinal) &&
+                html.Contains("No directory search", StringComparison.Ordinal) &&
+                new[] { scope.ToString("N"), root.ToString("N"), "fixture-sdk.marker", "fixture-sdk.descriptor" }
+                    .All(markerText => !html.Contains(markerText, StringComparison.Ordinal) && !json.Contains(markerText, StringComparison.Ordinal)),
+                "Standard exports keep scoped statuses without shipping local paths or approval references.");
         }
         finally { directory.Delete(recursive: true); }
     }

@@ -57,7 +57,7 @@ internal static class ModuleProgressLedgerTests
         var moduleSlices = new (string Module, string Evidence)[]
         {
             ("03", "WIN-03I"), ("03", "WIN-03K"), ("04", "WIN-04F"), ("06", "WIN-06F"), ("08", "WIN-08C"),
-            ("09", "WIN-09H"), ("10", "WIN-10D"), ("17", "WIN-17I"), ("31", "WIN-31F"), ("38", "WIN-38D")
+            ("09", "WIN-09H"), ("10", "WIN-10D"), ("17", "WIN-17I"), ("38", "WIN-38D")
         };
         check(moduleSlices.All(slice => definitions.Single(module => module.Id == slice.Module) is { } definition &&
             definition.Criteria.Count(criterion => criterion.EvidenceTask == slice.Evidence) == 1 &&
@@ -70,7 +70,7 @@ internal static class ModuleProgressLedgerTests
             ("02", "WIN-02D"), ("03", "WIN-03N"), ("04", "WIN-04K"),
             ("06", "WIN-06H"), ("08", "WIN-08E"), ("09", "WIN-09I"),
             ("10", "WIN-10F"), ("13", "APP-13D"), ("17", "WIN-17J"),
-            ("31", "WIN-31H"), ("04", "MOD-G04")
+            ("04", "MOD-G04")
         };
         check(followupSlices.All(slice => definitions.Single(module => module.Id == slice.Module) is { } definition &&
             definition.Criteria.Count(criterion => criterion.EvidenceTask == slice.Evidence) == 1 &&
@@ -214,11 +214,14 @@ internal static class ModuleProgressLedgerTests
                 item.Title.Contains("signer", StringComparison.Ordinal)) == 1,
             "Startup rubric completion retains partial Windows evidence and does not imply execution or signer trust");
 
-        check(sdk.Criteria.Count(item => item.EvidenceTask == "APP-31J") == 1 &&
+        check(sdk.Criteria.Count(item => item.EvidenceTask == "WIN-31F") == 1 &&
+            sdk.Criteria.Count(item => item.EvidenceTask == "WIN-31H") == 1 &&
+            sdk.Criteria.Count(item => item.EvidenceTask == "APP-31J") == 1 &&
             sdk.Criteria.Count(item => item.EvidenceTask == "APP-31K") == 1 &&
-            ModuleDeliveryProgress.Calculate(sdk) is { DeliveredCriteria: 6, TotalCriteria: 7,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
-            "Scoped runtime declarations and supplied environment metadata do not establish installed SDKs or effective host state");
+            sdk.Criteria.Count(item => item.EvidenceTask == "APP-31L") == 1 &&
+            ModuleDeliveryProgress.Calculate(sdk) is { DeliveredCriteria: 7, TotalCriteria: 7,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial },
+            "Scoped supplied runtime evidence completes the rubric but does not establish full native host acceptance");
 
         var update = definitions.Single(item => item.Id == "23");
         check(update.Criteria.Count(item => item.EvidenceTask == "WIN-23C") == 1 &&
