@@ -39,5 +39,38 @@ internal static class ScanBudgetAllocationTests
         check(ScanBudgetAllocation.SummarizeCoverage(TimeSpan.FromSeconds(9), requests) ==
             new ScanPlanCoverage(ScanPlanCoverageState.FullyAllocated, 3, 0, 0),
             "An exact budget funds all planned slots without claiming runtime completion");
+
+        ScanBudgetRequest[] tickRequests =
+        [
+            new("03", TimeSpan.FromTicks(1)),
+            new("04", TimeSpan.FromTicks(2)),
+            new("09", TimeSpan.FromTicks(4))
+        ];
+        int[][] permutations = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+        bool exactBoundary = true;
+        foreach (var ordering in permutations)
+        foreach (int totalTicks in Enumerable.Range(0, 9))
+        {
+            var ordered = ordering.Select(index => tickRequests[index]).ToArray();
+            var allocation = ScanBudgetAllocation.Plan(TimeSpan.FromTicks(totalTicks), ordered);
+            var budgetState = ScanBudgetAllocation.SummarizeCoverage(TimeSpan.FromTicks(totalTicks), ordered);
+            long start = 0;
+            int full = 0, partial = 0, exhausted = 0;
+            for (int i = 0; i < ordered.Length; i++)
+            {
+                long end = start + ordered[i].Maximum.Ticks;
+                long granted = Math.Max(0, Math.Min(end, totalTicks) - start);
+                var actual = allocation.Slots[i];
+                exactBoundary &= actual.ModuleId == ordered[i].ModuleId && actual.Decision.AllowedDuration.Ticks == granted;
+                if (granted == 0) exhausted++;
+                else if (granted < end - start) partial++;
+                else full++;
+                start = end;
+            }
+            exactBoundary &= budgetState.FullyAllocatedSlots == full && budgetState.ClampedSlots == partial &&
+                budgetState.UnallocatedSlots == exhausted && allocation.Unallocated.Ticks == Math.Max(0, totalTicks - start);
+        }
+        check(exactBoundary,
+            "All tick-level boundaries across six orderings preserve caller priority, allowance and aggregate coverage");
     }
 }
