@@ -110,6 +110,28 @@ def run_smoke(dotnet, emi, summary_bytes):
                 exported_ndjson.stdout == expected_ndjson(shuffled),
                 "NDJSON must emit only sorted module ID and status records with exact LF terminators")
 
+        # Distinguish a valid single data row from no verified runs at the actual CLI.
+        singleton = deepcopy(summary)
+        singleton["runs"] = [run for run in singleton["runs"] if run["collector"]["id"] == "01"]
+        require(len(singleton["runs"]) == 1, "The synthetic fixture requires exactly one module 01 run")
+        singleton["runs"][0]["result"]["status"] = "Success"
+        singleton["status"] = "Success"
+        singleton_path = root / "single-module-success"
+        write_bundle(singleton_path, singleton, json.dumps(singleton).encode("utf-8"))
+        one_row = review("--report", singleton_path, "--format", "coverage-ndjson", raw=True)
+        require(one_row.returncode == 0 and not one_row.stderr and
+                one_row.stdout == b'{"moduleId":"01","status":"Success"}\n',
+                "One verified run emits exactly one compact LF-terminated row, without BOM or heading")
+
+        empty = deepcopy(summary)
+        empty["runs"] = []
+        empty_path = root / "empty-module-coverage"
+        write_bundle(empty_path, empty, json.dumps(empty).encode("utf-8"))
+        empty_review = review("--report", empty_path, "--format", "coverage-ndjson", raw=True)
+        require(empty_review.returncode == 4 and empty_review.stdout == b"" and
+                json.loads(empty_review.stderr) == {"code": "InvalidReviewCoverage"},
+                "Empty verified coverage is rejected on stderr and emits zero stdout bytes")
+
         capacity = deepcopy(summary)
         capacity_directory = root / "synthetic-capacity-private-directory"
         volume_id = "synthetic-private-volume-sentinel"
