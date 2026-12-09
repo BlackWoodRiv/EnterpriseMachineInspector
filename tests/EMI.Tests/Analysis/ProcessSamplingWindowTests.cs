@@ -29,6 +29,42 @@ internal static class ProcessSamplingWindowTests
             is { LimitExceeded: true }, "Observation budget is checked before joining");
 
         CheckSamplerAsync(before, after, check).GetAwaiter().GetResult();
+        CheckProcessCounterDeltas(a, b, check);
+    }
+
+    private static void CheckProcessCounterDeltas(Guid instance, Guid replacement, Action<bool, string> check)
+    {
+        var start = new ProcessCounterSample(TimeSpan.TicksPerSecond,
+            new(7, instance, TimeSpan.TicksPerSecond), new(10, 4, 1, 200, 300, 50));
+        var end = new ProcessCounterSample(3 * TimeSpan.TicksPerSecond,
+            new(7, instance, 2 * TimeSpan.TicksPerSecond), new(11, 6, 1, 400, 600, 50));
+        var result = ProcessCounterDelta.Calculate(start, end, 2);
+        check(result == new ProcessCounterDelta(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(1),
+            25m, new(1, 2, 0, 200, 300, 0)),
+            "CPU capacity percent uses logical processors and process I/O returns window deltas");
+
+        var reset = end with { CumulativeIo = new(9, null, 2, 400, 299, 51),
+            Process = end.Process with { CumulativeProcessorTicks = 1 } };
+        check(ProcessCounterDelta.Calculate(start, reset, 2) is
+            { ProcessorTimeDelta: null, MachineCpuPercent: null, IoDelta: { ReadOperations: null,
+                WriteOperations: null, OtherOperations: 1, ReadBytes: 200, WrittenBytes: null, OtherBytes: 1 } },
+            "Missing and reset counters leave their own delta unknown");
+        check(ProcessCounterDelta.Calculate(start, end, null) is
+            { MachineCpuPercent: null, ProcessorTimeDelta: not null, IoDelta.ReadBytes: 200 },
+            "Unknown logical processor count affects only machine capacity percent");
+        var overCapacity = end with { Process = end.Process with
+            { CumulativeProcessorTicks = 4 * TimeSpan.TicksPerSecond } };
+        check(ProcessCounterDelta.Calculate(start, overCapacity, 1) is
+            { MachineCpuPercent: null, ProcessorTimeDelta: not null, IoDelta.ReadBytes: 200 },
+            "An inconsistent machine capacity does not invalidate independent deltas");
+        check(ProcessCounterDelta.Calculate(start, end with { Process = end.Process with { InstanceKey = replacement } }, 2)
+            is null && ProcessCounterDelta.Calculate(start, end with
+                { Process = end.Process with { InstanceKey = null } }, 2) is null,
+            "Reused and unknown process instances have no comparable counters");
+        check(ProcessCounterDelta.Calculate(start, end with { SampleTicks = start.SampleTicks }, 2) is null &&
+            ProcessCounterDelta.Calculate(start, end with
+                { SampleTicks = start.SampleTicks + ProcessSamplingWindow.MaximumWindowTicks + 1 }, 2) is null,
+            "Missing elapsed time and oversized windows cannot produce metrics");
     }
 
     private static async Task CheckSamplerAsync(MonotonicProcessSnapshot before, MonotonicProcessSnapshot after,
