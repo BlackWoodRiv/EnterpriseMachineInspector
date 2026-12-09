@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MODULE-01V | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MODULE-01V | In progress | Credit bounded Event Log trend analysis without promoting the live collector | Criterion 18.4 only with exact portable analysis proof; keep Windows Partial and other native criteria open. |
 | MOD-H13 | Verified (portable analysis) | Derive bounded Event Log trends and co-observation with explicit coverage | Normalized synthetic records only; no live channel reads, no payload retention, no causal or release claims. |
 | MOD-H02 | Implemented (portable partial) | Project IIS topology, path presence and binding provenance without exposing names or paths | Portable caller-supplied topology only; approved inert fixture can verify separately, no effective config or active server access. |
 | MOD-H07 | Implemented (portable partial) | Count bounded synthetic W3C and JSONL log segments without retaining payloads | Portable synthetic parser slice for 16.5; no log discovery, filesystem reads, archived formats, real payloads, or APP-16K edits. |
