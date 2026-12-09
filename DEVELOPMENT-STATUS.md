@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 | ANALYSIS-40C | Freebuff agent on `freebuff/5e3f6e42ecf1c8dfe1445ed5` | 2026-12-09 | Owns `src/EMI.Application/Analysis/ComplianceRuleSet.cs` and `tests/EMI.Tests/ComplianceRuleSetTests.cs`, plus one line in `tests/EMI.Tests/Program.cs`. `RequiredModuleCoverageRule.cs` is read only. | Other analysis, collector, reporting and CLI work is unaffected. |
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REPORT-31E | Jarvis | 2026-12-09 | .github/workflows/report-review.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -219,7 +218,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31B | Verified (portable workbook) | Create a portable real Excel workbook for aggregate report coverage | Synthetic workbook validation; no raw observations or filesystem export; executable integration separate |
 | REPORT-31C | Verified (portable CLI) | Expose Excel coverage export from verified reports into a new private local folder | Independent checksum metadata and not added to legacy source bundle; synthetic disposable command tests |
 | REPORT-31D | In progress | Add offline module search and status filters to the HTML dashboard | Hash-authorized static script only; no external resources and no-script report remains browsable |
-| REPORT-31E | In progress | Run synthetic report and Excel export smoke on hosted Windows and Linux | Tests exact verified review and XLSX syntax with protected output directories; browser and desktop Excel separate |
+| REPORT-31E | Verified locally; CI pending | Run synthetic report and Excel export smoke on hosted Windows and Linux | Tests exact verified review and XLSX syntax with protected output directories; browser and desktop Excel separate |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
@@ -387,3 +386,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-31A | Build responsive offline report overview and module navigation | Seven dashboard fixtures and Release build passed. Existing bundle, classifier, JSON and artifact integrity remain compatible; browser visuals evaluated separately. |
 | 2026-12-09 | REPORT-31B | Generate an aggregate module coverage workbook as actual XLSX | Eleven synthetic OPC and worksheet checks plus independent OpenPyXL load passed; Desktop Excel acceptance remains unrun. |
 | 2026-12-09 | REPORT-31C | Export verified report coverage as a private Excel workbook | Local Release build and end-to-end synthetic CLI passed with workbook digest, classification, source immutability and tamper rejection. Hosted Windows ACL and browser visual checks pending. |
+| 2026-12-09 | REPORT-31E | Run report and Excel export smoke on hosted Windows and Linux | Exact synthetic Python step passed locally, including private export and failed integrity cases. Hosted Windows/Linux execution pending. |
