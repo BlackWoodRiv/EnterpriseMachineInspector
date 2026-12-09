@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H45 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ScopedTaskFolderEvidence.cs, tests/EMI.ScopedTaskFolder.Fixtures/EMI.ScopedTaskFolder.Fixtures.csproj, tests/EMI.ScopedTaskFolder.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H45 | In progress | Project bounded scheduled task folder coverage from synthetic trees | J15 / 20.2 portable only. Opaque declared folders from synthetic input; preserve hidden, denied, unavailable, conflicts and depth boundaries. No native scheduler access, task creation/activation or exported identifiers. |
+| MOD-H45 | Verified (portable partial) | Project bounded scheduled task folder coverage from synthetic trees | J15 / 20.2 portable only. Opaque declared folders from synthetic input; preserve hidden, denied, unavailable, conflicts and depth boundaries. No native scheduler access, task creation/activation or exported identifiers. |
 | DOC-J28 | Verified | Record verified normalized CPU evidence in the direct queue | Documentation only. No criterion increase or Windows evidence claim. |
 | MOD-H30B | Verified (portable partial) | Normalize scoped CPU socket, core, cache and clock evidence | J20 / criterion 03.10 portable slice using only supplied synthetic aggregate samples. Distinguish socket/core counts, cache levels, configured and observed clock types, source mismatch and missing coverage. No native calls or host identifiers. |
 | DOC-J27 | Verified | Publish verified passive database relationship acceptance | Documentation only. Synthetic rubric proof, no native database, user records, or Windows promotion. |
@@ -1309,3 +1308,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J27 | Publish verified passive database relationship acceptance | Generated exact ledger snapshot and passed generator check. 146/232 (62.9%); module 14 has 5 of 7 criteria, portable scope only. |
 | 2026-12-09 | MOD-H30B | Normalize scoped CPU socket, core, cache and clock evidence | Seven focused hardware checks, 1626 .NET assertions, 88 Python checks and console smoke. Restricted validated JSON and HTML separate physical socket/core/logical counts, cache capacities, nominal and measured clock in MHz, missing and conflicting evidence. No native clock or physical validation; 03.10 not credited. |
 | 2026-12-09 | DOC-J28 | Record verified normalized CPU evidence in the direct queue | Reconciled direct queue after MOD-H30B. Unchanged rubric 146/232 (62.9%); 11 criteria, 11 direct partials, 18 undelivered. |
+| 2026-12-09 | MOD-H45 | Project bounded scheduled task folder coverage from synthetic trees | Eight targeted synthetic folder tree checks, 1626 .NET assertions, 88 Python checks and console smoke. Restricted standard JSON/HTML preserve hidden, denied, unavailable and depth-limited branches without names or IDs, no scheduler reads or task execution; criterion 20.2 remains open. |
