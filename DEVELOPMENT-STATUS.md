@@ -33,7 +33,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | IIS-11D | Dot | 2026-12-09 | src/EMI.Application/Analysis/IisConfigurationEvidence.cs, tests/EMI.IisEvidence.Fixtures/ConfigurationCases.cs, tests/EMI.IisEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| REVIEW-F25 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -44,7 +43,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REVIEW-F25 | In progress | Audit offline report integrity and behavior checklist | Review offline and integrity behavior without reading any real report bundle. |
+| REVIEW-F25 | Verified (source review) | Audit offline report integrity and behavior checklist | Source audit complete; composite offline operator acceptance not yet run. |
 | REPORT-31AL | Verified statically; Chromium CI pending | Verify visible focus and module details remain closed during offline initial render | JavaScript syntax verified. Exact hosted Chromium acceptance pending. |
 | IIS-11D | In progress | P08 / MOD-G11 and MOD-G49: distinguish synthetic installation, effective shared configuration and HTTPS SNI claim evidence | No real IIS, binding target, certificate or Windows acceptance. |
 | APP-16J | Verified (portable fixture) | P11 / MOD-G54: distinguish synthetic readable, denied, locked, unsupported and empty log evidence | No real log reads, format parser or Windows lock verification. |
@@ -857,3 +856,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | IIS-11C | Model bounded, opaque virtual-directory to application/site/pool coverage | Release build clean; 1199 portable assertions and 9 dedicated fixture checks passed. CLI module 11 plan and scan dry-run confirmed NotSupported; no registration or live IIS, SNI or shared-configuration verification. |
 | 2026-12-09 | APP-16J | Classify log access, supported format and explicit window coverage without opening sources | Release build clean; 1199 portable assertions and 16 dedicated fixture checks passed. CLI module 16 plan and scan dry-run confirmed NotSupported; no parser, real-file denial or Windows lock was exercised. |
 | 2026-12-09 | REPORT-31AL | Verify visible focus and module details remain closed during offline initial render | Checked script syntax and added distinct first-render closed-section and on-screen styled focus conditions using the existing fixture. |
+| 2026-12-09 | REVIEW-F25 | Audit offline report integrity and behavior checklist | Mapped independent offline rendering, no-JS fallback and file-integrity guarantees without accessing a user report. |
