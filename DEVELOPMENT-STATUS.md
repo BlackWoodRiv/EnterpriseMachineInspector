@@ -36,6 +36,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | MODULE-01N | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| DOC-01I | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,6 +47,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-01I | In progress | Publish updated package and database rubric evidence | Regenerate from exact published MODULE-01N ledger; no hand edits or platform promotion. |
 | MODULE-01N | In progress | Reconcile verified package metadata and database measurement criteria | Credit only independently delivered exact scoped criteria; no live/database, package-feed or Windows grade change. |
 | MOD-G52 | Verified (portable fixtures) | Preserve normalized database backup and health window coverage | Normalized caller-supplied evidence only; no database connections, actual backups or native engine acceptance. |
 | MOD-G15 | Verified (portable fixtures) | Inspect approved portable executable and managed assembly metadata without loading code | Bounded provided bytes only; package label supplied independently; no file discovery or trust verdict. |
