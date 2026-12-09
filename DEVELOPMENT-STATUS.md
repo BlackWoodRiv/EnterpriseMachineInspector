@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| DOC-01B | Jarvis | 2026-12-09 | README.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-01B | In progress | Rewrite the public README around Windows inventory, reports, and roadmap | Verify examples against the CLI, preserve links and distinguish current features from planned coverage. |
 | DOC-01A | Verified (generated documentation) | Publish an evidence-backed project status and repeatable update command | All forty modules and the exact implementation rubric are shown; no release approval inferred. |
 | CI-01A | Verified (documentation) | Audit hosted workflow failures and verify current outcomes | Four workflow outcomes verified; no active regression found. Historical failures retain original status. |
 | REL-04O | Verified (documentation) | Reconcile hosted and portable wave evidence and document pending prerequisites | Exact hosted/synthetic evidence recorded; release and deployment not approved. |
