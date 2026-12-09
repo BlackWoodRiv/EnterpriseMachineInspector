@@ -75,6 +75,9 @@ public sealed class WindowsCertificateCollector : ICollector
                     source, observedAt, ValueStatus: entry.SignatureAlgorithmOid is null ? "Missing" : "Present"));
                 observations.Add(new Observation(entity, "publicKeyAlgorithmOid", entry.PublicKeyAlgorithmOid,
                     source, observedAt, ValueStatus: entry.PublicKeyAlgorithmOid is null ? "Missing" : "Present"));
+                observations.Add(new Observation(entity, "keyUsageFlags", entry.KeyUsage?.Flags,
+                    $"{source}; X.509 Key Usage (2.5.29.15)", observedAt,
+                    ValueStatus: entry.KeyUsage?.Status ?? "Missing"));
                 string validity = entry.NotBeforeUtc > entry.NotAfterUtc ? "InconsistentDates"
                     : observedAt < entry.NotBeforeUtc ? "NotYetValid"
                     : observedAt > entry.NotAfterUtc ? "Expired"
@@ -85,7 +88,7 @@ public sealed class WindowsCertificateCollector : ICollector
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Public fingerprints, validity dates and algorithm identifiers from selected machine stores. Certificate trust was not evaluated.",
+            "Public fingerprints, validity dates, algorithm identifiers and declared key usage from selected machine stores. Certificate trust was not evaluated.",
             observations, truncated ? "CertificateInventoryLimit" : null));
     }
 
@@ -106,7 +109,8 @@ public sealed class WindowsCertificateCollector : ICollector
                     entries.Add(new CertificateEntry(certificate.GetCertHashString(HashAlgorithmName.SHA256),
                         new DateTimeOffset(certificate.NotBefore).ToUniversalTime(),
                         new DateTimeOffset(certificate.NotAfter).ToUniversalTime(),
-                        certificate.SignatureAlgorithm.Value, certificate.GetKeyAlgorithm()));
+                        certificate.SignatureAlgorithm.Value, certificate.GetKeyAlgorithm(),
+                        ReadKeyUsage(certificate.Extensions)));
                 }
                 catch (CryptographicException)
                 {
@@ -123,8 +127,29 @@ public sealed class WindowsCertificateCollector : ICollector
         }
     }
 
+    internal static KeyUsageEvidence ReadKeyUsage(IEnumerable<X509Extension> extensions)
+    {
+        const string keyUsageOid = "2.5.29.15";
+        var matches = extensions.Where(extension => extension.Oid?.Value == keyUsageOid).Take(2).ToArray();
+        if (matches.Length == 0)
+            return new(null, "Missing");
+        if (matches.Length > 1)
+            return new(null, "Unresolved");
+
+        try
+        {
+            var usage = new X509KeyUsageExtension(matches[0], matches[0].Critical);
+            return new((int)usage.KeyUsages, "Present");
+        }
+        catch (CryptographicException)
+        {
+            return new(null, "Unresolved");
+        }
+    }
+
+    internal sealed record KeyUsageEvidence(int? Flags, string Status);
     internal sealed record CertificateEntry(string Fingerprint, DateTimeOffset NotBeforeUtc, DateTimeOffset NotAfterUtc,
-        string? SignatureAlgorithmOid = null, string? PublicKeyAlgorithmOid = null);
+        string? SignatureAlgorithmOid = null, string? PublicKeyAlgorithmOid = null, KeyUsageEvidence? KeyUsage = null);
     internal sealed record StoreSnapshot(IReadOnlyList<CertificateEntry> Entries, bool Truncated = false,
         int UnreadableEntries = 0);
 }

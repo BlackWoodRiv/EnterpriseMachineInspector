@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-17C | Codex | 2026-12-09 | Own module 17 key usage metadata and fixtures. Shared overlap: README.md and DEVELOPMENT-STATUS.md. | Other collectors and Windows smoke can proceed. |
 | WIN-06C | Codex IPv6 link inventory | 2026-12-09 | Module 06 collector, its fixtures and Windows smoke. README is outside this reservation. | Other independent collectors and reporting can proceed. |
 
 ## Parallel implementation queue
@@ -73,8 +72,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-10 | Partial | Add timed CPU sampling, process I/O and endpoint correlation. | WIN-10A and authorization for active diagnostics |
 | WIN-17A | Verified (portable) | Read selected LocalMachine certificate stores and report public fingerprints and validity metadata. | Local read APIs |
 | WIN-17B | Verified (Windows CI) | Report public-key and signature algorithm OIDs without key export or trust evaluation. | Local certificate stores |
-| WIN-17C | In progress | Report the declared X.509 Key Usage extension flags from existing certificate stores. | Local certificate stores and synthetic extensions |
-| WIN-17 | Partial | Add store coverage, key usage and offline-safe trust or binding analysis in later scopes. | WIN-17A and policy |
+| WIN-17C | Verified (portable) | Report the declared X.509 Key Usage extension flags from existing certificate stores. | Local certificate stores and synthetic extensions |
+| WIN-17 | Partial | Add store coverage, extended key usage and offline-safe trust or binding analysis in later scopes. | WIN-17A and policy |
 | WIN-11, WIN-18 | Ready | IIS topology and authorized event data. | Explicit scope gate for extra event channels or ETW, IIS fixture for live verification |
 | WIN-23A | Verified (Windows CI) | Add read-only Windows restart-marker inventory with source-specific results. | Local registry reads |
 | WIN-23 | Partial | Add installed KB, update history, support and policy metadata. | Local servicing and history APIs |
@@ -150,3 +149,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-39A | Added an in-memory compatibility check for snapshot schema, independently confirmed machine identity and matching planned scope. | Release build passed with zero warnings and 184 portable assertions passed. Validated input loading, observed-coverage assessment, field deltas and CLI integration remain pending. |
 | 2026-12-09 | WIN-02B | Added observed BIOS or UEFI boot mode with explicit unreadable and unresolved states. | Release build passed with zero warnings, 190 portable assertions passed, schema and module planning checks passed, and the win-x64 package cross-published. Live Windows smoke remains pending. |
 | 2026-12-09 | WIN-10B | Added cumulative process CPU time in milliseconds with an independent availability status. | Release build and 185 portable assertions passed. The Windows scan regression passed in [GitHub Actions run 48215942435](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48215942435). The new field's numeric result was checked with fixtures; direct Windows comparison and timed utilization remain pending. |
+| 2026-12-09 | WIN-17C | Added the declared X.509 Key Usage bitmask, preserving missing and unresolved extensions. | Release build passed with zero warnings, 193 portable assertions passed, and schema and module planning passed. Live Windows collection of these flags remains unverified. |

@@ -13,7 +13,18 @@ internal static class WindowsCertificateTests
         var clock = new FixtureClock();
         var now = clock.GetUtcNow();
         var fingerprint = new string('A', 64);
-        var cert = new Entry(fingerprint, now.AddDays(-3), now, "1.2.840.113549.1.1.11", "1.2.840.113549.1.1.1");
+        var flags = X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment;
+        var extension = new X509KeyUsageExtension(flags, critical: true);
+        var keyUsage = WindowsCertificateCollector.ReadKeyUsage([extension]);
+        var malformed = new X509Extension("2.5.29.15", [0x05, 0x00], critical: false);
+        check(keyUsage is { Status: "Present" } && keyUsage.Flags == (int)flags,
+            "The public Key Usage extension preserves its declared flags");
+        check(WindowsCertificateCollector.ReadKeyUsage([]) is { Flags: null, Status: "Missing" } &&
+            WindowsCertificateCollector.ReadKeyUsage([malformed]) is { Flags: null, Status: "Unresolved" } &&
+            WindowsCertificateCollector.ReadKeyUsage([extension, extension]) is { Flags: null, Status: "Unresolved" },
+            "Missing, malformed and duplicate Key Usage extensions preserve coverage");
+
+        var cert = new Entry(fingerprint, now.AddDays(-3), now, "1.2.840.113549.1.1.11", "1.2.840.113549.1.1.1", keyUsage);
         var collector = new WindowsCertificateCollector(() => true, (name, _) => name switch
         {
             StoreName.My => new Snapshot([cert, new Entry("future", now.AddDays(1), now.AddDays(2))]),
@@ -43,6 +54,11 @@ internal static class WindowsCertificateTests
             Find(machine + "My/" + fingerprint, "publicKeyAlgorithmOid").Value is "1.2.840.113549.1.1.1" &&
             Find(machine + "My/future", "publicKeyAlgorithmOid") is { Value: null, ValueStatus: "Missing" },
             "Signature and public-key OIDs remain distinct and missing OIDs are explicit");
+
+        check(Find(machine + "My/" + fingerprint, "keyUsageFlags") is { Value: int observedFlags, ValueStatus: "Present" }
+            && observedFlags == (int)flags &&
+            Find(machine + "My/future", "keyUsageFlags") is { Value: null, ValueStatus: "Missing" },
+            "The report preserves declared key usage and distinguishes an absent extension");
 
         var unsupported = new WindowsCertificateCollector(() => false, (_, _) =>
             throw new InvalidOperationException(), clock);
