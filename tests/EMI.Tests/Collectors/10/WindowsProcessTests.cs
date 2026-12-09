@@ -91,6 +91,27 @@ internal static class WindowsProcessTests
             threadCounts.All(item => item.Unit == "count" && item.Source == "Process.Threads.Count"),
             "Thread observation preserves zero, source and snapshot time without emitting denied or invalid values");
 
+        var handleSample = await new WindowsProcessCollector(() => true, _ => new Snapshot([
+            entries[0] with { HandleCount = new(int.MaxValue, "Present") },
+            entries[1] with { HandleCount = new(int.MaxValue, "Present") },
+            entries[0] with { Id = 44, HandleCount = new(0, "Present") },
+            entries[0] with { Id = 45, HandleCount = new(12, "NotAccessible") },
+            entries[0] with { Id = 46, HandleCount = new(-1, "Present") },
+            entries[0] with { Id = 47 }
+        ], true)).CollectAsync(default);
+        Observation HandleCoverage(string field) => handleSample.Observations.Single(item =>
+            item.Entity == "process:coverage" && item.Field == field);
+        check(HandleCoverage("handleCountReportedProcesses").Value is 3 &&
+            HandleCoverage("handleCountDeniedProcesses").Value is 1 &&
+            HandleCoverage("handleCountUnresolvedProcesses").Value is 2 &&
+            HandleCoverage("handlesInReportedProcessSample") is
+                { Value: 4294967294L, Unit: "count", Source: "Process.HandleCount", EvidenceType: "Inferred" } &&
+            handleSample.Observations.All(item => item.Entity == "process:coverage" ||
+                !item.Field.Contains("handle", StringComparison.OrdinalIgnoreCase)),
+            "Handle evidence accounts for reported zero, denial and malformed counts without per-process handle output");
+        check(Find("process:coverage", "handlesInReportedProcessSample") is { Value: null, ValueStatus: "Unresolved" },
+            "A sample with no readable handle evidence must not report zero handles");
+
         var unsupported = new WindowsProcessCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "10") is WindowsProcessCollector,

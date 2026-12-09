@@ -36,6 +36,9 @@ public sealed class WindowsProcessCollector : ICollector
         int workingReported = 0, workingDenied = 0, workingUnresolved = 0, workingZero = 0;
         int cpuReported = 0, cpuDenied = 0, cpuUnresolved = 0;
         int threadsReported = 0, threadsDenied = 0, threadsUnresolved = 0;
+        const string handleSource = "Process.HandleCount";
+        int handlesReported = 0, handlesDenied = 0, handlesUnresolved = 0;
+        long sampledHandles = 0;
         foreach (var process in snapshot.Entries)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -87,6 +90,15 @@ public sealed class WindowsProcessCollector : ICollector
             observations.Add(new Observation(entity, "threadCount",
                 threadStatus == "Present" ? process.ThreadCount?.Value : null,
                 threadSource, process.ObservedAtUtc, "count", threadStatus));
+            if (process.HandleCount is { Status: "Present", Value: int handles } && handles >= 0)
+            {
+                handlesReported++;
+                sampledHandles += handles;
+            }
+            else if (process.HandleCount?.Status == "NotAccessible")
+                handlesDenied++;
+            else
+                handlesUnresolved++;
         }
 
         var coverageAt = DateTimeOffset.UtcNow;
@@ -103,13 +115,19 @@ public sealed class WindowsProcessCollector : ICollector
         AddCoverageCount("threadCountReported", threadsReported, "Process.Threads.Count");
         AddCoverageCount("threadCountDenied", threadsDenied, "Process.Threads.Count");
         AddCoverageCount("threadCountUnresolved", threadsUnresolved, "Process.Threads.Count");
+        AddCoverageCount("handleCountReportedProcesses", handlesReported, handleSource);
+        AddCoverageCount("handleCountDeniedProcesses", handlesDenied, handleSource);
+        AddCoverageCount("handleCountUnresolvedProcesses", handlesUnresolved, handleSource);
+        observations.Add(new Observation("process:coverage", "handlesInReportedProcessSample",
+            handlesReported > 0 ? sampledHandles : null, handleSource, coverageAt, "count",
+            handlesReported > 0 ? "Present" : "Unresolved", EvidenceType: "Inferred"));
 
         void AddCoverageCount(string field, int count, string source) =>
             observations.Add(new Observation("process:coverage", field, count, source, coverageAt, "count",
                 EvidenceType: "Inferred"));
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Local process identity, thread count, memory and cumulative CPU time. CPU utilization sampling, I/O and network attribution are pending.",
+            "Local process identity, thread count, memory, cumulative CPU time and aggregate handle counts. CPU utilization sampling, I/O and network attribution are pending.",
             observations, snapshot.Truncated ? "ProcessEnumerationLimit" : null));
     }
 
@@ -128,7 +146,9 @@ public sealed class WindowsProcessCollector : ICollector
                     ReadField<long?>(() => process.WorkingSet64),
                     ReadField<long?>(() => process.PrivateMemorySize64),
                     ReadField<double?>(() => process.TotalProcessorTime.TotalMilliseconds),
-                    ReadField<int?>(() => process.Threads.Count)));
+                    ReadField<int?>(() => process.Threads.Count),
+                    // This is a scalar from the process snapshot, not an enumeration of handle targets.
+                    ReadField<int?>(() => process.HandleCount)));
             }
 
             return new ProcessSnapshot(entries, processes.Length > MaximumProcesses);
@@ -160,6 +180,6 @@ public sealed class WindowsProcessCollector : ICollector
     internal sealed record Field<T>(T? Value, string Status);
     internal sealed record ProcessEntry(int Id, DateTimeOffset ObservedAtUtc, Field<string?> Name,
         Field<DateTimeOffset?> StartTime, Field<long?> WorkingSet, Field<long?> PrivateMemory,
-        Field<double?> TotalProcessorMilliseconds, Field<int?>? ThreadCount = null);
+        Field<double?> TotalProcessorMilliseconds, Field<int?>? ThreadCount = null, Field<int?>? HandleCount = null);
     internal sealed record ProcessSnapshot(IReadOnlyList<ProcessEntry> Entries, bool Truncated);
 }

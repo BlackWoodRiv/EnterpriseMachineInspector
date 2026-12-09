@@ -28,7 +28,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-10E | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/10/WindowsProcessCollector.cs, tests/EMI.Tests/Collectors/10/WindowsProcessTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -39,7 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-10E | In progress | Summarize accessible process-handle count metadata when supported | Local bounded scalar metadata only; no handle names or targets. |
+| WIN-10E | Verified (portable) | Summarize accessible process-handle count metadata when supported | Portable fixtures verified; no handle names, types, targets or per-process handle output. |
 | WIN-09J | Verified (portable) | Break down automatic-start delayed flag availability | Portable fixtures verified; no additional native calls. |
 | WIN-09I | Verified (portable) | Summarize service runtime states lacking usable process IDs | Portable fixtures verified; exact Windows PID coverage validation is separate. |
 | WIN-04I | Verified statically; Windows CI pending | Compare declared filesystem capability bits against an independent Windows native query in hosted smoke | Hosted exact flag verification pending. No new collector or CI permissions. |
@@ -682,3 +681,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | FS-19E | Enforced exact normalized root, depth and cumulative entry allowance at the Windows metadata adapter before opening the directory. | Integrated Release build passed with zero warnings and 1098 portable assertions. Schema and CLI smoke passed. Native consent smoke is tracked in FS-19F. Protected exclusions, trusted consent intake and operator workflow remain pending. The broader module progress criterion remains open. |
 | 2026-12-09 | FS-19F | Exercised scan-local consent against native Windows directory traversal using disposable directories. Changed roots and depths were denied, a matching approval permitted metadata reads, and an exhausted allowance refused reuse. | Dedicated fixture and win-x64 package built successfully. [Windows Server 2022 native boundary smoke passed](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48256540540/job/148139588255). Protected exclusions and the operator workflow remain pending. |
 | 2026-12-09 | WIN-09J | Break down automatic-start delayed flag availability | Release build without warnings; 1099 .NET assertions and 86 Python tests passed. Counts enabled, disabled and unavailable delayed-start flags only among services known configured for automatic start. Runtime status remains independent. |
+| 2026-12-09 | WIN-10E | Summarize accessible process-handle count metadata when supported | Release build without warnings; 1101 .NET assertions and 86 Python tests passed. Aggregates the bounded local scalar process handle counts in 64 bits and reports separate denied and unresolved coverage. No handle evidence means an unavailable total, not zero. |
