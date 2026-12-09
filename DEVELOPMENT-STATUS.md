@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| APP-12I | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/StaticBundleMarkerEvidence.cs, tests/EMI.StaticBundle.Fixtures/EMI.StaticBundle.Fixtures.csproj, tests/EMI.StaticBundle.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-12I | In progress | Validate bounded single-file deployment evidence with owned publish fixtures | Criterion 12.5 portable slice. Use synthetic and owned SDK publish outputs only. Inspect fixed marker/header fields, no extraction, no execution, no user artifacts, and no inferred obfuscation or deployment outside reviewed support. |
 | DOC-J16 | Verified | Publish static application identity and runtime criterion | Documentation only. No live application discovery, runtime check or direct queue slot increase. |
 | APP-12H | Verified (criterion complete) | Report scoped application identity, image architecture, hosting and declared runtime | Criterion 12.4. Explicit typed normalized input and owned synthetic PE bytes only; no target execution, file discovery, runtime activity claim, live application paths or configuration values. |
 | DOC-J15 | Verified | Publish static application deployment classification criterion | Documentation only. No live application discovery, runtime check or direct queue slot increase. |
