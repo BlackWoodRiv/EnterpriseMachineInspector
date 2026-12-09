@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-20B | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/20/WindowsScheduledTaskCollector.cs, tests/EMI.Tests/Collectors/20/WindowsScheduledTaskTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-20B | In progress | Preserve per-folder availability when another fixed local task folder is absent | Add coverage labels over existing fixed folders only. No added Task Scheduler reads, actions or principals. |
 | REVIEW-F14 | Verified (source review) | Audit synthetic database metadata and provider evidence contracts | Source audit complete; provider hint and connectivity claims remain separate. |
 | WIN-17M | Verified statically; Windows CI pending | Verify public certificate version and duration coverage against disposable fixture evidence | Hosted exact result pending. Selected certificate duration and root sample bucket coverage only. |
 | REVIEW-F13 | Verified (source review) | Audit configuration presence reporting and privacy labels | Source audit complete; consumer labeling and synthetic rendering unrun. |
