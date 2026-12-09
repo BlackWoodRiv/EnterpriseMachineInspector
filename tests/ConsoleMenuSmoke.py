@@ -106,12 +106,13 @@ def test_menu(command, *, progress_eof=False):
         os.close(master)
 
 
-def write_bundle(directory, version, machine_id="fixture-machine"):
+def write_bundle(directory, version, machine_id="fixture-machine", *,
+                 schema_version="0.1.0", manifest_machine_id=None):
     directory.mkdir()
     timestamp = "2026-12-09T00:00:00Z"
     scan_id = str(uuid.uuid4())
     summary = {
-        "schemaVersion": "0.1.0", "toolVersion": "0.1.0", "scanId": scan_id,
+        "schemaVersion": schema_version, "toolVersion": "0.1.0", "scanId": scan_id,
         "machineId": machine_id, "profile": "custom", "startedAtUtc": timestamp,
         "completedAtUtc": timestamp, "status": "Success",
         "runs": [{
@@ -129,6 +130,8 @@ def write_bundle(directory, version, machine_id="fixture-machine"):
         artifacts.append({"path": name, "sizeBytes": len(content), "sha256": hashlib.sha256(content).hexdigest()})
     manifest = {key: summary[key] for key in ("schemaVersion", "scanId", "machineId", "profile")}
     manifest.update(classification="Internal", artifacts=artifacts)
+    if manifest_machine_id is not None:
+        manifest["machineId"] = manifest_machine_id
     (directory / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     (directory / "checksums.sha256").write_text(
         "".join(f'{item["sha256"]}  {item["path"]}\n' for item in artifacts), encoding="utf-8", newline="\n")
@@ -142,9 +145,14 @@ def test_compare(command):
         current_id = write_bundle(current, "10.0.200")
         write_bundle(other, "10.0.200", machine_id="other-fixture")
 
-        def compare(path, *extra):
-            return subprocess.run([*command, "compare", "--current", path, "--baseline", baseline, *extra],
+        def compare(path, *extra, reference=baseline):
+            return subprocess.run([*command, "compare", "--current", path, "--baseline", reference, *extra],
                                   capture_output=True, text=True, timeout=10)
+
+        def validate(path):
+            result = subprocess.run([*command, "validate", "--report", path],
+                                    capture_output=True, text=True, timeout=10)
+            return result.returncode, json.loads(result.stdout)
 
         assert compare(current).returncode == 2, "Same-machine confirmation is required"
         confirmed = "--confirm-same-machine"
@@ -163,9 +171,52 @@ def test_compare(command):
 
         result = compare(other, confirmed)
         assert result.returncode == 4 and json.loads(result.stdout)["code"] == "MachineIdMismatch"
-        (current / "summary.json").write_text("tampered", encoding="utf-8")
+        assert validate(current) == (0, {"valid": True, "code": "Valid"})
+
+        incompatible = Path(root) / "unsupported-schema"
+        write_bundle(incompatible, "10.0.200", schema_version="9.0.0")
+        assert validate(incompatible) == (4, {"valid": False, "code": "UnsupportedSchema"})
+        for checked_current, checked_baseline, side in ((incompatible, baseline, "Current"),
+                                                       (current, incompatible, "Baseline")):
+            result = compare(checked_current, confirmed, reference=checked_baseline)
+            assert result.returncode == 4
+            failure = json.loads(result.stdout)
+            assert failure["code"] == "UnsupportedSchema" and failure["failedInput"] == side
+            assert failure.get("changes") is None
+
+        inconsistent = Path(root) / "inconsistent-identity"
+        write_bundle(inconsistent, "10.0.200", manifest_machine_id="other-fixture")
+        assert validate(inconsistent) == (0, {"valid": True, "code": "Valid"})
+        result = compare(inconsistent, confirmed)
+        failure = json.loads(result.stdout)
+        assert result.returncode == 4 and failure["code"] == "SnapshotIdentityMismatch"
+        assert failure["failedInput"] == "Current" and failure.get("changes") is None
+
+        summary = current / "summary.json"
+        original = summary.read_bytes()
+        modified = original.replace(b"10.0.200", b"10.0.201", 1)
+        assert original != modified and len(original) == len(modified)
+        summary.write_bytes(modified)
+        assert validate(current) == (4, {"valid": False, "code": "ArtifactHashMismatch"})
         result = compare(current, confirmed)
-        assert result.returncode == 4 and json.loads(result.stdout)["failedInput"] == "Current"
+        failure = json.loads(result.stdout)
+        assert result.returncode == 4 and failure["code"] == "ArtifactHashMismatch"
+        assert failure["failedInput"] == "Current" and failure.get("changes") is None
+
+        summary.write_bytes(original)
+        check_list = current / "checksums.sha256"
+        check_list.write_bytes(check_list.read_bytes().replace(b"summary.json", b"summary.jsoN", 1))
+        assert validate(current) == (4, {"valid": False, "code": "ChecksumListMismatch"})
+        result = compare(current, confirmed)
+        failure = json.loads(result.stdout)
+        assert result.returncode == 4 and failure["code"] == "ChecksumListMismatch"
+        assert failure["failedInput"] == "Current" and failure.get("changes") is None
+
+        summary.write_text("tampered", encoding="utf-8")
+        result = compare(current, confirmed)
+        failure = json.loads(result.stdout)
+        assert result.returncode == 4 and failure["code"] == "ArtifactSizeMismatch"
+        assert failure["failedInput"] == "Current"
 
 
 def main():
