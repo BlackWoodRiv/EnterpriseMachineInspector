@@ -1,5 +1,14 @@
 namespace EMI.Reporting;
 
+public enum SnapshotExclusionReason { OutsideReviewScope, Transient, Sensitive }
+
+public readonly record struct SnapshotFieldExclusion(SnapshotFieldKey Key, SnapshotExclusionReason Reason);
+
+public readonly record struct SnapshotExclusionCount(SnapshotExclusionReason Reason, int Fields);
+
+public sealed record SnapshotDriftWithExclusions(
+    SnapshotDriftOverview Retained, int ExcludedFields, int UnmatchedRequests, IReadOnlyList<SnapshotExclusionCount> Reasons);
+
 public sealed record SnapshotDriftOverview(
     SnapshotCompatibilityResult Compatibility,
     int Added,
@@ -48,5 +57,50 @@ public sealed record SnapshotDriftOverview(
         }
 
         return new(comparison.Compatibility, added, removed, modified, unchanged, unknown, ambiguous);
+    }
+
+    public const int MaximumReviewRows = 4096;
+
+    /// <summary>
+    /// Excludes explicitly supplied keys from an existing comparison. Each reason counts unique
+    /// matched keys; a key with several reasons counts only once in the excluded total. Results
+    /// retain no field, entity or observation identifiers.
+    /// </summary>
+    public static SnapshotDriftWithExclusions? SummarizeWithExclusions(SnapshotFieldComparison comparison,
+        IReadOnlyList<SnapshotFieldExclusion> exclusions)
+    {
+        ArgumentNullException.ThrowIfNull(comparison);
+        ArgumentNullException.ThrowIfNull(exclusions);
+        if (comparison.Compatibility != SnapshotCompatibilityResult.Eligible)
+            return new(Summarize(comparison), 0, 0, []);
+        if (comparison.Fields.Count > MaximumReviewRows || exclusions.Count > MaximumReviewRows ||
+            comparison.Fields.Any(field => field?.Key is null))
+            return null;
+
+        var compared = comparison.Fields.Select(field => field.Key).ToHashSet();
+        var excluded = new HashSet<SnapshotFieldKey>();
+        var requests = new HashSet<SnapshotFieldExclusion>();
+        var counts = new SortedDictionary<SnapshotExclusionReason, int>();
+        int unmatched = 0;
+        foreach (var row in exclusions)
+        {
+            if (row.Key is null || !Enum.IsDefined(row.Reason))
+                return null;
+            if (!requests.Add(row))
+                continue;
+            if (!compared.Contains(row.Key))
+            {
+                unmatched++;
+                continue;
+            }
+            excluded.Add(row.Key);
+            counts[row.Reason] = counts.GetValueOrDefault(row.Reason) + 1;
+        }
+        var retained = Summarize(comparison with
+        {
+            Fields = comparison.Fields.Where(field => !excluded.Contains(field.Key)).ToArray()
+        });
+        return new(retained, excluded.Count, unmatched,
+            Array.AsReadOnly(counts.Select(pair => new SnapshotExclusionCount(pair.Key, pair.Value)).ToArray()));
     }
 }

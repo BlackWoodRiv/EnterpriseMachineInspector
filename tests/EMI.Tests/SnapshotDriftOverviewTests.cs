@@ -40,5 +40,30 @@ internal static class SnapshotDriftOverviewTests
         var incompatible = SnapshotDriftOverview.Summarize(new(rejected, [Field("stray", SnapshotFieldChange.Added)]));
         check(incompatible.Compatibility == rejected && !incompatible.HasComparableFields && !incompatible.HasUncertainFields,
             "Ineligible comparisons ignore any supplied deltas and preserve incompatibility");
+
+        var protectedField = Field("raw-field-sentinel", SnapshotFieldChange.Added);
+        var transientField = Field("transient-field-sentinel", SnapshotFieldChange.Removed);
+        var reduction = new SnapshotFieldComparison(SnapshotCompatibilityResult.Eligible,
+            [protectedField, transientField, Field("retained-sentinel", SnapshotFieldChange.Unchanged), protectedField]);
+        var filtered = SnapshotDriftOverview.SummarizeWithExclusions(reduction, [
+            new(protectedField.Key, SnapshotExclusionReason.Sensitive),
+            new(protectedField.Key, SnapshotExclusionReason.Sensitive),
+            new(protectedField.Key, SnapshotExclusionReason.Transient),
+            new(transientField.Key, SnapshotExclusionReason.Transient),
+            new(new SnapshotFieldKey("03", "unmatched-entity", "unmatched-field"), SnapshotExclusionReason.OutsideReviewScope)
+        ]);
+        check(filtered is { ExcludedFields: 2, UnmatchedRequests: 1, Retained: { Unchanged: 1, Added: 0, Removed: 0 } } &&
+            filtered.Reasons.SequenceEqual([new(SnapshotExclusionReason.Transient, 2),
+                new(SnapshotExclusionReason.Sensitive, 1)]) &&
+            !System.Text.Json.JsonSerializer.Serialize(filtered).Contains("sentinel", StringComparison.Ordinal),
+            "Explicit field exclusions deduplicate overlapping reasons and omit every raw key");
+        check(SnapshotDriftOverview.SummarizeWithExclusions(reduction,
+                [new(protectedField.Key, (SnapshotExclusionReason)99)]) is null &&
+            SnapshotDriftOverview.SummarizeWithExclusions(reduction, new SnapshotFieldExclusion[
+                SnapshotDriftOverview.MaximumReviewRows + 1]) is null &&
+            SnapshotDriftOverview.SummarizeWithExclusions(new(rejected, [protectedField]),
+                [new(protectedField.Key, SnapshotExclusionReason.Sensitive)]) is
+                { ExcludedFields: 0, Reasons.Count: 0, Retained.HasComparableFields: false },
+            "Invalid, oversized or ineligible comparisons never emit partial exclusion counts");
     }
 }
