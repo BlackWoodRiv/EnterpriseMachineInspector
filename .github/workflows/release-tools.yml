@@ -34,3 +34,31 @@ jobs:
           python-version: '3.12'
       - name: Run standard-library tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Verify the synthetic acceptance template stays incomplete
+        shell: python
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          import json, subprocess, sys
+
+          candidate, artifact = "1" * 40, "e" * 64
+          expected_digests = ["--candidate-sha", candidate, "--artifact-sha256", artifact]
+          template = subprocess.run(
+              [sys.executable, "tools/create_acceptance_record.py", *expected_digests],
+              capture_output=True, timeout=30, check=False,
+          )
+          assert template.returncode == 0 and not template.stderr, "Template generation failed"
+          validate = [sys.executable, "tools/validate_acceptance_record.py"]
+          outcome = subprocess.run(
+              [*validate, *expected_digests], input=template.stdout, capture_output=True, timeout=30, check=False,
+          )
+          assert outcome.returncode == 1 and not outcome.stderr, "Template must be incomplete"
+          assert json.loads(outcome.stdout) == {
+              "total": 5, "pass": 0, "fail": 0, "blocked": 0, "not_run": 5,
+          }, "Template must report only five NotRun counts"
+          wrong_artifact = subprocess.run(
+              [*validate, "--candidate-sha", candidate, "--artifact-sha256", "f" * 64],
+              input=template.stdout, capture_output=True, timeout=30, check=False,
+          )
+          assert wrong_artifact.returncode == 2 and not wrong_artifact.stdout, "Mismatched artifact must fail closed"
+          print("Synthetic acceptance template remains incomplete and candidate-bound.")
