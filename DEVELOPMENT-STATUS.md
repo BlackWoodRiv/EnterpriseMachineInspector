@@ -38,6 +38,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | WAVE-40J-PLAN | Jarvis | 2026-12-09 | docs/module-development-wave-j.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
+| MOD-H20 | Codex | 2026-12-09 | src/EMI.Infrastructure.Windows/Security/WindowsDirectoryBoundary.cs, src/EMI.Infrastructure.Windows/Collectors/25/WindowsFileOwnershipReader.cs, and tests/EMI.WindowsAclOwnershipSmoke/; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed outside the reserved files. |
+
 ## Wave H module-completion queue
 
 [Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 119/232 (51.3%). Wave H has three finished tasks (MOD-H11/H13/H37), two newly credited criteria (MOD-H13/H37), and seven partials (MOD-H02/H03/H07/H09/H12/H27/H38). The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
@@ -55,6 +57,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
+| MOD-H20 | In progress | Read file owner and group presence through approved local scope | Scoped metadata only and disposable hosted fixture. |
 | DOC-02B | Verified (documentation) | Publish the refreshed Module 25 rubric and Wave H checkpoint | Evidence snapshot generated and checked against the portable-verified ledger. |
 | MOD-H21 | Verified (portable modeling) | Preserve ordered allow and deny entries with explicit and inherited flags | Synthetic DACL evidence covers criterion 25.2. Native collection, SID resolution, and effective access remain open. |
 | MOD-H58 | Verified (portable partial) | Distinguish explicit policy removal from unavailable evidence in stable snapshot drift | Canonical Windows Time policy only. Equivalent complete coverage and matching field evidence required for additions or removals. |
