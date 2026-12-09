@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WAVE-60G | Jarvis | 2026-12-09 | docs/module-completion-wave-g.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WAVE-60G | In progress | Queue sixty additional module completion tasks after wave F | Planning only; implementation starts after the initial sixty are resolved. |
+| WAVE-60G | Verified (planning) | Queue sixty additional module completion tasks after wave F | Planning only; implementation starts after the initial sixty are resolved. |
 | WIN-08F | Verified (portable) | Summarize version coverage for machine and current-user uninstall scopes | Portable fixtures verified; no further registry reads or deduplicated installation inference. |
 | REVIEW-F05 | Verified (source review) | Audit fixed-volume metric source contracts and hosted scope | Source audit complete; additional filesystems and quota fixture acceptance unrun. |
 | WIN-06J | Verified (portable) | Test unknown prefix coverage independently of absent IPv6 addresses | Portable fixture verified; no runtime or network change. |
@@ -774,3 +773,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-06J | Test unknown prefix coverage independently of absent IPv6 addresses | Release build: 0 warnings; 1181 .NET assertions and 88 Python tests passed. Explicitly covers unknown IPv6 prefix versus absent IPv6 unicast. |
 | 2026-12-09 | REVIEW-F05 | Audit fixed-volume metric source contracts and hosted scope | Mapped independent capacity sources and the scope of exact system-volume CIM evidence; logged one presentation improvement. |
 | 2026-12-09 | WIN-08F | Summarize version coverage for machine and current-user uninstall scopes | Release build: 0 warnings; 1183 .NET assertions and 88 Python tests passed. Machine/current-user aggregate uses sampled named registry rows and retains partial or inaccessible coverage. |
+| 2026-12-09 | WAVE-60G | Queue sixty additional module completion tasks after wave F | Validated 60 unique queue IDs and criterion references spanning all 40 modules. The 120-task count is separate from master-plan completion and release readiness. |
