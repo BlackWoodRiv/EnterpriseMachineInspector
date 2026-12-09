@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-J27 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J27 | In progress | Publish verified passive database relationship acceptance | Documentation only. Synthetic rubric proof, no native database, user records, or Windows promotion. |
 | APP-14G | Verified (criterion complete) | Verify provider-consistent database relationships and restricted metadata export | Criterion 14.7 synthetic verification only. Exact normalized provider, scope and UTC window linkage; unavailable or conflicting evidence stays explicit. No connection, credentials, endpoint values, or production/Windows provider validation. |
 | DOC-J26 | Verified | Publish verified passive connection metadata criterion | Documentation only. Synthetic rubric proof, no native database, user records, or Windows promotion. |
 | MOD-H41B | Verified (criterion complete) | Verify passive connection shapes without exposing provider option values | Criterion 14.3, Wave J08 synthetic offline fixtures only. Allowlisted provider K/V and URI metadata presence; no opening sources, network, host values, credentials, actual database string retention or native reads. |
