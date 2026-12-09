@@ -25,7 +25,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-14E | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/DatabaseProviderCoverage.cs, tests/EMI.Tests/Analysis/DatabaseProviderCoverageTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
-| ANALYSIS-35L | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/HardwareMemoryEvidenceQuality.cs, tests/EMI.Tests/StorageCapacityHealthTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -36,7 +35,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| ANALYSIS-35L | In progress | Summarize memory evidence quality without exposing hardware values | Only allowlisted normalized module 03 observations; no new native reads or raw evidence output |
+| ANALYSIS-35L | Verified (portable) | Summarize memory evidence quality without exposing hardware values | Portable normalized inputs only; no real machine assessment. |
 | WIN-10D | Verified (portable) | Add finite cumulative CPU-time coverage for the existing process sample | Release build without warnings and 1068 assertions passed. Negative, nonfinite and denied CPU counters cannot appear in the report; coverage keeps valid zero and denied or unresolved counters distinct. |
 | WIN-10C | Verified (portable) | Add aggregate working-set evidence coverage to the local process sample | Release build without warnings and 1066 assertions passed. The bounded sample now distinguishes positive or zero reports, denied values and unresolved/invalid measurements. |
 | APP-14E | In progress | Summarize declared provider/version metadata presence without connectivity assertions | Synthetic values only; no connection strings, queries or connections |
@@ -638,3 +637,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-09H | Distinguish start-mode coverage across local service runtime states |  |
 | 2026-12-09 | WIN-10C | Add aggregate working-set evidence coverage to the local process sample |  |
 | 2026-12-09 | WIN-10D | Add finite cumulative CPU-time coverage for the existing process sample |  |
+| 2026-12-09 | ANALYSIS-35L | Summarize memory evidence quality without exposing hardware values | Release build without warnings and 1070 assertions passed. Checked typed byte values, valid available zero, exact provenance, conflicting evidence, empty/missing slots and bounded input. |
