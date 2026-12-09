@@ -101,7 +101,7 @@ internal static class ModuleProgressCriteria21To40
             new("Summarize scoped fixed-volume capacity assessments without emitting volume identity", "ANALYSIS-35C"),
             new("Assess available memory using matching normalized OS-usable and available measurements", "ANALYSIS-35D"),
             new("Evaluate fixed-volume and memory observation freshness against an explicit time policy", "ANALYSIS-35G"),
-            new("Report CPU, RAM and disk performance or saturation within supported units and time windows"),
+            new("Report CPU, RAM and disk performance or saturation within supported units and time windows", "ANALYSIS-35H"),
             new("Combine service and event trends with health coverage without assuming unavailable evidence is healthy", "MOD-H57")),
 
         new("36", ModulePlatformValidation.PortableFixtures,
