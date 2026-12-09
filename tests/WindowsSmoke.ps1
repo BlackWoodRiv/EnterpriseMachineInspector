@@ -72,6 +72,13 @@ try {
         }
     }
 
+    $stage = 'Physical memory inventory'
+    $installed = $observationsByModule['03'] | Where-Object { $_.field -eq 'installedPhysical' }
+    if ($installed.source -ne 'GetPhysicallyInstalledSystemMemory' -or $installed.unit -ne 'bytes' -or
+        ($installed.valueStatus -eq 'Present' -and $installed.value -lt $fields['usablePhysical'])) {
+        throw 'Installed RAM evidence was malformed or below the OS-usable amount.'
+    }
+
     $stage = 'Logical processor registry identity'
     $processor = $observationsByModule['03'] | Where-Object { $_.entity -eq 'cpu:0' }
     $processorKey = Get-Item -LiteralPath 'HKLM:\HARDWARE\DESCRIPTION\System\CentralProcessor\0'

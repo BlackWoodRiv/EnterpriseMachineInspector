@@ -26,17 +26,19 @@ public sealed partial class WindowsHardwareCollector : ICollector
     private readonly Func<bool> isSupported;
     private readonly Func<(ulong Total, ulong Available)?> readMemory;
     private readonly Func<string, string, object?> readRegistry;
+    private readonly Func<ulong?> readInstalledKilobytes;
 
-    public WindowsHardwareCollector() : this(OperatingSystem.IsWindows, ReadMemory, ReadRegistry)
+    public WindowsHardwareCollector() : this(OperatingSystem.IsWindows, ReadMemory, ReadRegistry, ReadInstalledKilobytes)
     {
     }
 
     internal WindowsHardwareCollector(Func<bool> isSupported, Func<(ulong Total, ulong Available)?> readMemory,
-        Func<string, string, object?> readRegistry)
+        Func<string, string, object?> readRegistry, Func<ulong?> readInstalledKilobytes)
     {
         this.isSupported = isSupported;
         this.readMemory = readMemory;
         this.readRegistry = readRegistry;
+        this.readInstalledKilobytes = readInstalledKilobytes;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("03", "Hardware");
@@ -48,11 +50,21 @@ public sealed partial class WindowsHardwareCollector : ICollector
             return Task.FromResult(new Collection(RunStatus.NotSupported, "Live collection requires Windows.", []));
 
         var memory = readMemory();
+        cancellationToken.ThrowIfCancellationRequested();
+        var installedKilobytes = readInstalledKilobytes();
+        // Windows reports this SMBIOS value in units of 1024 bytes.
+        ulong? installedBytes = installedKilobytes is > 0 and <= ulong.MaxValue / 1024
+            ? installedKilobytes.Value * 1024
+            : null;
+        string installedStatus = installedBytes.HasValue ? "Present"
+            : installedKilobytes.HasValue ? "Unresolved" : "NotAccessible";
         var now = DateTimeOffset.UtcNow;
         var observations = new List<Observation>
         {
             new("cpu", "processVisibleLogicalProcessors", Environment.ProcessorCount,
                 "Environment.ProcessorCount", now, "count"),
+            new("memory", "installedPhysical", installedBytes, "GetPhysicallyInstalledSystemMemory", now, "bytes",
+                installedStatus),
             new("memory", "usablePhysical", memory?.Total, "GlobalMemoryStatusEx", now, "bytes",
                 memory is null ? "NotAccessible" : "Present"),
             new("memory", "availablePhysical", memory?.Available, "GlobalMemoryStatusEx", now, "bytes",
@@ -81,7 +93,7 @@ public sealed partial class WindowsHardwareCollector : ICollector
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Process-visible logical CPUs, usable RAM, logical processor 0 labels and selected firmware registry metadata.",
+            "Process-visible logical CPUs, installed and usable RAM, logical processor 0 labels and selected firmware registry metadata.",
             observations));
     }
 
@@ -90,6 +102,13 @@ public sealed partial class WindowsHardwareCollector : ICollector
         var memory = new MemoryStatus { Length = (uint)Marshal.SizeOf<MemoryStatus>() };
         return GlobalMemoryStatusEx(ref memory) ? (memory.TotalPhysical, memory.AvailablePhysical) : null;
     }
+
+    private static ulong? ReadInstalledKilobytes() =>
+        GetPhysicallyInstalledSystemMemory(out ulong kilobytes) ? kilobytes : null;
+
+    [LibraryImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetPhysicallyInstalledSystemMemory(out ulong totalMemoryInKilobytes);
 
     private static object? ReadRegistry(string path, string name)
     {
