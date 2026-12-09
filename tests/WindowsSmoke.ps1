@@ -7,7 +7,7 @@ $stage = 'Create smoke output directory'
 try {
     $root = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) "EMI-$([guid]::NewGuid())")
     $stage = 'Portable scan and coverage'
-    $moduleIds = '01', '02', '03', '04', '06', '08', '09', '10', '17', '21', '22', '23', '24', '26', '27', '28', '31', '37', '38'
+    $moduleIds = '01', '02', '03', '04', '05', '06', '08', '09', '10', '17', '21', '22', '23', '24', '26', '27', '28', '31', '37', '38'
     $scanArgs = foreach ($id in $moduleIds) { '--module'; $id }
     $stdout = & $Executable scan @scanArgs --output $root.FullName
     if ($LASTEXITCODE -ne 1) { throw "Expected partial scan exit 1, got $LASTEXITCODE." }
@@ -103,6 +103,16 @@ try {
         if ($expectedLogical -gt 0 -and $activeLogical.value -ne $expectedLogical) {
             throw 'The single-group active processor count did not match Windows system inventory.'
         }
+    }
+
+    $stage = 'Local Windows group names'
+    $expectedGroup = Get-LocalGroup -SID 'S-1-5-32-544'
+    $groupObservations = $observationsByModule['05']
+    $groupCount = $groupObservations | Where-Object { $_.field -eq 'observedGroupCount' }
+    $group = $groupObservations | Where-Object { $_.field -eq 'localGroupName' -and $_.value -ceq $expectedGroup.Name }
+    if ($groupCount.valueStatus -ne 'Present' -or $groupCount.value -lt 1 -or
+        !$group -or $group.classification -ne 'Restricted') {
+        throw 'The local Administrators group was absent or its name was not classified.'
     }
 
     $stage = 'System volume identity'

@@ -106,6 +106,7 @@ await WindowsUpdateTests.RunAsync(Check);
 await WindowsLicenseTests.RunAsync(Check);
 await WindowsStartupTests.RunAsync(Check);
 await WindowsScheduledTaskTests.RunAsync(Check);
+await WindowsLocalGroupTests.RunAsync(Check);
 await WindowsShareTests.RunAsync(Check);
 await WindowsDriverTests.RunAsync(Check);
 await WindowsRemoteAccessTests.RunAsync(Check);

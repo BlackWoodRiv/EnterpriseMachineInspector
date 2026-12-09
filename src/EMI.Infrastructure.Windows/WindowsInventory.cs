@@ -11,6 +11,7 @@ public static class WindowsInventory
         new WindowsOsCollector(),
         new WindowsHardwareCollector(),
         new WindowsVolumeCollector(),
+        new WindowsLocalGroupCollector(),
         new WindowsNetworkCollector(),
         new WindowsSoftwareCollector(),
         new WindowsServiceCollector(),
