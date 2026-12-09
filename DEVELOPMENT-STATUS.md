@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REPORT-31T | Jarvis | 2026-12-09 | tests/ReviewFixtureSmoke.py; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -243,6 +244,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MODULE-01B | Verified (ledger) | Baseline explicit acceptance criteria and delivered evidence for modules 01 through 20 | Use Master Plan and verified-development evidence, never infer completion |
 | MODULE-01C | Verified (ledger) | Baseline explicit acceptance criteria and delivered evidence for modules 21 through 40 | Use Master Plan and verified-development evidence; keep Windows separate |
 | REL-06D | Verified (synthetic CLI) | Compare sanitized UAT coverage between two validated records | No candidate equivalence/signing judgments, synthetic only |
+| REPORT-31T | In progress | Add a synthetic end-to-end negative workbook validation case to hosted review smoke | Requires REPORT-31R; no real records |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
