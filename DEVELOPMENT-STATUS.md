@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| REPORT-31X | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs, docs/report-visual-acceptance.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -251,7 +250,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MENU-01B | Verified (portable PTY) | Exercise interactive navigation and progress display from a pseudo-terminal | Keep unattended and browse behavior regression-tested |
 | REL-04K | Verified (documentation) | Document verified browser, Windows and Excel validation distinctions | Cite exact runs when verified, otherwise explicitly pending |
 | REPORT-31W | Verified statically; Windows CI pending | Verify the redesigned HTML in a fresh report from the self-contained Windows executable | Use existing hosted Windows Server 2022 smoke; publish no private machine report; executable SHA and dashboard marker evidence only |
-| REPORT-31X | In progress | Expose a source build identifier without changing the existing version output | Use informational version Git suffix when present; no credentials, paths or unverified revision claims |
+| REPORT-31X | Verified (portable CLI) | Expose a source build identifier without changing the existing version output | Use informational version Git suffix when present; no credentials, paths or unverified revision claims |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
@@ -454,3 +453,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MENU-01B | Exercise interactive navigation and module progress in a pseudo-terminal | Actual staged command passed progress navigation and independent redirected CLI behavior; native Windows display remains separate. |
 | 2026-12-09 | REL-04K | Document verified browser, Windows and Excel validation distinctions | Verified exact hosted run links, CLI/fixture scopes and remaining native Excel and packaged-report gap. |
 | 2026-12-09 | REPORT-31W | Verify freshly generated HTML from the self-contained Windows executable | Dashboard markers checked against real synthetic writer; existing hosted Windows package smoke now verifies fresh index.html before integrity tamper, reporting only the executable SHA-256. Hosted exact package result pending. |
+| 2026-12-09 | REPORT-31X | Expose build source identifier while preserving version output | Two Release builds verified exact source SHA and null fallback, existing plain version unchanged, invalid args return 2. Source metadata is not signing evidence. |

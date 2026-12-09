@@ -41,3 +41,18 @@ Open `module-coverage.xlsx` from the directory in the successful export receipt 
 For each case, record **Pass**, **Fail**, **Blocked**, or **Not run**, with the candidate SHA and artifact hash, Windows build, browser or Excel version, viewport or print settings where applicable, and sanitized evidence. Keep hosted checks separate from manual screenshots or operator observations. If Excel, a browser, a representative fixture, or the required permissions are unavailable, record that gap without converting a structural pass into visual acceptance.
 
 See the [export matrix](report-export-matrix.md), [review command guide](report-review.md), and [release verification gates](release-verification.md).
+
+
+## Identify the executable build
+
+```powershell
+.\emi.exe version --json
+Get-FileHash .\emi.exe -Algorithm SHA256
+```
+
+Record the reported source commit when it is available and the binary hash.
+A source archive may produce `sourceCommit: null`; the normal `version`
+command on its own does not distinguish builds with the same version
+number. The commit is build metadata, not a signature. Compare it to the
+checkout used for the build and use the exact binary hash when checking
+whether two executables are identical.

@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
@@ -38,7 +39,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi review --report DIRECTORY --format coverage-xlsx|coverage-hardware-xlsx --output EXISTING_LOCAL_DIRECTORY
       emi compare --baseline DIRECTORY --current DIRECTORY --confirm-same-machine [--summary-only]
       emi permissions [--json]
-      emi version
+      emi version [--json]
 
     Scans collect local Windows metadata only. Reports are written to a new private directory
     under the selected output directory or the current user's Local Application Data directory.
@@ -53,9 +54,27 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         Console.WriteLine($"Profiles: {string.Join(", ", Catalog.NamedProfiles)}.");
         return 0;
     }
-    if (args is ["version"])
+    if (args[0] == "version")
     {
-        Console.WriteLine("0.1.0");
+        if (args is ["version"])
+        {
+            Console.WriteLine("0.1.0");
+            return 0;
+        }
+
+        if (args is not ["version", "--json"])
+            return InvalidArguments();
+
+        string? informationalVersion = Assembly.GetExecutingAssembly()
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        string? lastPart = informationalVersion?.Split('+', '.').LastOrDefault();
+        // SDK source-revision metadata may be omitted in a source archive.
+        // Never expose arbitrary build metadata or guess a revision.
+        bool hasBuildMetadata = informationalVersion?.Contains('+') == true;
+        string? sourceCommit = hasBuildMetadata && lastPart is { Length: 40 } && lastPart.All(Uri.IsHexDigit)
+            ? lastPart.ToLowerInvariant() : null;
+        Console.WriteLine(JsonSerializer.Serialize(new { Version = "0.1.0", SourceCommit = sourceCommit },
+            ReportWriter.Json));
         return 0;
     }
 
