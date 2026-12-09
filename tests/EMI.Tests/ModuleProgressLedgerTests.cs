@@ -83,10 +83,11 @@ internal static class ModuleProgressLedgerTests
         check(certificates.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G55") == 1 &&
             certificates.Validation == ModulePlatformValidation.WindowsPartial &&
             appHealth.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G32") == 1 &&
-            appHealth.Criteria.Any(criterion => criterion.EvidenceTask is null &&
-                criterion.Title.Contains("health checks", StringComparison.Ordinal)) &&
-            ModuleDeliveryProgress.Calculate(appHealth).State == ModuleDeliveryState.Partial,
-            "Explicit unchecked PKI scope and normalized application readiness count, without live acceptance or full module completion");
+            appHealth.Criteria.Count(criterion => criterion.EvidenceTask == "APP-32E" &&
+                criterion.Title.Contains("health checks", StringComparison.Ordinal)) == 1 &&
+            ModuleDeliveryProgress.Calculate(appHealth) is { DeliveredCriteria: 5, TotalCriteria: 5,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.PortableFixtures },
+            "Explicit unchecked PKI scope and portable application-health rubric do not imply live acceptance");
 
         var software = definitions.Single(item => item.Id == "08");
         var services = definitions.Single(item => item.Id == "09");

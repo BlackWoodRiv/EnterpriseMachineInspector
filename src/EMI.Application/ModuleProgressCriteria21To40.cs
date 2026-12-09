@@ -82,7 +82,7 @@ internal static class ModuleProgressCriteria21To40
             new("Aggregate supplied expected service states without confusing uncertain evidence with application availability", "ANALYSIS-32B"),
             new("Summarize supplied typed application component outcomes with unknown readiness kept explicit", "ANALYSIS-32C"),
             new("Derive site, pool, service and process health from normalized application evidence", "MOD-G32"),
-            new("Correlate error trends and support specifically authorized health checks with timeout and no automatic credentials")),
+            new("Correlate error trends and support specifically authorized health checks with timeout and no automatic credentials", "APP-32E")),
 
         new("33", ModulePlatformValidation.PortableFixtures,
             new("Build a bounded deterministic immutable graph from caller-supplied opaque evidence identities", "ANALYSIS-33A"),
