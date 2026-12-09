@@ -74,7 +74,7 @@ public static class ModuleProgressCriteria01To20
                 new("Report bounded registration date declarations without asserting a first-install date.", "WIN-08C"),
                 new("Distinguish blank, valid and unavailable uninstall-registry date declarations by view.", "WIN-08E"),
                 new("Add supported MSIX/AppX, Windows feature and approved portable-application inventory."),
-                new("Distinguish application and runtime architectures, package identities, and non-registry runtime coverage."),
+                new("Distinguish application and runtime architectures, package identities, and non-registry runtime coverage.", "WIN-08H"),
                 new("Preserve unresolved duplicates and unavailable installation dates without asserting that installed software is running.", "MOD-G47"),
                 new("Verify broader read-only sources, provenance and permissions in Windows acceptance fixtures.")),
             new("09", ModulePlatformValidation.WindowsPartial,

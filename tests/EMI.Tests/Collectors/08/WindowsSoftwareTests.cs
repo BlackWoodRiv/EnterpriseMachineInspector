@@ -1,4 +1,7 @@
 using EMI.Domain;
+using EMI.Application.Analysis;
+using EMI.Reporting;
+using System.Text.Json;
 using EMI.Infrastructure.Windows;
 using EMI.Infrastructure.Windows.Collectors;
 using Registration = EMI.Infrastructure.Windows.Collectors.WindowsSoftwareCollector.Registration;
@@ -8,6 +11,7 @@ internal static class WindowsSoftwareTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckSuppliedArchitecture(check);
         var collector = new WindowsSoftwareCollector(() => true, () =>
         [
             new RegistrySource("machine", _ =>
@@ -181,5 +185,72 @@ internal static class WindowsSoftwareTests
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "08") is WindowsSoftwareCollector,
             "Software module uses the independent platform-guarded collector");
+    }
+
+    private static void CheckSuppliedArchitecture(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), package = Guid.NewGuid(), other = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        const SuppliedSoftwareEvidenceSource manifest = SuppliedSoftwareEvidenceSource.PackageManifest;
+        const SuppliedSoftwareEvidenceSource registry = SuppliedSoftwareEvidenceSource.UninstallRegistration;
+        const SuppliedSoftwareEvidenceSource runtime = SuppliedSoftwareEvidenceSource.NonRegistryRuntimeLayout;
+        var app = new SuppliedSoftwareEvidence(scope, snapshot, package, manifest, now,
+            SuppliedSoftwareCoverage.Complete, SuppliedSoftwareArchitecture.X86, SuppliedPackageIdentityKind.MsixPackageFamily);
+        var registration = app with { Source = registry, Architecture = null, IdentityKind = null };
+        var layout = registration with { Source = runtime, Architecture = SuppliedSoftwareArchitecture.Arm64 };
+        Collection Project(params SuppliedSoftwareEvidence[] source) =>
+            ApprovedSoftwareArchitectureReport.Project(scope, snapshot, now, [package], source);
+        Observation Get(Collection report, SuppliedSoftwareEvidenceSource source, string field) =>
+            report.Observations.Single(row => row.Entity.EndsWith("." + source, StringComparison.Ordinal) && row.Field == field);
+
+        var valid = Project(app, app, registration, layout, layout with { Snapshot = other },
+            app with { Scope = other }, registration with { PackageReference = other });
+        check(valid.Status == RunStatus.Success &&
+            Get(valid, manifest, "applicationArchitecture").Value is "X86" &&
+            Get(valid, manifest, "packageIdentityKind").Value is "MsixPackageFamily" &&
+            Get(valid, runtime, "runtimeArchitecture").Value is "Arm64" &&
+            Get(valid, registry, "registrationEvidence").Value is "SuppliedDeclaration" &&
+            valid.Observations.All(o => o.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "Approved software sources preserve package kind and independent application/runtime architectures.");
+
+        var gaps = Project(app with { Coverage = SuppliedSoftwareCoverage.Partial, Architecture = null },
+            registration, layout with { Coverage = SuppliedSoftwareCoverage.AccessDenied, Architecture = null });
+        check(gaps.Status == RunStatus.Partial &&
+            Get(gaps, manifest, "applicationArchitecture").ValueStatus == "NotCollected" &&
+            Get(gaps, registry, "sourceCoverage").Value is "Complete" &&
+            Get(gaps, runtime, "sourceCoverage").Value is "AccessDenied" &&
+            !gaps.Observations.Any(o => o.Field == "runtimeArchitecture"),
+            "Registration cannot fill unreadable runtime layout or unknown manifest architecture.");
+
+        var malformed = Project(app, app with { Architecture = SuppliedSoftwareArchitecture.X64 },
+            registration with { Architecture = SuppliedSoftwareArchitecture.X64 },
+            layout with { Architecture = SuppliedSoftwareArchitecture.Neutral });
+        check(malformed.Status == RunStatus.Partial &&
+            Get(malformed, manifest, "sourceCoverage").Value is "Ambiguous" &&
+            Get(malformed, registry, "sourceCoverage").Value is "InvalidEvidence" &&
+            Get(malformed, runtime, "sourceCoverage").Value is "InvalidEvidence" &&
+            Get(Project(registration), runtime, "sourceCoverage").Value is "NotCollected",
+            "Conflicting declarations, guessed registry architecture and invalid runtime architecture are rejected.");
+        check(ApprovedSoftwareArchitectureReport.Project(scope, snapshot, now, [package, package], []).Observations.Count == 0,
+            "Duplicate approvals fail closed before projecting package evidence.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-software-architecture-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("08", "Installed software"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("applicationArchitecture", StringComparison.Ordinal) &&
+                html.Contains("runtimeArchitecture", StringComparison.Ordinal) &&
+                new[] {scope, snapshot, package, other}.All(identifier =>
+                    !html.Contains(identifier.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(identifier.ToString("D"), StringComparison.OrdinalIgnoreCase)),
+                "Standard software reports distinguish architecture sources without exposing input reference tokens.");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 }

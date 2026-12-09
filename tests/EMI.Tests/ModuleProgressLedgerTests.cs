@@ -92,6 +92,9 @@ internal static class ModuleProgressLedgerTests
         var software = definitions.Single(item => item.Id == "08");
         var services = definitions.Single(item => item.Id == "09");
         check(software.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G47") == 1 &&
+            software.Criteria.Count(criterion => criterion.EvidenceTask == "WIN-08H") == 1 &&
+            ModuleDeliveryProgress.Calculate(software) is { DeliveredCriteria: 5, TotalCriteria: 7,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures } &&
             software.Criteria.Any(criterion => criterion.EvidenceTask is null &&
                 criterion.Title.Contains("MSIX", StringComparison.Ordinal)) &&
             services.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G09") == 1 &&

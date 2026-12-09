@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| WIN-08H | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApprovedSoftwareArchitectureReport.cs, tests/EMI.Tests/Collectors/08/WindowsSoftwareTests.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-08H | In progress | Separate supplied package identity, application architecture, and non-registry runtime evidence | W70-22 / 08.5: approved synthetic package references with independent manifest, registry and runtime-layout coverage. No host paths, live collection, installation, or runtime execution. |
+| WIN-08H | Verified (portable supplied software source fixtures) | Separate supplied package identity, application architecture, and non-registry runtime evidence | W70-22 / 08.5: approved synthetic package references with independent manifest, registry and runtime-layout coverage. No host paths, live collection, installation, or runtime execution. |
 | DOC-J55 | Verified (generated from exact published ledger) | Publish module 07 rubric completion and scoped Windows evidence | Use exactly published ledger and distinguish portable third-party fixtures and generic Windows smoke from native vendor validation. |
 | WIN-07E | Verified (portable normalized third-party policy fixture) | Separate supplied third-party firewall policy from Windows and exposure evidence | W70-20 / 07.4: exercise only an explicitly supported normalized fixture schema. No live vendor source, host configuration, network, actual enforcement, or endpoint inference. |
 | DOC-J54 | Verified (generated from exact published ledger) | Publish scoped firewall store comparison progress | Use exactly published ledger and distinguish supplied store evidence from native policy or network exposure. |
@@ -1443,3 +1442,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J54 | Publish scoped firewall store comparison progress | Exact WIN-07D commit 24bd07373c07213d87f953ab6e70b156ba4eb377; 179/232 criteria, 13 rubric-complete, 27 partial, 53 remaining. Supplied firewall store evidence only. |
 | 2026-12-09 | WIN-07E | Separate supplied third-party firewall policy from Windows and exposure evidence | W70-20 / 07.4: supplied normalized adapter v1, independent per-provider gaps, no Windows or network exposure inference. Release clean; 1759 .NET assertions, 88 Python tests and console smoke passed. Live vendor integration not verified. |
 | 2026-12-09 | DOC-J55 | Publish module 07 rubric completion and scoped Windows evidence | Exact WIN-07E commit 57042aa0a9004d8ea37dd32e44d01d2c32439f31; 180/232 criteria, 14 rubric-complete, 26 partial, 52 remaining. Prior WIN-07D hosted generic Windows smoke job 148700805627 passed, not native firewall verification. |
+| 2026-12-09 | WIN-08H | Separate supplied package identity, application architecture, and non-registry runtime evidence | W70-22 / 08.5: exact supplied package reference, independently scoped manifest architecture, registry declaration, and non-registry runtime layout. Release clean; 1764 .NET assertions, 88 Python tests and console smoke passed. Native package discovery and broader Windows permissions remain open. |
