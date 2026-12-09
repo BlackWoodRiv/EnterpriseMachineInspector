@@ -115,6 +115,7 @@ await WindowsVirtualizationTests.RunAsync(Check);
 
 StorageCapacityHealthTests.Run(Check);
 ServiceHealthEvidenceTests.Run(Check);
+RequiredModuleCoverageRuleTests.Run(Check);
 var resultWriter = emitFixture ? Console.Error : Console.Out;
 resultWriter.WriteLine($"Passed {CheckCount.Value} assertions (scanner, fixture reports and integrity).");
 if (emitFixture)
