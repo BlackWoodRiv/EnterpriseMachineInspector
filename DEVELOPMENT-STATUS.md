@@ -23,6 +23,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | APP-16D | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/DiagnosticSeverityBudget.cs, tests/EMI.Tests/Analysis/DiagnosticSeverityBudgetTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REL-05E | Jarvis | 2026-12-09 | tools/compare_candidate_components.py, tests/test_compare_candidate_components.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | ANALYSIS-35F | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/MemoryInstalledGap.cs, tests/EMI.Tests/Analysis/MemoryInstalledGapTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REPORT-05C | Jarvis | 2026-12-09 | src/EMI.Reporting/SnapshotCadencePolicy.cs, tests/EMI.Tests/Reporting/SnapshotCadencePolicyTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -173,6 +174,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | APP-16D | In progress | Classify diagnostic severity budget from bounded normalized counters | Synthetic severity counts; no source or payload capture |
 | REL-05E | In progress | Add bounded candidate component drift check for explicitly supplied evidence files | Synthetic manifests only; no advisory matching or feed |
 | ANALYSIS-35F | In progress | Compare installed and OS-usable RAM evidence without claiming consumption | Synthetic normalized module 03 observations; no new native collection |
+| REPORT-05C | In progress | Assess whether supplied snapshot cadence meets a declared minimum coverage and interval policy | Synthetic snapshots; absence stays distinct from a policy pass |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
