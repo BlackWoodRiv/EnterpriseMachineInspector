@@ -1,6 +1,12 @@
 using System.Text.Json;
 using EMI.Application.Analysis;
 
+if (args.Length != 0)
+{
+    HostedObservationCases.Run(args);
+    return;
+}
+
 var ids = Enumerable.Range(0, 12).Select(i => new Guid(1, 0, 0, new byte[8] {0, 0, 0, 0, 0, 0, 0, (byte)i})).ToArray();
 var (site, otherSite, pool, app, otherApp) = (ids[0], ids[1], ids[2], ids[3], ids[4]);
 IisVirtualDirectoryClaim[] directories = [new(ids[5], app), new(ids[6], app), new(ids[7], otherApp)];

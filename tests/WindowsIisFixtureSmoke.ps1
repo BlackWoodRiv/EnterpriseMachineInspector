@@ -104,6 +104,17 @@ try {
     Assert-Fixture ($logSettings['directory'] -ceq $logRoot) 'The log directory did not match the owned fixture directory.'
     $lines = [System.IO.File]::ReadAllLines($logFile)
     Assert-Fixture ($lines.Count -eq 3 -and ($lines -join [char]10) -ceq ($logLines -join [char]10)) 'Synthetic W3C log did not match its predefined rows.'
+    # Transmit only observations about the owned fixture, never IDs, names, paths, or log rows.
+    $roleInstalled = (Get-WindowsFeature -Name Web-Server).Installed
+    $hasHost = -not [string]::IsNullOrWhiteSpace(($binding['bindingInformation'] -split ':', 3)[2])
+    $isHttps = $binding['protocol'] -ceq 'https'
+    $sniEnabled = ([int]$binding['sslFlags'] -band 1) -eq 1
+    $linkedPool = $app['applicationPool'] -ceq $pool['name']
+    $supportedLog = [Microsoft.Web.Administration.LogFormat]$nativeFormat -eq [Microsoft.Web.Administration.LogFormat]::W3c
+    $recordCount = @($lines | Where-Object { -not $_.StartsWith('#') }).Count
+    $fixtureProject = Join-Path $PSScriptRoot 'EMI.IisEvidence.Fixtures\EMI.IisEvidence.Fixtures.csproj'
+    & dotnet run --project $fixtureProject -c Release -- --hosted-observation $([int]$roleInstalled) $([int]$isHttps) $([int]$sniEnabled) $([int]$hasHost) $([int]$linkedPool) $directories.Count $([int]$supportedLog) $recordCount
+    Assert-Fixture ($LASTEXITCODE -eq 0) 'EMI did not verify the normalized fixture observations.'
     Assert-Fixture ((Get-FileHash -LiteralPath $config -Algorithm SHA256).Hash -ceq $beforeConfig) 'Fixture IIS configuration changed during read.'
     Assert-Fixture ((Get-FileHash -LiteralPath $logFile -Algorithm SHA256).Hash -ceq $beforeLog) 'Fixture W3C file changed during read.'
 }
