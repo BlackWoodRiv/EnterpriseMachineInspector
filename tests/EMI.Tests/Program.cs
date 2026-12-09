@@ -167,6 +167,7 @@ CapacityEvidenceFreshnessTests.Run(Check);
 SnapshotWindowCoverageTests.Run(Check);
 ModuleCoverageTextTests.Run(Check);
 ApplicationHostingHintsTests.Run(Check);
+ApprovedApplicationRootCoverageTests.Run(Check);
 PackageEvidenceCoverageTests.Run(Check);
 SnapshotDailyCoverageTests.Run(Check);
 FileSignatureEvidenceTests.Run(Check);
