@@ -28,7 +28,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-38F | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/38/WindowsTimeCollector.cs, tests/EMI.Tests/Collectors/38/WindowsTimeTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -40,7 +39,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | REPORT-05H | In progress | Separate duplicate timestamps from unique snapshot coverage | Bounded caller-supplied timestamps and synthetic fixtures |
-| WIN-38F | In progress | Report local UTC offset in minutes as typed evidence | One capture instant; preserve existing seconds and no network or synchronization claims. |
+| WIN-38F | Verified (portable) | Report local UTC offset in minutes as typed evidence | Portable fixtures verified; no additional reads or Windows synchronization claims. |
 | REPORT-05G | Verified (portable) | Compute the longest uncovered span in a bounded snapshot review window | Caller-supplied normalized timestamps and synthetic fixtures only. |
 | WIN-02D | Verified (portable) | Separate OS build revision availability from major build evidence | Portable fixtures verified; registry evidence is independent from observed runtime version. |
 | WIN-31H | Verified (portable) | Distinguish readable no-runtime entries from unavailable installer scopes | Portable fixtures verified; no additional reads or disk-presence claims. |
@@ -698,3 +697,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-31H | Distinguish readable no-runtime entries from unavailable installer scopes | Release build without warnings; 1113 .NET assertions and 86 Python tests passed. Distinguishes readable scopes with no valid labels, readable scopes with labels, denial, missing and bounded truncation. Existing per-label compatibility is preserved. |
 | 2026-12-09 | WIN-02D | Separate OS build revision availability from major build evidence | Release build without warnings; 1118 .NET assertions and 86 Python tests passed. Numeric build and registry revision availability are distinguished; zero revision is retained and malformed/overflow build labels are not interpreted. Existing raw labels and runtime observations are preserved. |
 | 2026-12-09 | REPORT-05G | Return the longest uncovered duration in a bounded review window from caller-supplied UTC coverage intervals. | Release build passed with zero warnings and 1126 portable assertions passed, including eight new synthetic checks. Validates bounds, clips intervals, and handles empty, overlapping, adjacent and fully covered inputs. Pure in-memory calculation with no live Windows verification or report output changes. |
+| 2026-12-09 | WIN-38F | Report local UTC offset in minutes as typed evidence | Release build without warnings; 1127 .NET assertions and 86 Python tests passed. Adds signed UTC offset in minutes from the original captured instant, preserves seconds and fractional-hour offsets, and retains denial and unresolved states. |

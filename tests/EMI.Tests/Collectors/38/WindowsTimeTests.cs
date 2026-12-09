@@ -29,6 +29,10 @@ internal static class WindowsTimeTests
         check(Find("clock", "utcTime").Value is DateTimeOffset utc && utc.Hour == 12 &&
             utc.Offset == TimeSpan.Zero && Find("clock", "utcOffset").Value is -14400L,
             "UTC and signed offset match the local observation");
+        check(Find("clock", "utcOffsetMinutes") is
+            { Value: -240L, ValueStatus: "Present", Unit: "minutes", Source: "DateTimeOffset.Offset", EvidenceType: "Inferred" } &&
+            Find("clock", "utcOffsetMinutes").ObservedAtUtc == Find("clock", "utcTime").ObservedAtUtc,
+            "The typed signed minute offset derives from the same clock instant as seconds");
         check(Find("windowsTime.local", "configuredPeers").Value as string == peers,
             "Configured peer list preserves the registry value");
         check(Find("windowsTime.local", "syncMode").Value as string == "NT5DS" &&
@@ -70,6 +74,7 @@ internal static class WindowsTimeTests
         var coherentClock = coherent.Observations.Where(item => item.Entity == "clock").ToArray();
         check(coherentClock.Select(item => item.ObservedAtUtc).Distinct().Count() == 1 &&
             coherentClock.Single(item => item.Field == "utcOffset").Value is 20700L &&
+            coherentClock.Single(item => item.Field == "utcOffsetMinutes") is { Value: 345L, Unit: "minutes" } &&
             coherentClock.Single(item => item.Field == "localTime").Value is DateTimeOffset positiveLocal &&
             positiveLocal.ToUniversalTime() == coherentClock.Single(item => item.Field == "utcTime").ObservedAtUtc,
             "Fractional-hour offset and local time share one UTC instant");
@@ -78,6 +83,7 @@ internal static class WindowsTimeTests
             (_, _) => null, () => true).CollectAsync(default);
         check(edge.Observations.Single(item => item.Field == "localTime") is { Value: null, ValueStatus: "Unresolved" } &&
             edge.Observations.Single(item => item.Field == "utcOffset") is { Value: null, ValueStatus: "Unresolved" } &&
+            edge.Observations.Single(item => item.Field == "utcOffsetMinutes") is { Value: null, ValueStatus: "Unresolved" } &&
             edge.Observations.Single(item => item.Field == "timeZone").ValueStatus == "Present",
             "A clamped date retains the zone but does not publish an invalid local instant or offset");
 
@@ -125,6 +131,8 @@ internal static class WindowsTimeTests
             () => true).CollectAsync(default);
         check(unavailableZone.Observations.Single(item => item.Field == "timeZone").ValueStatus == "NotAccessible" &&
             unavailableZone.Observations.Single(item => item.Field == "utcOffset").Value is null &&
+            unavailableZone.Observations.Single(item => item.Field == "utcOffsetMinutes") is
+                { Value: null, ValueStatus: "NotAccessible" } &&
             unavailableZone.Observations.Single(item => item.Field == "daylightSavingTimeActive") is
                 { Value: null, ValueStatus: "NotAccessible" } &&
             unavailableZone.Observations.Single(item => item.Field == "utcTime").Value is DateTimeOffset &&

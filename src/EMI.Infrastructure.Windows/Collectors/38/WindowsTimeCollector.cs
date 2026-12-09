@@ -65,6 +65,9 @@ public sealed class WindowsTimeCollector : ICollector
             new("clock", "timeZone", zone?.Id, "TimeProvider.LocalTimeZone.Id", utc, ValueStatus: zoneStatus),
             new("clock", "utcOffset", local is DateTimeOffset localValue ? (long)localValue.Offset.TotalSeconds : null,
                 "DateTimeOffset.Offset", utc, "seconds", localStatus),
+            new("clock", "utcOffsetMinutes", local is DateTimeOffset withOffset
+                ? withOffset.Offset.Ticks / TimeSpan.TicksPerMinute : null,
+                "DateTimeOffset.Offset", utc, "minutes", localStatus, EvidenceType: "Inferred"),
             new("clock", "daylightSavingTimeActive", daylightSaving,
                 "TimeZoneInfo.IsDaylightSavingTime", utc, ValueStatus: localStatus, EvidenceType: "Inferred")
         };
