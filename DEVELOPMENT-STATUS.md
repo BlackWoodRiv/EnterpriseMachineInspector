@@ -19,6 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | WIN-02B | Codex | 2026-12-09 | Own module 02 firmware reporting and fixtures. Shared overlap: README.md, tests/WindowsSmoke.ps1 and DEVELOPMENT-STATUS.md. | Other collectors and portable reporting can proceed. |
+| WIN-10B | Codex process CPU task | 2026-12-09 | Module 10 collector and its fixtures. README and Windows smoke are owned by WIN-02B and are outside this reservation. | Reporting, policy and other collectors can proceed. |
 
 ## Parallel implementation queue
 
@@ -67,6 +68,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-06 | Partial | Add route, endpoint and additional network metadata after interface inventory. | Local read APIs only |
 | WIN-05, WIN-07 | Ready | Separate collectors for users/groups and firewall policy. | Read-only APIs; no network sweep or active probing |
 | WIN-10A | Verified (portable) | Add bounded, read-only local process identity and memory snapshots. | Local process APIs |
+| WIN-10B | In progress | Add cumulative process CPU time with explicit availability and units. | Local process APIs |
 | WIN-10 | Partial | Add timed CPU sampling, process I/O and endpoint correlation. | WIN-10A and authorization for active diagnostics |
 | WIN-17A | Verified (portable) | Read selected LocalMachine certificate stores and report public fingerprints and validity metadata. | Local read APIs |
 | WIN-17B | Verified (Windows CI) | Report public-key and signature algorithm OIDs without key export or trust evaluation. | Local certificate stores |
