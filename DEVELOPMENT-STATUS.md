@@ -26,6 +26,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 | ANALYSIS-40C | Freebuff agent on `freebuff/5e3f6e42ecf1c8dfe1445ed5` | 2026-12-09 | Owns `src/EMI.Application/Analysis/ComplianceRuleSet.cs` and `tests/EMI.Tests/ComplianceRuleSetTests.cs`, plus one line in `tests/EMI.Tests/Program.cs`. `RequiredModuleCoverageRule.cs` is read only. | Other analysis, collector, reporting and CLI work is unaffected. |
+| REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -216,6 +217,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31A | Verified (portable) | Build responsive offline HTML overview and module navigation | Synthetic responsive and print rendering, HTML escaping, private legacy bundle unchanged after wave delivered |
 | REPORT-31B | Verified (portable workbook) | Create a portable real Excel workbook for aggregate report coverage | Synthetic workbook validation; no raw observations or filesystem export; executable integration separate |
 | REPORT-31C | Verified (portable CLI) | Expose Excel coverage export from verified reports into a new private local folder | Independent checksum metadata and not added to legacy source bundle; synthetic disposable command tests |
+| REPORT-31D | In progress | Add offline module search and status filters to the HTML dashboard | Hash-authorized static script only; no external resources and no-script report remains browsable |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
