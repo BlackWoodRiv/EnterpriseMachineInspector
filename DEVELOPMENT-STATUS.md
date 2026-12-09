@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H38B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ProcessCounterReportEvidence.cs, tests/EMI.ProcessReport.Fixtures/EMI.ProcessReport.Fixtures.csproj, tests/EMI.ProcessReport.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 | MOD-H35 | Codex | 2026-12-09 | src/EMI.Application/Analysis/MsixManifestSummary.cs and tests/EMI.Tests/Analysis/MsixManifestSummaryTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
@@ -52,7 +51,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H38B | In progress | Project bounded process-counter deltas into normalized report evidence | Wave J02; supplied process samples only. No live process access, PIDs or opaque IDs in output, native performance provider or shared runner edit. |
+| MOD-H38B | Verified (portable partial) | Project bounded process-counter deltas into normalized report evidence | Wave J02; supplied process samples only. No live process access, PIDs or opaque IDs in output, native performance provider or shared runner edit. |
 | DOC-J01 | Verified | Keep the forty-task direct queue disjoint and record its first verified slices | Documentation only; preserve Codex MOD-H20 and MOD-H48; maintain forty direct slots without duplicate criterion credit. |
 | MOD-H36 | Verified (portable partial) | Summarize declared service dependencies, triggers and recovery independently from runtime | Wave J03; synthetic typed service evidence only. No command lines, identities, native SCM reads or writes. |
 | MOD-H60 | Verified (portable partial) | Separate observed time synchronization, peer category and last-success age | Wave J01; supplied synthetic timestamps and normalized source states only. No w32tm, resynchronization, network requests or real machine reads. |
@@ -1150,3 +1149,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J01 | Keep the forty-task direct queue disjoint and record its first verified slices | Checked 40 unique canonical references, switched two independently claimed slots to distinct ready direct continuations, linked the exact J01 and J03 results, and corrected the Wave H snapshot without changing the rubric. |
 | 2026-12-09 | MOD-H48 | Project independent installed KB and history observations into report rows | Release clean, 1496 portable assertions with five new report checks, schema and console smoke passed. Each source retains its own coverage when the other is denied, and raw history and scope identifiers are excluded. Native acquisition and criterion credit remain open. |
 | 2026-12-09 | MOD-H20 | Credit scoped NTFS ownership criterion 25.1 | Exact delivery 10b23fe passed [Windows job 148448784171](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48344794229/job/148448784171). The public scoped read matched owner and group presence, preserved the descriptor and file size, and denied reparse and expired or exhausted scopes. |
+| 2026-12-09 | MOD-H38B | Project bounded process-counter deltas into normalized report evidence | Release and focused builds clean; 10 process-report checks passed including real JSON/HTML writer and bundle integrity, 1496 main .NET assertions, 88 Python tests and interactive console smoke passed. CPU and all-device I/O units, missing/reset versus zero and PID reuse remain explicit. No IDs are exported and no native process collection is registered. |
