@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| WIN-18B | Jarvis | 2026-12-09 | .github/workflows/eventlog-fixture.yml, tests/WindowsEventLogFixtureSmoke.ps1, tests/EMI.EventQueryProbe/EMI.EventQueryProbe.csproj, tests/EMI.EventQueryProbe/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-18B | In progress | Run EMI-generated Windows Event Log predicates against the approved synthetic channel | Disposable hosted fixture only; exact output versus native query, no product channel selection or live collector. |
 | WIN-18A | Verified (portable partial) | Build bounded half-open UTC Windows Event Log predicates from explicit levels | Pure query builder only; no channel names, arbitrary XPath, native execution or real log access; partial 18.2. |
 | DOC-01V | Verified (documentation) | Publish Windows Event Log verification and the updated delivery checkpoint | Generate status from the exact published source ledger; only criterion 18.5 advances. |
 | MODULE-01U | Verified (rubric reconciliation) | Credit only the verified Windows Event Log fixture criterion | Exact Windows CI proof for criterion 18.5 only; no authorized live Application collector or other criteria credited. |
