@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H02 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/IisScopedTopologySummary.cs, tests/EMI.IisEvidence.Fixtures/Program.cs, tests/EMI.IisEvidence.Fixtures/ScopedTopologyCases.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H02 | In progress | Project IIS topology, path presence and binding provenance without exposing names or paths | Portable caller-supplied topology only; approved inert fixture can verify separately, no effective config or active server access. |
 | MOD-H07 | Implemented (portable partial) | Count bounded synthetic W3C and JSONL log segments without retaining payloads | Portable synthetic parser slice for 16.5; no log discovery, filesystem reads, archived formats, real payloads, or APP-16K edits. |
 | WAVE-60H-PLAN | Verified (planning and documentation) | Create a 60-task module completion queue tied to the open rubric and refresh the README | Planning only, no task completion, elevation, live reads, or release claim; preserve prior ownership and nine Wave G gates. |
 | WIN-18E | Verified (portable partial) | Bound an injected Windows Event Log read by record budget, filter scope and cancellation | Injected synthetic cursor only; no native channel registration, data access, or full criterion credit. |
