@@ -40,6 +40,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | MOD-H12 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/EventRetentionWindow.cs, tests/EMI.Tests/Analysis/EventRetentionWindowTests.cs, tests/EMI.EventQueryProbe/DisposableEventCursorCases.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
+| MOD-H38 | Codex | 2026-12-09 | src/EMI.Application/Analysis/ProcessCounterDelta.cs and tests/EMI.Tests/Analysis/ProcessSamplingWindowTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, tests and modules may proceed. |
+
 ## Wave H module-completion queue
 
 [Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) remains 116/232 (50.0%). Wave H has two finished tasks (MOD-H11/H13), one newly credited criterion (MOD-H13), and five portable partials (MOD-H02/H03/H07/H09/H27). The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
@@ -53,6 +55,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | MOD-H12 | In progress | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
+| MOD-H38 | In progress | Calculate timed CPU and process I/O counter deltas | Supplied synthetic samples with stable process identity and bounded monotonic timestamps. |
 | MOD-H37 | Verified (portable sampling) | Verify bounded monotonic process sampling and preserve PID reuse and short-lived process evidence | Injected snapshot source and clock. Live Windows sampling and utilization remain open. |
 | DOC-01X | Verified | Record verified Windows event cursor evidence and the Wave H checkpoint | Documentation only; no rubric, platform grade, README/Wiki links or product code changes. |
 | MOD-H27 | Verified (portable partial) | Preserve recorded restore tests independently from backup-file presence | Synthetic supplied restore records and opaque source keys only; no file scan, engine access, backup or restore. |
