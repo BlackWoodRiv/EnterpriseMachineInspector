@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G17 | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/17/WindowsCertificateCollector.cs, tests/EMI.Tests/Collectors/17/WindowsCertificateTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G17 | In progress | Summarize same-certificate membership across already scoped public stores | Only already scoped certificate metadata; no added stores, private keys, trust validation or network traffic; actual additional-store acceptance remains open. |
+| MOD-G17 | Implemented (portable partial) | Summarize same-certificate membership across already scoped public stores | Only already scoped certificate metadata; no added stores, private keys, trust validation or network traffic; actual additional-store acceptance remains open. |
 | MOD-G42 | Implemented (portable partial) | Report scoped runtime culture separately from machine settings | Current execution context only; no system regional settings, roles or installed framework coverage claimed. |
 | MOD-G45 | Implemented (portable partial) | Classify explicit local proxy mode without inspecting destinations | Normalized caller-supplied flags only; no effective route, registry or VPN/remote-access evidence. |
 | MOD-G44 | Implemented (portable partial) | Distinguish fixed-volume readiness from unverified online and encryption state | Read-only fixed-root readiness; BitLocker, volume online state, physical devices, mount layout and Windows-specific acceptance remain unknown. |
@@ -979,3 +978,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G44 | Distinguish fixed-volume readiness from unverified online and encryption state | Release 0 warnings/errors; 1313 .NET assertions, 88 Python tests; ready, not-ready, inaccessible and not collected proven, no network roots or inferred BitLocker. |
 | 2026-12-09 | MOD-G45 | Classify explicit local proxy mode without inspecting destinations | Release 0 warnings/errors; 1317 .NET assertions, 88 Python tests; direct, scoped, mixed, partial and denied flag semantics, no raw network data. |
 | 2026-12-09 | MOD-G42 | Report scoped runtime culture separately from machine settings | Release 0 warnings/errors; 1319 .NET assertions, 88 Python tests; independent formatting/resource culture provenance, invariant, missing and malformed inputs. |
+| 2026-12-09 | MOD-G17 | Summarize same-certificate membership across already scoped public stores | Release 0 warnings/errors; 1321 .NET assertions, 88 Python tests; repeated rows, case-normalized identity, distinct stores, partial and insufficient coverage. |

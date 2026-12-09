@@ -38,6 +38,9 @@ public sealed class WindowsCertificateCollector : ICollector
 
         var observations = new List<Observation>();
         bool truncated = false;
+        bool associationEvidenceIncomplete = false;
+        int readableStores = 0;
+        var certificateStores = new Dictionary<string, HashSet<StoreName>>(StringComparer.OrdinalIgnoreCase);
         foreach (var name in Stores)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -60,9 +63,11 @@ public sealed class WindowsCertificateCollector : ICollector
                 continue;
             }
 
+            readableStores++;
             var entries = snapshot.Entries.Take(MaximumCertificatesPerStore).ToArray();
             bool limited = snapshot.Truncated || snapshot.Entries.Count > entries.Length;
             truncated |= limited;
+            associationEvidenceIncomplete |= limited || snapshot.UnreadableEntries > 0;
             observations.Add(new Observation(source, "storeReadable", true, source, observedAt));
             observations.Add(new Observation(source, "readableCertificateCount", entries.Length, source, observedAt, "count"));
             observations.Add(new Observation(source, "entryLimitReached", limited, source, observedAt));
@@ -77,6 +82,14 @@ public sealed class WindowsCertificateCollector : ICollector
             foreach (var entry in entries)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (entry.Fingerprint is { Length: 64 } fingerprint && fingerprint.All(char.IsAsciiHexDigit))
+                {
+                    if (!certificateStores.TryGetValue(fingerprint, out var associatedStores))
+                        certificateStores.Add(fingerprint, associatedStores = []);
+                    associatedStores.Add(name);
+                }
+                else
+                    associationEvidenceIncomplete = true;
                 string entity = $"{source}/{entry.Fingerprint}";
                 int index = entry.PublicVersion is >= 1 and <= 3 ? entry.PublicVersion.Value : 0;
                 versionCounts[index]++;
@@ -175,6 +188,20 @@ public sealed class WindowsCertificateCollector : ICollector
                 observations.Add(new Observation(source, field, count, $"{source}; compared certificate dates with the scan clock",
                     observedAt, "count", EvidenceType: "Inferred"));
         }
+
+        const string associationScope = "certificateStoreAssociations";
+        const string associationSource = "Selected LocalMachine stores; SHA-256 identity comparison";
+        var associationAt = clock.GetUtcNow();
+        string associationCoverage = readableStores < 2 ? "InsufficientReadableStores" :
+            readableStores != Stores.Length || associationEvidenceIncomplete ? "ObservedSubset" : "CompleteSelectedStores";
+        observations.Add(new(associationScope, "associationCoverage", associationCoverage, associationSource,
+            associationAt, EvidenceType: "Inferred"));
+        observations.Add(new(associationScope, "readableStoresCompared", readableStores, associationSource,
+            associationAt, "count", EvidenceType: "Inferred"));
+        observations.Add(new(associationScope, "certificateIdentitiesInMultipleObservedStores",
+            readableStores >= 2 ? certificateStores.Count(pair => pair.Value.Count > 1) : null,
+            associationSource, associationAt, "count", readableStores >= 2 ? "Present" : "Unresolved",
+            EvidenceType: "Inferred"));
 
         return Task.FromResult(new Collection(RunStatus.Partial,
             "Public fingerprints, validity dates, algorithm identifiers and declared key usage and basic constraints from selected machine stores. Certificate trust was not evaluated. Revocation was not checked.",

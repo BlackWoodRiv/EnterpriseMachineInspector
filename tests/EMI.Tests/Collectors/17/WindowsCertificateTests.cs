@@ -15,6 +15,36 @@ internal static class WindowsCertificateTests
         var clock = new FixtureClock();
         var now = clock.GetUtcNow();
         var fingerprint = new string('A', 64);
+
+        var firstMember = new Entry(fingerprint, now.AddDays(-1), now.AddDays(10));
+        var repeatedMember = firstMember with { Fingerprint = fingerprint.ToLowerInvariant() };
+        var otherMember = firstMember with { Fingerprint = new string('B', 64) };
+        async Task<Collection> SampleAssociations(bool inaccessibleCa, bool inaccessibleRoot) =>
+            await new WindowsCertificateCollector(() => true, (name, _) => name switch
+            {
+                StoreName.My => new Snapshot([firstMember, firstMember, otherMember, otherMember]),
+                StoreName.Root when !inaccessibleRoot => new Snapshot([repeatedMember]),
+                StoreName.CertificateAuthority when !inaccessibleCa => new Snapshot([]),
+                _ => throw new UnauthorizedAccessException()
+            }, clock).CollectAsync(default);
+        static Observation Association(Collection report, string field) => report.Observations.Single(item =>
+            item.Entity == "certificateStoreAssociations" && item.Field == field);
+
+        var associations = await SampleAssociations(false, false);
+        check(Association(associations, "certificateIdentitiesInMultipleObservedStores") is { Value: 1 } &&
+            Association(associations, "associationCoverage").Value is "CompleteSelectedStores" &&
+            associations.Observations.Count(item => item.Field == "sha256" &&
+                string.Equals(item.Value as string, fingerprint, StringComparison.OrdinalIgnoreCase)) == 3,
+            "Case-insensitive identity matches across stores without losing existing store evidence or counting single-store duplicates");
+        var subset = await SampleAssociations(true, false);
+        var insufficient = await SampleAssociations(true, true);
+        check(Association(subset, "certificateIdentitiesInMultipleObservedStores") is { Value: 1 } &&
+            Association(subset, "associationCoverage").Value is "ObservedSubset" &&
+            Association(insufficient, "associationCoverage").Value is "InsufficientReadableStores" &&
+            Association(insufficient, "certificateIdentitiesInMultipleObservedStores") is
+                { Value: null, ValueStatus: "Unresolved" },
+            "Denied store access limits association coverage rather than certifying a zero match");
+
         var flags = X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment;
         var extension = new X509KeyUsageExtension(flags, critical: true);
         var keyUsage = WindowsCertificateCollector.ReadKeyUsage([extension]);
