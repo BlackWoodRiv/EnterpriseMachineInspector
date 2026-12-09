@@ -8,6 +8,15 @@ public readonly record struct ConfigurationPresenceEvidence(int Priority, Config
 public readonly record struct ConfigurationPresenceResolution(
     ConfigurationPresenceOutcome Outcome, int? DecisivePriority);
 
+public readonly record struct ConfigurationScopeCoverage(
+    int Priority, bool ObservedPresent, bool ObservedAbsent, bool HasUnknown)
+{
+    public bool HasContradiction => ObservedPresent && ObservedAbsent;
+}
+
+public sealed record ConfigurationPresenceAssessment(
+    ConfigurationPresenceResolution Resolution, IReadOnlyList<ConfigurationScopeCoverage> Scopes);
+
 public static class ConfigurationPresencePrecedence
 {
     public const int MaxEvidence = 128;
@@ -18,7 +27,14 @@ public static class ConfigurationPresencePrecedence
     /// A known absence falls through while unavailable evidence stops resolution. Callers must
     /// include unknown records for applicable but unexamined scopes. No effective value is inferred.
     /// </summary>
-    public static ConfigurationPresenceResolution Resolve(IEnumerable<ConfigurationPresenceEvidence> evidence)
+    public static ConfigurationPresenceResolution Resolve(IEnumerable<ConfigurationPresenceEvidence> evidence) =>
+        Assess(evidence).Resolution;
+
+    /// <summary>
+    /// Returns normalized coverage in descending priority, including scopes below the decisive one.
+    /// No scope coverage is returned when any evidence is invalid or exceeds the shared budget.
+    /// </summary>
+    public static ConfigurationPresenceAssessment Assess(IEnumerable<ConfigurationPresenceEvidence> evidence)
     {
         ArgumentNullException.ThrowIfNull(evidence);
         var scopes = new SortedDictionary<int, EvidenceFlags>();
@@ -26,7 +42,7 @@ public static class ConfigurationPresencePrecedence
         foreach (var item in evidence)
         {
             if (++seen > MaxEvidence || item.Priority < 0 || !Enum.IsDefined(item.Presence))
-                return new(ConfigurationPresenceOutcome.InvalidEvidence, null);
+                return new(new(ConfigurationPresenceOutcome.InvalidEvidence, null), []);
             var flag = item.Presence switch
             {
                 ConfigurationPresence.Present => EvidenceFlags.Present,
@@ -36,17 +52,23 @@ public static class ConfigurationPresencePrecedence
             scopes[item.Priority] = scopes.GetValueOrDefault(item.Priority) | flag;
         }
 
-        const EvidenceFlags contradiction = EvidenceFlags.Present | EvidenceFlags.Absent;
-        foreach (var (priority, flags) in scopes.Reverse())
-        {
-            if ((flags & contradiction) == contradiction)
-                return new(ConfigurationPresenceOutcome.Ambiguous, priority);
-            if ((flags & EvidenceFlags.Unknown) != 0)
-                return new(ConfigurationPresenceOutcome.Unknown, priority);
-            if ((flags & EvidenceFlags.Present) != 0)
-                return new(ConfigurationPresenceOutcome.Present, priority);
-        }
+        var coverage = scopes.Reverse().Select(pair => new ConfigurationScopeCoverage(
+            pair.Key, (pair.Value & EvidenceFlags.Present) != 0, (pair.Value & EvidenceFlags.Absent) != 0,
+            (pair.Value & EvidenceFlags.Unknown) != 0)).ToArray();
+        return new(ResolveCoverage(coverage), Array.AsReadOnly(coverage));
+    }
 
+    private static ConfigurationPresenceResolution ResolveCoverage(IReadOnlyList<ConfigurationScopeCoverage> scopes)
+    {
+        foreach (var scope in scopes)
+        {
+            if (scope.HasContradiction)
+                return new(ConfigurationPresenceOutcome.Ambiguous, scope.Priority);
+            if (scope.HasUnknown)
+                return new(ConfigurationPresenceOutcome.Unknown, scope.Priority);
+            if (scope.ObservedPresent)
+                return new(ConfigurationPresenceOutcome.Present, scope.Priority);
+        }
         return new(scopes.Count == 0 ? ConfigurationPresenceOutcome.Unknown : ConfigurationPresenceOutcome.Absent,
             null);
     }

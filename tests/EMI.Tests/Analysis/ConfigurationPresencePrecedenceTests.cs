@@ -48,5 +48,17 @@ internal static class ConfigurationPresencePrecedenceTests
                 ConfigurationPresencePrecedence.MaxEvidence + 1).ToArray()) ==
                 new ConfigurationPresenceResolution(ConfigurationPresenceOutcome.InvalidEvidence, null),
             "Even repeated rows count toward the evidence budget without publishing partial decisions");
+
+        var assessed = ConfigurationPresencePrecedence.Assess([
+            new(1, unknown), new(10, present), new(1, present), new(5, absent), new(1, absent), new(5, absent)
+        ]);
+        check(assessed.Resolution == new ConfigurationPresenceResolution(ConfigurationPresenceOutcome.Present, 10) &&
+            assessed.Scopes.Select(scope => scope.Priority).SequenceEqual([10, 5, 1]) &&
+            assessed.Scopes[2] is { HasUnknown: true, HasContradiction: true } &&
+            assessed.Scopes[1] is { ObservedAbsent: true, HasContradiction: false, HasUnknown: false },
+            "Coverage is ordered and includes uncertainty below the decisive scope without counting duplicate readings");
+        check(ConfigurationPresencePrecedence.Assess([new(5, present), new(-1, absent)]).Scopes.Count == 0 &&
+            ConfigurationPresencePrecedence.Assess([]).Scopes.Count == 0,
+            "Invalid evidence does not expose partial coverage, and an empty assessment invents no scopes");
     }
 }
