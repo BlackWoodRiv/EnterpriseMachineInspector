@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REL-05B1 | Jarvis | 2026-12-09 | Own `tests/test_export_dependency_inventory.py` and this status entry; no production CLI or CI edits. | Other collectors and release tooling may proceed. |
 | FS-19C | Codex | 2026-12-09 | Own parent-relative bounded traversal using native directory metadata and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, fixture runner, CI and release workflows can proceed. |
 
 ## Parallel implementation queue
@@ -136,6 +137,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-32A | Verified (portable) | Evaluate explicit expected-running service evidence while distinguishing transitional, missing and conflicting observations. | Portable synthetic fixtures; no SCM calls or app discovery |
 | ANALYSIS-40A | Verified (portable) | Evaluate explicit required module coverage without inferring compliance from unavailable evidence. | Portable synthetic fixtures; no live policy feed or broad compliance claim |
 | REPORT-36C | Verified (portable) | Summarize verified field deltas and uncertainty without copying field values. | Portable synthetic fixtures; no comparison CLI or schema changes |
+| REL-05B1 | In progress | Make the dependency inventory test compare logical stderr lines on both platforms. | Hosted Windows and Linux Python suite |
 | RELEASE-01 | Gated | Clean Windows VM, standard/elevated/denied access, portable package test, performance, SBOM, signing and UAT. | Required roadmap checks and evidence for the claimed release scope |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
