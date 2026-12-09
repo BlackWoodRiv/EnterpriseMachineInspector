@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| REVIEW-F27 | Jarvis | 2026-12-09 | docs/module-development-wave-f-reviews.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REVIEW-F27 | In progress | Audit JSON report compatibility and version boundaries | Review published schema and portable verifier; no change to compatibility policy. |
 | APP-16L | Verified (portable fixture) | Summarize bounded expected log windows without treating unavailable evidence as empty | Synthetic evidence only; APP-16K files unchanged and live log access unverified. |
 | IIS-11E | Verified (portable fixture) | Separate IIS pool auto-start from sampled worker evidence | Synthetic portable fixtures cover independent configured and observed states. Live IIS remains unverified. |
 | DOC-11A | Verified (planning) | Record direct IIS and application-log development handoff | Handoff recorded; targeted prior fixture evidence preserved. Live IIS and log verification remain gated. |
