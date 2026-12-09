@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [ad3cf3a9](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/ad3cf3a93442c0c572ec8f7612172d75736a9b8f).
+Evidence snapshot: **2026-12-09 UTC** at [2df0d266](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/2df0d2661dec83b8e151b773c16d8de0d450eef5).
 
-**Implementation coverage: 175/232 criteria (75.4%).**
+**Implementation coverage: 176/232 criteria (75.9%).**
 Modules: 13 complete, 27 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -43,7 +43,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 17 | [Certificates and PKI](#module-17) | 9/10 (90%) | Partial | Scoped Windows |
 | 18 | [Windows event logs](#module-18) | 4/5 (80%) | Partial | Scoped Windows |
 | 19 | [File system](#module-19) | 4/7 (57%) | Partial | Scoped Windows |
-| 20 | [Scheduled tasks](#module-20) | 2/5 (40%) | Partial | Scoped Windows |
+| 20 | [Scheduled tasks](#module-20) | 3/5 (60%) | Partial | Scoped Windows |
 | 21 | [Startup](#module-21) | 4/4 (100%) | Complete | Scoped Windows |
 | 22 | [Security posture](#module-22) | 1/4 (25%) | Partial | Scoped Windows |
 | 23 | [Windows Update](#module-23) | 3/4 (75%) | Partial | Scoped Windows |
@@ -305,7 +305,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 - Delivered (WIN-20A): Read visible task names and states in the scheduler root and the two fixed Windows folders.
 - Open: Traverse additional authorized task folders within limits and preserve hidden or denied coverage.
-- Open: Report enabled state, supported triggers and next/last run and result evidence.
+- Delivered (WIN-20G): Report enabled state, supported triggers and next/last run and result evidence.
 - Open: Report allowed principal, action, settings and ownership metadata without executing tasks.
 - Delivered (MOD-G57): Verify disabled and hidden tasks, and status interpretation independent of localization.
 
