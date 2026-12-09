@@ -422,6 +422,54 @@ def run_smoke(dotnet, emi, summary_bytes):
         require(all(str(numeric_sentinel).encode("ascii") not in part for part in parts),
                 "A restricted numeric observation must not appear anywhere in the workbook package")
 
+        # Verify the same coverage values in both workbook modes using an independent XML reader.
+        typing_fixture = deepcopy(capacity)
+        typing_runs = {run["collector"]["id"]: run for run in typing_fixture["runs"]}
+        typing_fixture["runs"] = [typing_runs["04"], typing_runs["03"]]
+        typing_runs["04"]["result"] = {
+            "status": "Skipped", "coverage": "Synthetic not-collected module",
+            "observations": [], "errorCode": None,
+        }
+        memory_rows = {row["field"]: row for row in typing_runs["03"]["result"]["observations"]}
+        memory_rows["availablePhysical"]["value"] = 0
+        memory_rows["usablePhysical"].update(value=None, valueStatus="NotCollected")
+        # No installedPhysical observation was supplied.
+        typing_path = root / "synthetic-workbook-zero-and-omissions"
+        write_bundle(typing_path, typing_fixture, json.dumps(typing_fixture).encode("utf-8"))
+        overview_counts = {
+            "Module count": 2, "Success": 1, "Partial": 0, "Skipped": 1,
+            "NotSupported": 0, "AccessDenied": 0, "Failed": 0, "Cancelled": 0,
+        }
+
+        def workbook_rows(container, sheet_number):
+            sheet = ET.fromstring(container.read(f"xl/worksheets/sheet{sheet_number}.xml"))
+            return sheet.findall("m:sheetData/m:row", ns)
+
+        def typed_cell(cell):
+            if cell.attrib.get("t") == "n" and cell.find("m:f", ns) is None:
+                return int(cell.findtext("m:v", namespaces=ns))
+            require(cell.attrib.get("t") == "inlineStr" and cell.find("m:f", ns) is None,
+                    "Expected a numeric cell or literal inline text")
+            return cell.findtext("m:is/m:t", namespaces=ns)
+
+        for export_format in ("coverage-xlsx", "coverage-hardware-xlsx"):
+            projection = review("--report", typing_path, "--format", export_format,
+                                "--output", clean_parent)
+            require(projection.returncode == 0 and not projection.stderr,
+                    f"{export_format} must export the synthetic typing fixture")
+            directory = Path(json.loads(projection.stdout)["output"])
+            with zipfile.ZipFile(directory / "module-coverage.xlsx") as container:
+                overview = [tuple(map(typed_cell, row)) for row in workbook_rows(container, 1)]
+                require(overview == [("Classification", "Internal"), *overview_counts.items()],
+                        "Overview counters, including genuine zeros, must be numeric in either workbook")
+                modules = [tuple(map(typed_cell, row)) for row in workbook_rows(container, 2)]
+                require(modules == [("Module", "Status"), ("03", "Success"), ("04", "Skipped")],
+                        "Missing modules must stay absent and explicitly skipped modules must remain text")
+                if export_format == "coverage-hardware-xlsx":
+                    measurements = [tuple(map(typed_cell, row)) for row in workbook_rows(container, 3)]
+                    require(measurements == [("Measurement", "Bytes"), ("Available physical memory", 0)],
+                            "An observed zero stays numeric; missing and NotCollected values have no rows")
+
         def validate_workbook(directory):
             return subprocess.run([dotnet, str(emi), "validate-workbook", "--export", str(directory)],
                                   capture_output=True, text=True, timeout=30, check=False)
