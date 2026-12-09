@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| QA-W70-64B | Jarvis | 2026-12-09 | tests/EMI.Tests/ReportCoverageReadinessTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| QA-W70-64B | In progress | Verify approved combined collector evidence through standard report bundles | W70-64: exercise only synthetic injected collectors, independent success, partial, denied and unsupported coverage, and standard HTML/JSON; no real readers or percentage credit. |
+| QA-W70-64B | Verified (portable combined report gate) | Verify approved combined collector evidence through standard report bundles | W70-64: exercise only synthetic injected collectors, independent success, partial, denied and unsupported coverage, and standard HTML/JSON; no real readers or percentage credit. |
 | QA-W70-67B | Verified (portable CLI integrity gate) | Verify integrity and supported-schema comparison through the console entry point | W70-67: use synthetic local bundles only, validate equal-length tampering, unsupported schema and identity mismatch without any migration or release credit. |
 | DOC-J58 | Verified (generated from exact published ledger) | Publish scoped local network evidence and current rubric coverage | Use exactly published ledger and distinguish supplied categories from native endpoint or proxy coverage. |
 | WIN-06K | Verified (portable supplied network-context fixtures) | Separate approved supplied interface protocol route and neighbor-cache evidence | W70-15 / 06.6: synthetic normalized identity and aggregate categories only in an exact scope and snapshot; no native route/cache reads, remote targets, addresses, identifiers or network operation. |
@@ -1459,3 +1458,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-06K | Separate approved supplied interface protocol route and neighbor-cache evidence | W70-15 / 06.6: approved normalized interface category and exact scoped per-family protocol, route and neighbor coverage, aggregated without raw identities, addresses or reachability. Clean Release, 1775 .NET assertions, 94 Python tests and console smoke. Native endpoint ownership and proxy scope not verified. |
 | 2026-12-09 | DOC-J58 | Publish scoped local network evidence and current rubric coverage | Exact WIN-06K commit c9368048be00c04f2b8abc6475ac1401048ba561; 183/232 criteria, 14 rubric-complete, 26 partial, 49 remaining. Supplied network metadata only; endpoint and proxy validation remains open. |
 | 2026-12-09 | QA-W70-67B | Verify integrity and supported-schema comparison through the console entry point | Console exact current and baseline unsupported schema rejection, same-size hash mismatch, checksum-list mismatch, and valid artifact hashes with inconsistent snapshot identity. Release clean, 1775 .NET assertions, 94 Python tests, menu and expanded CLI checks. No schema migration, signing or criterion claim. |
+| 2026-12-09 | QA-W70-64B | Verify approved combined collector evidence through standard report bundles | Scanner receives five synthetic module selections; success, partial, access denied and unsupported survive a verified standard report. No private marker, scope input or fabricated zero emitted. Release clean, 1780 .NET assertions, 94 Python tests, menu and console smoke. No native or criterion claim. |

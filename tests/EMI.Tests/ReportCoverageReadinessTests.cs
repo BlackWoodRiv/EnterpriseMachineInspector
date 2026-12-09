@@ -1,3 +1,6 @@
+using EMI.Abstractions;
+using EMI.Application;
+using EMI.Reporting;
 using EMI.Application.Analysis;
 using EMI.Domain;
 
@@ -5,6 +8,8 @@ internal static class ReportCoverageReadinessTests
 {
     public static void Run(Action<bool, string> check)
     {
+        CheckCombinedBundle(check).GetAwaiter().GetResult();
+
         var success = Evaluate(RunStatus.Success, ["02", "03"], ["03", "02"],
             Run("03", RunStatus.Success), Run("02", RunStatus.Success));
         check(success.Outcome == CoverageRuleOutcome.Pass &&
@@ -77,4 +82,89 @@ internal static class ReportCoverageReadinessTests
     private static CollectorRun Run(string id, RunStatus status) =>
         new(Guid.NewGuid(), new CollectorDescriptor(id, "not-emitted"), default, default, 0,
             new Collection(status, "not-emitted", []));
+
+    private static async Task CheckCombinedBundle(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), adapter = Guid.NewGuid(), vendor = Guid.NewGuid(),
+            package = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.Zero);
+        const string privateMarker = "fixture-denial-detail-must-not-leak";
+        CollectorDescriptor[] plan = [new("07", "Firewall"), new("27", "Remote access"), new("06", "Network"),
+            new("08", "Installed software"), new("29", "Container inventory")];
+        var scanner = new Scanner(new CollectorRegistry(
+        [
+            new PortableEvidenceCollector(plan[0], () => ApprovedThirdPartyFirewallPolicy.Project(scope, snapshot, now,
+                [vendor], [new(scope, snapshot, vendor, SuppliedFirewallPolicyOrigin.ThirdPartyAdapter, 1, now,
+                    SuppliedAdapterPolicyCoverage.Complete, new(3, 5, 1))])),
+            new PortableEvidenceCollector(plan[1], () => throw new UnauthorizedAccessException(privateMarker)),
+            new PortableEvidenceCollector(plan[2], () => ApprovedNetworkContextReport.Project(scope, snapshot, now,
+                [adapter], [new(scope, snapshot, adapter, SuppliedNetworkContextSource.InterfaceIdentity, now,
+                    SuppliedNetworkContextCoverage.Complete, Link: SuppliedLinkCategory.Virtual),
+                    new(scope, snapshot, adapter, SuppliedNetworkContextSource.Ipv4Neighbors, now,
+                        SuppliedNetworkContextCoverage.AccessDenied)])),
+            new PortableEvidenceCollector(plan[3], () => ApprovedSoftwareArchitectureReport.Project(scope, snapshot, now,
+                [package],
+                [
+                    new(scope, snapshot, package, SuppliedSoftwareEvidenceSource.PackageManifest, now,
+                        SuppliedSoftwareCoverage.Complete, SuppliedSoftwareArchitecture.X86, SuppliedPackageIdentityKind.MsixPackageFamily),
+                    new(scope, snapshot, package, SuppliedSoftwareEvidenceSource.UninstallRegistration, now, SuppliedSoftwareCoverage.Complete),
+                    new(scope, snapshot, package, SuppliedSoftwareEvidenceSource.NonRegistryRuntimeLayout, now,
+                        SuppliedSoftwareCoverage.Complete, SuppliedSoftwareArchitecture.Arm64)
+                ]))
+        ]), TimeProvider.System);
+
+        ScanReport report = await scanner.ScanAsync("fixture-machine", "custom", plan, default);
+        RunStatus[] expected = [RunStatus.Success, RunStatus.AccessDenied, RunStatus.Partial, RunStatus.Success, RunStatus.NotSupported];
+        check(report.Status == RunStatus.Partial && report.Runs.Select(run => run.Collector.Id).SequenceEqual(plan.Select(item => item.Id)) &&
+            report.Runs.Select(run => run.Result.Status).SequenceEqual(expected),
+            "Mixed synthetic selections retain successful evidence before and after denied, partial and unsupported collectors.");
+
+        var destination = Directory.CreateTempSubdirectory("emi-combined-coverage-fixture-");
+        try
+        {
+            ReportWriter.Write(report, destination);
+            var bundle = ReportValidator.LoadSnapshot(destination);
+            check(bundle is { Validation.Valid: true, Classification: DataClassification.Restricted, Report: not null } &&
+                bundle.Report.Runs.Select(run => run.Result.Status).SequenceEqual(expected),
+                "Standard bundle integrity and restricted classification survive independent collector outcomes.");
+            if (bundle.Report is not { } parsed)
+                return;
+
+            var readySubset = ReportCoverageReadiness.Evaluate(parsed, plan, ["07", "08"]);
+            var notReady = ReportCoverageReadiness.Evaluate(parsed, plan, ["06", "27", "29"]);
+            check(readySubset.Outcome == CoverageRuleOutcome.Pass &&
+                notReady.Outcome == CoverageRuleOutcome.Unknown &&
+                notReady.Modules.Select(module => module.Reason).SequenceEqual(
+                    [ModuleCoverageReason.Partial, ModuleCoverageReason.AccessDenied, ModuleCoverageReason.NotSupported]),
+                "A verified subset does not launder unknown required collectors into readiness.");
+
+            var network = parsed.Runs.Single(run => run.Collector.Id == "06").Result;
+            check(network.Observations.Any(item => item.Field == "linkCategory") &&
+                network.Observations.Any(item => item.Field == "sourceCoverage" &&
+                    item.Entity.EndsWith(".Ipv4Neighbors", StringComparison.Ordinal) && item.Value?.ToString() == "AccessDenied") &&
+                network.Observations.All(item => item.Field != "boundedNeighborCacheCount") &&
+                parsed.Runs.Single(run => run.Collector.Id == "27").Result.Observations.Count == 0,
+                "Unreadable sources preserve evidence of the gap without manufacturing zero-valued records.");
+
+            string html = File.ReadAllText(Path.Combine(destination.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(destination.FullName, "summary.json"));
+            check(new[] {"declaredAllowCount", "applicationArchitecture", "runtimeArchitecture", "AccessDenied", "NotSupported"}
+                    .All(marker => html.Contains(marker, StringComparison.Ordinal) && json.Contains(marker, StringComparison.Ordinal)) &&
+                !html.Contains(privateMarker, StringComparison.Ordinal) && !json.Contains(privateMarker, StringComparison.Ordinal) &&
+                new[] {scope, snapshot, adapter, vendor, package}.All(token =>
+                    !html.Contains(token.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(token.ToString("D"), StringComparison.OrdinalIgnoreCase)),
+                "Standard HTML and JSON preserve scoped success and failure while omitting diagnostics and input identity tokens.");
+        }
+        finally { destination.Delete(recursive: true); }
+    }
+
+    private sealed record PortableEvidenceCollector(CollectorDescriptor Descriptor, Func<Collection> Build) : ICollector
+    {
+        public Task<Collection> CollectAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(Build());
+        }
+    }
 }
