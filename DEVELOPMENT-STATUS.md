@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
+| APP-12C | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHostingHints.cs, tests/EMI.Tests/Analysis/ApplicationHostingHintsTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -32,6 +33,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-12C | In progress | Separate corroborated and contradictory normalized hosting hints | Distinct typed declaration channels only; no application discovery, paths or identities |
 | REPORT-37D | Verified statically; hosted Chromium pending | Verify focused keyboard jump and return across forty modules | Release build without warnings and 993 assertions passed; generated HTML verified with 40 module disclosures, CSP policy and Node syntax. Hosted browser will verify the last-module jump, explicit opening, Tab return and focus continuity. |
 | REPORT-37C | Verified statically; hosted Chromium pending | Verify print disclosures with independent opened and closed modules | Node syntax and generated HTML policy passed. Added an independent mixed-disclosure scenario for print with active filters and without JS; hosted Chromium remains pending. |
 | REPORT-37B | Verified (portable) | Reject duplicate and extra workbook manifest fields in CLI smoke | Python CLI review smoke passed. Duplicate and extra top-level and artifact properties are rejected with no output classification even when the real synthetic workbook bytes and canonical checksum remain intact. |
