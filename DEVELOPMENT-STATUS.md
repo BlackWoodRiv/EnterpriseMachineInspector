@@ -19,6 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 | WIN-28B | Codex | 2026-12-09 | Own module 28 hypervisor-presence evidence and its fixtures. Shared overlap: README.md, tests/WindowsSmoke.ps1 and DEVELOPMENT-STATUS.md. | Other collectors and reporting can proceed. |
+| WIN-20A | Codex scheduled-task inventory | 2026-12-09 | New module 20 collector and fixtures, collector registration, fixture runner, dedicated Windows task smoke script and CI step. Existing WindowsSmoke.ps1 and README belong to WIN-28B. | Other independent collectors and reporting can proceed. |
 
 ## Parallel implementation queue
 
@@ -97,7 +98,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-37 | Partial | Add activation and approved vendor license evidence. | Local licensing APIs and policy |
 | WIN-26A | Verified (portable and Windows CI) | Read driver service names, types and states through the local SCM. | Local read APIs |
 | WIN-26 | Partial | Add PnP device, INF package and binary metadata. | Local read APIs and scoped policy |
-| WIN-20 | Ready | Add scheduled task inventory. | Local read APIs; scoped capabilities where required |
+| WIN-20A | In progress | Read names and states in the local Task Scheduler root and two fixed Windows folders. | Local Task Scheduler API |
+| WIN-20 | Partial | Add bounded folder traversal and approved task schedule metadata. | Local read APIs and scoped policy |
 | WIN-25, WIN-29, WIN-30 | Gated | NTFS metadata, container metadata and backup evidence. | CORE-02 for scoped paths or privileged local services |
 | APP-12, APP-13, APP-14, APP-15, APP-16 | Ready for fixtures | Application discovery, config precedence, passive DB connection metadata, dependencies/SBOM, log parsing and analytics. Develop separately from synthetic roots and inputs. | CORE-02 for live file access; distinct approval for active DB |
 | FS-19 | Ready for fixtures | Scoped traversal and inventory with explicit limits. Test junctions, traversal, inaccessible paths and changed files. | CORE-02 for live traversal |
