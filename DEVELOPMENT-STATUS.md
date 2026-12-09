@@ -22,6 +22,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-01C | Jarvis | 2026-12-09 | Own `.github/workflows/release-tools.yml` plus status row. No change to `.github/workflows/ci.yml`, shared registry, README or Windows smoke. | Existing Codex reservations and other independent paths proceed. |
 | REP-03B | Jarvis | 2026-12-09 | Own `tools/compare_module_coverage.py`, `tests/test_compare_module_coverage.py` plus status row. No change to `.github/workflows/ci.yml`, shared registry, README or Windows smoke. | Existing Codex reservations and other independent paths proceed. |
 | REL-05B | Jarvis | 2026-12-09 | Own `tools/export_dependency_inventory.py`, `tests/test_export_dependency_inventory.py` plus status row. No change to `.github/workflows/ci.yml`, shared registry, README or Windows smoke. | Existing Codex reservations and other independent paths proceed. |
+| WIN-05A | Codex local group inventory | 2026-12-09 | Own module 05 collector and fixtures. Shared overlap: collector registration, fixture runner, existing Windows smoke, README and DEVELOPMENT-STATUS.md. | Other collectors and release tools can proceed without editing the shared paths. |
 | REPORT-39G | Codex | 2026-12-09 | Own native Windows comparison verification script and its dedicated CI step. Shared overlap: .github/workflows/ci.yml and DEVELOPMENT-STATUS.md. | Other collectors, README and existing Windows smoke script can proceed. |
 
 ## Parallel implementation queue
@@ -76,7 +77,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-06B | Verified (Windows CI) | Read interface index, MTU and IPv4 DHCP state per adapter using local IP properties. | Local read APIs |
 | WIN-06C | Verified (portable and Windows CI) | Add IPv6 interface index and MTU with independent coverage. | Local read APIs |
 | WIN-06 | Partial | Add route, endpoint and additional network metadata after interface inventory. | Local read APIs only |
-| WIN-05, WIN-07 | Ready | Separate collectors for users/groups and firewall policy. | Read-only APIs; no network sweep or active probing |
+| WIN-05A | In progress | Enumerate a bounded page of visible local group names with classification and explicit coverage. | Local NetAPI only |
+| WIN-05 | Ready | Add identity, SID, membership, session and policy metadata after the local group baseline. | Read-only local APIs and scoped policy |
+| WIN-07 | Ready | Add passive local firewall policy collection. | Read-only APIs; no network sweep or active probing |
 | WIN-10A | Verified (portable) | Add bounded, read-only local process identity and memory snapshots. | Local process APIs |
 | WIN-10B | Verified (portable and Windows scan regression) | Add cumulative process CPU time with explicit availability and units. | Local process APIs |
 | WIN-10 | Partial | Add timed CPU sampling, process I/O and endpoint correlation. | WIN-10A and authorization for active diagnostics |
