@@ -36,6 +36,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
 | MODULE-01Q | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
+| DOC-01L | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,6 +47,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-01L | In progress | Publish updated permission module rubric evidence | Regenerate from exact published MODULE-01Q ledger; no hand edits or platform promotion. |
 | MODULE-01Q | In progress | Credit verified permission platform and consent distinction | Only exact MOD-G41 criterion with hosted MOD-G41A proof; no broader consent workflow, access, or privilege validation credited. |
 | MOD-G35 | Implemented (portable partial) | Derive bounded CPU memory and disk metrics from supplied counter windows | Normalized caller-supplied counter series only; no live Windows sampling, saturation claims or performance load. |
 | MOD-G59 | Implemented (portable partial) | Normalize supplied clock offset measurements with units and uncertainty | Normalized caller-supplied existing measurement only; Windows producer, report integration and synchronization evidence remain open. |
