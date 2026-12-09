@@ -7,7 +7,7 @@ Checkpoint: 2026-12-09 UTC. The queue is **110 of 120 delivered** (50 of 60 in W
 | Packages | Required evidence or decision | What does not satisfy the gate |
 | --- | --- | --- |
 | MOD-G01 | In a disposable Windows environment, evidence from standard, elevated and service-account contexts; confirm no automatic elevation and each explicitly scoped denial. | One default hosted-runner token or a portable mock. |
-| MOD-G11 and MOD-G49 | An already prepared disposable IIS environment with approved synthetic sites, pools, virtual directories, local/shared configuration and SNI bindings. Use read-only verification and compare declared versus observed behavior. | More normalized fixture tests, enabling IIS on someone's PC, or reading real site configurations. |
+| MOD-G11 and MOD-G49 | Use the verified local disposable fixture as a baseline. Still needed: EMI integration, effective/shared configuration and independently observed behavior within an approved disposable scope. | More normalized fixture tests, enabling IIS on someone's PC, or reading real site configurations. |
 | MOD-G16 | An explicitly approved fixture containing synthetic configured, framework and rolled sources, with source scope and existing APP-16K ownership reconciled. | Opening real application logs or claiming discovery from the already verified lock/deny test. |
 | MOD-G19 | Verified disposition of active FS-19G ownership and a coordinated end-to-end approval/budget fixture. | Repeating directory boundary checks or taking over an active reservation. |
 | MOD-G28 | An already provisioned disposable Windows host with an explicitly approved WSL installation and a test that verifies read-only metadata without starting a distribution. | Installing/enabling WSL or starting a distribution as a side effect. |
@@ -22,6 +22,8 @@ Checkpoint: 2026-12-09 UTC. The queue is **110 of 120 delivered** (50 of 60 in W
 | MOD-G53 | Confirm the exact CycloneDX schema revision and approve the bounded package, license and relationship payload contract before native export and validation. | The master plan specifies CycloneDX JSON; [a bounded 1.6 proposal](sbom-approval-proposal.md) is available, not an approved exporter or SBOM. |
 
 ## Evidence already delivered, not a reason to double-count
+
+- [Hosted IIS and synthetic W3C run 48316051940](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48316051940/job/148345612567) verified the installed IIS role and read an inert, isolated applicationHost.config with a synthetic site, pool, two virtual directories, a declared SNI binding and log settings. The synthetic W3C and configuration hashes were unchanged. This no longer needs a fixture for that local scope, but it does not verify active/shared configuration, effective TLS, a native EMI provider, or application-log source discovery. The failed first run remains historical; the successful rerun compared the native enum.
 
 - [Hosted Startup boundary run 48312410688](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48312410688) verified independently approved synthetic CurrentUser and Machine scopes with no execution or contents read. The related criterion is credited.
 - [Share metadata scope](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c9cfd64f57043331c0fef2379e636f71073cb831) supports explicit per-field scope in portable fixtures. Real Windows share path and description reads remain unverified; this task increment does not close the native criterion.
