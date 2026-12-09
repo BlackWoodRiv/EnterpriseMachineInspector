@@ -16,7 +16,7 @@ internal static class WindowsHardwareTests
             "BIOSVersion" => 15,
             "BIOSVendor" => throw new UnauthorizedAccessException(),
             _ => null
-        }, () => 6UL);
+        }, () => 6UL, () => (128u, (ushort)2));
         var result = await collector.CollectAsync(default);
         Observation Find(string entity, string field) =>
             result.Observations.Single(item => item.Entity == entity && item.Field == field);
@@ -42,7 +42,15 @@ internal static class WindowsHardwareTests
             Find("memory", "usablePhysical").Value is 4096UL,
             "Installed RAM converts to bytes and remains distinct from OS-usable RAM");
 
-        var noMemory = new WindowsHardwareCollector(() => true, () => null, (_, _) => "fixture", () => null);
+        check(Find("cpu", "systemActiveLogicalProcessors") is
+                { Value: 128u, Unit: "count", Source: "GetActiveProcessorCount(ALL_PROCESSOR_GROUPS)", ValueStatus: "Present" } &&
+            Find("cpu", "systemActiveProcessorGroups") is
+                { Value: (ushort)2, Source: "GetActiveProcessorGroupCount", ValueStatus: "Present" } &&
+            Find("cpu", "processVisibleLogicalProcessors").Value is int visible && visible == Environment.ProcessorCount,
+            "System-wide processor evidence includes all groups and preserves the process-visible count separately");
+
+        var noMemory = new WindowsHardwareCollector(() => true, () => null, (_, _) => "fixture", () => null,
+            () => (0u, (ushort)1));
         var missingMemory = await noMemory.CollectAsync(default);
         check(missingMemory.Observations.Single(item => item.Field == "usablePhysical") is
             { Value: null, ValueStatus: "NotAccessible" } &&
@@ -50,9 +58,15 @@ internal static class WindowsHardwareTests
             missingMemory.Observations.Single(item => item.Field == "installedPhysical") is
                 { Value: null, ValueStatus: "NotAccessible" },
             "Missing physical memory data does not discard firmware observations");
+        check(missingMemory.Observations.Single(item => item.Field == "systemActiveLogicalProcessors") is
+            { Value: null, ValueStatus: "Unresolved" } &&
+            missingMemory.Observations.Single(item => item.Field == "systemActiveProcessorGroups") is
+                { Value: (ushort)1, ValueStatus: "Present" },
+            "A failed active processor count does not discard the independently observed group count");
 
         var unsupported = new WindowsHardwareCollector(() => false, () => throw new InvalidOperationException(),
-            (_, _) => throw new InvalidOperationException(), () => throw new InvalidOperationException());
+            (_, _) => throw new InvalidOperationException(), () => throw new InvalidOperationException(),
+            () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "03") is WindowsHardwareCollector,
             "Module 03 registers an independent platform-guarded collector");

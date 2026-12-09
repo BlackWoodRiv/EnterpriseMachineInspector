@@ -10,6 +10,7 @@ public sealed partial class WindowsHardwareCollector : ICollector
 {
     private const string BiosPath = @"HARDWARE\DESCRIPTION\System\BIOS";
     private const string ProcessorZeroPath = @"HARDWARE\DESCRIPTION\System\CentralProcessor\0";
+    private const ushort AllProcessorGroups = 0xffff;
     private static readonly (string Entity, string Field, string Path, string RegistryName)[] HardwareFields =
     [
         ("system", "manufacturer", BiosPath, "SystemManufacturer"),
@@ -27,18 +28,22 @@ public sealed partial class WindowsHardwareCollector : ICollector
     private readonly Func<(ulong Total, ulong Available)?> readMemory;
     private readonly Func<string, string, object?> readRegistry;
     private readonly Func<ulong?> readInstalledKilobytes;
+    private readonly Func<(uint LogicalProcessors, ushort Groups)> readActiveProcessors;
 
-    public WindowsHardwareCollector() : this(OperatingSystem.IsWindows, ReadMemory, ReadRegistry, ReadInstalledKilobytes)
+    public WindowsHardwareCollector() : this(OperatingSystem.IsWindows, ReadMemory, ReadRegistry, ReadInstalledKilobytes,
+        ReadActiveProcessors)
     {
     }
 
     internal WindowsHardwareCollector(Func<bool> isSupported, Func<(ulong Total, ulong Available)?> readMemory,
-        Func<string, string, object?> readRegistry, Func<ulong?> readInstalledKilobytes)
+        Func<string, string, object?> readRegistry, Func<ulong?> readInstalledKilobytes,
+        Func<(uint LogicalProcessors, ushort Groups)> readActiveProcessors)
     {
         this.isSupported = isSupported;
         this.readMemory = readMemory;
         this.readRegistry = readRegistry;
         this.readInstalledKilobytes = readInstalledKilobytes;
+        this.readActiveProcessors = readActiveProcessors;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("03", "Hardware");
@@ -58,11 +63,17 @@ public sealed partial class WindowsHardwareCollector : ICollector
             : null;
         string installedStatus = installedBytes.HasValue ? "Present"
             : installedKilobytes.HasValue ? "Unresolved" : "NotAccessible";
+        cancellationToken.ThrowIfCancellationRequested();
+        var (logicalProcessors, groups) = readActiveProcessors();
         var now = DateTimeOffset.UtcNow;
         var observations = new List<Observation>
         {
             new("cpu", "processVisibleLogicalProcessors", Environment.ProcessorCount,
                 "Environment.ProcessorCount", now, "count"),
+            new("cpu", "systemActiveLogicalProcessors", logicalProcessors == 0 ? null : logicalProcessors,
+                "GetActiveProcessorCount(ALL_PROCESSOR_GROUPS)", now, "count", logicalProcessors == 0 ? "Unresolved" : "Present"),
+            new("cpu", "systemActiveProcessorGroups", groups == 0 ? null : groups,
+                "GetActiveProcessorGroupCount", now, "count", groups == 0 ? "Unresolved" : "Present"),
             new("memory", "installedPhysical", installedBytes, "GetPhysicallyInstalledSystemMemory", now, "bytes",
                 installedStatus),
             new("memory", "usablePhysical", memory?.Total, "GlobalMemoryStatusEx", now, "bytes",
@@ -93,7 +104,7 @@ public sealed partial class WindowsHardwareCollector : ICollector
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Process-visible logical CPUs, installed and usable RAM, logical processor 0 labels and selected firmware registry metadata.",
+            "Process-visible and system-wide active processor counts, installed and usable RAM, logical processor 0 labels and selected firmware registry metadata.",
             observations));
     }
 
@@ -105,6 +116,16 @@ public sealed partial class WindowsHardwareCollector : ICollector
 
     private static ulong? ReadInstalledKilobytes() =>
         GetPhysicallyInstalledSystemMemory(out ulong kilobytes) ? kilobytes : null;
+
+    // ALL_PROCESSOR_GROUPS includes active processors outside the caller's affinity.
+    private static (uint LogicalProcessors, ushort Groups) ReadActiveProcessors() =>
+        (GetActiveProcessorCount(AllProcessorGroups), GetActiveProcessorGroupCount());
+
+    [LibraryImport("kernel32.dll")]
+    private static partial uint GetActiveProcessorCount(ushort groupNumber);
+
+    [LibraryImport("kernel32.dll")]
+    private static partial ushort GetActiveProcessorGroupCount();
 
     [LibraryImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

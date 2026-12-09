@@ -88,6 +88,23 @@ try {
         throw 'Reported processor model did not match the hardware registry.'
     }
 
+    $stage = 'System-wide active processors'
+    $activeLogical = $observationsByModule['03'] | Where-Object { $_.field -eq 'systemActiveLogicalProcessors' }
+    $activeGroups = $observationsByModule['03'] | Where-Object { $_.field -eq 'systemActiveProcessorGroups' }
+    if ($activeLogical.valueStatus -ne 'Present' -or $activeLogical.unit -ne 'count' -or
+        $activeLogical.source -ne 'GetActiveProcessorCount(ALL_PROCESSOR_GROUPS)' -or
+        $activeGroups.valueStatus -ne 'Present' -or $activeGroups.unit -ne 'count' -or
+        $activeGroups.source -ne 'GetActiveProcessorGroupCount' -or $activeGroups.value -lt 1 -or
+        $activeLogical.value -lt $activeGroups.value -or $activeLogical.value -lt $fields['processVisibleLogicalProcessors']) {
+        throw 'System-wide active processor evidence was missing or inconsistent.'
+    }
+    if ($activeGroups.value -eq 1) {
+        $expectedLogical = (Get-CimInstance Win32_ComputerSystem -Property NumberOfLogicalProcessors).NumberOfLogicalProcessors
+        if ($expectedLogical -gt 0 -and $activeLogical.value -ne $expectedLogical) {
+            throw 'The single-group active processor count did not match Windows system inventory.'
+        }
+    }
+
     $stage = 'System volume identity'
     $storage = $report.runs | Where-Object { $_.collector.id -eq '04' }
     $systemVolume = $storage.result.observations | Where-Object { $_.entity -eq "$env:SystemDrive\" }
