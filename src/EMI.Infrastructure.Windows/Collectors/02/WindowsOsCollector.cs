@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security;
 using EMI.Abstractions;
@@ -60,6 +61,7 @@ public sealed partial class WindowsOsCollector : ICollector
                 EvidenceType: "Inferred", Confidence: "Medium")
         };
 
+        bool registryBuildPresent = false, registryRevisionPresent = false;
         foreach (string field in RegistryFields)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -83,11 +85,35 @@ public sealed partial class WindowsOsCollector : ICollector
                 status = "NotAccessible";
             }
 
+            if (field == "CurrentBuild")
+            {
+                int buildNumber = 0;
+                registryBuildPresent = value is string { Length: > 0 and <= 10 } build &&
+                    build.All(char.IsAsciiDigit) &&
+                    int.TryParse(build, NumberStyles.None, CultureInfo.InvariantCulture, out buildNumber) && buildNumber > 0;
+                observations.Add(new Observation("os", "registryBuildNumber",
+                    registryBuildPresent ? buildNumber : null, $@"Registry:HKLM\{VersionKey}\CurrentBuild",
+                    runtime.ObservedAtUtc, ValueStatus: registryBuildPresent ? "Present" :
+                        status == "Present" ? "Unresolved" : status, EvidenceType: "Configured"));
+            }
+            else if (field == "UBR")
+                registryRevisionPresent = status == "Present";
+
             // Windows can update InstallDate during an upgrade. It describes the registry record.
             observations.Add(new Observation("os", field == "InstallDate" ? "registryReportedInstallTimeUtc" : field,
                 value, $@"Registry:HKLM\{VersionKey}\{field}", DateTimeOffset.UtcNow, ValueStatus: status,
                 EvidenceType: "Configured"));
         }
+
+        string registryBuildCoverage = (registryBuildPresent, registryRevisionPresent) switch
+        {
+            (true, true) => "Complete",
+            (true, false) => "RevisionUnavailable",
+            (false, true) => "BuildUnavailable",
+            _ => "BothUnavailable"
+        };
+        observations.Add(new Observation("os", "registryBuildRevisionCoverage", registryBuildCoverage,
+            $@"Registry:HKLM\{VersionKey}\CurrentBuild and UBR", runtime.ObservedAtUtc, EvidenceType: "Inferred"));
 
         return Task.FromResult(new Collection(RunStatus.Partial,
             "OS version, architecture, firmware boot mode, estimated boot time and selected registry metadata. The installer record may reflect an upgrade.",

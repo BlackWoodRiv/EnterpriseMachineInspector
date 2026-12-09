@@ -61,6 +61,26 @@ internal static class WindowsOsTests
         check(zeroResult.Observations.Single(item => item.Field == "registryReportedInstallTimeUtc") is
             { Value: null, ValueStatus: "Unresolved" }, "A zero install timestamp does not become 1970");
 
+        foreach (var (build, revision, expectedBuild, expectedRevision, bucket) in
+            new (object?, object?, int?, int?, string)[]
+            {
+                ("26100", 0, 26100, 0, "Complete"),
+                ("26100", null, 26100, null, "RevisionUnavailable"),
+                (null, 8, null, 8, "BuildUnavailable"),
+                ("２６１００", -1, null, null, "BothUnavailable"),
+                ("2147483648", "1", null, null, "BothUnavailable")
+            })
+        {
+            var buildEvidence = await new WindowsOsCollector(() => runtime, field => field switch
+                { "CurrentBuild" => build, "UBR" => revision, _ => null }).CollectAsync(default);
+            Observation Read(string field) => buildEvidence.Observations.Single(item => item.Field == field);
+            check(Equals(Read("registryBuildNumber").Value, expectedBuild) &&
+                Equals(Read("UBR").Value, expectedRevision) &&
+                Equals(Read("registryBuildRevisionCoverage").Value, bucket) &&
+                ReferenceEquals(Read("CurrentBuild").Value, build) && Read("version").Value is "10.0.26100",
+                "Registry build and revision have independent evidence; known zero revision and runtime version are preserved");
+        }
+
         var unsupported = new WindowsOsCollector(() => null, _ =>
             throw new InvalidOperationException("Unsupported platforms must not read the registry."));
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
