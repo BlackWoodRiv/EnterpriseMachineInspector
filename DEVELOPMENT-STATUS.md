@@ -28,6 +28,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | WAVE-30D-PLAN | Jarvis | 2026-12-09 | docs/report-followup-wave.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | WIN-03E | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/03/WindowsHardwareCollector.cs, tests/EMI.Tests/Collectors/03/WindowsHardwareTests.cs; no other owned implementation paths | Independent work outside those paths can proceed |
+| WIN-09D | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/09/WindowsServiceCollector.cs, tests/EMI.Tests/Collectors/09/WindowsServiceTests.cs; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -255,6 +256,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31Y | Verified (portable); browser CI pending | Redesign module navigation and keep report detail disclosures initially closed | Offline synthetic dashboard with keyboard and no-JavaScript fallback; legacy report bundle contract unchanged |
 | WAVE-30D-PLAN | In progress | Record the next 30 maintenance and verification tasks after the report navigation change | Queue only; each implementation receives its own reservation and verification |
 | WIN-03E | In progress | Observe the Windows process page size in hardware inventory | Read-only runtime metadata; Windows smoke remains separate |
+| WIN-09D | In progress | Report whether SCM service observations run in a shared or dedicated process | Existing SCM observation and synthetic flags; no accounts or command line |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
