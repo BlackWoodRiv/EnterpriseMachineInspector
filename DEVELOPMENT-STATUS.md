@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-J11 | Jarvis | 2026-12-09 | docs/module-development-wave-j.md, docs/module-completion-wave-h.md, docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-J11 | In progress | Publish completed canonical policy drift rubric and latest coverage | Documentation only; no native access or release promotion. |
 | MOD-H58C | Verified (criterion complete) | Complete authorized policy drift reporting without retaining protected values | Supplementary module 36.5; explicit synthetic canonical policy allowlist only. No live policy access, raw values, credentials or inferred removal. |
 | DOC-J10 | Verified | Publish updated scoped Windows evidence and completed backup rubric | Documentation only; no full Windows, live host or release promotion. |
 | MODULE-J10A | Verified | Credit exact hosted backup metadata and effective firewall profile evidence | Only exact successful hosted jobs 148529256811 and 148524808248. Scoped Windows evidence, no full platform or release acceptance. |
