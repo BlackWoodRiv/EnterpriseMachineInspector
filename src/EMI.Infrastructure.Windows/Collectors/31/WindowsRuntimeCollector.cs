@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Security;
+using System.Text.RegularExpressions;
 using EMI.Abstractions;
 using EMI.Domain;
 using Microsoft.Win32;
@@ -19,17 +20,28 @@ public sealed class WindowsRuntimeCollector : ICollector
         (379893, "4.5.2"), (378675, "4.5.1"), (378389, "4.5")
     ];
 
+    private const int MaximumVersionsPerSource = 128;
+    private static readonly string[] SharedArchitectures = ["x86", "x64", "arm64"];
+    private static readonly string[] SharedFrameworks = ["Microsoft.NETCore.App", "Microsoft.AspNetCore.App", "Microsoft.WindowsDesktop.App"];
+
     private readonly Func<bool> isSupported;
     private readonly Func<object?> readFrameworkRelease;
 
-    public WindowsRuntimeCollector() : this(OperatingSystem.IsWindows, ReadFrameworkRelease)
+    private readonly Func<string, bool, string[]?> readVersionNames;
+    private readonly bool has64BitRegistryView;
+
+    public WindowsRuntimeCollector() : this(OperatingSystem.IsWindows, ReadFrameworkRelease,
+        ReadVersionNames, Environment.Is64BitOperatingSystem)
     {
     }
 
-    internal WindowsRuntimeCollector(Func<bool> isSupported, Func<object?> readFrameworkRelease)
+    internal WindowsRuntimeCollector(Func<bool> isSupported, Func<object?> readFrameworkRelease,
+        Func<string, bool, string[]?> readVersionNames, bool has64BitRegistryView)
     {
         this.isSupported = isSupported;
         this.readFrameworkRelease = readFrameworkRelease;
+        this.readVersionNames = readVersionNames;
+        this.has64BitRegistryView = has64BitRegistryView;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("31", "Environment");
@@ -72,9 +84,69 @@ public sealed class WindowsRuntimeCollector : ICollector
                 ReleaseSource + "; Microsoft .NET Framework release thresholds", observedAt,
                 ValueStatus: minimumVersion is null ? "Unresolved" : "Present", EvidenceType: "Inferred"));
         }
+        bool limited = CollectSharedRuntimeRegistrations(observations, cancellationToken);
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Current EMI runtime and registered .NET Framework 4 Full release. Installed SDKs and shared runtimes are pending.",
-            observations));
+            "Current EMI runtime and registered Framework and shared runtime versions. SDKs and unregistered installations are pending.",
+            observations, limited ? "SharedRuntimeInventoryLimit" : null));
+    }
+
+    private bool CollectSharedRuntimeRegistrations(List<Observation> observations, CancellationToken token)
+    {
+        bool limited = false;
+        bool[] views = has64BitRegistryView ? [false, true] : [false];
+        foreach (bool use64BitView in views)
+        foreach (string architecture in SharedArchitectures)
+        foreach (string framework in SharedFrameworks)
+        {
+            token.ThrowIfCancellationRequested();
+            string path = $@"SOFTWARE\dotnet\Setup\InstalledVersions\{architecture}\sharedfx\{framework}";
+            string view = use64BitView ? "64-bit" : "32-bit";
+            string source = $@"Registry:HKLM\{path} ({view} view)";
+            string entity = $"sharedRuntime:{architecture}/{framework}/{view}";
+            var now = DateTimeOffset.UtcNow;
+            string[]? names;
+            try
+            {
+                names = readVersionNames(path, use64BitView);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException)
+            {
+                observations.Add(new Observation(entity, "registrationCount", null, source, now, "count",
+                    "NotAccessible", EvidenceType: "Configured"));
+                continue;
+            }
+
+            var validNames = names?.Where(name => name.Length <= 128 && VersionName.IsMatch(name))
+                .Order(StringComparer.Ordinal).Take(MaximumVersionsPerSource + 1).ToArray();
+            if (validNames?.Length > MaximumVersionsPerSource)
+                limited = true;
+            int? count = validNames is null ? null : Math.Min(validNames.Length, MaximumVersionsPerSource);
+            observations.Add(new Observation(entity, "registrationCount", count, source, now, "count",
+                names is null ? "Missing" : "Present", EvidenceType: "Configured"));
+            foreach (string version in (validNames ?? []).Take(MaximumVersionsPerSource))
+            {
+                token.ThrowIfCancellationRequested();
+                observations.Add(new Observation($"{entity}/{version}", "registeredVersion", version,
+                    source, now, EvidenceType: "Configured"));
+            }
+        }
+
+        return limited;
+    }
+
+    private static readonly Regex VersionName = new(
+        @"\A[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?\z",
+        RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+
+    private static string[]? ReadVersionNames(string path, bool use64BitView)
+    {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException();
+
+        using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,
+            use64BitView ? RegistryView.Registry64 : RegistryView.Registry32);
+        using var key = machine.OpenSubKey(path, writable: false);
+        return key?.GetValueNames();
     }
 
     private static object? ReadFrameworkRelease()

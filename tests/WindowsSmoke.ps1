@@ -303,6 +303,37 @@ try {
         }
     }
 
+    $stage = 'Registered shared .NET runtime'
+    $entity = 'sharedRuntime:x64/Microsoft.NETCore.App/32-bit'
+    $runtimeObservations = $observationsByModule['31']
+    $runtimeCount = $runtimeObservations | Where-Object { $_.entity -eq $entity -and $_.field -eq 'registrationCount' }
+    $registry = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine,
+        [Microsoft.Win32.RegistryView]::Registry32)
+    try {
+        $runtimeKey = $registry.OpenSubKey('SOFTWARE\dotnet\Setup\InstalledVersions\x64\sharedfx\Microsoft.NETCore.App')
+        if ($runtimeKey) {
+            try {
+                $knownVersion = $runtimeKey.GetValueNames() | Where-Object { $_ -match '^\d+\.\d+\.\d+$' } | Select-Object -First 1
+                $reported = $runtimeObservations | Where-Object {
+                    $_.entity -like "$entity/*" -and $_.field -eq 'registeredVersion'
+                }
+                if ($runtimeCount.valueStatus -ne 'Present' -or
+                    ($knownVersion -and $reported.value -notcontains $knownVersion)) {
+                    throw 'Shared runtime evidence did not match the installer registry.'
+                }
+            }
+            finally {
+                $runtimeKey.Dispose()
+            }
+        }
+        elseif ($runtimeCount.valueStatus -ne 'Missing') {
+            throw 'An absent shared runtime registry key was not reported as missing.'
+        }
+    }
+    finally {
+        $registry.Dispose()
+    }
+
     $stage = 'Report directory ACL'
     $acl = Get-Acl -LiteralPath $result.output
     $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User

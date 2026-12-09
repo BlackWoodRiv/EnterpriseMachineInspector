@@ -57,6 +57,8 @@ Module `27` reports configured Remote Desktop denial, Network Level Authenticati
 
 Module `28` reports whether Windows exposes second-level address translation and firmware virtualization support. These are processor capability flags within the running Windows environment. Hypervisor identity and VM inventory are outside current coverage.
 
+Module `31` reports shared .NET runtime versions recorded by Windows installers. The report identifies the runtime family, architecture and registry view. Unregistered installations and SDKs are outside this module's current coverage.
+
 ## Roadmap status
 
 Track active work, module ownership and validation in [DEVELOPMENT-STATUS.md](DEVELOPMENT-STATUS.md). Contributors follow [AGENTS.md](AGENTS.md).
