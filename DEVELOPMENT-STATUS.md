@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MODULE-01O | Jarvis | 2026-12-09 | src/EMI.Application/ModuleProgressCriteria21To40.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 | DOC-01J | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
@@ -48,7 +47,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | DOC-01J | In progress | Publish canonical saved-snapshot Windows Time drift rubric evidence | Regenerate from exact published MODULE-01O ledger; no hand edits or platform promotion. |
-| MODULE-01O | In progress | Credit canonical saved-snapshot Windows Time drift evidence | Only exact MOD-G36 portable snapshot criterion; authorized policy comparison and Windows validation unchanged. |
+| MODULE-01O | Verified (rubric reconciliation) | Credit canonical saved-snapshot Windows Time drift evidence | Only exact MOD-G36 portable snapshot criterion; authorized policy comparison and Windows validation unchanged. |
 | MOD-G36 | Verified (portable fixtures) | Compare approved stable Windows Time configuration across saved snapshots | Canonical local and policy fields from saved snapshots; output keys and changes only, no raw peers, clock values, access, or synchronization. |
 | DOC-01I | Verified (generated status) | Publish updated package and database rubric evidence | Generated from exact committed ledger; portable grade and live acceptance unchanged. |
 | MODULE-01N | Verified (rubric reconciliation) | Reconcile verified package metadata and database measurement criteria | Only exact normalized MOD-G15 and MOD-G52 criteria; no native database, feeds or Windows grade change. |
@@ -947,3 +946,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MODULE-01N | Reconcile verified package metadata and database measurement criteria | MOD-G15 0b60c67014e952a11a228b12e999840227c1bb85 and MOD-G52 19e1becfb3a2baee1f3fe16e0651a7962a6e267e; 1278 .NET assertions, 88 Python tests. |
 | 2026-12-09 | DOC-01I | Publish updated package and database rubric evidence | Generator exact --check passed against ledger 6039df9a3b44b9a009ecbb5a2b9237cc1a0c4946; 105/232 (45.3%) overall; dependencies 3/6 and database 3/7 in portable scope. |
 | 2026-12-09 | MOD-G36 | Compare approved stable Windows Time configuration across saved snapshots | Release 0 warnings/errors; 1281 .NET assertions, 88 Python tests; changed, unchanged, unavailable, restricted, invalid-unit and excluded transient/peer cases. |
+| 2026-12-09 | MODULE-01O | Credit canonical saved-snapshot Windows Time drift evidence | MOD-G36 5926f8b1f9c0d2b3a68a4a83df8ae053a09e3e3c; 1282 .NET assertions, 88 Python tests; module 36 4/5 in portable scope. |

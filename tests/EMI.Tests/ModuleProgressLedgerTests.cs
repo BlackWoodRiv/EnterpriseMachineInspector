@@ -116,6 +116,14 @@ internal static class ModuleProgressLedgerTests
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures },
             "Normalized database measurement and PE metadata count without closing native or package-feed gates");
 
+        var drift = definitions.Single(item => item.Id == "36");
+        check(drift.Criteria.Count(item => item.EvidenceTask == "MOD-G36") == 1 &&
+            ModuleDeliveryProgress.Calculate(drift) is { DeliveredCriteria: 4, TotalCriteria: 5,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures } &&
+            drift.Criteria.Any(item => item.EvidenceTask is null &&
+                item.Title.Contains("authorized policy", StringComparison.Ordinal)),
+            "Saved-snapshot time settings count without closing broader policy comparison");
+
         var portableCompletion = ModuleDeliveryProgress.Calculate(new(
             definitions[0].Id, ModulePlatformValidation.WindowsPartial,
             new ModuleDeliveryCriterion("Synthetic completed criterion", "FIXTURE-01")));

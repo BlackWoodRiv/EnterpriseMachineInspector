@@ -108,7 +108,7 @@ internal static class ModuleProgressCriteria21To40
             new("Distinguish module coverage limitations before interpreting observations as comparable changes", "REPORT-36A"),
             new("Compare explicitly selected stable fields with missing and ambiguous evidence kept separate", "REPORT-39B"),
             new("Summarize confirmed and uncertain stable-field changes without copying original field values", "REPORT-36C"),
-            new("Provide approved canonical drift for additional entity and configuration types"),
+            new("Provide approved canonical drift for additional entity and configuration types", "MOD-G36"),
             new("Compare authorized policy and allowed configuration changes without retaining protected values")),
 
         new("37", ModulePlatformValidation.WindowsPartial,
