@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| REPORT-31AJ | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/ReportDashboardBrowserSmoke.cjs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -41,7 +40,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-17J | Verified (portable) | Summarize public certificate validity-window duration bands | Portable fixtures verified; counts only, no extra certificates, keys, or trust. |
 | WIN-03N | Verified (portable) | Add typed coverage for physical versus OS-usable RAM comparisons | Portable fixtures verified; no further native reads or unexplained hardware attribution. |
 | REPORT-36I1 | Verified (portable CLI); Windows CI pending | Preserve the public summary-only comparison field contract | Original hosted Windows allowlist remains unchanged; exact push CI pending. |
-| REPORT-31AJ | In progress | Expose coverage scope and findings availability to keyboard users | Owner requested handoff from paused Codex to ordinary ChatGPT review and root delivery; offline synthetic dashboard with hosted Chromium. |
+| REPORT-31AJ | Verified (portable) | Make reviewed coverage links expose scope and unavailable status to keyboard users | Portable dashboard fixtures and browser-test syntax verified; hosted Chromium keyboard test pending. |
 | WIN-04J | Verified (portable) | Project capacity-known and filesystem-known volume intersections | Portable fixtures verified; counts only, no extra volume reads. |
 | REPORT-37H | Verified (portable) | Verify worksheet typing for zero, missing, and not-collected values | Synthetic workbook with independent OOXML reader; desktop Excel remains separate |
 | REPORT-36J | Verified (portable) | Report omitted modules by input side in normalized drift coverage | Aggregate normalized metadata with no payload or module identifiers |
@@ -716,3 +715,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | REPORT-36I1 | Preserve the public summary-only comparison field contract | Release build without warnings; 1143 .NET assertions, 86 Python tests and actual CLI comparison of two synthetic integrity-checked bundles passed. The exact existing public field set and changed-input rejection passed. Internal metrics remain available to reports without shape changes. Hosted Windows is separate. |
 | 2026-12-09 | WIN-03N | Add typed coverage for physical versus OS-usable RAM comparisons | Release build without warnings; 1151 .NET assertions and 86 Python tests passed on the reserved baseline. Reports comparison coverage of installed versus OS-usable RAM, and emits their numeric difference only when both readouts are coherent. No assumption about why they differ. |
 | 2026-12-09 | WIN-17J | Summarize public certificate validity-window duration bands | Release build without warnings; 1152 .NET assertions and 86 Python tests passed on the reserved baseline. Counts existing public date durations in nonoverlapping bands with explicit malformed-date coverage and no claim about current trust or renewal. |
+| 2026-12-09 | REPORT-31AJ | Make reviewed coverage links expose scope and unavailable status to keyboard users | Release build without warnings; 1152 .NET assertions, 86 Python tests and JavaScript syntax check passed. The index links and their focused destinations programmatically describe execution scope and findings availability, without changing CSP, module disclosure, or JSON. Hosted Chromium is separate. |

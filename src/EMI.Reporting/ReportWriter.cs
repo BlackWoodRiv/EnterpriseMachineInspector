@@ -279,8 +279,8 @@ public static class ReportWriter
             <main id="report-main" class="wrap" tabindex="-1">
             <nav class="panel section-index screen-only" aria-label="Report sections"><ul>
             <li><a href="#overview-heading">Scan overview</a></li>
-            <li><a href="#execution-coverage">Execution coverage</a></li>
-            <li><a href="#findings-heading">Findings availability</a></li>
+            <li><a href="#execution-coverage" aria-describedby="execution-coverage-scope">Execution coverage</a></li>
+            <li><a href="#findings-heading" aria-describedby="findings-availability-note">Findings availability</a></li>
             <li><a href="#module-navigation">Jump to a module</a></li>
             </ul></nav>
             <section class="panel" aria-labelledby="overview-heading">
@@ -288,8 +288,8 @@ public static class ReportWriter
             """).Append(Status(report.Status)).Append("</dd></div><div><dt>Profile</dt><dd>")
             .Append(Bidi(report.Profile)).Append("</dd></div><div><dt>Completed (UTC)</dt><dd><time>")
             .Append(Utc(report.CompletedAtUtc)).Append("""
-            </time></dd></div></dl><h3 id="execution-coverage" tabindex="-1">Module coverage</h3>
-            <p class="eyeline">Counts describe recorded execution. Modules absent from this report are not counted.</p>
+            </time></dd></div></dl><h3 id="execution-coverage" tabindex="-1" aria-describedby="execution-coverage-scope">Module coverage</h3>
+            <p class="eyeline" id="execution-coverage-scope">Counts describe recorded execution. Modules absent from this report are not counted. Missing, denied, or unsupported evidence is not a finding.</p>
             <dl class="stats">
             """);
 
@@ -301,8 +301,8 @@ public static class ReportWriter
         page.Append("""
             </dl></section>
             <section class="panel" aria-labelledby="findings-heading">
-            <h2 id="findings-heading" tabindex="-1">Findings availability</h2>
-            <p>This inventory report does not evaluate findings, severity, or compliance.</p>
+            <h2 id="findings-heading" tabindex="-1" aria-describedby="findings-availability-note">Findings availability</h2>
+            <p id="findings-availability-note">This inventory report does not evaluate findings, severity, or compliance.</p>
             <p class="eyeline">Execution statuses describe what the scan could observe. Missing, denied and unsupported evidence do not imply a healthy system.</p>
             </section>
             <nav id="module-navigation" class="panel jump module-navigator" aria-labelledby="navigation-heading" tabindex="-1">

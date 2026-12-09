@@ -51,8 +51,13 @@ internal static class ReportDashboardTests
                 Regex.Matches(html, "Back to module navigation").Count == runs.Length + 1,
                 "Dashboard: keyboard skip and native jump targets leave every disclosure initially closed");
             check(html.Contains("aria-label=\"Report sections\"") &&
-                html.Contains("href=\"#execution-coverage\">Execution coverage") &&
-                html.Contains("href=\"#findings-heading\">Findings availability") &&
+                html.Contains("href=\"#execution-coverage\" aria-describedby=\"execution-coverage-scope\">Execution coverage") &&
+                html.Contains("href=\"#findings-heading\" aria-describedby=\"findings-availability-note\">Findings availability") &&
+                html.Contains("id=\"execution-coverage\" tabindex=\"-1\" aria-describedby=\"execution-coverage-scope\"") &&
+                html.Contains("id=\"findings-heading\" tabindex=\"-1\" aria-describedby=\"findings-availability-note\"") &&
+                html.Contains("Modules absent from this report are not counted. Missing, denied, or unsupported evidence is not a finding.") &&
+                Regex.Matches(html, "id=\"execution-coverage-scope\"").Count == 1 &&
+                Regex.Matches(html, "id=\"findings-availability-note\"").Count == 1 &&
                 html.Contains("This inventory report does not evaluate findings, severity, or compliance."),
                 "Dashboard: findings availability is separate from execution coverage and makes no health claim");
             check(html.Contains("<bdi dir=\"auto\">") && html.Contains("Example ") &&

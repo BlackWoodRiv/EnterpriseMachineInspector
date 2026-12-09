@@ -266,11 +266,21 @@ function contrast(first, second) {
 
 async function verifyReportSections(page) {
     const sections = page.getByRole("navigation", { name: "Report sections" });
-    await sections.getByRole("link", { name: "Execution coverage" }).click();
-    assert.equal(new URL(page.url()).hash, "#execution-coverage");
-    await page.waitForFunction(() => document.activeElement?.id === "execution-coverage", null, { timeout: 5000 });
-    await sections.getByRole("link", { name: "Findings availability" }).click();
-    assert.equal(new URL(page.url()).hash, "#findings-heading");
+    async function verifySectionLink(name, targetId, descriptionId, description) {
+        const link = sections.getByRole("link", { name, exact: true });
+        assert.equal(await link.getAttribute("aria-describedby"), descriptionId);
+        assert.equal(await page.locator("#" + descriptionId).count(), 1, "the accessible description resolves uniquely");
+        assert.match(await page.locator("#" + descriptionId).innerText(), description);
+        await link.focus();
+        await page.keyboard.press("Enter");
+        assert.equal(new URL(page.url()).hash, "#" + targetId);
+        await page.waitForFunction(id => document.activeElement?.id === id, targetId, { timeout: 5000 });
+        assert.equal(await page.locator("#" + targetId).getAttribute("aria-describedby"), descriptionId);
+    }
+    await verifySectionLink("Execution coverage", "execution-coverage", "execution-coverage-scope",
+        /Modules absent from this report are not counted.*unsupported evidence is not a finding/);
+    await verifySectionLink("Findings availability", "findings-heading", "findings-availability-note",
+        /does not evaluate findings, severity, or compliance/);
     const findings = page.getByRole("region", { name: "Findings availability" });
     assert.match(await findings.innerText(), /does not evaluate findings, severity, or compliance/);
     assert.equal(await findings.locator(".badge").count(), 0, "coverage badges must not become findings");
