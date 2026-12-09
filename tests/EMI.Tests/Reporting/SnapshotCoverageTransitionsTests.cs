@@ -60,6 +60,22 @@ internal static class SnapshotCoverageTransitionsTests
             SnapshotCoverageTransitions.TrySummarize([duplicate with { Result = null! }], current) is null,
             "Coverage transitions: malformed IDs, statuses and results fail closed");
 
+        var byModule = SnapshotCoverageTransitions.TryDescribeByModule(baseline, current);
+        check(byModule is { Count: 7 } && byModule.Select(row => row.ModuleId).SequenceEqual(
+                ["01", "02", "03", "04", "05", "06", "07"]) &&
+            byModule[0].Signal == ModuleCoverageSignal.LostSuccess &&
+            byModule[1].Signal == ModuleCoverageSignal.ChangedIncompleteStatus &&
+            byModule[2] is { Signal: ModuleCoverageSignal.BaselineOnly, Current: null } &&
+            byModule[3] is { Signal: ModuleCoverageSignal.CurrentOnly, Baseline: null } &&
+            byModule[4].Signal == ModuleCoverageSignal.SameIncompleteStatus &&
+            !JsonSerializer.Serialize(byModule).Contains(sentinel, StringComparison.Ordinal),
+            "Module signals distinguish omissions and coverage loss without returning fields or identities");
+        check(SnapshotCoverageTransitions.TryDescribeByModule([Run("01", RunStatus.Success), Run("02", RunStatus.Partial)],
+                [Run("01", RunStatus.Success), Run("02", RunStatus.Success)])?.Select(row => row.Signal)
+                .SequenceEqual([ModuleCoverageSignal.SuccessOnBoth, ModuleCoverageSignal.GainedSuccess]) == true &&
+            SnapshotCoverageTransitions.TryDescribeByModule([duplicate, duplicate], current) is null,
+            "Success signals and malformed input don't bypass existing stable-field comparison gates");
+
         var catalog = Enumerable.Range(1, 40)
             .Select(number => Run(number.ToString("D2", CultureInfo.InvariantCulture), RunStatus.Success)).ToArray();
         check(SnapshotCoverageTransitions.TrySummarize(catalog, catalog) is
