@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [fd9c1c95](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/fd9c1c953ca7bb49991aa7360b8f75ef4faff97e).
+Evidence snapshot: **2026-12-09 UTC** at [6cc6cfd6](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/6cc6cfd6409c3c1ca66cb0f929fe8eaab83e9bb3).
 
-**Implementation coverage: 132/232 criteria (56.9%).**
+**Implementation coverage: 133/232 criteria (57.3%).**
 Modules: 5 complete, 35 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -60,7 +60,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 34 | [Vulnerabilities](#module-34) | 4/4 (100%) | Complete | Portable fixtures |
 | 35 | [System health](#module-35) | 6/6 (100%) | Complete | Portable fixtures |
 | 36 | [Configuration drift](#module-36) | 5/5 (100%) | Complete | Portable fixtures |
-| 37 | [Licenses](#module-37) | 1/3 (33%) | Partial | Scoped Windows |
+| 37 | [Licenses](#module-37) | 2/3 (66%) | Partial | Scoped Windows |
 | 38 | [Time synchronization](#module-38) | 4/6 (66%) | Partial | Scoped Windows |
 | 39 | [Report comparison](#module-39) | 4/6 (66%) | Partial | Scoped Windows |
 | 40 | [Compliance](#module-40) | 4/4 (100%) | Complete | Portable fixtures |
@@ -466,7 +466,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 - Delivered (WIN-37A): Report the observed Windows edition SKU without collecting product keys
 - Open: Report approved product activation and licensing metadata separately from edition
-- Open: Present supplied entitlement evidence and visible expiry metadata without claiming legal compliance
+- Delivered (MOD-H59C): Present supplied entitlement evidence and visible expiry metadata without claiming legal compliance
 
 ### Module 38
 

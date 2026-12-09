@@ -35,12 +35,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-J13 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 132/232 (56.9%). Wave H has fifteen finished tasks, seventeen newly credited criteria, and twenty partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records eight completed criteria and eleven portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 133/232 (57.3%). Wave H has fifteen finished tasks, eighteen newly credited criteria, and twenty partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records eight completed criteria and eleven portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-J13 | In progress | Publish entitlement criterion and refreshed project coverage | Documentation only. Preserve Wave J08 activation gap and scoped Windows designation. |
+| DOC-J13 | Verified | Publish entitlement criterion and refreshed project coverage | Documentation only. Preserve Wave J08 activation gap and scoped Windows designation. |
 | MOD-H59C | Verified (criterion complete) | Present supplied Windows license entitlement and its visible expiry separately | Criterion 37.3: explicitly supplied synthetic typed evidence only. No product keys, identifiers, native license queries, network or legal compliance conclusions. |
 | DOC-J12 | Verified | Record verified OS inventory slice in Wave J and Wave H | Documentation only. No criterion increase, Windows claim or release promotion. |
 | MOD-H29 | Verified (portable partial) | Join scoped OS feature, role, runtime and regional evidence | Wave J16; supplied synthetic normalized evidence only. No command execution, live providers, settings changes or native coverage claims. |
@@ -1235,3 +1234,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H29 | Join scoped OS feature, role, runtime and regional evidence | 10 scoped OS inventory fixture checks; 1574 .NET assertions, 88 Python checks and console smoke passed. Preserves complete zero, partial counts, denied, unsupported and ambiguous evidence separately. Native providers and module 02.6 remain open. |
 | 2026-12-09 | DOC-J12 | Record verified OS inventory slice in Wave J and Wave H | Reconciled direct and Wave H checkpoints after H29. No criterion change: 132/232, 56.9%. |
 | 2026-12-09 | MOD-H59C | Present supplied Windows license entitlement and its visible expiry separately | Release 0 warnings/errors, 1581 .NET assertions including seven new entitlement checks plus expanded standard JSON/HTML proof, 88 Python checks and console smoke. No native entitlement or activation read. Module 37.2 remains open. |
+| 2026-12-09 | DOC-J13 | Publish entitlement criterion and refreshed project coverage | Generated exact ledger snapshot and passed generator check. 133/232 (57.3%); module 37 has 2 of 3 criteria, the activation gap remains. |
