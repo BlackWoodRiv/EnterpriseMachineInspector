@@ -1,7 +1,19 @@
 # Task 31: Report experience and multi-format export
 
-Status: queued as the priority task after the 30-task development batch. This
-is the implementation brief, not evidence that the features have shipped.
+Status: **partially delivered**. The report navigation and follow-up wave is
+complete; this brief still includes wider report features and acceptance gates.
+Use the exact evidence below rather than treating an entire format as verified.
+
+| Area | Evidence now | Not yet established |
+| --- | --- | --- |
+| Offline HTML | [Hosted Chromium](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48239702728) exercised a 40-module index, keyboard focus and return, closed disclosures, mobile layout, search, pagination, print and no-script access on synthetic data. [Hosted Windows package smoke](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48239702779) ran the actual win-x64 package. | A checked contrast baseline across report states, visual acceptance across browser families, richer finding/severity navigation, and an independent native PDF exporter. |
+| Excel | [Windows/Linux review fixtures](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48239702866) cover the aggregate and opt-in hardware workbooks, exact integer encoding, and export integrity. | Desktop Excel open/filter/usability has not run. Findings and other typed sections are not part of the current allowlist. |
+| JSON, CSV, text and NDJSON | The same review fixtures test verified projection and fail-closed output for synthetic bundles. | This does not establish compatibility with every consumer or allow detailed sensitive exports. |
+
+Next independent engineering checks: measure contrast for text and controls in
+light, dark and print states, and preserve explicit coverage when improving
+findings navigation. Keep actual Excel review separate from workbook structure
+checks; use only a synthetic workbook for that review.
 
 ## Scope and design
 
