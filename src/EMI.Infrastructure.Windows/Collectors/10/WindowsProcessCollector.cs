@@ -48,10 +48,13 @@ public sealed class WindowsProcessCollector : ICollector
                 process.ObservedAtUtc, "bytes", process.WorkingSet.Status));
             observations.Add(new Observation(entity, "privateMemory", process.PrivateMemory.Value, "Process.PrivateMemorySize64",
                 process.ObservedAtUtc, "bytes", process.PrivateMemory.Status));
+            observations.Add(new Observation(entity, "totalProcessorTime", process.TotalProcessorMilliseconds.Value,
+                "Process.TotalProcessorTime", process.ObservedAtUtc, "milliseconds",
+                process.TotalProcessorMilliseconds.Status));
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Local process identity and memory snapshots. CPU sampling, I/O and network attribution are pending.",
+            "Local process identity, memory and cumulative CPU time. CPU utilization sampling, I/O and network attribution are pending.",
             observations, snapshot.Truncated ? "ProcessEnumerationLimit" : null));
     }
 
@@ -68,7 +71,8 @@ public sealed class WindowsProcessCollector : ICollector
                     ReadField<string?>(() => process.ProcessName),
                     ReadField<DateTimeOffset?>(() => new DateTimeOffset(process.StartTime).ToUniversalTime()),
                     ReadField<long?>(() => process.WorkingSet64),
-                    ReadField<long?>(() => process.PrivateMemorySize64)));
+                    ReadField<long?>(() => process.PrivateMemorySize64),
+                    ReadField<double?>(() => process.TotalProcessorTime.TotalMilliseconds)));
             }
 
             return new ProcessSnapshot(entries, processes.Length > MaximumProcesses);
@@ -99,6 +103,7 @@ public sealed class WindowsProcessCollector : ICollector
 
     internal sealed record Field<T>(T? Value, string Status);
     internal sealed record ProcessEntry(int Id, DateTimeOffset ObservedAtUtc, Field<string?> Name,
-        Field<DateTimeOffset?> StartTime, Field<long?> WorkingSet, Field<long?> PrivateMemory);
+        Field<DateTimeOffset?> StartTime, Field<long?> WorkingSet, Field<long?> PrivateMemory,
+        Field<double?> TotalProcessorMilliseconds);
     internal sealed record ProcessSnapshot(IReadOnlyList<ProcessEntry> Entries, bool Truncated);
 }

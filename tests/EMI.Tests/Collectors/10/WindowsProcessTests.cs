@@ -12,9 +12,10 @@ internal static class WindowsProcessTests
         var started = observed.AddMinutes(-2);
         var entries = new Entry[]
         {
-            new(42, observed, new("Fixture", "Present"), new(started, "Present"), new(1024L, "Present"), new(0L, "Present")),
+            new(42, observed, new("Fixture", "Present"), new(started, "Present"), new(1024L, "Present"), new(0L, "Present"),
+                new(1234.5, "Present")),
             new(43, observed, new("Restricted", "Present"), new(null, "NotAccessible"), new(null, "Unresolved"),
-                new(null, "Unresolved"))
+                new(null, "Unresolved"), new(null, "NotAccessible"))
         };
         var collector = new WindowsProcessCollector(() => true, _ => new Snapshot(entries, true));
         var result = await collector.CollectAsync(default);
@@ -32,6 +33,11 @@ internal static class WindowsProcessTests
         check(Find("process:43", "startTimeUtc") is { Value: null, ValueStatus: "NotAccessible" } &&
             Find("process:43", "workingSet") is { Value: null, ValueStatus: "Unresolved" },
             "Inaccessible start time and a vanished process metric remain distinct");
+
+        check(Find(entity, "totalProcessorTime") is
+            { Value: 1234.5, Unit: "milliseconds", Source: "Process.TotalProcessorTime", ValueStatus: "Present" } &&
+            Find("process:43", "totalProcessorTime") is { Value: null, ValueStatus: "NotAccessible" },
+            "Cumulative CPU duration retains precision, units and an independent access status");
 
         var unsupported = new WindowsProcessCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
