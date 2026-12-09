@@ -4,8 +4,13 @@ namespace EMI.Application.Analysis;
 
 public enum StorageSampleFreshness { Missing, Fresh, Stale, Invalid }
 
+public enum StoragePairTiming { Unassessed, Comparable, Skewed }
+
 public readonly record struct StorageFreshnessAssessment(
-    StorageSampleFreshness Capacity, StorageSampleFreshness Free, StorageCapacityAssessment Health);
+    StorageSampleFreshness Capacity, StorageSampleFreshness Free, StorageCapacityAssessment Health)
+{
+    public StoragePairTiming PairTiming { get; init; }
+}
 
 public static class StorageObservationAssessment
 {
@@ -36,9 +41,26 @@ public static class StorageObservationAssessment
         return AssessCore(volume, observations, warningPercent, criticalPercent, reference, maximumAge);
     }
 
+    /// <summary>
+    /// Requires two individually fresh observations with no more than the allowed instant
+    /// separation. Beyond that limit, no combined health verdict is made from the pair.
+    /// </summary>
+    public static StorageFreshnessAssessment AssessContemporaneous(
+        string volume, IReadOnlyList<Observation> observations, decimal warningPercent, decimal criticalPercent,
+        DateTimeOffset reference, TimeSpan maximumAge, TimeSpan maximumPairSkew)
+    {
+        if (reference == default)
+            throw new ArgumentOutOfRangeException(nameof(reference));
+        if (maximumAge < TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(maximumAge));
+        if (maximumPairSkew < TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(maximumPairSkew));
+        return AssessCore(volume, observations, warningPercent, criticalPercent, reference, maximumAge, maximumPairSkew);
+    }
+
     private static StorageFreshnessAssessment AssessCore(
         string volume, IReadOnlyList<Observation> observations, decimal warningPercent, decimal criticalPercent,
-        DateTimeOffset? reference, TimeSpan maximumAge)
+        DateTimeOffset? reference, TimeSpan maximumAge, TimeSpan? maximumPairSkew = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(volume);
         ArgumentNullException.ThrowIfNull(observations);
@@ -47,6 +69,7 @@ public static class StorageObservationAssessment
         var capacityState = StorageSampleFreshness.Missing;
         var freeState = StorageSampleFreshness.Missing;
         long? capacity = null, free = null;
+        DateTimeOffset capacityAt = default, freeAt = default;
         foreach (Observation observation in observations)
         {
             if (!string.Equals(observation.Entity, volume, StringComparison.OrdinalIgnoreCase)
@@ -54,9 +77,9 @@ public static class StorageObservationAssessment
                 continue;
 
             if (observation.Field == CapacityField)
-                ReadBytes(observation, ref sawCapacity, ref capacity, ref capacityState);
+                ReadBytes(observation, ref sawCapacity, ref capacity, ref capacityState, ref capacityAt);
             else
-                ReadBytes(observation, ref sawFree, ref free, ref freeState);
+                ReadBytes(observation, ref sawFree, ref free, ref freeState, ref freeAt);
         }
 
         var assessment = StorageCapacityHealth.Classify(capacity, free, warningPercent, criticalPercent);
@@ -65,9 +88,19 @@ public static class StorageObservationAssessment
         else if (assessment.Status != StorageCapacityStatus.InvalidEvidence &&
             (capacityState == StorageSampleFreshness.Stale || freeState == StorageSampleFreshness.Stale))
             assessment = new(StorageCapacityStatus.Unknown, null);
-        return new(capacityState, freeState, assessment);
+        var timing = StoragePairTiming.Unassessed;
+        if (maximumPairSkew is TimeSpan limit &&
+            capacityState == StorageSampleFreshness.Fresh && freeState == StorageSampleFreshness.Fresh)
+        {
+            timing = (capacityAt - freeAt).Duration() > limit ? StoragePairTiming.Skewed : StoragePairTiming.Comparable;
+            if (timing == StoragePairTiming.Skewed)
+                assessment = new(capacity is <= 0 || free is < 0
+                    ? StorageCapacityStatus.InvalidEvidence : StorageCapacityStatus.Unknown, null);
+        }
+        return new(capacityState, freeState, assessment) { PairTiming = timing };
 
-        void ReadBytes(Observation evidence, ref bool seen, ref long? bytes, ref StorageSampleFreshness state)
+        void ReadBytes(Observation evidence, ref bool seen, ref long? bytes, ref StorageSampleFreshness state,
+            ref DateTimeOffset observedAt)
         {
             if (seen || evidence.Source != DriveInfoSource || evidence.Unit != "bytes"
                 || evidence.EvidenceType != "Observed" || evidence.ObservedAtUtc == default)
@@ -81,6 +114,7 @@ public static class StorageObservationAssessment
             if (evidence is { ValueStatus: "Present", Value: long count })
             {
                 bytes = count;
+                observedAt = evidence.ObservedAtUtc;
                 state = reference is not DateTimeOffset now ? StorageSampleFreshness.Fresh
                     : evidence.ObservedAtUtc > now ? StorageSampleFreshness.Invalid
                     : now - evidence.ObservedAtUtc > maximumAge ? StorageSampleFreshness.Stale

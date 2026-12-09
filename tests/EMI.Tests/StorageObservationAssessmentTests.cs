@@ -71,5 +71,23 @@ internal static class StorageObservationAssessmentTests
         check(Freshness(capacity, free with { ObservedAtUtc = observedAt.AddMinutes(3) }) is
             { Free: StorageSampleFreshness.Invalid, Health.Status: StorageCapacityStatus.InvalidEvidence },
             "A sample from the future is invalid and not classified as fresh");
+
+        StorageFreshnessAssessment Timed(params Observation[] evidence) =>
+            StorageObservationAssessment.AssessContemporaneous(volume, evidence, 20, 10,
+                observedAt.AddMinutes(2), TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(30));
+        var exactSkew = observedAt.AddSeconds(30).ToOffset(TimeSpan.FromHours(2));
+        check(Timed(free with { ObservedAtUtc = exactSkew }, capacity) is
+            { PairTiming: StoragePairTiming.Comparable, Health.Status: StorageCapacityStatus.Critical },
+            "Samples exactly at the skew limit are evaluated by absolute instant, not local offsets");
+        check(Timed(capacity, free with { ObservedAtUtc = exactSkew.AddTicks(1) }) is
+            { Capacity: StorageSampleFreshness.Fresh, Free: StorageSampleFreshness.Fresh,
+                PairTiming: StoragePairTiming.Skewed, Health.Status: StorageCapacityStatus.Unknown, Health.FreePercent: null },
+            "Two fresh but noncontemporaneous samples cannot yield a combined verdict");
+        check(Timed(capacity, free with { Value = null, ValueStatus = "NotAccessible" }) is
+            { PairTiming: StoragePairTiming.Unassessed, Free: StorageSampleFreshness.Missing },
+            "Pair timing is not inferred when a measurement is missing");
+        check(Timed(capacity, free with { Value = -1L, ObservedAtUtc = exactSkew.AddTicks(1) }) is
+            { PairTiming: StoragePairTiming.Skewed, Health.Status: StorageCapacityStatus.InvalidEvidence },
+            "Temporal skew does not hide an independently invalid negative measurement");
     }
 }
