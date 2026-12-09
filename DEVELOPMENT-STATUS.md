@@ -40,7 +40,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 
-| MOD-H53 | Codex | 2026-12-09 | src/EMI.Application/Analysis/ApplicationEnvironmentEvidence.cs and tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs; shared overlap: DEVELOPMENT-STATUS.md. | Other collectors and fixtures may proceed. |
 
 ## Wave H module-completion queue
 
@@ -63,7 +62,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD-H25 | Verified (portable partial) | Separate configured backup recurrence from observed run history | Portable bounded UTC declarations and synthetic run metadata only; no provider discovery, file reads, backup job creation or execution. |
 | DOC-01Y | Verified | Synchronize Wave H and regenerate the public rubric after Codex delivery | Documentation only; preserve Codex ledger ownership and record exact fixture scope without promoting any module. |
 | MOD-H12 | Verified (hosted scoped partial) | Carry bounded event-query coverage and independent retention evidence to the report boundary | Portable bounded cursor and the same approved synthetic channel only; no new source reads or product registration. |
-| MOD-H53 | In progress | Report approved application environment precedence without key names or values | Wave J06; opaque supplied key presence and independent source coverage. |
+| MOD-H53 | Verified (portable partial) | Report approved application environment precedence without key names or values | Wave J06; opaque supplied key presence and independent source coverage. Application source integration remains open. |
 | DOC-02C | Verified (documentation) | Publish the refreshed Module 15 rubric and Wave H checkpoint | Evidence snapshot generated and checked against the portable-verified ledger. |
 | MOD-H43 | Verified (portable parsing) | Parse supplied NuGet lock and assets files into versioned target-specific edges | Wave J05; synthetic lock v1/v2 and assets v3. Criterion 15.4 only. |
 | MOD-H35 | Verified (portable partial) | Project supplied MSIX/AppX declaration metadata into software report observations | Wave J04; synthetic manifests and read outcomes. Native inventory, Windows features and portable application sources remain open. |
@@ -1159,3 +1158,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H35 | Project supplied MSIX/AppX declaration metadata into software report observations | Release clean, 1501 portable assertions with five new report checks, schema and console smoke passed. Access state, decode status, architecture and version retain independent coverage. Package names, publishers and paths are excluded. Native inventory and criterion credit remain open. |
 | 2026-12-09 | MOD-H43 | Parse supplied NuGet lock and assets files into versioned target-specific edges | Release clean, 1515 portable assertions with 14 new parser checks, schema and console smoke passed. Missing, malformed, ambiguous, unsupported and over-limit inputs are distinct. Target-local version resolution excludes project rows and unrelated metadata. Criterion 15.4 only. |
 | 2026-12-09 | DOC-02C | Publish the refreshed Module 15 rubric and Wave H checkpoint | Generated status reproduced from the exact credited ledger at fa2a645. Module 15 is 4/6 with portable evidence and the project has 121/232 verified criteria. |
+| 2026-12-09 | MOD-H53 | Report approved application environment precedence without key names or values | Release clean, 1521 portable assertions including six new environment checks, schema and console smoke passed. The report retains separate application and machine counts and rejects foreign scope, unapproved keys and over-budget evidence. Application source integration and criterion credit remain open. |

@@ -1,10 +1,13 @@
 using EMI.Application.Analysis;
+using EMI.Domain;
+using System.Text.Json;
 
 internal static class ConfigurationPresencePrecedenceTests
 {
     public static void Run(Action<bool, string> check)
     {
         CheckFlagResolution(check);
+        CheckApplicationEnvironmentEvidence(check);
         const ConfigurationPresence present = ConfigurationPresence.Present;
         const ConfigurationPresence absent = ConfigurationPresence.Absent;
         const ConfigurationPresence unknown = ConfigurationPresence.Unknown;
@@ -106,6 +109,63 @@ internal static class ConfigurationPresencePrecedenceTests
         check(nullRejected, "Null outcome input is not evidence of absence");
 
     }
+    private static void CheckApplicationEnvironmentEvidence(Action<bool, string> check)
+    {
+        Guid scope = Guid.Parse("247a0feb-42f3-4848-bccf-92397390d34b");
+        Guid[] keys = Enumerable.Range(1, 5).Select(i => new Guid(i, 0, 0, new byte[8])).ToArray();
+        var approval = new ApplicationEnvironmentApproval(scope, keys);
+        const ApplicationEnvironmentSource app = ApplicationEnvironmentSource.Application;
+        const ApplicationEnvironmentSource machine = ApplicationEnvironmentSource.Machine;
+        var now = new DateTimeOffset(2026, 12, 9, 0, 0, 0, TimeSpan.Zero);
+        EnvironmentKeyObservation Row(int index, ApplicationEnvironmentSource source, EnvironmentKeyPresence presence) =>
+            new(scope, keys[index], source, presence);
+        EnvironmentKeyObservation[] supplied =
+        [
+            Row(0, app, EnvironmentKeyPresence.Present), Row(0, machine, EnvironmentKeyPresence.AccessDenied),
+            Row(1, app, EnvironmentKeyPresence.Absent), Row(1, machine, EnvironmentKeyPresence.Present),
+            Row(2, machine, EnvironmentKeyPresence.Present),
+            Row(3, app, EnvironmentKeyPresence.Present), Row(3, app, EnvironmentKeyPresence.Absent),
+            Row(3, machine, EnvironmentKeyPresence.Absent),
+            Row(4, app, EnvironmentKeyPresence.Absent), Row(4, machine, EnvironmentKeyPresence.Absent)
+        ];
+        var report = ApplicationEnvironmentEvidence.CreateReport(approval, supplied, now);
+        const string entity = "applicationEnvironment";
+        int Count(string name, string field) =>
+            (int)report.Observations.Single(item => item.Entity == name && item.Field == field).Value!;
+        check(report.Status == RunStatus.Partial && Count(entity, "applicationScopeWins") == 1 &&
+            Count(entity, "machineFallback") == 1 && Count(entity, "absentAtBothSources") == 1 &&
+            Count(entity, "unknown") == 1 && Count(entity, "ambiguous") == 1,
+            "Application wins, machine fallback, observed absence, unavailable precedence, and conflicts stay distinct");
+        check(Count(entity + ".machine", "accessDenied") == 1 && Count(entity + ".machine", "present") == 2 &&
+            Count(entity + ".application", "unavailable") == 1 && Count(entity + ".application", "conflicting") == 1,
+            "Machine and application source coverage remain independent of the precedence outcome");
+        string rendered = JsonSerializer.Serialize(report);
+        check(!rendered.Contains(scope.ToString(), StringComparison.Ordinal) &&
+            keys.All(key => !rendered.Contains(key.ToString(), StringComparison.Ordinal)) &&
+            rendered == JsonSerializer.Serialize(ApplicationEnvironmentEvidence.CreateReport(
+                approval, [.. supplied.Reverse(), supplied[0]], now)),
+            "Reports omit scope and opaque key references, and ordering or duplicates cannot change counts");
+
+        var wrongScope = supplied[0] with { ScopeId = Guid.NewGuid() };
+        var wrongKey = supplied[0] with { KeyReference = Guid.NewGuid() };
+        check(ApplicationEnvironmentEvidence.CreateReport(approval, [.. supplied, wrongScope], now) is
+                { Status: RunStatus.AccessDenied, Observations.Count: 0 } &&
+            ApplicationEnvironmentEvidence.CreateReport(approval, [.. supplied, wrongKey], now) is
+                { Status: RunStatus.AccessDenied, Observations.Count: 0 },
+            "Evidence outside the approved application or selected keys contributes no report rows");
+        check(ApplicationEnvironmentEvidence.CreateReport(approval with
+                { ApprovedKeyReferences = [keys[0], keys[0]] }, [], now) is
+                { Status: RunStatus.Failed, ErrorCode: "InvalidEnvironmentEvidence", Observations.Count: 0 } &&
+            ApplicationEnvironmentEvidence.CreateReport(approval,
+                [supplied[0] with { Source = (ApplicationEnvironmentSource)99 }], now) is
+                { Status: RunStatus.Failed, ErrorCode: "InvalidEnvironmentEvidence", Observations.Count: 0 },
+            "An ambiguous approval or unrecognized scope classification fails without partial output");
+        check(ApplicationEnvironmentEvidence.CreateReport(approval,
+                Enumerable.Repeat(supplied[0], ApplicationEnvironmentEvidence.MaximumObservations + 1).ToArray(), now) is
+                { ErrorCode: "EnvironmentEvidenceLimitExceeded", Observations.Count: 0 },
+            "The supplied environment evidence budget covers duplicate inputs before aggregation");
+    }
+
     private static void CheckFlagResolution(Action<bool, string> check)
     {
         var scope = Guid.Parse("247a0feb-42f3-4848-bccf-92397390d34b");
