@@ -35,12 +35,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-J18 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 136/232 (58.6%). Wave H has fifteen finished tasks, twenty-one newly credited criteria, and twenty-one partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records eight completed criteria and twelve portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 137/232 (59.1%). Wave H has fifteen finished tasks, twenty-two newly credited criteria, and twenty-one partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records eight completed criteria and twelve portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-J18 | In progress | Publish verified scoped configuration export criterion | Documentation only. No live configuration files, broader formats or release claims. |
+| DOC-J18 | Verified | Publish verified scoped configuration export criterion | Documentation only. No live configuration files, broader formats or release claims. |
 | APP-13H | Verified (criterion complete) | Verify explicitly approved sanitized configuration reports across JSON and XML fixtures | Criterion 13.6 for currently supported JSON and inert XML appSettings, synthetic bytes only. Denied export does not parse input. Export only approved opaque references, source priority and presence status; no name, value, external source, file access or production fixture. |
 | DOC-J17 | Verified | Publish the verified static application fixture matrix criterion | Documentation only. No live discovery, Windows execution, general obfuscation detection or direct queue slot increase. |
 | APP-12K | Verified (criterion complete) | Verify publish-only and symbol-renamed application fixture matrix | Criterion 12.5 fixture acceptance only. Build benign source variants with known private symbol rename, inspect owned normal/single-file SDK outputs, unavailable evidence and report limitations. No general obfuscation detector or execution of the target files. |
@@ -1261,3 +1260,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-12K | Verify publish-only and symbol-renamed application fixture matrix | Fourteen focused checks per linux-x64 and win-x64 with SDK 10.0.404, plus 1610 .NET, 88 Python and console smoke. Confirmed publish-only vs unobserved, real SDK single-file files, a deliberately renamed private metadata symbol and unavailable inputs. No general obfuscation recognition, execution on Windows or verified live discovery. |
 | 2026-12-09 | DOC-J17 | Publish the verified static application fixture matrix criterion | Generated exact ledger snapshot and passed generator check. 136/232 (58.6%); module 12 has 4 of 5 criteria, no Windows runtime or real discovery claims. |
 | 2026-12-09 | APP-13H | Verify explicitly approved sanitized configuration reports across JSON and XML fixtures | Seven focused scoped JSON/XML export checks, 1610 .NET, 88 Python and console smoke; valid restricted HTML and JSON include only opaque references and resolution coverage, never keys or values. Missing/expired/mismatched export approval yields no data. Remaining format and real-provider criteria are not promoted. |
+| 2026-12-09 | DOC-J18 | Publish verified scoped configuration export criterion | Generated exact ledger snapshot and passed generator check. 137/232 (59.1%); module 13 has 3 of 6 criteria, no live configuration claims. |

@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [431f1ebb](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/431f1ebbbf15050ffa7849b6772eefda9a797e58).
+Evidence snapshot: **2026-12-09 UTC** at [88482ab4](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/88482ab4672f49623fc328a796f46802799edb96).
 
-**Implementation coverage: 136/232 criteria (58.6%).**
+**Implementation coverage: 137/232 criteria (59.1%).**
 Modules: 5 complete, 35 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -36,7 +36,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 10 | [Processes and performance](#module-10) | 5/8 (62%) | Partial | Scoped Windows |
 | 11 | [IIS infrastructure](#module-11) | 2/7 (28%) | Partial | Portable fixtures |
 | 12 | [Application discovery](#module-12) | 4/5 (80%) | Partial | Portable fixtures |
-| 13 | [Application configuration](#module-13) | 2/6 (33%) | Partial | Portable fixtures |
+| 13 | [Application configuration](#module-13) | 3/6 (50%) | Partial | Portable fixtures |
 | 14 | [Databases](#module-14) | 3/7 (42%) | Partial | Portable fixtures |
 | 15 | [Dependencies and packages](#module-15) | 4/6 (66%) | Partial | Portable fixtures |
 | 16 | [Application logs](#module-16) | 4/8 (50%) | Partial | Portable fixtures |
@@ -224,7 +224,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Open: Identify supported configuration sources within authorized roots and preserve source ownership.
 - Open: Parse approved formats with bounded safe handling and preserve provenance and override chains.
 - Open: Distinguish configured, inferred, verified and unavailable values with limited resolution of substitutions.
-- Open: Verify sensitive-value exclusion and authorized export behavior across fixtures.
+- Delivered (APP-13H): Verify sensitive-value exclusion and authorized export behavior across fixtures.
 
 ### Module 14
 
