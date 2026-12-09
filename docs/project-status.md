@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [6eec8390](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/6eec8390cc032988acba8de2c0ab8dce97f43aca).
+Evidence snapshot: **2026-12-09 UTC** at [cd5ac932](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/cd5ac93222a34bb49dc68c6de82d7a149c5c7130).
 
-**Implementation coverage: 147/232 criteria (63.4%).**
+**Implementation coverage: 148/232 criteria (63.8%).**
 Modules: 6 complete, 34 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
@@ -40,7 +40,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 14 | [Databases](#module-14) | 5/7 (71%) | Partial | Portable fixtures |
 | 15 | [Dependencies and packages](#module-15) | 5/6 (83%) | Partial | Portable fixtures |
 | 16 | [Application logs](#module-16) | 7/8 (87%) | Partial | Portable fixtures |
-| 17 | [Certificates and PKI](#module-17) | 8/10 (80%) | Partial | Scoped Windows |
+| 17 | [Certificates and PKI](#module-17) | 9/10 (90%) | Partial | Scoped Windows |
 | 18 | [Windows event logs](#module-18) | 2/5 (40%) | Partial | Scoped Windows |
 | 19 | [File system](#module-19) | 4/7 (57%) | Partial | Scoped Windows |
 | 20 | [Scheduled tasks](#module-20) | 2/5 (40%) | Partial | Scoped Windows |
@@ -275,7 +275,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-17J): Summarize the duration of public certificate validity intervals independently from current expiry and trust.
 - Open: Cover additional approved stores and preserve the same certificate's distinct store associations.
 - Delivered (MOD-G55): Separate expiry from chain trust and preserve explicitly unchecked revocation coverage.
-- Open: Verify authorized local binding associations and offline behavior without private key access.
+- Delivered (APP-17C): Verify authorized local binding associations and offline behavior without private key access.
 
 ### Module 18
 
