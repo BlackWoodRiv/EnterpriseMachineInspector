@@ -40,6 +40,9 @@ public sealed class WindowsNetworkCollector : ICollector
         int sampledAdapters = Math.Min(adapters.Length, MaximumAdapters);
         int ipv4Observed = 0, ipv6Observed = 0, addressingIncomplete = 0, unresolvedStates = 0;
         var states = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        const string ipv4Source = "IPInterfaceProperties.GetIPv4Properties";
+        const string ipv6Source = "IPInterfaceProperties.GetIPv6Properties";
+        var mtuCoverage = new Dictionary<(string Family, string Status), int>();
         foreach (var adapter in adapters.Take(MaximumAdapters))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -107,32 +110,36 @@ public sealed class WindowsNetworkCollector : ICollector
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            const string ipv4Source = "IPInterfaceProperties.GetIPv4Properties";
             try
             {
                 var ipv4 = adapter.ReadIpv4();
                 string status = ipv4 is null ? "NotApplicable" : "Present";
                 Add(entity, "ipv4InterfaceIndex", ipv4?.Index, ipv4Source, valueStatus: status);
-                Add(entity, "ipv4Mtu", ipv4?.Mtu, ipv4Source, "bytes", status);
+                string mtuStatus = ipv4 is null ? "NotApplicable" : ipv4.Mtu > 0 ? "Present" : "Unresolved";
+                Add(entity, "ipv4Mtu", mtuStatus == "Present" ? ipv4?.Mtu : null, ipv4Source, "bytes", mtuStatus);
+                CountMtu("ipv4", mtuStatus);
                 Add(entity, "ipv4DhcpEnabled", ipv4?.DhcpEnabled, ipv4Source, valueStatus: status);
             }
             catch (Exception ex) when (ex is NetworkInformationException or UnauthorizedAccessException)
             {
                 Add(entity, "ipv4InterfaceProperties", null, ipv4Source, valueStatus: "NotAccessible");
+                CountMtu("ipv4", "NotAccessible");
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            const string ipv6Source = "IPInterfaceProperties.GetIPv6Properties";
             try
             {
                 var ipv6 = adapter.ReadIpv6();
                 string status = ipv6 is null ? "NotApplicable" : "Present";
                 Add(entity, "ipv6InterfaceIndex", ipv6?.Index, ipv6Source, valueStatus: status);
-                Add(entity, "ipv6Mtu", ipv6?.Mtu, ipv6Source, "bytes", status);
+                string mtuStatus = ipv6 is null ? "NotApplicable" : ipv6.Mtu > 0 ? "Present" : "Unresolved";
+                Add(entity, "ipv6Mtu", mtuStatus == "Present" ? ipv6?.Mtu : null, ipv6Source, "bytes", mtuStatus);
+                CountMtu("ipv6", mtuStatus);
             }
             catch (Exception ex) when (ex is NetworkInformationException or UnauthorizedAccessException)
             {
                 Add(entity, "ipv6InterfaceProperties", null, ipv6Source, valueStatus: "NotAccessible");
+                CountMtu("ipv6", "NotAccessible");
             }
 
             void Add(string recordEntity, string field, object? value, string source, string? unit = null,
@@ -147,6 +154,15 @@ public sealed class WindowsNetworkCollector : ICollector
         AddCount("adaptersWithObservedIpv4Unicast", ipv4Observed, AddressSource);
         AddCount("adaptersWithObservedIpv6Unicast", ipv6Observed, AddressSource);
         AddCount("adaptersWithIncompleteAddressing", addressingIncomplete, AddressSource);
+        foreach (var (family, source) in new[] { ("ipv4", ipv4Source), ("ipv6", ipv6Source) })
+        {
+            foreach (var status in new[] { "Present", "NotApplicable", "NotAccessible", "Unresolved" })
+                AddCount(family + "Mtu" + status, mtuCoverage.GetValueOrDefault((family, status)), source);
+        }
+
+        void CountMtu(string family, string status) =>
+            mtuCoverage[(family, status)] = mtuCoverage.GetValueOrDefault((family, status)) + 1;
+
         foreach (var (state, count) in states)
             AddCount("observedState" + state, count, "NetworkInterface.OperationalStatus");
 

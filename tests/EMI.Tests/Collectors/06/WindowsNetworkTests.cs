@@ -114,6 +114,33 @@ internal static class WindowsNetworkTests
             capped.Observations.Single(item => item.Field == "adaptersWithObservedIpv4Unicast").Value is 1 &&
             capped.ErrorCode == "NetworkInventoryLimit",
             "A truncated address sample counts actually observed families but keeps incomplete coverage explicit");
+        var mtuCases = await new WindowsNetworkCollector(() => true, () =>
+        [
+            adapter,
+            inaccessible,
+            adapter with
+            {
+                Id = "malformed-mtu", ReadIpv4 = () => new WindowsNetworkCollector.Ipv4Settings(12, 0, true),
+                ReadIpv6 = () => new WindowsNetworkCollector.Ipv6Settings(15, -1)
+            },
+            adapter with
+            {
+                Id = "denied-ipv4", ReadIpv4 = () => throw new UnauthorizedAccessException(), ReadIpv6 = () => null
+            }
+        ]).CollectAsync(default);
+        Observation MtuSummary(string field) => mtuCases.Observations.Single(item =>
+            item.Entity == "network:coverage" && item.Field == field);
+        check(new[] { "ipv4", "ipv6" }.All(family =>
+            new[] { "Present", "NotApplicable", "NotAccessible", "Unresolved" }.All(status =>
+                MtuSummary(family + "Mtu" + status) is
+                    { Value: 1, Classification: DataClassification.Restricted, EvidenceType: "Inferred", Unit: "count" })),
+            "Each local address family independently counts supported, denied, absent, and malformed MTU evidence");
+        check(mtuCases.Observations.Where(item => item.Entity == "adapter:malformed-mtu" &&
+                item.Field is "ipv4Mtu" or "ipv6Mtu").All(item => item.Value is null && item.ValueStatus == "Unresolved") &&
+            mtuCases.Observations.Any(item => item.Entity == "adapter:malformed-mtu" &&
+                item.Field == "ipv4DhcpEnabled" && item.Value is true),
+            "An unusable MTU does not invalidate independently observed interface settings");
+
         var unsupported = new WindowsNetworkCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "06") is WindowsNetworkCollector,

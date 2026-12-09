@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
-| WIN-06G | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/06/WindowsNetworkCollector.cs, tests/EMI.Tests/Collectors/06/WindowsNetworkTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -38,7 +37,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-06G | In progress | Emit aggregate interface MTU coverage by address family | Aggregate bounded existing local values; no new native calls, addresses, or network activity. |
+| WIN-06G | Verified (portable) | Emit aggregate interface MTU coverage by address family | Portable fixtures verified; no network activity or extra reads. |
 | WIN-10E | Verified (portable) | Summarize accessible process-handle count metadata when supported | Portable fixtures verified; no handle names, types, targets or per-process handle output. |
 | WIN-09J | Verified (portable) | Break down automatic-start delayed flag availability | Portable fixtures verified; no additional native calls. |
 | WIN-09I | Verified (portable) | Summarize service runtime states lacking usable process IDs | Portable fixtures verified; exact Windows PID coverage validation is separate. |
@@ -684,3 +683,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-09J | Break down automatic-start delayed flag availability | Release build without warnings; 1099 .NET assertions and 86 Python tests passed. Counts enabled, disabled and unavailable delayed-start flags only among services known configured for automatic start. Runtime status remains independent. |
 | 2026-12-09 | WIN-10E | Summarize accessible process-handle count metadata when supported | Release build without warnings; 1101 .NET assertions and 86 Python tests passed. Aggregates the bounded local scalar process handle counts in 64 bits and reports separate denied and unresolved coverage. No handle evidence means an unavailable total, not zero. |
 | 2026-12-09 | APP-13D | Integrate and verify Pedram's bounded configuration outcome summary | Integrated the two original files authored by pedramsaharkhiz in closed unmerged PR #2, source 0e85ded. Build passed without warnings, with 1105 .NET assertions and 86 Python tests. Unknown, ambiguous and invalid evidence remain distinct from absence; over-limit input yields no partial counts, with no names or values. |
+| 2026-12-09 | WIN-06G | Emit aggregate interface MTU coverage by address family | Release build without warnings; 1107 .NET assertions and 86 Python tests passed. Separately counts usable, denied, not applicable and malformed MTU values per local address family. Restricted classification retained. |
