@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H03B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/IisPoolLifecycleReportEvidence.cs, tests/EMI.IisPoolReport.Fixtures/EMI.IisPoolReport.Fixtures.csproj, tests/EMI.IisPoolReport.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H03B | In progress | Project scoped IIS pool lifecycle into standard report observations | Wave J09; supplied synthetic runtime and configuration only. No IIS activity, actual pool names, endpoints, live reads, or APP-16K edits. |
+| MOD-H03B | Verified (portable partial) | Project scoped IIS pool lifecycle into standard report observations | Wave J09; supplied synthetic runtime and configuration only. No IIS activity, actual pool names, endpoints, live reads, or APP-16K edits. |
 | MOD-H59B | Verified (portable partial) | Enforce restricted report classification for supplied activation and licensing metadata | Wave J08; supplied synthetic enum coverage only. No product keys, entitlement claims, native licensing reads or network. |
 | MOD-H58B | Verified (portable partial) | Compare canonical firewall policy flags without exposing configuration values | Wave J07; supplied synthetic configured firewall flags only. No live firewall, rules, policy writes, or raw values. |
 | DOC-J03 | Verified | Publish six verified direct-queue slices and preserve disjoint work | Documentation only; preserve Codex work, do not claim portable slices as whole criteria. |
@@ -1179,3 +1178,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H50 | Normalize supplied signed-driver records and match them to the SCM sample | Release clean, 1561 portable assertions including six new signed-driver checks, schema and console smoke passed. Provider, version, date, reported signature and signer retain independent coverage. Conflicting and unmatched records cannot assert metadata. Native acquisition and criterion credit remain open. |
 | 2026-12-09 | MOD-H58B | Compare canonical firewall policy flags without exposing configuration values | Release and focused builds clean; 9 firewall drift checks, 1555 main .NET assertions, 88 Python tests and interactive console smoke passed. Stable config comparison handles canonical Boolean flags, matching policy provenance, explicit readable absence, unknown/ambiguous states and no emitted values. Existing Windows Time regression suite passes; no real policy collection or mutation. |
 | 2026-12-09 | MOD-H59B | Enforce restricted report classification for supplied activation and licensing metadata | Release 0 warnings/errors, 1565 portable assertions (four new licensing checks), 88 Python tests and interactive console smoke passed. Tests verify restricted activation/channel in validated JSON and HTML, independent NotCollected status, and unchanged internal edition-only evidence. No live activation provider, key reads, or entitlement conclusion. |
+| 2026-12-09 | MOD-H03B | Project scoped IIS pool lifecycle into standard report observations | Release and focused builds clean; 9 IIS report checks through standard JSON and HTML, 1565 main .NET assertions, 88 Python tests and interactive console smoke passed. Kept configured auto-start/periodic recycling distinct from worker and pool observations, conflicts, missing evidence and time limits. No live IIS read, worker activation or rubric credit. |
