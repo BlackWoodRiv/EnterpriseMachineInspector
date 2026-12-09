@@ -1,9 +1,13 @@
+using EMI.Reporting;
+using EMI.Domain;
+using System.Text.Json;
 using EMI.Application.Analysis;
 
 internal static class FirewallProfilePolicyEvidenceTests
 {
     internal static void Run(Action<bool, string> check)
     {
+        CheckApprovedFilterAssociations(check);
         const FirewallProfileScope domain = FirewallProfileScope.Domain;
         const FirewallProfileScope privateProfile = FirewallProfileScope.Private;
         const FirewallProfileScope publicProfile = FirewallProfileScope.Public;
@@ -37,5 +41,68 @@ internal static class FirewallProfilePolicyEvidenceTests
         try { operation(); }
         catch (ArgumentException) { return true; }
         return false;
+    }
+    private static void CheckApprovedFilterAssociations(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), foreign = Guid.NewGuid(), rule = Guid.NewGuid(), other = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.FromHours(3.5));
+        var declaration = new SuppliedFirewallRule(scope, rule, now.AddMinutes(-1),
+            SuppliedFirewallDirection.Inbound, SuppliedFirewallAction.Block);
+        SuppliedFirewallFilter[] rows =
+        [
+            new(scope, rule, now, FirewallFilterFamily.Address, FirewallFilterState.Observed, FirewallFilterCategory.RestrictedAddress),
+            new(scope, rule, now, FirewallFilterFamily.Port, FirewallFilterState.Observed, FirewallFilterCategory.RestrictedPort),
+            new(scope, rule, now, FirewallFilterFamily.Application, FirewallFilterState.Observed, FirewallFilterCategory.ApplicationReference),
+            new(scope, rule, now, FirewallFilterFamily.Service, FirewallFilterState.Observed, FirewallFilterCategory.ServiceReference),
+            new(scope, rule, now, FirewallFilterFamily.Protocol, FirewallFilterState.Observed, FirewallFilterCategory.Tcp)
+        ];
+        Collection Project(SuppliedFirewallRule[] declarations, params SuppliedFirewallFilter[] captured) =>
+            ApprovedFirewallFilterReport.Project(scope, [rule], declarations, captured, now);
+        Observation Get(Collection report, string suffix, string field) =>
+            report.Observations.Single(row => row.Entity == "firewall.approvedRule:1" + suffix && row.Field == field);
+
+        var valid = Project([declaration], [.. rows, rows[0], rows[0] with { Scope = foreign }, rows[1] with { RuleReference = other }]);
+        check(valid.Status == RunStatus.Success &&
+            Get(valid, "", "declaredAction").Value is "Block" &&
+            Get(valid, ".Address", "declaredFilterCategory").Value is "RestrictedAddress" &&
+            Get(valid, ".Port", "declaredFilterCategory").Value is "RestrictedPort" &&
+            Get(valid, ".Application", "declaredFilterCategory").Value is "ApplicationReference" &&
+            Get(valid, ".Service", "declaredFilterCategory").Value is "ServiceReference" &&
+            Get(valid, ".Protocol", "declaredFilterCategory").Value is "Tcp" &&
+            valid.Observations.All(row => row.ObservedAtUtc.Offset == TimeSpan.Zero),
+            "Approved local rule selects only exact same-scope filter declarations for the five filter families.");
+        var limited = Project([declaration], rows[0] with { Category = null, State = FirewallFilterState.AccessDenied },
+            rows[1] with { Category = FirewallFilterCategory.AnyDeclared }, rows[4] with { ObservedAt = now.AddHours(-1) });
+        check(limited.Status == RunStatus.Partial &&
+            Get(limited, ".Address", "filterCoverage").Value is "AccessDenied" &&
+            Get(limited, ".Application", "filterCoverage").Value is "NotCollected" &&
+            Get(limited, ".Protocol", "filterCoverage").Value is "OutsideComparisonWindow" &&
+            Get(limited, ".Port", "declaredFilterCategory").Value is "AnyDeclared",
+            "Denied, missing and stale fields do not become implicitly unrestricted filters.");
+        var conflict = Project([declaration], rows[1], rows[1] with { Category = FirewallFilterCategory.AnyDeclared },
+            rows[2] with { Category = FirewallFilterCategory.Tcp });
+        var badRule = Project([declaration, declaration with { Action = SuppliedFirewallAction.Allow }], rows);
+        check(Get(conflict, ".Port", "filterCoverage").Value is "Ambiguous" &&
+            Get(conflict, ".Application", "filterCoverage").Value is "InvalidEvidence" &&
+            Get(badRule, "", "ruleCoverage").Value is "Ambiguous" && badRule.Observations.Count == 1,
+            "Contradictory rule and malformed filter associations cannot choose arbitrary declarations.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-firewall-filters-");
+        try
+        {
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("07", "Windows Firewall"), now, now, 0, valid)]);
+            ReportWriter.Write(scan, directory);
+            var validator = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
+            check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("declaredFilterCategory", StringComparison.Ordinal) &&
+                html.Contains("No firewall operation", StringComparison.Ordinal) &&
+                new[] {scope, rule, foreign, other}.All(identifier => !html.Contains(identifier.ToString("N"), StringComparison.Ordinal) &&
+                    !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
+                "Standard reports preserve categories only, with no rule identity or endpoint assessment.");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 }
