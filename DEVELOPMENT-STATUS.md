@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| DOC-01E | Jarvis | 2026-12-09 | docs/project-status.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-01E | In progress | Publish updated certificate and application-health rubric evidence | Regenerate from exactly published criteria; preserve tests-only availability and full release prerequisites. |
 | MODULE-01J | Verified (rubric reconciliation) | Credit verified certificate scope and typed application-health criteria | Exactly two fully scoped criteria; module grades and open live/availability scenarios unchanged. |
 | MOD-G32 | Verified (portable implementation) | Derive scoped site, pool, service and process readiness from typed observations | Portable normalized analysis verified. Availability, live data collection and correlation remain separate. |
 | MOD-G55 | Verified (portable implementation) | Expose unchecked certificate trust and revocation separately from expiry | Portable fixtures pass. Exact hosted scope check pending; no trust, revocation or key access. |
