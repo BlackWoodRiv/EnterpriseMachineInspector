@@ -1,0 +1,30 @@
+name: Disposable Windows backup metadata fixture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/backup-metadata-fixture.yml'
+      - 'src/EMI.Infrastructure.Windows/Security/WindowsDirectoryBoundary.BackupAttributes.cs'
+      - 'src/EMI.Infrastructure.Windows/Collectors/30/WindowsBackupFileMetadataReader.cs'
+      - 'src/EMI.Application/Analysis/BackupFileMetadataReportEvidence.cs'
+      - 'tests/EMI.WindowsBackupMetadataSmoke/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup-metadata-only:
+    if: github.repository == 'BlackWoodRiv/EnterpriseMachineInspector' && github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Verify only approved synthetic backup metadata
+        run: dotnet run --project tests/EMI.WindowsBackupMetadataSmoke -c Release
