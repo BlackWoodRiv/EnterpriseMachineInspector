@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 | WAVE-30D-PLAN | Jarvis | 2026-12-09 | docs/report-followup-wave.md; no other owned implementation paths | Independent work outside those paths can proceed |
+| WIN-03E | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/03/WindowsHardwareCollector.cs, tests/EMI.Tests/Collectors/03/WindowsHardwareTests.cs; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -253,6 +254,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-31X | Verified (portable CLI) | Expose a source build identifier without changing the existing version output | Use informational version Git suffix when present; no credentials, paths or unverified revision claims |
 | REPORT-31Y | Verified (portable); browser CI pending | Redesign module navigation and keep report detail disclosures initially closed | Offline synthetic dashboard with keyboard and no-JavaScript fallback; legacy report bundle contract unchanged |
 | WAVE-30D-PLAN | In progress | Record the next 30 maintenance and verification tasks after the report navigation change | Queue only; each implementation receives its own reservation and verification |
+| WIN-03E | In progress | Observe the Windows process page size in hardware inventory | Read-only runtime metadata; Windows smoke remains separate |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
