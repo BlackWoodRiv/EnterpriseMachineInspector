@@ -44,9 +44,15 @@ def run_smoke(dotnet, emi, summary_bytes):
     counts = Counter(run["result"]["status"] for run in summary["runs"])
     expected_coverage = {"status": summary["status"], "total": len(summary["runs"])}
     expected_coverage.update({status[0].lower() + status[1:]: counts[status] for status in STATUSES})
-    expected_csv = [["module_id", "status"]] + sorted(
-        [run["collector"]["id"], run["result"]["status"]] for run in summary["runs"]
-    )
+    def coverage_rows(document):
+        return sorted((run["collector"]["id"], run["result"]["status"]) for run in document["runs"])
+
+    def expected_text(document):
+        return "Module  Status\n------  ------\n" + "".join(
+            f"{module_id}      {status}\n" for module_id, status in coverage_rows(document)
+        )
+
+    expected_csv = [["module_id", "status"]] + [list(row) for row in coverage_rows(summary)]
     require(bool(summary["runs"]) and summary["status"] == "Partial",
             "The supplied synthetic summary should exercise partial coverage")
 
@@ -81,6 +87,16 @@ def run_smoke(dotnet, emi, summary_bytes):
         require(exported.returncode == 0 and not exported.stderr and
                 list(csv.reader(io.StringIO(exported.stdout))) == expected_csv,
                 "CSV must emit only the sorted module ID and status rows")
+
+        # Force reverse catalog order so exact output independently tests sorting.
+        shuffled = deepcopy(summary)
+        shuffled["runs"] = sorted(shuffled["runs"], key=lambda run: run["collector"]["id"], reverse=True)
+        shuffled_path = root / "reverse-ordered-module-fixture"
+        write_bundle(shuffled_path, shuffled, json.dumps(shuffled).encode("utf-8"))
+        exported_text = review("--report", shuffled_path, "--format", "coverage-text")
+        require(exported_text.returncode == 0 and not exported_text.stderr and
+                exported_text.stdout == expected_text(shuffled),
+                "Text must emit only the aligned heading and sorted module ID and status rows")
 
         capacity = deepcopy(summary)
         capacity_directory = root / "synthetic-capacity-private-directory"
@@ -125,10 +141,11 @@ def run_smoke(dotnet, emi, summary_bytes):
             require(rejected.returncode == 4 and not rejected.stderr and
                     json.loads(rejected.stdout) == {"code": code},
                     f"JSON must fail closed with {code}")
-            rejected_csv = review("--report", directory, "--format", "coverage-csv")
-            require(rejected_csv.returncode == 4 and not rejected_csv.stdout and
-                    json.loads(rejected_csv.stderr) == {"code": code},
-                    f"CSV must fail closed without header or rows for {code}")
+            for format_name in ("coverage-csv", "coverage-text"):
+                rejected_export = review("--report", directory, "--format", format_name)
+                require(rejected_export.returncode == 4 and not rejected_export.stdout and
+                        json.loads(rejected_export.stderr) == {"code": code},
+                        f"{format_name} must fail closed without header or rows for {code}")
 
         # Rewrite both the artifact hashes and checksum list: these cases must exercise
         # review semantics after integrity verification, not the hash mismatch branch.
@@ -162,6 +179,11 @@ def run_smoke(dotnet, emi, summary_bytes):
         require(all(marker not in restricted_json.stdout for marker in hidden),
                 "Restricted evidence must remain absent from aggregate JSON")
 
+        restricted_text = review("--report", restricted_path, "--format", "coverage-text")
+        require(restricted_text.returncode == 0 and not restricted_text.stderr and
+                restricted_text.stdout == expected_text(restricted),
+                "Restricted evidence must not add metadata or values to the text projection")
+
         tampered = root / "same-size-tampered"
         write_bundle(tampered, summary, summary_bytes)
         target = tampered / "summary.json"
@@ -171,13 +193,7 @@ def run_smoke(dotnet, emi, summary_bytes):
         changed[position] = 9 if changed[position] != 9 else 32
         target.write_bytes(changed)
         require(target.stat().st_size == len(summary_bytes), "Tampered fixture must remain the same size")
-        bad_json = review("--report", tampered)
-        require(bad_json.returncode == 4 and json.loads(bad_json.stdout) == {"code": "ArtifactHashMismatch"},
-                "Invalid bundle must return an integrity code without preview data")
-        bad_csv = review("--report", tampered, "--format", "coverage-csv")
-        require(bad_csv.returncode == 4 and not bad_csv.stdout and
-                json.loads(bad_csv.stderr) == {"code": "ArtifactHashMismatch"},
-                "Invalid bundle must emit no CSV header or rows")
+        require_bundle_error(tampered, "ArtifactHashMismatch")
 
         for args in ((), ("--report",), ("--format", "json"), ("--report", good, "--format", "xml"),
                      ("--report", good, "--report", good), ("--report", "--bogus")):
@@ -194,7 +210,7 @@ def main():
         summary = source.read(16 * 1024 * 1024 + 1)
     require(0 < len(summary) <= 16 * 1024 * 1024, "Expected a bounded synthetic summary")
     run_smoke(args.dotnet, args.emi.resolve(strict=True), summary)
-    print("Review fixture smoke passed: aggregate JSON, minimal CSV, capacity assessment, classification, validated rejection, tamper and invalid arguments.")
+    print("Review fixture smoke passed: aggregate JSON, minimal CSV/text, capacity assessment, classification, validated rejection, tamper and invalid arguments.")
 
 
 if __name__ == "__main__":
