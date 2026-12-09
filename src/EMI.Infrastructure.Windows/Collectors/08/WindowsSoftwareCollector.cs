@@ -42,6 +42,7 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             int scanned = 0;
             int included = 0;
             int unavailable = 0, unnamed = 0;
+            int versionReported = 0, publisherReported = 0;
             bool truncated = false;
             string sourceStatus = "Present";
             try
@@ -73,6 +74,8 @@ public sealed partial class WindowsSoftwareCollector : ICollector
                     AddField(path, "displayName", entry.DisplayName);
                     AddField(path, "displayVersion", entry.DisplayVersion);
                     AddField(path, "publisher", entry.Publisher);
+                    if (HasUsableMetadata(entry.DisplayVersion)) versionReported++;
+                    if (HasUsableMetadata(entry.Publisher)) publisherReported++;
                     var declaredDate = entry.DeclaredDate ?? new RegistrationDate(null, "Missing");
                     observations.Add(new Observation(path, "registeredInstallDate", declaredDate.IsoDate,
                         path + "\\InstallDate", DateTimeOffset.UtcNow, ValueStatus: declaredDate.Status, EvidenceType: "Configured"));
@@ -94,7 +97,13 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             observations.Add(new Observation(source.Path, "registrationSampleCoverage", sampleCoverage, source.Path, now,
                 EvidenceType: "Inferred"));
             foreach (var (field, count) in new (string, int)[]
-                { ("sampledRegistrations", scanned), ("unavailableRegistrations", unavailable), ("unnamedRegistrations", unnamed) })
+                {
+                    ("sampledRegistrations", scanned), ("unavailableRegistrations", unavailable),
+                    ("unnamedRegistrations", unnamed), ("namedRegistrationsWithVersion", versionReported),
+                    ("namedRegistrationsWithoutUsableVersion", included - versionReported),
+                    ("namedRegistrationsWithPublisher", publisherReported),
+                    ("namedRegistrationsWithoutUsablePublisher", included - publisherReported)
+                })
                 observations.Add(new Observation(source.Path, field, unreadable ? null : count, source.Path, now,
                     "count", unreadable ? sourceStatus : "Present", EvidenceType: "Inferred"));
         }
@@ -110,6 +119,9 @@ public sealed partial class WindowsSoftwareCollector : ICollector
                 DateTimeOffset.UtcNow, ValueStatus: status, EvidenceType: "Configured"));
         }
     }
+
+    private static bool HasUsableMetadata(string? value) =>
+        value is { Length: <= MaximumFieldLength } && !string.IsNullOrWhiteSpace(value);
 
     private static IReadOnlyList<RegistrySource> LocalSources()
     {

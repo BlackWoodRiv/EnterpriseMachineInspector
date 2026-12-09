@@ -68,6 +68,32 @@ internal static class WindowsSoftwareTests
             samples == WindowsSoftwareCollector.MaximumEntriesPerSource,
             "The counts describe the bounded sample, not the extra candidate used to detect truncation");
 
+        var metadata = await new WindowsSoftwareCollector(() => true, () =>
+        [
+            new RegistrySource("machine", _ =>
+            [
+                new Registration("reported", "Product", "2.0", "Vendor"),
+                new Registration("blank", "Product", "   ", "Vendor"),
+                new Registration("oversized", "Product", "1.0", new string('x', 4097)),
+                new Registration("unnamed", null, "2.0", "Vendor"),
+                new Registration("denied", null, null, null, "NotAccessible")
+            ]),
+            new RegistrySource("empty", _ => []),
+            new RegistrySource("inaccessible", _ => throw new UnauthorizedAccessException())
+        ]).CollectAsync(default);
+        Observation Summary(string scope, string field) =>
+            metadata.Observations.Single(item => item.Entity == scope && item.Field == field);
+        check(Summary("machine", "namedRegistrationsWithVersion") is { Value: 2, Unit: "count", EvidenceType: "Inferred" } &&
+            Summary("machine", "namedRegistrationsWithoutUsableVersion").Value is 1 &&
+            Summary("machine", "namedRegistrationsWithPublisher").Value is 2 &&
+            Summary("machine", "namedRegistrationsWithoutUsablePublisher").Value is 1 &&
+            Summary("machine", "registrationSampleCoverage").Value is "Partial",
+            "Metadata counts use only readable named registrations and classify blank or oversized values as unusable");
+        check(Summary("empty", "namedRegistrationsWithVersion") is { Value: 0, ValueStatus: "Present" } &&
+            Summary("inaccessible", "namedRegistrationsWithVersion") is { Value: null, ValueStatus: "NotAccessible" } &&
+            Summary("inaccessible", "namedRegistrationsWithoutUsablePublisher").Value is null,
+            "An inaccessible view never substitutes observed zero metadata");
+
         var unsupported = new WindowsSoftwareCollector(() => false, () => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "08") is WindowsSoftwareCollector,
