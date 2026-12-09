@@ -28,6 +28,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | REPORT-31D | Jarvis | 2026-12-09 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardFilterTests.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | REPORT-31Q | Jarvis | 2026-12-09 | tests/EMI.Tests/Reporting/WorkbookCompatibilityTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
+| REPORT-31R | Jarvis | 2026-12-09 | src/EMI.Console/Program.cs, docs/report-review.md; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -239,6 +240,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | APP-15B | Verified (portable) | Detect inconsistent normalized dependency relationship evidence with no package identifiers retained | Synthetic opaque keys, no feed or advisories |
 | REL-05G | Verified (synthetic CLI) | Create safe candidate artifact summary from verified checksum metadata without file reads | Explicit manifest bytes; no provenance or live package inspection |
 | REPORT-31Q | In progress | Test old-bundle and export integrity compatibility fixtures independently | Synthetic old and current fixture contracts |
+| REPORT-31R | In progress | Verify workbook export metadata through a dedicated local CLI command | Use bounded workbook integrity, exact file allowlist and validated local paths |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
