@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| WIN-21B | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/21/WindowsStartupCollector.cs, tests/EMI.Tests/Collectors/21/WindowsStartupTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -37,6 +38,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-21B | In progress | Distinguish empty and inaccessible local startup declaration views using fixtures | Add named-registration view coverage only, preserving existing lookup scope and excluding startup command values. |
 | REVIEW-F15 | Verified (source review) | Audit synthetic application-log analysis fixture coverage | Source audit complete; production ingestion and retention claims remain outside this task. |
 | WIN-20B | Verified (portable) | Preserve per-folder availability when another fixed local task folder is absent | Portable fixtures verified; no further folders, task actions or principals read. |
 | REVIEW-F14 | Verified (source review) | Audit synthetic database metadata and provider evidence contracts | Source audit complete; provider hint and connectivity claims remain separate. |
