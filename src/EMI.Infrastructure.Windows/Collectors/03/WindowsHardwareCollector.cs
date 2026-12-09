@@ -33,10 +33,11 @@ public sealed partial class WindowsHardwareCollector : ICollector
     private readonly Func<uint> readAllocationGranularity;
     private readonly Func<CancellationToken, WindowsProcessorTopology.PackageAssessment> readPackages;
     private readonly Func<CancellationToken, WindowsProcessorTopology.CoreAssessment> readCores;
+    private readonly Func<CancellationToken, WindowsProcessorTopology.CacheAssessment> readCaches;
 
     public WindowsHardwareCollector() : this(OperatingSystem.IsWindows, ReadMemory, ReadRegistry, ReadInstalledKilobytes,
         ReadActiveProcessors, static () => Environment.SystemPageSize, ReadAllocationGranularity,
-        WindowsProcessorTopology.ReadPackages, WindowsProcessorTopology.ReadCores)
+        WindowsProcessorTopology.ReadPackages, WindowsProcessorTopology.ReadCores, WindowsProcessorTopology.ReadCaches)
     {
     }
 
@@ -45,7 +46,8 @@ public sealed partial class WindowsHardwareCollector : ICollector
         Func<(uint LogicalProcessors, ushort Groups)> readActiveProcessors, Func<int> readPageSize,
         Func<uint> readAllocationGranularity,
         Func<CancellationToken, WindowsProcessorTopology.PackageAssessment>? readPackages = null,
-        Func<CancellationToken, WindowsProcessorTopology.CoreAssessment>? readCores = null)
+        Func<CancellationToken, WindowsProcessorTopology.CoreAssessment>? readCores = null,
+        Func<CancellationToken, WindowsProcessorTopology.CacheAssessment>? readCaches = null)
     {
         this.isSupported = isSupported;
         this.readMemory = readMemory;
@@ -56,6 +58,7 @@ public sealed partial class WindowsHardwareCollector : ICollector
         this.readAllocationGranularity = readAllocationGranularity;
         this.readPackages = readPackages ?? (_ => new(null, "NotCollected"));
         this.readCores = readCores ?? (_ => new(null, null, "NotCollected", "NotCollected"));
+        this.readCaches = readCaches ?? (_ => new("NotCollected", [], 0));
     }
 
     public CollectorDescriptor Descriptor { get; } = new("03", "Hardware");
@@ -86,6 +89,8 @@ public sealed partial class WindowsHardwareCollector : ICollector
         var packages = readPackages(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var cores = readCores(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var caches = readCaches(cancellationToken);
         var now = DateTimeOffset.UtcNow;
         var observations = new List<Observation>
         {
@@ -112,6 +117,25 @@ public sealed partial class WindowsHardwareCollector : ICollector
             new("memory", "availablePhysical", memory?.Available, "GlobalMemoryStatusEx", now, "bytes",
                 memory is null ? "NotAccessible" : "Present")
         };
+
+        const string cacheSource = "GetLogicalProcessorInformationEx.RelationCache";
+        observations.Add(new Observation("cpu:cache", "cacheTopologyCoverage", caches.Coverage,
+            cacheSource, now, EvidenceType: "Inferred"));
+        if (caches.Coverage is "Present" or "Partial")
+            observations.Add(new Observation("cpu:cache", "unclassifiedCacheRecords", caches.UnknownLevels,
+                cacheSource, now, "count", EvidenceType: "Inferred"));
+        foreach (var level in caches.Levels)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            string entity = $"cpu:cache:L{level.Level}";
+            observations.Add(new Observation(entity, "cacheRecordCount", level.Records,
+                cacheSource, now, "count", EvidenceType: "Inferred"));
+            observations.Add(new Observation(entity, "cacheObservedBytes", level.ObservedBytes,
+                cacheSource, now, "bytes", level.ObservedBytes is null ? "Unresolved" :
+                level.OmittedSizes == 0 ? "Present" : "Partial", EvidenceType: "Inferred"));
+            observations.Add(new Observation(entity, "cacheOmittedSizeCount", level.OmittedSizes,
+                cacheSource, now, "count", EvidenceType: "Inferred"));
+        }
 
         foreach (var (entity, field, path, registryName) in HardwareFields)
         {

@@ -10,6 +10,7 @@ internal static partial class WindowsProcessorTopology
     private const int ErrorInsufficientBuffer = 122;
     internal const uint ProcessorPackageRelation = 3;
     internal const uint ProcessorCoreRelation = 0;
+    internal const uint ProcessorCacheRelation = 2;
     private const int BaseProcessorBytes = 32;
     private const int GroupCountOffset = 30;
 
@@ -17,6 +18,9 @@ internal static partial class WindowsProcessorTopology
 
     internal readonly record struct CoreAssessment(int? Cores, int? LogicalProcessors, string CoreCoverage, string LogicalCoverage);
     private readonly record struct TopologyBuffer(byte[]? Bytes, int Length, string Coverage);
+    internal readonly record struct CacheLevelAssessment(int Level, int Records, ulong? ObservedBytes, int OmittedSizes);
+    internal sealed record CacheAssessment(string Coverage, IReadOnlyList<CacheLevelAssessment> Levels, int UnknownLevels);
+
 
     internal static PackageAssessment ReadPackages(CancellationToken token)
     {
@@ -33,6 +37,13 @@ internal static partial class WindowsProcessorTopology
             ? CountCores(bytes.AsSpan(0, result.Length), IntPtr.Size,
                 Environment.Is64BitProcess || !Environment.Is64BitOperatingSystem)
             : new(null, null, result.Coverage, result.Coverage);
+    }
+
+    internal static CacheAssessment ReadCaches(CancellationToken token)
+    {
+        var result = ReadRelationship(ProcessorCacheRelation, token);
+        return result.Bytes is { } bytes
+            ? SummarizeCaches(bytes.AsSpan(0, result.Length), IntPtr.Size) : new(result.Coverage, [], 0);
     }
 
     private static unsafe TopologyBuffer ReadRelationship(uint relationship, CancellationToken token)
@@ -115,6 +126,45 @@ internal static partial class WindowsProcessorTopology
         }
         return new(cores, logicalValid ? logical : null, "Present",
             logicalValid ? "Present" : trustMask ? "Unresolved" : "NotSupported");
+    }
+
+    // CacheSize is in bytes. No group-affinity values or addresses are read from cache records.
+    // https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-cache_relationship
+    internal static CacheAssessment SummarizeCaches(ReadOnlySpan<byte> buffer, int pointerSize)
+    {
+        if (pointerSize is not (4 or 8) || buffer.IsEmpty)
+            return new("Unresolved", [], 0);
+        if (buffer.Length > MaximumBufferBytes)
+            return new("Truncated", [], 0);
+
+        int minimumLength = 40 + pointerSize + 8;
+        var perLevel = new SortedDictionary<int, (int Count, ulong Bytes, int UnknownSize)>();
+        int unknownLevels = 0;
+        while (!buffer.IsEmpty)
+        {
+            if (buffer.Length < minimumLength ||
+                BinaryPrimitives.ReadUInt32LittleEndian(buffer) != ProcessorCacheRelation)
+                return new("Unresolved", [], 0);
+            uint recordLength = BinaryPrimitives.ReadUInt32LittleEndian(buffer[4..]);
+            if (recordLength < minimumLength || recordLength > buffer.Length)
+                return new("Unresolved", [], 0);
+
+            int level = buffer[8];
+            uint bytes = BinaryPrimitives.ReadUInt32LittleEndian(buffer[12..]);
+            if (level is < 1 or > 3)
+                unknownLevels++;
+            else
+            {
+                var old = perLevel.GetValueOrDefault(level);
+                perLevel[level] = (old.Count + 1, old.Bytes + bytes, old.UnknownSize + (bytes == 0 ? 1 : 0));
+            }
+            buffer = buffer[(int)recordLength..];
+        }
+
+        var levels = perLevel.Select(pair => new CacheLevelAssessment(pair.Key, pair.Value.Count,
+            pair.Value.UnknownSize == pair.Value.Count ? null : pair.Value.Bytes, pair.Value.UnknownSize)).ToArray();
+        return new(unknownLevels != 0 || levels.Any(level => level.OmittedSizes != 0) ? "Partial" : "Present",
+            Array.AsReadOnly(levels), unknownLevels);
     }
 
     private static bool TryReadProcessorRecord(ReadOnlySpan<byte> buffer, uint relationship, int pointerSize,
