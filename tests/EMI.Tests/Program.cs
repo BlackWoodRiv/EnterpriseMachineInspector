@@ -196,6 +196,7 @@ PerformanceCounterWindowTests.Run(Check);
 LocalProxyModeEvidenceTests.Run(Check);
 BackupSoftwareServiceEvidenceTests.Run(Check);
 LocalContainerEngineEvidenceTests.Run(Check);
+FirewallProfilePolicyEvidenceTests.Run(Check);
 IisAppPoolReadinessTests.Run(Check);
 ScanBudgetAllocationTests.Run(Check);
 EvidenceRelationshipTests.Run(Check);
