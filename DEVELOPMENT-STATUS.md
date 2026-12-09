@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H30B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/HardwareCpuEvidenceReport.cs, tests/EMI.HardwareCpu.Fixtures/EMI.HardwareCpu.Fixtures.csproj, tests/EMI.HardwareCpu.Fixtures/Program.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H30B | In progress | Normalize scoped CPU socket, core, cache and clock evidence | J20 / criterion 03.10 portable slice using only supplied synthetic aggregate samples. Distinguish socket/core counts, cache levels, configured and observed clock types, source mismatch and missing coverage. No native calls or host identifiers. |
+| MOD-H30B | Verified (portable partial) | Normalize scoped CPU socket, core, cache and clock evidence | J20 / criterion 03.10 portable slice using only supplied synthetic aggregate samples. Distinguish socket/core counts, cache levels, configured and observed clock types, source mismatch and missing coverage. No native calls or host identifiers. |
 | DOC-J27 | Verified | Publish verified passive database relationship acceptance | Documentation only. Synthetic rubric proof, no native database, user records, or Windows promotion. |
 | APP-14G | Verified (criterion complete) | Verify provider-consistent database relationships and restricted metadata export | Criterion 14.7 synthetic verification only. Exact normalized provider, scope and UTC window linkage; unavailable or conflicting evidence stays explicit. No connection, credentials, endpoint values, or production/Windows provider validation. |
 | DOC-J26 | Verified | Publish verified passive connection metadata criterion | Documentation only. Synthetic rubric proof, no native database, user records, or Windows promotion. |
@@ -1305,3 +1304,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | DOC-J26 | Publish verified passive connection metadata criterion | Generated exact ledger snapshot and passed generator check. 145/232 (62.5%); database module has 4 of 7 criteria, portable scope only. |
 | 2026-12-09 | APP-14G | Verify provider-consistent database relationships and restricted metadata export | Five new provider-consistent relationship/coverage/export checks (19 focused total); 1626 .NET assertions, 88 Python checks and console smoke. Correct scope, provider and UTC window linkage, absent/denied/ambiguous states, validated restricted output omits raw credentials and unapproved candidate identifiers. No real connection or native metadata. |
 | 2026-12-09 | DOC-J27 | Publish verified passive database relationship acceptance | Generated exact ledger snapshot and passed generator check. 146/232 (62.9%); module 14 has 5 of 7 criteria, portable scope only. |
+| 2026-12-09 | MOD-H30B | Normalize scoped CPU socket, core, cache and clock evidence | Seven focused hardware checks, 1626 .NET assertions, 88 Python checks and console smoke. Restricted validated JSON and HTML separate physical socket/core/logical counts, cache capacities, nominal and measured clock in MHz, missing and conflicting evidence. No native clock or physical validation; 03.10 not credited. |
