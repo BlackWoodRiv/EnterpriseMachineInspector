@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [74ee8ac4](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/74ee8ac40801e29199c7117384a48f1a6e2117a7).
+Evidence snapshot: **2026-12-09 UTC** at [bc5629b1](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/bc5629b1bb44adde6d37feafff503947e2a99b81).
 
-**Implementation coverage: 160/232 criteria (69.0%).**
-Modules: 9 complete, 31 partial, 0 not started, out of 40.
+**Implementation coverage: 164/232 criteria (70.7%).**
+Modules: 10 complete, 30 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -28,7 +28,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 02 | [Operating system](#module-02) | 4/7 (57%) | Partial | Scoped Windows |
 | 03 | [Hardware](#module-03) | 9/12 (75%) | Partial | Scoped Windows |
 | 04 | [Storage](#module-04) | 5/9 (55%) | Partial | Scoped Windows |
-| 05 | [Windows users and groups](#module-05) | 1/5 (20%) | Partial | Scoped Windows |
+| 05 | [Windows users and groups](#module-05) | 5/5 (100%) | Complete | Scoped Windows |
 | 06 | [Network infrastructure](#module-06) | 5/8 (62%) | Partial | Scoped Windows |
 | 07 | [Windows Firewall](#module-07) | 2/5 (40%) | Partial | Scoped Windows |
 | 08 | [Installed software](#module-08) | 4/7 (57%) | Partial | Portable fixtures |
@@ -126,10 +126,10 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 **Windows users and groups** · Scoped Windows
 
 - Delivered (WIN-05A): Return bounded visible local group names with classification and explicit coverage.
-- Open: Report local users and distinguish disabled, locked and unknown logon evidence.
-- Open: Resolve supported group membership by SID and preserve unresolved SIDs and nested-coverage limits.
-- Open: Report authorized local and RDP session evidence.
-- Open: Report read-only account-policy metadata, without collecting credentials.
+- Delivered (MOD-H32B): Report local users and distinguish disabled, locked and unknown logon evidence.
+- Delivered (WIN-05B): Resolve supported group membership by SID and preserve unresolved SIDs and nested-coverage limits.
+- Delivered (WIN-05D): Report authorized local and RDP session evidence.
+- Delivered (WIN-05C): Report read-only account-policy metadata, without collecting credentials.
 
 ### Module 06
 
