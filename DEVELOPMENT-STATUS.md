@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| WIN-18E | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/BoundedWindowsEventRead.cs, tests/EMI.Tests/Analysis/EventRetentionWindowTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -45,6 +46,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-18E | In progress | Bound an injected Windows Event Log read by record budget, filter scope and cancellation | Injected synthetic cursor only; no native channel registration, data access, or full criterion credit. |
 | WIN-18D | Verified locally; hosted CI pending | Verify structured metadata survives a simulated formatter error on the native synthetic Event Log record | Temporary hosted synthetic record only; scalar metadata and injected failure, no real formatter, live channel, or message text. |
 | WIN-18C | Verified (portable partial) | Preserve structured event metadata when optional message rendering fails | Portable projection and synthetic renderer only; no native message read, output text, or criterion 18.2 credit. |
 | WIN-18B | Verified (hosted Windows fixture) | Run EMI-generated Windows Event Log predicates against the approved synthetic channel | [Windows job 148369460487](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48322755166/job/148369460487) matched the independent native oracle; ordinary Windows and Linux CI passed. No live collector. |
