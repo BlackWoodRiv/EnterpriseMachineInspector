@@ -128,6 +128,7 @@ await ScannerBudgetTests.RunAsync(Check);
 await WindowsRuntimeTests.RunAsync(Check);
 ProfileTests.Run(Check);
 OperationConsentTests.Run(Check);
+await DiagnosticPayloadBoundaryTests.RunAsync(Check);
 SnapshotCompatibilityTests.Run(Check);
 SnapshotModuleCoverageTests.Run(Check);
 await WindowsVolumeTests.RunAsync(Check);

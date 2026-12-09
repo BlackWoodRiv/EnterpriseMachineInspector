@@ -35,12 +35,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H09 | Jarvis | 2026-12-09 | tests/EMI.Tests/Reporting/DiagnosticPayloadBoundaryTests.cs, tests/EMI.Tests/Program.cs, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) remains 116/232 (50.0%). Wave H has one complete criterion (MOD-H13) and two portable partials (MOD-H02/H07); no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) remains 116/232 (50.0%). Wave H has one complete criterion (MOD-H13) and three portable partials (MOD-H02/H07/H09); no live collector claim.
 
 ## Parallel implementation queue
 
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H09 | In progress | Verify diagnostic payload exclusions through the synthetic report and consent audit boundaries | Synthetic bytes and in-memory consent audit only; no native log source, production audit sink or APP-16K edits. |
+| MOD-H09 | Verified (portable partial) | Verify diagnostic payload exclusions through the synthetic report and consent audit boundaries | Synthetic bytes and in-memory consent audit only; no native log source, production audit sink or APP-16K edits. |
 | DOC-01W | Verified (documentation) | Publish the 50 percent rubric checkpoint and first completed Wave H criterion | Generated status from exact live ledger commit; no new native or release claims. |
 | MODULE-01V | Verified (rubric reconciliation) | Credit bounded Event Log trend analysis without promoting the live collector | Criterion 18.4 only with exact portable analysis proof; keep Windows Partial and other native criteria open. |
 | MOD-H13 | Verified (portable analysis) | Derive bounded Event Log trends and co-observation with explicit coverage | Normalized synthetic records only; no live channel reads, no payload retention, no causal or release claims. |
@@ -1099,3 +1098,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-H13 | Derive bounded Event Log trends and co-observation with explicit coverage | Release 0 warnings/errors, 1416 .NET assertions, 88 Python tests and interactive console smoke passed. Verified UTC membership, selected levels, absent-versus-zero, coverage-limited change, conflict isolation and jointly observed activity without causal claims. No event channel or message read; criterion 18.4 only. |
 | 2026-12-09 | MODULE-01V | Credit bounded Event Log trend analysis without promoting the live collector | Credited the exact MOD-H13 trend/co-observation criterion. 1416 .NET assertions, 88 Python tests and interactive console smoke passed. Module 18 is 2 of 5, remains scoped Windows with no approved live collector. |
 | 2026-12-09 | DOC-01W | Publish the 50 percent rubric checkpoint and first completed Wave H criterion | Generator reproduced the status from 114a417 with --check. Wave H is 1 of 60 done, 2 partial; previous queue 111 of 120. Official status is 116 of 232 (50.0%); Event Log is 2 of 5. |
+| 2026-12-09 | MOD-H09 | Verify diagnostic payload exclusions through the synthetic report and consent audit boundaries | Release 0 warnings/errors, 1424 .NET assertions, 88 Python tests and interactive console smoke passed. Eight new checks cover W3C/JSONL and provider-error canaries: no payload in JSON, HTML, workbook XML or serialized consent audit metadata; authorized coverage and denial remain visible. Native app-log integration and protected diagnostic sink remain open; no rubric credit. |
