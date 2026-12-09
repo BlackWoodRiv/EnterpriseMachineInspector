@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G51 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ScopedConfigurationFlagResolution.cs, tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G51 | In progress | Resolve scoped synthetic feature flags with explicit evidence provenance | Only typed boolean fixtures and opaque preapproved tokens; no string expansion, process environment, secrets, file values, live configuration or network reads. |
+| MOD-G51 | Implemented (portable partial) | Resolve scoped synthetic feature flags with explicit evidence provenance | Typed approved fixture booleans only; no real configuration, files, environment, strings, substitutions of secrets or verified native source integration. |
 | MOD-G29 | Implemented (portable partial) | Separate scoped container engine version and daemon access evidence | Only supplied normalized scopes; no actual engine discovery, daemon, containers, commands, socket or credential handling. |
 | MOD-G22 | Implemented (portable partial) | Normalize supplied defensive provider status version and signature age | Only supplied restricted fixture metadata; no actual Windows provider query, tuning, remediation, signature content or operational coverage claims. |
 | MOD-G20 | Implemented (portable partial) | Preserve read-only scheduled-task result codes without assuming execution | Only read-only bounded local result codes; native fixture acceptance, triggers and last/next execution times remain open. |
@@ -995,3 +994,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G20 | Preserve read-only scheduled-task result codes without assuming execution | Release 0 warnings/errors; 1335 .NET assertions, 88 Python tests; unrun sentinel, reported zero, numeric signed/unsigned, denied and unresolved result access. |
 | 2026-12-09 | MOD-G22 | Normalize supplied defensive provider status version and signature age | Release 0 warnings/errors; 1337 .NET assertions, 88 Python tests; independent provider version/state and nonnegative signature age, denied and unavailable states. |
 | 2026-12-09 | MOD-G29 | Separate scoped container engine version and daemon access evidence | Release 0 warnings/errors; 1340 .NET assertions, 88 Python tests; independent engine version and daemon evidence, mismatched authorization scope and contradictory metadata rejected. |
+| 2026-12-09 | MOD-G51 | Resolve scoped synthetic feature flags with explicit evidence provenance | Release 0 warnings/errors; 1344 .NET assertions, 88 Python tests; configured, inferred, independently verified, unavailable and conflicting flag case evidence. |

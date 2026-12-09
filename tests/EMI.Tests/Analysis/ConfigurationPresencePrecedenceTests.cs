@@ -4,6 +4,7 @@ internal static class ConfigurationPresencePrecedenceTests
 {
     public static void Run(Action<bool, string> check)
     {
+        CheckFlagResolution(check);
         const ConfigurationPresence present = ConfigurationPresence.Present;
         const ConfigurationPresence absent = ConfigurationPresence.Absent;
         const ConfigurationPresence unknown = ConfigurationPresence.Unknown;
@@ -105,4 +106,49 @@ internal static class ConfigurationPresencePrecedenceTests
         check(nullRejected, "Null outcome input is not evidence of absence");
 
     }
+    private static void CheckFlagResolution(Action<bool, string> check)
+    {
+        var scope = Guid.Parse("247a0feb-42f3-4848-bccf-92397390d34b");
+        var declarationId = Guid.Parse("956e3194-b535-4029-a724-d5d37b049f6c");
+        var token = Guid.Parse("5a700256-0a47-4a2d-85c1-a00bd023401a");
+        var bindingId = Guid.Parse("0a700256-0a47-4a2d-85c1-a00bd023401a");
+        var verifier = Guid.Parse("1a700256-0a47-4a2d-85c1-a00bd023401a");
+        var literal = new ScopedFlagDeclaration(scope, declarationId, ConfiguredValue: false);
+        var reference = new ScopedFlagDeclaration(scope, declarationId, SubstitutionToken: token);
+        var binding = new ScopedFlagBinding(scope, token, bindingId, false);
+        var proof = new ScopedFlagVerification(scope, declarationId, verifier, false);
+
+        check(ScopedConfigurationFlagResolution.Resolve(literal, []) ==
+                new ScopedFlagResult(ScopedFlagProvenance.Configured, false) &&
+            ScopedConfigurationFlagResolution.Resolve(reference, [binding, binding]) ==
+                new ScopedFlagResult(ScopedFlagProvenance.Inferred, false),
+            "An explicit false flag and a supported false substitution retain different provenance");
+        check(ScopedConfigurationFlagResolution.Resolve(reference, [binding], proof) ==
+                new ScopedFlagResult(ScopedFlagProvenance.Verified, false) &&
+            ScopedConfigurationFlagResolution.Resolve(reference, [binding], proof with { Value = true }) ==
+                new ScopedFlagResult(ScopedFlagProvenance.Conflicting, null),
+            "Independent matching verification is required; disagreement does not output a value");
+        check(ScopedConfigurationFlagResolution.Resolve(reference, [], proof) ==
+                new ScopedFlagResult(ScopedFlagProvenance.Unavailable, null) &&
+            ScopedConfigurationFlagResolution.Resolve(reference, [binding, binding with { Value = null }]) ==
+                new ScopedFlagResult(ScopedFlagProvenance.Unavailable, null) &&
+            ScopedConfigurationFlagResolution.Resolve(reference, [binding, binding with { Value = true }]) ==
+                new ScopedFlagResult(ScopedFlagProvenance.Conflicting, null),
+            "Missing and conflicting substitutions fail closed and cannot be invented by verification");
+        check(RejectFlag(() => ScopedConfigurationFlagResolution.Resolve(reference, [binding],
+                proof with { EvidenceId = bindingId })) &&
+            RejectFlag(() => ScopedConfigurationFlagResolution.Resolve(reference, [binding],
+                proof with { ScopeId = token })) &&
+            RejectFlag(() => ScopedConfigurationFlagResolution.Resolve(reference,
+                Enumerable.Repeat(binding, ScopedConfigurationFlagResolution.MaxBindings + 1))),
+            "Self-verification, wrong scope and oversized binding lists are rejected");
+    }
+
+    private static bool RejectFlag(Action operation)
+    {
+        try { operation(); }
+        catch (ArgumentException) { return true; }
+        return false;
+    }
+
 }
