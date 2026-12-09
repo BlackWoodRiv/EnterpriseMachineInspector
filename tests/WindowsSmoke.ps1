@@ -79,6 +79,41 @@ try {
         throw 'Installed RAM evidence was malformed or below the OS-usable amount.'
     }
 
+    $stage = 'Installed versus usable RAM comparison'
+    $usable = @($observationsByModule['03'] | Where-Object { $_.entity -eq 'memory' -and $_.field -eq 'usablePhysical' })
+    $coverage = @($observationsByModule['03'] | Where-Object { $_.entity -eq 'memory' -and $_.field -eq 'installedUsableMemoryCoverage' })
+    $gap = @($observationsByModule['03'] | Where-Object { $_.entity -eq 'memory' -and $_.field -eq 'installedMinusUsablePhysical' })
+    $comparisonSource = 'GetPhysicallyInstalledSystemMemory and GlobalMemoryStatusEx'
+    if ($usable.Count -ne 1 -or $coverage.Count -ne 1 -or $coverage[0].valueStatus -cne 'Present' -or
+        $coverage[0].source -cne $comparisonSource -or $coverage[0].evidenceType -cne 'Inferred') {
+        throw 'Memory comparison evidence was missing or malformed.'
+    }
+    if ($installed.valueStatus -ceq 'Present' -and $usable[0].valueStatus -ceq 'Present' -and
+        [long]$usable[0].value -gt 0 -and [long]$installed.value -ge [long]$usable[0].value) {
+        $expectedGap = [long]$installed.value - [long]$usable[0].value
+        if ($coverage[0].value -cne 'Comparable' -or $gap.Count -ne 1 -or
+            $gap[0].valueStatus -cne 'Present' -or $gap[0].unit -cne 'bytes' -or
+            $gap[0].source -cne $comparisonSource -or $gap[0].evidenceType -cne 'Inferred' -or
+            $gap[0].value -ne $expectedGap) {
+            throw 'The reported RAM difference did not match the two reported Windows source samples.'
+        }
+        Write-Host 'Verified the installed-minus-usable RAM comparison against coherent hosted report samples.'
+    } else {
+        $expectedCoverage = if ($installed.valueStatus -cne 'Present' -and $usable[0].valueStatus -cne 'Present') {
+            'BothUnavailable'
+        } elseif ($installed.valueStatus -cne 'Present') {
+            'InstalledUnavailable'
+        } elseif ($usable[0].valueStatus -cne 'Present') {
+            'UsableUnavailable'
+        } else {
+            'Inconsistent'
+        }
+        if ($coverage[0].value -cne $expectedCoverage -or $gap.Count -ne 0) {
+            throw 'Unavailable or inconsistent RAM evidence produced a fabricated comparison.'
+        }
+        Write-Host 'RAM numerical comparison unavailable on the hosted runner; absence semantics were verified.'
+    }
+
     $stage = 'Operating system page size'
     $pageSize = @($observationsByModule['03'] | Where-Object {
         $_.entity -eq 'memory' -and $_.field -eq 'systemPageSize'
