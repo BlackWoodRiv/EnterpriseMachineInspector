@@ -26,6 +26,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
+| WIN-09E2 | Jarvis | 2026-12-09 | tests/WindowsSmoke.ps1; no other owned implementation paths | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -262,6 +263,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-09E | Verified statically; Windows CI pending | Verify service process model on hosted Windows | Use existing hosted smoke and independent EventLog service type from Get-Service; no user's computer |
 | REPORT-31AA | Verified (portable); browser CI pending | Add incremental evidence rows and local search inside large module tables | Synthetic large tables only; preserve all rows, closed defaults, no offline CSP relaxation and no uploaded data |
 | WIN-09E1 | Verified statically; Windows CI pending | Correct the Windows fixture comparison of numeric SCM process type | Use numeric comparison of the read-only local EventLog Type registry value in the hosted test; no user machine |
+| WIN-09E2 | In progress | Compare observed service hosting against observed SCM status, not registry configuration | Use fixed EventLog local read-only sc.exe query in disposable CI; preserve unresolved semantics |
 
 Ready collectors can land separately. To complete one, validate its own outputs and request one registration entry. Completing all modules in a table row is not a prerequisite for integrating a single module.
 
