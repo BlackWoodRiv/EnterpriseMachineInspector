@@ -22,7 +22,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | APP-12A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ApplicationHostingHints.cs, tests/EMI.Tests/Analysis/ApplicationHostingHintsTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 | APP-15A | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PackageEvidenceCoverage.cs, tests/EMI.Tests/Analysis/PackageEvidenceCoverageTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
-| CORE-03C | Jarvis | 2026-12-09 | src/EMI.Application/ScanBudgetPolicy.cs, tests/EMI.Tests/ScanBudgetPolicyTests.cs, tests/EMI.Tests/Program.cs; no other owned implementation paths; fixture runner serialized by integration owner | Independent work outside those paths can proceed |
 
 ## Parallel implementation queue
 
@@ -191,7 +190,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | APP-14A | Verified (portable) | Classify explicit database provider identifiers without parsing connection strings | Synthetic allowlisted provider labels only; no endpoints, credentials or connectivity |
 | IIS-11A | Verified (portable) | Summarize synthetic IIS site and app-pool relationship coverage by opaque IDs | Synthetic normalized labels; no IIS config reads, bindings or live inspection |
 | FS-19D | Verified (portable) | Classify explicit bounded byte-prefix evidence for file type independently of extension | Synthetic prefixes for benign formats only; no filesystem or binaries |
-| CORE-03C | In progress | Evaluate cooperative budget preset limits for profile planning with no I/O | Explicit caller policies; not scheduler or hard timeout |
+| CORE-03C | Verified (portable) | Evaluate cooperative budget preset limits for profile planning with no I/O | Explicit caller policies; not scheduler or hard timeout |
 | REP-03F | Verified (portable CLI) | Exercise review text export fail-closed behavior in the hosted synthetic CLI test | Synthetic reports; depends on REP-03E published CLI |
 | REL-04G | Verified (documentation) | Document reproducible synthetic and operator acceptance evidence workflow | Documentation; does not record owner acceptance |
 
@@ -342,3 +341,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | IIS-11A | Summarize synthetic IIS site and app-pool relationship coverage | Eight synthetic checks passed. Relationships use opaque identities internally and do not touch IIS. |
 | 2026-12-09 | REP-03F | Exercise review text export fail-closed behavior | Synthetic CLI smoke passed for exact deterministic rendering, Restricted projection, and hash, scope and identity rejection. Hosted CI pending. |
 | 2026-12-09 | REL-04G | Document reproducible synthetic and operator acceptance evidence workflow | Verified four links and ran the documented synthetic CLI with exact counts and exit 1. No operator acceptance. |
+| 2026-12-09 | CORE-03C | Resolve explicit profile budget presets without scheduler changes | Eight new portable synthetic checks passed. Duplicate, unknown, missing and inconsistent budgets remain distinct. |
