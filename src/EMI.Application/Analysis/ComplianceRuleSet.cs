@@ -5,6 +5,11 @@ namespace EMI.Application.Analysis;
 /// <summary>Result of one rule in a versioned set. It is not a certification claim.</summary>
 public enum ComplianceOutcome { NotApplicable, Pass, Fail, Unknown, Waived }
 
+public enum ComplianceApplicability { Unknown, Applies, DoesNotApply }
+
+public sealed record ComplianceRuleEvidence(
+    string RuleId, ComplianceApplicability Applicability, ComplianceCriterionEvidence Criterion);
+
 public enum ComplianceCriterionEvidence { Unknown, Satisfied, ExplicitlyUnsatisfied }
 
 public enum ComplianceCriterionOutcome { CoverageBlocked, Unknown, Satisfied, Noncompliant }
@@ -46,6 +51,8 @@ public sealed record ComplianceEvaluation(
 public sealed class ComplianceRuleSet
 {
     public const int MaxRules = 256;
+    public const int MaxCriterionClaims = MaxRules * 2;
+    public const int MaxCoverageRows = 80;
     public const int MaxModulesPerRule = 40;
     public const int MaxVersionLength = 32;
     public const int MaxReasonLength = 256;
@@ -146,7 +153,69 @@ public sealed class ComplianceRuleSet
             throw new ArgumentException("The evaluation time is required.", nameof(evaluatedAtUtc));
 
         var supplied = evidence.ToArray();
-        var results = Rules.Select(rule => EvaluateRule(rule, evaluatedAtUtc, supplied)).ToArray();
+        return SummarizeRules(evaluatedAtUtc, Rules.Select(rule => EvaluateRule(rule, evaluatedAtUtc, supplied)));
+    }
+
+    /// <summary>
+    /// Evaluates normalized organization-defined criteria without inferring applicability from a
+    /// module's coverage. Callers explicitly provide applicability and criterion facts for each
+    /// rule ID. Missing or conflicting claims stay unknown, and only explicit noncompliance with
+    /// successful required coverage can be waived. The coverage-only evaluator is unchanged.
+    /// </summary>
+    public ComplianceEvaluation EvaluateEvidenceCriteria(
+        DateTimeOffset evaluatedAtUtc, IEnumerable<ModuleCoverageEvidence> coverage,
+        IEnumerable<ComplianceRuleEvidence> claims)
+    {
+        ArgumentNullException.ThrowIfNull(coverage);
+        ArgumentNullException.ThrowIfNull(claims);
+        if (evaluatedAtUtc == default)
+            throw new ArgumentException("The evaluation time is required.", nameof(evaluatedAtUtc));
+
+        var supplied = coverage.Take(MaxCoverageRows + 1).ToArray();
+        if (supplied.Length > MaxCoverageRows ||
+            supplied.Any(row => row is null || row.ModuleId is null ||
+                !CatalogIds.Contains(row.ModuleId) || !Enum.IsDefined(row.Status)))
+            throw new ArgumentException("Coverage must contain bounded, known module evidence.", nameof(coverage));
+
+        var ids = Rules.Select(rule => rule.RuleId).ToHashSet(StringComparer.Ordinal);
+        var accepted = new Dictionary<string, ComplianceRuleEvidence>(StringComparer.Ordinal);
+        var conflicts = new HashSet<string>(StringComparer.Ordinal);
+        int count = 0;
+        foreach (var claim in claims)
+        {
+            if (++count > MaxCriterionClaims || claim is null || claim.RuleId is null ||
+                !ids.Contains(claim.RuleId) || !Enum.IsDefined(claim.Applicability) ||
+                !Enum.IsDefined(claim.Criterion) ||
+                (claim.Applicability != ComplianceApplicability.Applies &&
+                    claim.Criterion != ComplianceCriterionEvidence.Unknown))
+                throw new ArgumentException("Claims must be bounded and consistent with known rules.", nameof(claims));
+            if (accepted.TryGetValue(claim.RuleId, out var first) && first != claim)
+                conflicts.Add(claim.RuleId);
+            else
+                accepted.TryAdd(claim.RuleId, claim);
+        }
+
+        return SummarizeRules(evaluatedAtUtc.ToUniversalTime(), Rules.Select(rule =>
+        {
+            if (conflicts.Contains(rule.RuleId) || !accepted.TryGetValue(rule.RuleId, out var claim))
+                return new RuleResult(rule.RuleId, ComplianceOutcome.Unknown, null);
+            if (claim.Applicability == ComplianceApplicability.DoesNotApply)
+                return new RuleResult(rule.RuleId, ComplianceOutcome.NotApplicable, null);
+            if (claim.Applicability == ComplianceApplicability.Unknown)
+                return new RuleResult(rule.RuleId, ComplianceOutcome.Unknown, null);
+
+            return AssessCriterion(rule.RequiredModuleIds, supplied, claim.Criterion).Outcome switch
+            {
+                ComplianceCriterionOutcome.Satisfied => new RuleResult(rule.RuleId, ComplianceOutcome.Pass, null),
+                ComplianceCriterionOutcome.Noncompliant => Waived(rule, evaluatedAtUtc),
+                _ => new RuleResult(rule.RuleId, ComplianceOutcome.Unknown, null)
+            };
+        }));
+    }
+
+    private ComplianceEvaluation SummarizeRules(DateTimeOffset evaluatedAtUtc, IEnumerable<RuleResult> evaluated)
+    {
+        var results = evaluated.ToArray();
         return new(Version, evaluatedAtUtc, Array.AsReadOnly(results),
             results.Count(result => result.Outcome == ComplianceOutcome.Pass),
             results.Count(result => result.Outcome == ComplianceOutcome.Fail),

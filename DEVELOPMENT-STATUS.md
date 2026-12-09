@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-G40 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/ComplianceRuleSet.cs, tests/EMI.Tests/ComplianceRuleSetTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Parallel implementation queue
@@ -46,7 +45,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-G40 | In progress | Evaluate explicit applicability and policy criteria across a versioned rule set | Portable normalized evidence only; no live collection or certification; disjoint from APP-16K and FS-19G. Preserve coverage-only behavior. |
+| MOD-G40 | Verified (portable fixtures) | Evaluate explicit applicability and policy criteria across a versioned rule set | Normalized caller-supplied evidence only; no live survey, reporting integration or certification. Coverage-only API unchanged. |
 | DOC-01F | Verified (generated documentation) | Publish updated software and services rubric evidence | Regenerated from exact published rubric; no broader Windows or live acceptance claimed. |
 | MODULE-01K | Verified (rubric reconciliation) | Credit verified software duplicate-evidence and shared-service-host criteria | Exactly two fully scoped criteria; platform grades, broader inventory and live acceptance unchanged. |
 | MOD-G10 | Verified (portable implementation) | Classify bounded monotonic process windows without merging reused PIDs | Portable normalized timing verified. Live repeated sampling and utilization remain separate. |
@@ -921,3 +920,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | MOD-G10 | Classify bounded monotonic process windows without merging reused PIDs | Release without warnings, 1239 .NET assertions and 88 Python tests passed. Monotonic window, reused PID, unknown identity, one-sided incomplete observations and bounded counters independently verified. |
 | 2026-12-09 | MODULE-01K | Credit verified software duplicate-evidence and shared-service-host criteria | Release without warnings, 1240 .NET assertions, 88 Python tests. MOD-G47 and MOD-G09 targeted portable cases plus green package runs 48288958874 and 48290269845 support two explicit rows. |
 | 2026-12-09 | DOC-01F | Publish updated software and services rubric evidence | Generator and --check passed at 4e1d3fa; 101/232 (43.5%) overall, installed software 4/7 and Windows services 7/9. Validation grades unchanged. |
+| 2026-12-09 | MOD-G40 | Evaluate explicit applicability and policy criteria across a versioned rule set | Release 0 warnings/errors; 1251 .NET assertions, 88 Python tests; explicit nonapplicability, blocked coverage, conflicting claims, waiver expiry and bounded input tested. |

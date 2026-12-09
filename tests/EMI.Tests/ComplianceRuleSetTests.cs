@@ -37,6 +37,8 @@ internal static class ComplianceRuleSetTests
             ComplianceRuleSet.SummarizeCriteria(new ComplianceCriterionAssessment[ComplianceRuleSet.MaxRules + 1]) is null,
             "Inconsistent states, unknown outcomes and oversized sets return no partial aggregate");
 
+        CheckNormalizedRules(check);
+
         var plain = ComplianceRuleSet.Create("2026.1",
             [new("rule-a", ["02", "03"], [])]);
         var pass = plain.Evaluate(Now, [new("02", RunStatus.Success), new("03", RunStatus.Success)]);
@@ -117,6 +119,66 @@ internal static class ComplianceRuleSetTests
         CheckRejected(() => plain.Evaluate(default, []), check, "a missing evaluation time");
         CheckRejected(() => plain.Evaluate(Now, [new("41", RunStatus.Success)]),
             check, "evidence for a non-catalog module");
+    }
+
+    private static void CheckNormalizedRules(Action<bool, string> check)
+    {
+        var rules = ComplianceRuleSet.Create("2026.1", [
+            new("waived", ["03"], ["11"]), new("outside", ["11"], ["11"]),
+            new("passed", ["03"], []), new("missing", ["03"], []),
+            new("blocked", ["09"], []), new("expired", ["03"], []),
+            new("unknown", ["03"], [])
+        ], [
+            new("waived", "Temporary exception", Now.AddMinutes(1)),
+            new("blocked", "Must not mask incomplete evidence", Now.AddDays(1)),
+            new("expired", "Old exception", Now)
+        ]);
+        var claimPass = new ComplianceRuleEvidence("passed", ComplianceApplicability.Applies,
+            ComplianceCriterionEvidence.Satisfied);
+        ModuleCoverageEvidence[] coverage = [new("03", RunStatus.Success), new("09", RunStatus.Failed)];
+        var evaluated = rules.EvaluateEvidenceCriteria(Now.ToOffset(TimeSpan.FromHours(4)), coverage, [
+            claimPass, claimPass,
+            new("waived", ComplianceApplicability.Applies, ComplianceCriterionEvidence.ExplicitlyUnsatisfied),
+            new("expired", ComplianceApplicability.Applies, ComplianceCriterionEvidence.ExplicitlyUnsatisfied),
+            new("blocked", ComplianceApplicability.Applies, ComplianceCriterionEvidence.ExplicitlyUnsatisfied),
+            new("unknown", ComplianceApplicability.Unknown, ComplianceCriterionEvidence.Unknown),
+            new("outside", ComplianceApplicability.DoesNotApply, ComplianceCriterionEvidence.Unknown)
+        ]);
+        check(evaluated is { RuleSetVersion: "2026.1", PassCount: 1, FailCount: 1, UnknownCount: 3,
+            WaivedCount: 1, NotApplicableCount: 1 } && evaluated.EvaluatedAtUtc.Offset == TimeSpan.Zero &&
+            evaluated.EvaluatedAtUtc == Now && evaluated.Rules.Select(x => x.RuleId)
+                .SequenceEqual(["blocked", "expired", "missing", "outside", "passed", "unknown", "waived"]),
+            "Normalized rule evaluation reports version, UTC instant, stable ordering and distinct outcomes");
+        check(evaluated.Rules[0] is { Outcome: ComplianceOutcome.Unknown, WaiverReason: null } &&
+            evaluated.Rules[^1] is { Outcome: ComplianceOutcome.Waived, WaiverReason: "Temporary exception" },
+            "A waiver cannot turn missing coverage into accepted noncompliance");
+
+        var conflict = claimPass with { Applicability = ComplianceApplicability.DoesNotApply,
+            Criterion = ComplianceCriterionEvidence.Unknown };
+        foreach (var ordered in new[] { new[] { claimPass, conflict, claimPass }, new[] { conflict, claimPass } })
+            check(rules.EvaluateEvidenceCriteria(Now, coverage, ordered) is
+                { UnknownCount: 7, PassCount: 0, NotApplicableCount: 0 },
+                "Contradictory claims stay unknown regardless of claim order");
+
+        check(rules.EvaluateEvidenceCriteria(Now, [new("03", RunStatus.Success), new("03", RunStatus.Success)],
+                [claimPass]).PassCount == 0,
+            "Ambiguous required coverage cannot pass a satisfied criterion");
+        check(rules.EvaluateEvidenceCriteria(Now, coverage,
+            [claimPass with { Criterion = ComplianceCriterionEvidence.Unknown }]).PassCount == 0,
+            "Successful coverage alone cannot pass a rule with unknown criterion evidence");
+        CheckRejected(() => rules.EvaluateEvidenceCriteria(Now, coverage,
+            [claimPass with { RuleId = "absent" }]), check, "claim for a different policy");
+        CheckRejected(() => rules.EvaluateEvidenceCriteria(Now, coverage,
+            [claimPass with { Applicability = ComplianceApplicability.DoesNotApply }]), check,
+            "contradictory applicability and criterion on one row");
+        CheckRejected(() => rules.EvaluateEvidenceCriteria(Now, coverage,
+            Enumerable.Repeat(claimPass, ComplianceRuleSet.MaxCriterionClaims + 1)), check,
+            "oversized criterion evidence, including duplicates");
+        CheckRejected(() => rules.EvaluateEvidenceCriteria(Now,
+            Enumerable.Repeat(coverage[0], ComplianceRuleSet.MaxCoverageRows + 1), [claimPass]),
+            check, "oversized normalized coverage");
+        CheckRejected(() => rules.EvaluateEvidenceCriteria(Now, [new("03", (RunStatus)999)], []),
+            check, "invalid coverage even without matching claims");
     }
 
     private static void CheckRejected(Action action, Action<bool, string> check, string input)
