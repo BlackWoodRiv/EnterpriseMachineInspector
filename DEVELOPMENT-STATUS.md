@@ -35,12 +35,11 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| DOC-J21 | Jarvis | 2026-12-09 | docs/project-status.md, docs/module-completion-wave-h.md, docs/module-development-wave-j.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
 
-[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 139/232 (59.9%). Wave H has fifteen finished tasks, twenty-four newly credited criteria, and twenty-one partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records eight completed criteria and twelve portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
+[Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 140/232 (60.3%). Wave H has sixteen finished tasks, twenty-five newly credited criteria, and twenty partials. Module 30 is rubric-complete with scoped Windows evidence; modules 34, 35 and 36 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records nine completed criteria and eleven portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
 
 ## Parallel implementation queue
 
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-J21 | In progress | Publish complete diagnostic redaction and aggregate export verification | Documentation only. Synthetic rubric proof, no live log or full Windows verification. |
+| DOC-J21 | Verified | Publish complete diagnostic redaction and aggregate export verification | Documentation only. Synthetic rubric proof, no live log or full Windows verification. |
 | MOD-H09C | Verified (criterion complete) | Verify restricted diagnostic exports across reports, workbook and audit transcript | Criterion 16.8, Wave J10. Synthetic diagnostics and caller-owned in-memory transcript only, using aggregate counts. No production sink, real log access, APP-16K edits, or new consent scope. |
 | DOC-J20 | Verified | Publish scoped configuration format and override criterion | Documentation only. Explicit subset boundaries, no live configuration sources, full grammar, or Windows claims. |
 | APP-13L | Verified (criterion complete) | Verify bounded scalar settings formats and their override chain | Criterion 13.4 for approved documented subsets: JSON/JSONC, XML appSettings, simple INI/TOML/YAML/properties/environment declarations. Synthetic files only, no includes, expansion or values in report. Unsupported grammar must remain explicit. |
@@ -1277,3 +1276,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-13L | Verify bounded scalar settings formats and their override chain | 1623 .NET assertions, 19 focused configuration report checks, 88 Python checks and console smoke. Strict JSON/JSONC, XML appSettings and documented restricted INI, TOML, YAML, properties and environment subsets preserve ordered precedence. Unsupported constructs stay unknown and source content is not exported. No full language grammar, discovery or real file access. |
 | 2026-12-09 | DOC-J20 | Publish scoped configuration format and override criterion | Generated exact ledger snapshot and passed generator check. 139/232 (59.9%); module 13 has 5 of 6 criteria; source discovery remains open. |
 | 2026-12-09 | MOD-H09C | Verify restricted diagnostic exports across reports, workbook and audit transcript | 1625 .NET assertions, 88 Python checks and console smoke. End-to-end synthetic scanner/permission denial, validated JSON and HTML, workbook XML cells and restricted diagnostic JSON line suppress raw payloads and correlation IDs. Valid counts, denial, and budget/unknown states remain visible. No real log, protected production sink or Windows verification. |
+| 2026-12-09 | DOC-J21 | Publish complete diagnostic redaction and aggregate export verification | Generated exact ledger snapshot and passed generator check. 140/232 (60.3%); module 16 has 5 of 8 criteria, synthetic scope only. J10 now complete. |
