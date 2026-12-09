@@ -120,6 +120,25 @@ internal static class WindowsServiceTests
             Find("scm:configurationCoverage:otherState", "startModeUnavailable").Value is 2,
             "Transitional state and an unrecognized configured mode do not imply observed running state");
 
+        var processCoverage = await new WindowsServiceCollector(() => true, _ => new Snapshot(
+        [
+            new Entry("running", "Running", 4, 321),
+            new Entry("paused-missing", "Paused", 7, 0),
+            new Entry("stopped-stale", "Stopped", 1, 123),
+            new Entry("pending", "Pending", 2, 654),
+            new Entry("unknown", "Future state", 99, 99)
+        ], time, false)).CollectAsync(default);
+        var processSummary = processCoverage.Observations.Where(item => item.Entity == "scm:coverage")
+            .ToDictionary(item => item.Field);
+        check(processSummary["processIdReported"] is { Value: 1, Unit: "count", EvidenceType: "Inferred" } &&
+            processSummary["processIdExpectedButMissing"].Value is 1 &&
+            processSummary["processIdNotApplicable"].Value is 1 &&
+            processSummary["processIdStateUncertain"].Value is 2,
+            "PID coverage distinguishes missing expected evidence from stopped and uncertain states");
+        check(processCoverage.Observations.Count(item => item.Field == "processId" && item.Value is not null) == 1 &&
+            processSummary["sampledVisibleServices"].Value is 5,
+            "Coverage counts account for every service without making stale PIDs usable");
+
         var unsupported = new WindowsServiceCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "09") is WindowsServiceCollector,

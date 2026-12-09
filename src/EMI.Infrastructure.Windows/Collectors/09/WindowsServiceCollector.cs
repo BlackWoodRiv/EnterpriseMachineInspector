@@ -56,6 +56,7 @@ public sealed partial class WindowsServiceCollector : ICollector
         var stateCounts = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var hostingCounts = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var configurationByState = new Dictionary<string, (int Sampled, int Reported)>(StringComparer.Ordinal);
+        int pidReported = 0, pidMissing = 0, pidNotApplicable = 0, pidUncertain = 0;
         foreach (var service in snapshot.Services.OrderBy(service => service.Name, StringComparer.OrdinalIgnoreCase))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -64,7 +65,12 @@ public sealed partial class WindowsServiceCollector : ICollector
             stateCounts[stateKey] = stateCounts.GetValueOrDefault(stateKey) + 1;
 
             // SCM documents a valid PID in these four states. Transition and stopped PIDs may be stale.
-            uint? processId = service.State is >= 4 and <= 7 && service.ProcessId != 0 ? service.ProcessId : null;
+            bool processIdExpected = service.State is >= 4 and <= 7;
+            uint? processId = processIdExpected && service.ProcessId != 0 ? service.ProcessId : null;
+            if (processId.HasValue) pidReported++;
+            else if (processIdExpected) pidMissing++;
+            else if (service.State == 1) pidNotApplicable++;
+            else pidUncertain++;
             observations.Add(new Observation(service.Name, "displayName", service.DisplayName, Source, snapshot.ObservedAtUtc));
             observations.Add(new Observation(service.Name, "state", state, Source, snapshot.ObservedAtUtc,
                 ValueStatus: state is null ? "Unresolved" : "Present"));
@@ -115,6 +121,10 @@ public sealed partial class WindowsServiceCollector : ICollector
         observations.Add(new Observation("scm:coverage", "visibleServiceSampleTruncated", snapshot.Truncated,
             Source, snapshot.ObservedAtUtc, EvidenceType: "Inferred"));
         AddCoverageCount("sampledVisibleServices", snapshot.Services.Count);
+        AddCoverageCount("processIdReported", pidReported);
+        AddCoverageCount("processIdExpectedButMissing", pidMissing);
+        AddCoverageCount("processIdNotApplicable", pidNotApplicable);
+        AddCoverageCount("processIdStateUncertain", pidUncertain);
         foreach (var (state, count) in stateCounts)
             AddCoverageCount("state" + state, count);
         foreach (var hosting in new[] { "OwnProcess", "SharedProcess", "Unresolved" })

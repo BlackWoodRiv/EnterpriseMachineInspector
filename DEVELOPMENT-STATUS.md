@@ -25,7 +25,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-13D | pedramsaharkhiz | 2026-12-09 | src/EMI.Application/Analysis/ConfigurationPresencePrecedence.cs, tests/EMI.Tests/Analysis/ConfigurationPresencePrecedenceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
-| WIN-09I | Jarvis | 2026-12-09 | src/EMI.Infrastructure.Windows/Collectors/09/WindowsServiceCollector.cs, tests/EMI.Tests/Collectors/09/WindowsServiceTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 | FS-19E | Codex | 2026-12-09 | Own the metadata authorization contract, scan-owner implementation, Windows adapter gate and existing consent fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
 
@@ -37,7 +36,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-09I | In progress | Summarize service runtime states lacking usable process IDs | Counts only; no new native calls or PID attribution. |
+| WIN-09I | Verified (portable) | Summarize service runtime states lacking usable process IDs | Portable fixtures verified; exact Windows PID coverage validation is separate. |
 | WIN-04I | Verified statically; Windows CI pending | Compare declared filesystem capability bits against an independent Windows native query in hosted smoke | Hosted exact flag verification pending. No new collector or CI permissions. |
 | WIN-08D | Verified (portable) | Add aggregate coverage of publisher and version metadata per uninstall view | Portable fixtures verified; no scope expansion. Windows package CI is separate. |
 | WIN-04H-EVIDENCE | Verified (documentation) | Record confirmed fixed-drive and processor smoke results | Status-only; scope limited to exact hosted run 48252724796. |
@@ -672,3 +671,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | WIN-04H-EVIDENCE | Record confirmed fixed-drive and processor smoke results | Both CI jobs and exact fixed-drive and CPU topology stages passed in hosted run 48252724796. Follow-up bookkeeping, not a separate wave deliverable. |
 | 2026-12-09 | WIN-08D | Add aggregate coverage of publisher and version metadata per uninstall view | Release build without warnings; 1089 .NET assertions and 86 Python tests passed. Counts usable publisher/version metadata among named readable registrations per bounded view; a denied view reports unavailable rather than zero. No new registry reads. |
 | 2026-12-09 | WIN-04I | Compare declared filesystem capability bits against an independent Windows native query in hosted smoke | Reviewed an independently invoked documented native call and verified that only its four Boolean observations are compared by exact source and name. The test only queries the disposable system volume, does not output root or labels and retains all previous tests. Hosted runtime pending. |
+| 2026-12-09 | WIN-09I | Summarize service runtime states lacking usable process IDs | Release build without warnings; 1091 .NET assertions and 86 Python tests passed. Counts reported, expected but missing, not applicable and uncertain PIDs in the existing snapshot; no new native calls or PID fields. |
