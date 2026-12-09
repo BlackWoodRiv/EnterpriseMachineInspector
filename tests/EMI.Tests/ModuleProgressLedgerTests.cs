@@ -109,10 +109,11 @@ internal static class ModuleProgressLedgerTests
         var database = definitions.Single(item => item.Id == "14");
         var dependency = definitions.Single(item => item.Id == "15");
         check(database.Criteria.Count(item => item.EvidenceTask == "MOD-G52") == 1 &&
+            database.Criteria.Count(item => item.EvidenceTask == "MOD-H41B") == 1 &&
             dependency.Criteria.Count(item => item.EvidenceTask == "MOD-G15") == 1 &&
             dependency.Criteria.Count(item => item.EvidenceTask == "MOD-H43") == 1 &&
             dependency.Criteria.Count(item => item.EvidenceTask == "APP-15H") == 1 &&
-            ModuleDeliveryProgress.Calculate(database) is { DeliveredCriteria: 3, TotalCriteria: 7,
+            ModuleDeliveryProgress.Calculate(database) is { DeliveredCriteria: 4, TotalCriteria: 7,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures } &&
             ModuleDeliveryProgress.Calculate(dependency) is { DeliveredCriteria: 5, TotalCriteria: 6,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures },

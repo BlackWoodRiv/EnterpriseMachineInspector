@@ -35,7 +35,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
-| MOD-H41B | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/PassiveConnectionShapeReport.cs, tests/EMI.PassiveConnection.Fixtures/EMI.PassiveConnection.Fixtures.csproj, tests/EMI.PassiveConnection.Fixtures/Program.cs, src/EMI.Application/ModuleProgressCriteria01To20.cs, tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -50,7 +49,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD-H41B | In progress | Verify passive connection shapes without exposing provider option values | Criterion 14.3, Wave J08 synthetic offline fixtures only. Allowlisted provider K/V and URI metadata presence; no opening sources, network, host values, credentials, actual database string retention or native reads. |
+| MOD-H41B | Verified (criterion complete) | Verify passive connection shapes without exposing provider option values | Criterion 14.3, Wave J08 synthetic offline fixtures only. Allowlisted provider K/V and URI metadata presence; no opening sources, network, host values, credentials, actual database string retention or native reads. |
 | MOD-H55C | Verified (portable partial) | Keep verified application correlations round-trip compatible | 33.3 follow-up for J29: preserve bounded opaque provenance as scalar observations in the existing report schema. No live producer, additional read scope or rubric promotion. |
 | DOC-J25 | Verified | Publish complete typed dependency relationship criterion | Documentation only. Synthetic rubric proof, no live relationship validation or Windows promotion. |
 | APP-33C | Verified (criterion complete) | Correlate scoped database package certificate and diagnostic evidence | Criterion 33.4 for one explicitly approved normalized synthetic scope. Opaque keys and UTC provenance only; no provider access, network, real database/certificate/log records, or causal claims. |
@@ -1297,3 +1296,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-09 | APP-33C | Correlate scoped database package certificate and diagnostic evidence | Eight targeted synthetic relationship checks, 1625 .NET assertions, 88 Python checks and console smoke. Database, package, certificate and diagnostic joins preserve scope, UTC timestamps, provenance and uncertainty in validated restricted JSON/HTML through scalar evidence references. No live connectivity, trust validation or causality claim. |
 | 2026-12-09 | DOC-J25 | Publish complete typed dependency relationship criterion | Generated exact ledger snapshot and passed generator check. 144/232 (62.1%); module 33 has 3 of 4 criteria, no live correlation claim. |
 | 2026-12-09 | MOD-H55C | Keep verified application correlations round-trip compatible | 1626 .NET assertions, 88 Python checks and console smoke. Positive and ambiguous correlation fixtures round-trip through standard snapshot validator; scalar opaque provenance retains exact order, limit and restricted classification. Live and normalized provider integration remain open; no new criterion. |
+| 2026-12-09 | MOD-H41B | Verify passive connection shapes without exposing provider option values | Fourteen focused synthetic provider checks, 1626 .NET assertions, 88 Python checks and console smoke. Ten provider families and scoped supported URI forms preserve typed field presence and denied/malformed/incomplete status in restricted standard JSON/HTML without raw inputs. No network, runtime connectivity, discovery or real strings. |
