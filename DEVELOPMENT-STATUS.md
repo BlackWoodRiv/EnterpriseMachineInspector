@@ -35,6 +35,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 
 | APP-16K | Dot | 2026-12-09 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared conflict: DEVELOPMENT-STATUS.md (non-forced head-checked update) | Other modules, CLI, catalog and CI may proceed. |
+| MOD-H03 | Jarvis | 2026-12-09 | src/EMI.Application/Analysis/IisPoolLifecycleEvidence.cs, tests/EMI.IisEvidence.Fixtures/PoolLifecycleCases.cs, tests/EMI.IisEvidence.Fixtures/Program.cs, docs/module-completion-wave-h.md; shared status serialized by head lease | Independent work outside those paths can proceed |
 
 
 ## Wave H module-completion queue
@@ -49,6 +50,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD-H03 | In progress | Separate IIS pool configuration and fresh runtime evidence without implying service health | Portable opaque single-pool observations; no worker start, probing, source reads, live provider, or APP-16K edits. |
 | MOD-H09 | Verified (portable partial) | Verify diagnostic payload exclusions through the synthetic report and consent audit boundaries | Synthetic bytes and in-memory consent audit only; no native log source, production audit sink or APP-16K edits. |
 | DOC-01W | Verified (documentation) | Publish the 50 percent rubric checkpoint and first completed Wave H criterion | Generated status from exact live ledger commit; no new native or release claims. |
 | MODULE-01V | Verified (rubric reconciliation) | Credit bounded Event Log trend analysis without promoting the live collector | Criterion 18.4 only with exact portable analysis proof; keep Windows Partial and other native criteria open. |
