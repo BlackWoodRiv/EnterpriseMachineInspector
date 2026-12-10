@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| IIS-FOLDER-NATIVE-02 | Jarvis | 2026-12-10 | .github/workflows/iis-folder-metadata-approved-fixture.yml, tests/WindowsIisFolderMetadataFixture.ps1; shared DEVELOPMENT-STATUS.md | No collector, dependent scope or progress ledger edits. |
 
 
 
@@ -60,6 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| IIS-FOLDER-NATIVE-02 | In progress | Verify the opt-in CLI scan on two disposable Windows directories | Exact one-time approval. Two empty synthetic files, metadata only, no installed IIS; cleanup in the same run. |
 | IIS-FOLDER-NATIVE-01 | Verified (portable partial) | Add opt-in bounded Windows scan of separately approved local IIS folders | Reader uses the existing fixed-volume, no-reparse boundary; metadata totals only. Manual roots only, no installed IIS discovery, file contents or live execution. Windows CLI acceptance not yet run. |
 | WIN-23-SOURCES-01 | Verified (portable partial) | Execute installed KB inventory and update history as independent read-only inputs | Criterion 23.2 / M10B-03; expected acquisition errors remain source-specific and the sibling sample survives. No live sources, Windows Update calls, or native acceptance. |
 | IIS-11-CORRELATE-01 | Verified (portable partial) | Connect the explicitly approved normalized IIS runtime/log window to the standard scanner and reports | Criterion 11.7; denial preserves independent evidence and no approval means no log reporting. APP-16K/16.4 source discovery still open; no real IIS, logs or endpoints. |
