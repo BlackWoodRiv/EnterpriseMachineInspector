@@ -272,6 +272,63 @@ internal static class WindowsServiceTests
         }
         finally { folder.Delete(recursive: true); }
 
+        var third = Guid.NewGuid();
+        var extra = new[] { other, third };
+        var batchApproval = approval with { AdditionalOriginServices = extra };
+        int batchReads = 0;
+        var batchInputs = supplied with
+        {
+            Catalog = [catalog, catalog with { Service = other, Value = false },
+                catalog with { Service = third, Coverage = ServiceOriginCoverage.AccessDenied, Value = null }],
+            Publishers = [publisher, publisher with { Service = other, Value = SuppliedServicePublisher.Other }]
+        };
+        ValueTask<SuppliedServiceScanInputs> Batch(ApprovedSuppliedServiceScope grant, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            check(grant.AdditionalOriginServices!.SequenceEqual(new[] { other, third }),
+                "Batch approval is frozen before access and retains its exact service order.");
+            batchReads++;
+            return ValueTask.FromResult(batchInputs);
+        }
+        var badBatch = new ScopedServiceEvidenceCollector(
+            batchApproval with { AdditionalOriginServices = [other, other] }, Batch, clock);
+        check((await badBatch.CollectAsync(default)).Status == RunStatus.Skipped && batchReads == 0,
+            "Duplicate service references cannot invoke the origin provider.");
+        var batch = new ScopedServiceEvidenceCollector(batchApproval, Batch, clock);
+        extra[0] = Guid.NewGuid();
+        var batchScan = await new Scanner(new CollectorRegistry([batch]), clock)
+            .ScanAsync("fixture-machine", "custom", [batch.Descriptor], default);
+        var batchRows = batchScan.Runs.Single().Result.Observations;
+        check(batchScan.Status == RunStatus.Partial &&
+            batchRows.Any(row => row is { Entity: "services.approvedOrigin:1", Field: "declaredOriginAssessment", Value: "BothReportWindowsOrigin" }) &&
+            batchRows.Any(row => row is { Entity: "services.approvedOrigin:2", Field: "declaredOriginAssessment", Value: "OtherPublisherDeclared" }) &&
+            batchRows.Any(row => row is { Entity: "services.approvedOrigin:3", Field: "catalogCoverage", Value: "NotAccessible" }) &&
+            batchRows.Count(row => row.Field == "declaredStartMode") == 1,
+            "One scoped scan reports known and denied origins across the batch without expanding configuration scope.");
+
+        batchInputs = batchInputs with { Catalog = Enumerable.Repeat(catalog, 257).ToArray() };
+        var exhausted = await batch.CollectAsync(default);
+        check(exhausted.Observations.Any(row => row is { Field: "catalogSourceLimit", Value: "OutsideSourceBudget" }) &&
+            exhausted.Observations.Any(row => row is { Entity: "services.approvedOrigin:2", Field: "reportedPublisherCategory", Value: "Other" }) &&
+            exhausted.Observations.Any(row => row.Field == "declaredStartMode"),
+            "Over-budget catalog evidence does not erase the supplied publisher source or approved primary configuration.");
+
+        var batchFolder = Directory.CreateTempSubdirectory("emi-approved-service-batch-");
+        try
+        {
+            ReportWriter.Write(batchScan, batchFolder);
+            foreach (string file in new[] { "index.html", "summary.json" })
+            {
+                string rendered = File.ReadAllText(Path.Combine(batchFolder.FullName, file));
+                check(ReportValidator.LoadSnapshot(batchFolder) is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                    rendered.Contains("OtherPublisherDeclared", StringComparison.Ordinal) &&
+                    new[] { scope, snapshot, service, other, third }.All(id =>
+                        !rendered.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+                    "Restricted standard output exports per-service origin labels but no opaque references.");
+            }
+        }
+        finally { batchFolder.Delete(recursive: true); }
+
         var late = new ScopedServiceEvidenceCollector(approval, (_, _) =>
         {
             clock.Now = approval.ExpiresAt;
