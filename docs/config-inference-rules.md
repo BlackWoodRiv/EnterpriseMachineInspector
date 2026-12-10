@@ -56,3 +56,5 @@ The HTML groups matching signals by category and distinguishes declared, ambiguo
 | T13 | Data handling | Sensitive key-like assignment | Potentially sensitive key label; does not prove a plaintext value |
 | T14 | Data handling | Explicit credential_storage declaration | Credential storage mode claimed by text, not verified |
 | T15 | Data handling | Recognized hash-envelope prefix | Hash-like envelope; neither hashing nor protection is verified |
+
+The HTML findings panel has its own search (including rule ID and normalized status), category and evidence-status filters, a live count, and keyboard reset. Filters affect only the screen: print and the no-JavaScript view retain all findings.

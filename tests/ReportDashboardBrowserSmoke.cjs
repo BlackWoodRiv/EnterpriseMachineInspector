@@ -308,7 +308,7 @@ function contrast(first, second) {
     return (brighter + 0.05) / (darker + 0.05);
 }
 
-async function verifyReportSections(page) {
+async function verifyReportSections(page, javaScriptEnabled) {
     const sections = page.getByRole("navigation", { name: "Report sections" });
     async function verifySectionLink(name, targetId, descriptionId, description) {
         const link = sections.getByRole("link", { name, exact: true });
@@ -324,10 +324,41 @@ async function verifyReportSections(page) {
     await verifySectionLink("Execution coverage", "execution-coverage", "execution-coverage-scope",
         /Modules absent from this report are not counted.*unsupported evidence is not a finding/);
     await verifySectionLink("Findings availability", "findings-heading", "findings-availability-note",
-        /does not evaluate findings, severity, or compliance/);
+        /not proof of effective settings, secret contents, or protection/);
     const findings = page.getByRole("region", { name: "Findings availability" });
-    assert.match(await findings.innerText(), /does not evaluate findings, severity, or compliance/);
-    assert.equal(await findings.locator(".badge").count(), 0, "coverage badges must not become findings");
+    const rows = findings.locator("#finding-table tbody > tr");
+    const filters = findings.locator("#finding-filters");
+    assert.equal(await rows.count(), 3, "synthetic findings only; coverage rows are not findings");
+    if (!javaScriptEnabled) {
+        assert.equal(await filters.isVisible(), false, "inert findings controls stay hidden without JS");
+        assert.equal(await findings.locator("#finding-table tbody > tr:visible").count(), 3, "no-script keeps every finding");
+    } else {
+        const input = findings.getByRole("searchbox", { name: "Search findings" });
+        const category = findings.getByLabel("Category", { exact: true });
+        const evidence = findings.getByLabel("Evidence status", { exact: true });
+        const count = findings.getByRole("status");
+        const visible = findings.locator("#finding-table tbody > tr:visible");
+        await filters.waitFor({ state: "visible" });
+        assert.match(await count.innerText(), /3 of 3 findings shown/);
+        await category.selectOption("Data handling");
+        assert.equal(await visible.count(), 2);
+        await evidence.selectOption("HashLikeNotVerified");
+        assert.equal(await visible.count(), 1);
+        await input.fill("T15 envelope");
+        assert.equal(await visible.count(), 1);
+        await input.fill("J01");
+        assert.equal(await visible.count(), 0, "combined filters apply by intersection");
+        assert.match(await count.innerText(), /No findings match/);
+        await page.emulateMedia({ media: "print" });
+        assert.equal(await visible.count(), 3, "printing includes all findings regardless of the filter");
+        assert.equal(await filters.isVisible(), false);
+        await page.emulateMedia({ media: "screen" });
+        const reset = findings.getByRole("button", { name: "Clear finding filters" });
+        await reset.focus();
+        await page.keyboard.press("Enter");
+        assert.equal(await visible.count(), 3);
+        assert.equal(await input.evaluate(node => node === document.activeElement), true);
+    }
     assert.equal(await page.locator(ids.detail + "[open]").count(), 0,
         "moving between report sections does not open module details");
 }
@@ -450,7 +481,7 @@ async function testContext(browser, fixture, width, javaScriptEnabled) {
         await verifyLargeEvidence(page, javaScriptEnabled);
         await verifyPrintDisclosures(page, javaScriptEnabled);
         await verifyLargeKeyboardIndex(page);
-        await verifyReportSections(page);
+        await verifyReportSections(page, javaScriptEnabled);
         await verifyMixedDirection(page, width);
         if (width === 1280 && javaScriptEnabled)
             await verifyContrast(page);

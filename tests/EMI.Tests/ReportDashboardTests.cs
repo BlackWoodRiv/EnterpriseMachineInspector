@@ -32,6 +32,7 @@ internal static class ReportDashboardTests
             time, time, RunStatus.Partial, runs);
         var directory = Directory.CreateTempSubdirectory("emi-dashboard-");
         var empty = Directory.CreateTempSubdirectory("emi-dashboard-empty-");
+        var findings = Directory.CreateTempSubdirectory("emi-dashboard-findings-");
         try
         {
             ReportWriter.Write(report, directory);
@@ -88,6 +89,21 @@ internal static class ReportDashboardTests
                 html.Contains("<span class=\"value-unavailable\">Not recorded</span>") &&
                 !html.Contains("<button type=\"button\" data-evidence-more>"),
                 "Dashboard: compact evidence has accessible local filters and explicit null/status without paging");
+            var inference = new Observation("fixture", "inference.T15", "Hash-like envelope; not verified",
+                "Bounded configuration inference", time, Unit: "Data handling", ValueStatus: "HashLikeNotVerified",
+                EvidenceType: "Inferred", Classification: DataClassification.Restricted);
+            var unverifiedInput = inference with { Unit = "Fixture <script>", ValueStatus = "x<bad>" };
+            ReportWriter.Write(report with { Runs = [Run("13", "Inference", new(RunStatus.Partial, "Fixture",
+                [inference, unverifiedInput]))] }, findings);
+            string findingsHtml = File.ReadAllText(Path.Combine(findings.FullName, "index.html"));
+            check(!html.Contains("id=\"finding-filters\"", StringComparison.Ordinal) &&
+                findingsHtml.Contains("id=\"finding-filters\" class=\"evidence-controls screen-only\" hidden") &&
+                findingsHtml.Contains("id=\"finding-count\" class=\"filter-feedback\" role=\"status\" aria-live=\"polite\"") &&
+                findingsHtml.Contains("data-finding-category=\"Data handling\" data-finding-evidence=\"HashLikeNotVerified\"") &&
+                findingsHtml.Contains("Fixture &lt;script&gt;") && findingsHtml.Contains("x&lt;bad&gt;") &&
+                !findingsHtml.Contains("Fixture <script>") && !findingsHtml.Contains("x<bad>") &&
+                ReportValidator.Validate(findings).Valid,
+                "Finding controls are conditional, announced, escaped and remain outside the canonical report schema.");
             ReportWriter.Write(report with { Runs = [] }, empty);
             string emptyHtml = File.ReadAllText(Path.Combine(empty.FullName, "index.html"));
             check(emptyHtml.Contains("Classification: Internal") && emptyHtml.Contains("No module results were recorded.") &&
@@ -98,6 +114,7 @@ internal static class ReportDashboardTests
         {
             directory.Delete(recursive: true);
             empty.Delete(recursive: true);
+            findings.Delete(recursive: true);
         }
 
         CollectorRun Run(string id, string name, Collection collection) =>

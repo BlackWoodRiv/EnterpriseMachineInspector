@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-INFERENCE-FILTER-01 | Jarvis | 2026-12-10 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/ReportDashboardBrowserSmoke.cjs, docs/config-inference-rules.md, tests/EMI.Tests/Program.cs; shared DEVELOPMENT-STATUS.md | No collector, evidence contracts, or ledger edits. |
 
 
 
@@ -61,7 +60,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-INFERENCE-FILTER-01 | In progress | Add accessible quick counts, search and evidence filters to the offline configuration findings | No JSON changes, no suppression in no-script or print, no source value disclosure. |
+| REPORT-INFERENCE-FILTER-01 | Verified (portable partial) | Search and filter normalized findings by category and evidence status in offline HTML | No new evidence, JSON fields, network, or disclosure. All rows remain present without JS and in print. |
 | CONFIG-RULES-50 | Verified (portable partial) | Evaluate 50 bounded JSON, XML and text criteria and group normalized findings in offline HTML | 20 JSON, 15 XML, 15 TXT; configuration claims, possible sensitive labels and hash-like structures are not verification. No source values, broad traversal or new native content execution. |
 | DATA-METADATA-INVENTORY-02 | Verified (scoped Windows) | Verify Windows-volume exclusion and non-Windows metadata scan on one temporary virtual disk | [Exact job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48531411185/job/149099489998) passed, two empty files and no existing disk changes; virtual disk detached/deleted. One-shot approval consumed. |
 | DATA-METADATA-INVENTORY-01 | Verified (portable partial) | Add opt-in bounded recursive counts on selected fixed non-Windows data roots | Native path pins the checked volume; no Windows-volume access, reparse traversal, protected subtrees, raw paths or contents. No native run; acceptance open. |
@@ -1722,3 +1721,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | DATA-METADATA-INVENTORY-01 | Add explicit non-Windows data-root aggregate inventory for Module 19 | Release clean, 2255 .NET assertions, CLI dry-run/rejection smoke and rubric passed. Depth and item budgets, reparse/protected/denied evidence, direct volume identity gating. Native Windows acceptance remains open and 187/232 unchanged. |
 | 2026-12-10 | DATA-METADATA-INVENTORY-02 | Verify active CLI metadata inventory on a disposable non-Windows volume | [Exact Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48531411185/job/149099489998); correct file categories, unchanged input files, valid bundled report, Windows volume excluded and cleanup passed. No rubric change. |
 | 2026-12-10 | CONFIG-RULES-50 | Publish the inference catalog, explicit input command, IIS integration and grouped HTML findings | Release clean, 2260 .NET assertions including positive fixtures for all 50 rules, 99 Python checks, console smoke and rubric passed. Rule signals are opt-in and sanitized; 187/232 unchanged. |
+| 2026-12-10 | REPORT-INFERENCE-FILTER-01 | Add accessible independent finding filters and live counts | Release clean, 2261 .NET assertions, HTML policy and browser fixture coverage. No schema or rubric change; 187/232 unchanged. |

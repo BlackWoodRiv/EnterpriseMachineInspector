@@ -86,6 +86,7 @@ public static class ReportWriter
         .module-navigator h2{margin-bottom:.35rem}
         .module-filters{margin:.75rem 0 1rem;padding:.7rem;border:1px solid var(--line);border-radius:.55rem;background:#edf3f9}
         .filter-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) auto;gap:.6rem;align-items:end}
+        .findings-filter-fields{grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1.3fr) auto}
         .filter-fields label{display:grid;gap:.24rem;color:var(--text);font-weight:650;min-width:0}
         .filter-fields input,.filter-fields select,.filter-fields button{font:inherit;color:var(--text);background:var(--surface);border:1px solid #71869b;border-radius:.42rem;padding:.38rem .55rem;min-height:44px;min-width:0}
         .filter-fields button{cursor:pointer;justify-self:start}
@@ -93,6 +94,7 @@ public static class ReportWriter
         .filter-fields :focus-visible{outline:3px solid #0065ac;outline-offset:3px}
         .filter-feedback{margin:.55rem 0 0;color:var(--muted);font-size:.87rem;font-weight:650}
         .filter-feedback[data-empty="true"]{color:#684707}
+        @media(max-width:50rem){.findings-filter-fields{grid-template-columns:1fr}}
         @media(max-width:38rem){.filter-fields{grid-template-columns:1fr}}
         @media screen{.filter-excluded{display:none!important}}
         .module-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.5rem;list-style:none;margin:0;padding:0}
@@ -206,6 +208,45 @@ public static class ReportWriter
           });
           update();
           panel.hidden = false;
+
+          const findingControls = document.getElementById("finding-filters");
+          if (findingControls) {
+            const search = document.getElementById("finding-query");
+            const category = document.getElementById("finding-category");
+            const evidence = document.getElementById("finding-evidence");
+            const clear = document.getElementById("finding-reset");
+            const count = document.getElementById("finding-count");
+            const rows = Array.from(document.querySelectorAll("#finding-table tbody > tr")).map(row => ({
+              row, category: row.dataset.findingCategory, evidence: row.dataset.findingEvidence,
+              text: normalize(Array.from(row.cells, cell => cell.textContent).join(" ") + " " + row.dataset.findingEvidence)
+            }));
+            function filterFindings() {
+              const terms = normalize(search.value.slice(0, 160)).split(" ").filter(Boolean);
+              let shown = 0;
+              for (const item of rows) {
+                const visible = terms.every(term => item.text.includes(term)) &&
+                  (!category.value || item.category === category.value) &&
+                  (!evidence.value || item.evidence === evidence.value);
+                item.row.classList.toggle("filter-excluded", !visible);
+                if (visible) shown++;
+              }
+              count.dataset.empty = String(shown === 0);
+              count.textContent = shown + " of " + rows.length + " findings shown." +
+                (shown === 0 ? " No findings match these filters." : "");
+            }
+            search.addEventListener("input", filterFindings);
+            category.addEventListener("change", filterFindings);
+            evidence.addEventListener("change", filterFindings);
+            clear.addEventListener("click", () => {
+              search.value = "";
+              category.value = "";
+              evidence.value = "";
+              filterFindings();
+              search.focus();
+            });
+            filterFindings();
+            findingControls.hidden = false;
+          }
 
           // Initialize each table only when its module is opened. Every row remains in the document,
           // including for printing and for browsers without JavaScript.
@@ -365,16 +406,34 @@ public static class ReportWriter
                 page.Append("<div><dt>").Append(Bidi(group.Key)).Append("</dt><dd>")
                     .Append(Number(group.Count())).Append("</dd></div>");
             page.Append("""
-                </dl><div class="table-scroll" tabindex="0" role="region" aria-label="Configuration inference findings">
-                <table><caption>Configuration inference findings</caption><thead><tr>
+                </dl><div id="finding-filters" class="evidence-controls screen-only" hidden role="group" aria-labelledby="findings-heading">
+                <div class="filter-fields findings-filter-fields">
+                <label for="finding-query">Search findings<input id="finding-query" type="search" maxlength="160" autocomplete="off" aria-controls="finding-table"></label>
+                <label for="finding-category">Category<select id="finding-category" aria-controls="finding-table"><option value="">All categories</option>
+                """);
+            foreach (var category in inference.Select(item => item.Unit ?? "Other").Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
+                page.Append("<option value=\"").Append(Html(category)).Append("\">").Append(Html(category)).Append("</option>");
+            page.Append("""
+                </select></label><label for="finding-evidence">Evidence status<select id="finding-evidence" aria-controls="finding-table"><option value="">All evidence statuses</option>
+                """);
+            foreach (var evidenceStatus in inference.Select(item => item.ValueStatus).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
+                page.Append("<option value=\"").Append(Html(evidenceStatus)).Append("\">")
+                    .Append(Html(InferenceOutcomeLabel(evidenceStatus))).Append("</option>");
+            page.Append("""
+                </select></label><button id="finding-reset" type="button" aria-controls="finding-table">Clear finding filters</button>
+                </div><p id="finding-count" class="filter-feedback" role="status" aria-live="polite" aria-atomic="true"></p></div>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="Configuration inference findings">
+                <table id="finding-table"><caption>Configuration inference findings</caption><thead><tr>
                 <th scope="col">Category</th><th scope="col">Input</th><th scope="col">Rule</th>
                 <th scope="col">Finding</th><th scope="col">Evidence status</th></tr></thead><tbody>
                 """);
             foreach (var item in inference.OrderBy(item => item.Unit, StringComparer.Ordinal).ThenBy(item => item.Field, StringComparer.Ordinal))
-                page.Append("<tr><td>").Append(Bidi(item.Unit ?? "Other")).Append("</td><td>")
+                page.Append("<tr data-finding-category=\"").Append(Html(item.Unit ?? "Other"))
+                    .Append("\" data-finding-evidence=\"").Append(Html(item.ValueStatus)).Append("\"><td>")
+                    .Append(Bidi(item.Unit ?? "Other")).Append("</td><td>")
                     .Append(Bidi(item.Entity)).Append("</td><td>").Append(Bidi(item.Field["inference.".Length..]))
                     .Append("</td><td>").Append(Bidi(Convert.ToString(item.Value, CultureInfo.InvariantCulture) ?? ""))
-                    .Append("</td><td><span class=\"badge\" title=\"").Append(Html(item.ValueStatus)).Append("\">")
+                    .Append("</td><td><span class=\"badge\">")
                     .Append(Bidi(InferenceOutcomeLabel(item.ValueStatus))).Append("</span></td></tr>");
             page.Append("</tbody></table></div>");
         }

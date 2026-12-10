@@ -64,6 +64,10 @@ Check(cancelled.Status == RunStatus.Cancelled &&
 var directory = Directory.CreateTempSubdirectory("emi-test-");
 try
 {
+    Observation Finding(string id, string category, string status, string description) =>
+        new("synthetic-config", "inference." + id, description, "Bounded configuration inference",
+            report.CompletedAtUtc, Unit: category, ValueStatus: status, EvidenceType: "Inferred",
+            Classification: DataClassification.Restricted);
     var dashboardFixture = emitHtml ? report with
     {
         Runs = [report.Runs[0] with
@@ -82,7 +86,12 @@ try
             .. Catalog.All.Where(module => !report.Runs.Any(run => run.Collector.Id == module.Id))
                 .Select(module => new CollectorRun(Guid.NewGuid(), module, report.StartedAtUtc,
                     report.CompletedAtUtc, 0,
-                    new Collection(RunStatus.NotSupported, "Synthetic navigation-only module", [])))]
+                    module.Id == "13" ? new Collection(RunStatus.Partial, "Synthetic configuration inference fixture",
+                        [
+                            Finding("T15", "Data handling", "HashLikeNotVerified", "Hash-like envelope"),
+                            Finding("J20", "Data handling", "DeclaredHashedUnverified", "Hashing declaration"),
+                            Finding("J01", "Diagnostics", "SignalObserved", "Verbose logging")
+                        ]) : new Collection(RunStatus.NotSupported, "Synthetic navigation-only module", [])))]
     } : report;
     ReportWriter.Write(dashboardFixture, directory);
     string Read(string name) => File.ReadAllText(Path.Combine(directory.FullName, name));
@@ -115,7 +124,10 @@ try
     Check(directory.EnumerateFiles().All(file => !File.ReadAllText(file.FullName).Contains(providerSecret)),
         "Provider exception text never appears in reports");
     CheckReportValidation(directory);
-    CheckReportClassification(report, directory);
+    var classificationBaseline = emitHtml ? directory.CreateSubdirectory("classification-baseline") : directory;
+    if (emitHtml)
+        ReportWriter.Write(report, classificationBaseline);
+    CheckReportClassification(report, classificationBaseline);
 }
 finally
 {
