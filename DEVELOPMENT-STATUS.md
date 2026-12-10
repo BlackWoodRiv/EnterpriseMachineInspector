@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| IIS-11-ACCEPT-01 | Jarvis | 2026-12-10 | .github/workflows/iis-effective-scope-approved-fixture.yml, DEVELOPMENT-STATUS.md, and conditional evidence publication in src/EMI.Application/ModuleProgressCriteria01To20.cs, docs/project-status.md, docs/module-acceptance-wave-10.md, tests/EMI.Tests/ModuleProgressLedgerTests.cs. | Owner selected option zero Sentinel_6ee7cac2b5c08191a1136f141b67881d on Sentinel_3d21abe16dd08191b1e49af91a4df947: temporary hosted Windows only, one alternate synthetic IIS file, optional role installation only on runner, no real sites/config/network, cleanup, no rerun. No criterion change before exact success. |
 
 
 
@@ -60,7 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| IIS-11-ACCEPT-01 | Prepared (awaiting exact one-time Windows approval) | Prepare scanner-backed acceptance for installed IIS role and explicit versus inherited effective settings | Criterion 11.3. No new native workflow until one-time credential-free isolated Windows CI approval. |
+| IIS-11-ACCEPT-01 | In progress (one-shot Windows acceptance approved) | Prepare scanner-backed acceptance for installed IIS role and explicit versus inherited effective settings | Criterion 11.3. No new native workflow until one-time credential-free isolated Windows CI approval. |
 | REPORT-MODULE-GRID | Implemented (hosted Chromium confirmation pending) | Add accessible per-module evidence search and status filtering to the offline HTML report | Preserve CSP, closed disclosures, keyboard, raw secret exclusions and unrestricted data access without JS or when printing. |
 | IIS-FOLDER-CONTEXT-01 | Implemented (portable verification) | Report IIS site and separately approved adjacent folder context from supplied normalized metadata | No drive sweep, file content, names, credentials, endpoints, or default provider. |
 | APP-13-CREDENTIAL-AUDIT | Implemented (portable verification) | Summarize separately approved normalized credential-handling classifications with no values | In-memory synthetic claims and metadata only; no config file reading, credential extraction, hashing or credential values. |
