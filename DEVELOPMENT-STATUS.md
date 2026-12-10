@@ -19,6 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 
+| DOC-W100-100B | Jarvis | 2026-12-10 | docs/module-completion-wave-100.md; shared: DEVELOPMENT-STATUS.md (head checked) | Other modules, README, Wiki and CI may proceed. |
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -110,6 +111,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-09-W100-033B | Implemented (portable scanner integration; Windows gate open) | Integrate scoped supplied service origin and declarations | W100-033 / 09.9: standard expiry-bounded supplied origin and configuration under one approved service. W100-034 needs native evidence. |
 | WIN-09-W100-033 | Implemented (portable origin comparison; Windows gate open) | Compare independently supplied service-origin claims | W100-033 / 09.9: independent scoped catalog and publisher classifications; W100-034 native access-scope proof remains open. |
 | WIN-04-W100-021-023 | Implemented (portable scanner integration; Windows gates open) | Integrate opt-in supplied volume protection and storage activity | W100-021/023: opt-in supplied posture and activity under explicit volume scope; W100-022/024 still need native evidence. No replay, storage operations or native reads. |
+| DOC-W100-100B | In progress | Reconcile recent module evidence and remaining Wave 100 acceptance | W100-100 partial; no credit, task-count or Wiki changes. |
 | WIN-10-W100-037 | Implemented (portable scanner integration; Windows gate open) | Distinguish supplied process identity and coarse owner classes | W100-037 / 10.8: typed supplied architecture and account category only for one approved opaque process instance. Native W100-038 remains open. |
 | WIN-26-W100-081 | Implemented (portable scanner integration; Windows gate open) | Distinguish supplied signature declaration from independent supplied signature evidence | W100-081 / 26.4: expiring scoped declarations and binding assessment can disagree without implying signer identity or trust. W100-082 remains open. |
 | WIN-08-W100-029 | Implemented (portable scanner integration; Windows gate open) | Integrate independently supplied package declarations, feature and portable-marker coverage | W100-029 / 08.4: separately selected in-memory declaration/feature-count/marker-count evidence; declaration does not prove installation. Native W100-030 remains open. |
