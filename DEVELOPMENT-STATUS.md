@@ -19,6 +19,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 
+| C40-33A | Codex | 2026-12-10 | src/EMI.Infrastructure.Windows/Collectors/22/WindowsSecurityPostureCollector.cs and tests/EMI.Tests/Collectors/22/WindowsSecurityPostureTests.cs; shared overlap DEVELOPMENT-STATUS.md. | Other paths may proceed. |
+
 
 
 
@@ -115,6 +117,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-09-W100-033B | Implemented (portable scanner integration; Windows gate open) | Integrate scoped supplied service origin and declarations | W100-033 / 09.9: standard expiry-bounded supplied origin and configuration under one approved service. W100-034 needs native evidence. |
 | WIN-09-W100-033 | Implemented (portable origin comparison; Windows gate open) | Compare independently supplied service-origin claims | W100-033 / 09.9: independent scoped catalog and publisher classifications; W100-034 native access-scope proof remains open. |
 | WIN-04-W100-021-023 | Implemented (portable scanner integration; Windows gates open) | Integrate opt-in supplied volume protection and storage activity | W100-021/023: opt-in supplied posture and activity under explicit volume scope; W100-022/024 still need native evidence. No replay, storage operations or native reads. |
+| C40-33A | In progress | Separate supplied unsupported security provider coverage from local policy and denial | C40-33 / 22.2 and 22.4; injected synthetic evidence only. |
 | C40-22A | Implemented (portable scanner integration; Windows gate open) | Separate supplied installed package observations from declaration and marker counts | C40-22 / 08.4 and 08.7; synthetic counts only. |
 | C40-13A | Implemented (portable scanner integration; Windows gate open) | Report approved coarse machine and account categories and the supplied UTC offset | C40-13 / 01.4; synthetic scoped evidence only. |
 | C40-14A | Implemented (portable scanner integration; Windows gate open) | Integrate explicitly scoped supplied activation state alongside servicing and device join | C40-14 / 02.5; synthetic licensing rows only. |
