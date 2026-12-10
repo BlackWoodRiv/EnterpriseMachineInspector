@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REPORT-39T | Codex | 2026-12-10 | src/EMI.Reporting/ReportValidator.cs, SnapshotSummary.cs, SnapshotCompatibility.cs, SnapshotBundles.cs in the same project, schemas/summary-0.1.1.schema.json, tests/ConsoleMenuSmoke.py, src/EMI.Application/ModuleProgressCriteria21To40.cs, docs/project-status.md, docs/module-completion-wave-100.md. Shared ledger and DEVELOPMENT-STATUS.md overlap, head-checked update. | APP-16K and FS-19G ownership unaffected. |
 
 
 
