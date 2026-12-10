@@ -9,6 +9,7 @@ internal static class WindowsHardwareTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckHardwareComponents(check);
+        CheckSuppliedDriveEvidence(check);
         var collector = new WindowsHardwareCollector(() => true, () => (4096UL, 0UL), (path, name) => name switch
         {
             "SystemManufacturer" => "Test Manufacturer",
@@ -195,6 +196,60 @@ internal static class WindowsHardwareTests
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "03") is WindowsHardwareCollector,
             "Module 03 registers an independent platform-guarded collector");
     }
+    private static void CheckSuppliedDriveEvidence(Action<bool, string> check)
+    {
+        var scope = Guid.NewGuid();
+        var physical = Guid.NewGuid();
+        var virtualDrive = Guid.NewGuid();
+        var foreign = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        var kinds = new SuppliedHardwareDrive[]
+        {
+            new(scope, virtualDrive, now, SuppliedHardwareDriveKind.Virtual),
+            new(scope, physical, now, SuppliedHardwareDriveKind.Physical)
+        };
+        var measured = new SuppliedDriveTemperature(scope, physical, now, DriveTemperatureCoverage.Observed, 0);
+        var unsupported = new SuppliedDriveTemperature(scope, virtualDrive, now, DriveTemperatureCoverage.Unsupported);
+        Collection Project(SuppliedHardwareDrive[] labels, SuppliedDriveTemperature[] temperatures) =>
+            HardwareDriveEvidenceReport.Project(scope, now.AddMinutes(-1), now, [physical, virtualDrive], labels, temperatures);
+        static Observation Get(Collection report, int drive, string field) =>
+            report.Observations.Single(o => o.Entity == $"hardware.approvedDrive:{drive}" && o.Field == field);
+
+        var valid = Project(kinds, [unsupported, measured, measured]);
+        check(valid.Status == RunStatus.Success &&
+              Get(valid, 1, "driveKind").Value is "Physical" && Get(valid, 2, "driveKind").Value is "Virtual" &&
+              Get(valid, 1, "temperatureCelsius") is { Value: 0.0, Unit: "Celsius", ValueStatus: "Present", Classification: DataClassification.Restricted } &&
+              Get(valid, 2, "temperatureCelsius") is { Value: null, ValueStatus: "NotSupported" },
+            "A measured zero differs from an unsupported sensor, independently of drive kind.");
+
+        var denied = Project(kinds, [measured with { Coverage = DriveTemperatureCoverage.AccessDenied, Celsius = null }]);
+        var invalid = Project([kinds[1]], [measured with { Celsius = double.NaN },
+            unsupported with { Celsius = 0 }]);
+        check(denied.Status == RunStatus.Partial &&
+              Get(denied, 1, "temperatureCelsius").ValueStatus == "NotAccessible" &&
+              Get(denied, 2, "temperatureCelsius").ValueStatus == "NotCollected" &&
+              Get(invalid, 1, "temperatureCelsius").ValueStatus == "Unresolved" &&
+              Get(invalid, 2, "temperatureCelsius").ValueStatus == "Unresolved" &&
+              Get(invalid, 2, "driveKind").ValueStatus == "NotCollected",
+            "Denial, missing status and contradictory or invalid sensor measurements remain distinct.");
+
+        var mixed = Project([.. kinds, kinds[1] with { Kind = SuppliedHardwareDriveKind.Virtual }],
+            [unsupported with { Scope = foreign }, measured with { CapturedAt = now.AddMinutes(-2) }]);
+        check(mixed.Status == RunStatus.Partial && Get(mixed, 1, "driveKind").ValueStatus == "Unresolved" &&
+              Get(mixed, 2, "driveKind").Value is "Virtual" &&
+              Get(mixed, 1, "temperatureCelsius").Value is null && Get(mixed, 2, "temperatureCelsius").Value is null,
+            "Conflicting classifications affect only that drive and stale or foreign measurements supply no values.");
+
+        var oversized = Project(kinds, Enumerable.Repeat(measured, 129).ToArray());
+        var unapproved = HardwareDriveEvidenceReport.Project(scope, now, now, [physical, physical], kinds, [measured]);
+        string text = System.Text.Json.JsonSerializer.Serialize(valid);
+        check(oversized.Status == RunStatus.Partial && Get(oversized, 1, "driveKind").Value is "Physical" &&
+              Get(oversized, 1, "temperatureCelsius").ValueStatus == "NotCollected" &&
+              unapproved.Status == RunStatus.Skipped && new[] {scope, physical, virtualDrive}.All(id =>
+                  !text.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+            "Sensor budget failure preserves independent drive classification, and outputs omit opaque identifiers.");
+    }
+
     private static void CheckHardwareComponents(Action<bool, string> check)
     {
         var a = Guid.Parse("247a0feb-42f3-4848-bccf-92397390d34b");
