@@ -10,11 +10,14 @@ internal sealed class ScopedIisFolderScan : ICollector
     private readonly ScanOperationConsent consent;
     private readonly TimeProvider time;
     private readonly bool includeContent;
+    private readonly IisFolderHintSelection? hints;
 
-    public ScopedIisFolderScan(IEnumerable<IisMetadataFolder> approved, bool includeContent, TimeProvider time)
+    public ScopedIisFolderScan(IEnumerable<IisMetadataFolder> approved, bool includeContent, TimeProvider time,
+        IisFolderHintSelection? hints = null)
     {
         this.time = time;
         this.includeContent = includeContent;
+        this.hints = hints;
         folders = approved.ToArray();
         if (folders.Length is < 1 or > WindowsIisFolderMetadataReader.MaximumFolders)
             throw new ArgumentException("An exact bounded list of folders is required.");
@@ -33,6 +36,16 @@ internal sealed class ScopedIisFolderScan : ICollector
     public Task<Collection> CollectAsync(CancellationToken cancellationToken)
     {
         var rows = new List<Observation>();
+        if (hints is { } selection)
+        {
+            var observedAt = time.GetUtcNow();
+            AddCount("matchedApprovedApplicationRoots", selection.MatchedRoots);
+            AddCount("rejectedApplicationDeclarations", selection.RejectedDeclarations);
+            AddCount("ambiguousApplicationDeclarations", selection.AmbiguousDeclarations);
+            void AddCount(string field, int count) =>
+                rows.Add(new("iis.suppliedRootSelection", field, count, "Inert supplied IIS XML and operator-approved roots",
+                    observedAt, Unit: "count", EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+        }
         for (int i = 0; i < folders.Length; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();

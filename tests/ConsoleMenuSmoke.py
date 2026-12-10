@@ -304,6 +304,36 @@ def main():
                                  capture_output=True, text=True, timeout=10)
     assert config_plan.returncode == 0 and "EMI_TEST_" not in config_plan.stdout
 
+    selection = [*command, *iis, "--iis-folder", r"C:\Sites\Unused",
+                 "--iis-neighbor", r"C:\Sites\EMI_TEST_OTHER", "--iis-topology-stdin", "--dry-run"]
+    xml = r"""<configuration><system.applicationHost>
+        <applicationPools><add name="fixture-pool"/></applicationPools>
+        <sites><site name="FIXTURE_SITE_NAME">
+          <application path="/" applicationPool="fixture-pool">
+            <virtualDirectory path="/" physicalPath="C:\Sites\EMI_TEST_ROOT"/>
+            <virtualDirectory path="/assets" physicalPath="C:\Sites\Unused"/>
+          </application>
+          <application path="/foreign" applicationPool="fixture-pool">
+            <virtualDirectory path="/" physicalPath="C:\Sites\EMI_TEST_ROOT_Adjacent"/>
+          </application>
+        </site></sites></system.applicationHost></configuration>"""
+    result = subprocess.run(selection, input=xml, capture_output=True, text=True, timeout=10)
+    assert result.returncode == 0 and json.loads(result.stdout) == {
+        "module": "11", "matchedRoots": 1, "rejectedDeclarations": 1, "ambiguousDeclarations": 0, "selectedFolders": 2
+    }
+    assert not any(term in result.stdout for term in ("EMI_TEST_", "FIXTURE_SITE_NAME", "Unused"))
+    no_match = subprocess.run(selection, input=xml.replace(r'physicalPath="C:\Sites\EMI_TEST_ROOT"',
+                               r'physicalPath="C:\Sites\Another"'), capture_output=True, text=True, timeout=10)
+    assert no_match.returncode == 0 and json.loads(no_match.stdout)["selectedFolders"] == 0
+    ambiguous = xml.replace(r'<virtualDirectory path="/assets" physicalPath="C:\Sites\Unused"/>',
+                            r'<virtualDirectory path="/" physicalPath="C:\Sites\Unused"/>')
+    rejected = subprocess.run(selection, input=ambiguous, capture_output=True, text=True, timeout=10)
+    assert rejected.returncode == 0 and json.loads(rejected.stdout)["ambiguousDeclarations"] == 1
+    assert json.loads(rejected.stdout)["selectedFolders"] == 0
+    for payload in (b"<configuration", b" " * (128 * 1024 + 1), b"\xff"):
+        invalid = subprocess.run(selection, input=payload, capture_output=True, timeout=10)
+        assert invalid.returncode == 2 and b"input rejected" in invalid.stderr
+
     print("Interactive menu and delivery evidence, input validation, redirected CLI behavior, and snapshot comparison passed.")
 
 

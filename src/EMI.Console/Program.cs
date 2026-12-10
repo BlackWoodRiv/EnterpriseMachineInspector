@@ -34,7 +34,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi modules [--profile NAME]
       emi plan [--profile NAME | --module ID ...]
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
-      emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] --confirm-iis-metadata [--confirm-iis-config-content] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] [--iis-topology-stdin] --confirm-iis-metadata [--confirm-iis-config-content] [--output EXISTING_LOCAL_DIRECTORY]
       emi validate --report DIRECTORY
       emi validate-workbook --export DIRECTORY
       emi review --report DIRECTORY [--format json|coverage-csv|coverage-text|coverage-ndjson]
@@ -163,6 +163,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     var iisFolders = new List<IisMetadataFolder>();
     bool confirmIisMetadata = false;
     bool confirmIisContent = false;
+    bool iisTopologyStdin = false;
     for (int i = 1; i < args.Length; i++)
     {
         switch (args[i])
@@ -188,6 +189,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--confirm-iis-metadata" when command == "scan" && !confirmIisMetadata:
                 confirmIisMetadata = true;
                 break;
+            case "--iis-topology-stdin" when command == "scan" && !iisTopologyStdin:
+                iisTopologyStdin = true;
+                break;
             case "--confirm-iis-config-content" when command == "scan" && !confirmIisContent:
                 confirmIisContent = true;
                 break;
@@ -203,14 +207,44 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         modules.Any(id => !Catalog.All.Any(module => module.Id == id)))
         return InvalidArguments();
 
-    if (confirmIisContent && (!confirmIisMetadata || iisFolders.Count == 0) ||
+    if (iisTopologyStdin && (iisFolders.Count == 0 || !Console.IsInputRedirected || interactive) ||
+        confirmIisContent && (!confirmIisMetadata || iisFolders.Count == 0) ||
         confirmIisMetadata && iisFolders.Count == 0 ||
         iisFolders.Count > 0 && (modules is not ["11"] || profile is not null ||
             !iisFolders.Any(folder => folder.Role == IisMetadataFolderRole.ApplicationRoot) ||
             (!dryRun && !confirmIisMetadata)))
         return InvalidArguments();
+    IisFolderHintSelection? iisHints = null;
+    if (iisTopologyStdin)
+    {
+        if (!dryRun && !OperatingSystem.IsWindows())
+            return UnsupportedPlatform();
+        using var input = Console.OpenStandardInput();
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        iisHints = await IisFolderHintSelection.ReadAsync(input, iisFolders, deadline.Token);
+        if (iisHints.ErrorCode is { } error)
+        {
+            Console.Error.WriteLine($"IIS declaration input rejected: {error}.");
+            return 2;
+        }
+        if (dryRun)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                Module = "11", iisHints.MatchedRoots, iisHints.RejectedDeclarations, iisHints.AmbiguousDeclarations,
+                SelectedFolders = iisHints.Folders.Count
+            }, ReportWriter.Json));
+            return 0;
+        }
+        if (iisHints.MatchedRoots == 0)
+        {
+            Console.Error.WriteLine("No IIS application declaration matched an approved folder. No folders were read.");
+            return 2;
+        }
+    }
     if (iisFolders.Count > 0 && !dryRun)
-        registry = new CollectorRegistry([new ScopedIisFolderScan(iisFolders, confirmIisContent, TimeProvider.System)]);
+        registry = new CollectorRegistry([new ScopedIisFolderScan(
+            iisHints?.Folders ?? iisFolders, confirmIisContent, TimeProvider.System, iisHints)]);
 
     var selectedProfile = profile ?? (modules.Count > 0 ? "custom" : command == "modules" ? "full" : "quick");
     var plan = selectedProfile == "custom"
