@@ -2,6 +2,15 @@
 
 This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v1.0.0.md). Follow [AGENTS.md](AGENTS.md) when claiming, implementing, reviewing or integrating a task. Module numbers and acceptance criteria come from the plan.
 
+## Current development checkpoint
+
+The [generated project status](docs/project-status.md) records **187/232 criteria (80.6%)**, **16/40 complete modules** and **45 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+
+- IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
+- [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.
+- [Configuration inference](docs/config-inference-rules.md) covers 50 bounded rules and the [offline HTML findings UI](docs/report-review.md#read-configuration-findings-in-the-offline-html). Native configuration checks cover only their explicitly scoped fixture, not arbitrary content.
+- See the [current CI checkpoint](docs/ci-workflow-audit.md#current-development-checkpoint) and [release gates](docs/release-verification.md#current-development-evidence). Neither fixture coverage nor a green pipeline replaces candidate evidence.
+
 ## Baseline
 
 Implementation baseline: `0.1.0`, commit `35be930`.
@@ -18,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| DOC-CURRENT-EMI-01 | Jarvis | 2026-12-10 | README.md, docs/{project-status,report-review,ci-workflow-audit,release-verification}.md; shared DEVELOPMENT-STATUS.md | No collector, evidence ledger, or workflow edits. |
 
 
 
@@ -61,8 +69,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-INFERENCE-FILTER-02 | Verified (portable partial) | Give both findings filters stable accessible names and exercise them by combobox role | Static HTML and portable fixtures passed; hosted Chromium retest pending. |
-| DOC-CURRENT-EMI-01 | In progress | Reconcile current capabilities and CI, scoped Windows proof and remaining gates | Documentation only; no criterion credit or release-readiness change. |
+| REPORT-INFERENCE-FILTER-02 | Verified (hosted Chromium) | Give both findings filters stable accessible names and exercise them by combobox role | [Exact hosted retest](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48534665438) passed; standard EMI CI and report review passed for the same source. |
+| DOC-CURRENT-EMI-01 | Verified | Reconcile README, project status, report guide, release evidence and CI audit | Verified exact CI on report label fix; generated rubric reproducible, 187/232 unchanged. |
 | REPORT-INFERENCE-FILTER-01 | Verified (portable partial) | Search and filter normalized findings by category and evidence status in offline HTML | No new evidence, JSON fields, network, or disclosure. All rows remain present without JS and in print. |
 | CONFIG-RULES-50 | Verified (portable partial) | Evaluate 50 bounded JSON, XML and text criteria and group normalized findings in offline HTML | 20 JSON, 15 XML, 15 TXT; configuration claims, possible sensitive labels and hash-like structures are not verification. No source values, broad traversal or new native content execution. |
 | DATA-METADATA-INVENTORY-02 | Verified (scoped Windows) | Verify Windows-volume exclusion and non-Windows metadata scan on one temporary virtual disk | [Exact job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48531411185/job/149099489998) passed, two empty files and no existing disk changes; virtual disk detached/deleted. One-shot approval consumed. |
@@ -1726,3 +1734,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | CONFIG-RULES-50 | Publish the inference catalog, explicit input command, IIS integration and grouped HTML findings | Release clean, 2260 .NET assertions including positive fixtures for all 50 rules, 99 Python checks, console smoke and rubric passed. Rule signals are opt-in and sanitized; 187/232 unchanged. |
 | 2026-12-10 | REPORT-INFERENCE-FILTER-01 | Add accessible independent finding filters and live counts | Release clean, 2261 .NET assertions, HTML policy and browser fixture coverage. No schema or rubric change; 187/232 unchanged. |
 | 2026-12-10 | REPORT-INFERENCE-FILTER-02 | Repair findings filter accessible naming and Chromium locator | Reproduced the exact test failure from workflow logs; corrected markup and semantic selectors. Release clean, 2261 .NET assertions, HTML policy and browser script syntax passed; hosted retest pending. |
+| 2026-12-10 | DOC-CURRENT-EMI-01 | Refresh canonical development documentation and report verification | Generated status and 45-open-criteria reconciliation passed. Links and exact CI evidence checked, including the [Chromium retest](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48534665438). No release or criterion credit change. |

@@ -10,6 +10,15 @@ For release decisions, use the [current evidence and open gates](docs/release-ve
 
 [Master Plan](EMI-MASTER-PLAN-v1.0.0.md) · [70-task closure queue](docs/remaining-criteria-wave-70.md) · [40-task module closure queue](docs/module-closure-wave-40.md) · [100-task completion queue](docs/module-completion-wave-100.md) · [Task and ownership ledger](DEVELOPMENT-STATUS.md) · [60-task module completion queue](docs/module-completion-wave-h.md) · [Report guide](docs/report-review.md) · [Export formats](docs/report-export-matrix.md) · [CI and quality evidence](docs/ci-workflow-audit.md) · [Wiki](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/wiki)
 
+## Development snapshot
+
+**187 of 232 plan criteria (80.6%)** have evidence, and **16 of 40 modules** meet their implementation rubric. **45 criteria remain open.** See the [generated per-module status](docs/project-status.md) for what is complete; scoped Windows CI does not establish full production support.
+
+- **IIS:** approved physical folders and explicitly selected neighbors can produce bounded, read-only metadata reports. Supplied topology can narrow the approved list. Separate opt-in content checks apply to `web.config` and `appsettings.json` only. [Metadata fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48527543042/job/149086129976) and [content fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48528228111/job/149088515483) passed on temporary Windows CI. Automatic discovery from installed IIS and authorized log-source discovery/correlation remain open.
+- **Data volumes:** opt-in [aggregate inventory](docs/data-volume-metadata-inventory.md) skips the Windows installation volume, does not open file contents, and reports when its depth or entry budget limits coverage. The [isolated Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48531411185/job/149099489998) passed on one disposable virtual disk; this is not acceptance on production data.
+- **Configuration findings:** the [50-rule catalog](docs/config-inference-rules.md) covers JSON, XML and explicitly supplied TXT. HTML groups normalized findings and offers independent search, category and evidence filters. Possible sensitive signals, storage declarations and hash-like shapes are not verification. The JSON schema is unchanged.
+- **Verification:** the [CI audit](docs/ci-workflow-audit.md#current-development-checkpoint) records the exact source, workflow results, and what they do not prove. Windows edition/privilege coverage, signing, desktop Excel and formal operator acceptance remain release gates.
+
 ## Quick start on Windows x64
 
 Build with the .NET SDK version in [global.json](global.json). Only the build machine needs the SDK when publishing the self-contained Windows executable.
@@ -40,7 +49,7 @@ An explicit `--output` must be an existing directory on a fixed local drive that
 | Local infrastructure | Selected groups, network interfaces and IP configuration, software registrations, services, processes and scheduled tasks | Counts and availability describe the bounded local sample; no network probing or timed process I/O coverage |
 | Local supporting metadata | Selected startup, security posture, restart markers, shares, drivers, remote-access configuration, and virtualization evidence | Configured policy does not prove that a service is active, reachable, or secure |
 | Certificates, .NET and Windows edition | Public certificate metadata from selected stores; installer-declared runtimes and SDKs; observed edition SKU | No private keys, live trust evaluation, on-disk SDK verification or activation claims |
-| Reports and application analysis | Offline dashboard, verified stable-field comparison, and selected fixture-backed dependency, configuration and application analyses | A synthetic fixture is not a live IIS or database adapter, and inventory is not a findings or compliance assessment |
+| Reports and application analysis | Offline dashboard, verified stable-field comparison, and selected fixture-backed dependency, configuration and application analyses | Rule matches are evidence hints, not confirmed exposure or compliance; scoped fixtures are not general IIS or database acceptance |
 
 For all 40 modules and exact evidence, see [Project status](docs/project-status.md). The [60-task Wave H queue](docs/module-completion-wave-h.md) prioritizes unfinished modules and links each task to an open plan criterion; it is not evidence that the tasks shipped. Track reservations, verification, and the difference between synthetic and live Windows coverage in [Development Status](DEVELOPMENT-STATUS.md).
 
@@ -49,7 +58,7 @@ For all 40 modules and exact evidence, see [Project status](docs/project-status.
 1. **Plan.** A named profile or repeated `--module` arguments selects the scope. `plan` and `scan --dry-run` show that selection without reading Windows inventory. Profiles do not grant more permissions.
 2. **Collect.** The scanner runs the available read-only collectors using the current Windows identity. A failed, denied or unsupported module is not silently treated as a successful read.
 3. **Write.** A fresh report folder contains `index.html`, versioned [`summary.json`](schemas/summary-0.1.0.schema.json), `manifest.json`, and `checksums.sha256`. Open the HTML from that folder; updating EMI does not update old HTML in place.
-4. **Review and validate.** Use the offline dashboard to filter and jump to a module. Details stay closed until opened. Review, comparison and export can use an existing verified bundle without rescanning the machine.
+4. **Review and validate.** Use the offline dashboard to jump to a module, search evidence within it, or filter configuration findings by category and evidence state. Details stay closed until opened. Review, comparison and export can use an existing verified bundle without rescanning the machine.
 
 ```powershell
 .\emi.exe validate --report C:\Reports\EMI-example

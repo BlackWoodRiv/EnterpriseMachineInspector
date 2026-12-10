@@ -18,6 +18,12 @@ Exit codes: 0 means the projection succeeded, 2 means invalid usage, and 4 means
 For counts of differences between **two** verified bundles, use `compare --summary-only` with `--confirm-same-machine` after independently confirming identity. The [release verification checklist](release-verification.md) tracks Windows compatibility and acceptance evidence separately.
 
 
+## Read configuration findings in the offline HTML
+
+When a scan contains [normalized configuration-inference results](config-inference-rules.md), open **Findings availability** before expanding module details. The panel groups matches by category. Search by criterion ID or wording, and combine the category and evidence-status filters to narrow the results. The live count shows how many match. Clear the filters to restore all rows. Printing and the no-JavaScript view retain all findings.
+
+A potentially sensitive label, declared plaintext, or hash-like structure is not a finding of actual stored data or a verified safety state. Raw values are not included. Generate a fresh report with the current binary; this UI does not rewrite an existing bundle. Coverage exports remain coverage-only and do not silently include the findings table.
+
 ## Excel workbook export
 
 Export verified module coverage to an existing local directory:

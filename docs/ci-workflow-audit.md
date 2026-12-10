@@ -11,6 +11,18 @@ Observed 2026-12-09 UTC, after the [module validation wave](module-validation-wa
 
 A docs-only commit does not trigger every path-filtered workflow; the successful runs in the table are the applicable run for each workflow, not necessarily the same SHA.
 
+## Current development checkpoint
+
+Observed 2026-12-10 UTC. These exact development results do not alter the historical failure totals below or authorize release.
+
+| Check | Exact evidence | What it establishes |
+| --- | --- | --- |
+| Standard EMI CI | [48534665504](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48534665504), passed, source [b4e23006](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/b4e23006127d09ac4e5dab37a38d9363757b6f81) | Hosted pipeline for the named source, not a release candidate or supported-edition claim. |
+| Offline configuration findings | The original [Chromium failure](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48533904848/job/149108082141) timed out finding the category control. The corrected accessible names and browser locators are in [b4e23006](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/b4e23006127d09ac4e5dab37a38d9363757b6f81); retest [48534665438](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48534665438), passed. | Filter behavior is tested on synthetic offline input; no live settings or logs are assessed. The [earlier green configuration-inference dashboard](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48532133341) predates the new filter. |
+| Report review | [48534665265](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48534665265), passed, same source | Hosted Windows and Linux review fixtures; no desktop Excel or release acceptance. |
+| IIS folder and content scopes | [metadata fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48527543042/job/149086129976); [content fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48528228111/job/149088515483) | Two separate one-time hosted checks; no installed-site discovery, actual application data, or TLS probes. |
+| Non-Windows data volume | [isolated Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48531411185/job/149099489998) | Two empty files on an isolated volume, Windows-volume rejection before enumeration, and verified cleanup. No contents were opened. |
+
 ## Exact development evidence at 22:28 UTC
 
 These are checked jobs for named development commits on 2026-12-09, not a result for the latest artifact or an approved release candidate. The historical failure counts above are unchanged.
