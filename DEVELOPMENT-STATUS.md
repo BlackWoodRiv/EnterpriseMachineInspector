@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| DATA-INVENTORY-OUTCOME-01 | Jarvis | 2026-12-10 | src/EMI.Console/{ScopedDataMetadataScan,ConsoleScanDisplay}.cs, src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/{Program,ScopedDataInventoryOutcomeTests,ReportDashboardTests}.cs; shared: DEVELOPMENT-STATUS.md | No collector scope expansion, native policy changes or FS-19G modifications. |
 
 
 
@@ -69,6 +70,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DATA-INVENTORY-OUTCOME-01 | In progress | Distinguish unreadable roots from empty inventories and preserve aggregate progress on interruption | Explicit consent, path/device validation and existing budgets remain unchanged. |
 | DATA-DRIVE-PICKER-01 | Verified (portable partial) | Offer numbered local fixed-drive candidates in both interactive file inventory paths | Enumeration lists roots only; keep manual paths, explicit confirmation and existing runtime volume checks. |
 | REPORT-EXECUTIVE-EVIDENCE-01 | Verified (portable and Chromium) | Add Acunetix-inspired executive brief and stable links from normalized findings to module evidence | No inferred severity, compliance, unrestricted scans or raw source values. |
 | REPORT-PRISM-WORKSPACE-01 | Verified (portable and Chromium) | Rebuild visual workspace with deep blue/jade translucent panels, split overview, and narrow-screen navigation | Preserve offline/print/keyboard/table search and existing Windows smoke hooks. |
