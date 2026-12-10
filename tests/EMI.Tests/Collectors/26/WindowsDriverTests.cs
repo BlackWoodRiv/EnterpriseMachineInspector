@@ -72,6 +72,23 @@ internal static class WindowsDriverTests
                 "An unusable binding assessment never removes the declaration or implies an unsigned driver.");
         }
 
+        var signer = new SuppliedDriverSignatureFact<SuppliedSignerBinding>(scope.Scope, scope.Snapshot, scope.Driver,
+            now, observed, SuppliedSignerBinding.MatchesSuppliedSignature);
+        supplied = new(declaration with { Value = false },
+            binding with { Value = SuppliedSignatureBinding.NoSignatureFound }) { SignerBindingEvidence = signer };
+        var independent = await collector.CollectAsync(default);
+        check(independent is { Status: RunStatus.Partial } &&
+              independent.Coverage.Contains("No driver trust or signer identity", StringComparison.Ordinal) &&
+              independent.Observations.Any(row => row is { Field: "signatureDeclarationCoverage", Value: "Present" }) &&
+              independent.Observations.Any(row => row is { Field: "suppliedBindingAssessment", Value: "NoSignatureFound" }) &&
+              independent.Observations.Any(row => row is { Field: "suppliedSignerBindingAssessment", Value: "MatchesSuppliedSignature" }),
+            "The supplied signer source does not establish identity, trust, or resolve competing package evidence.");
+        supplied = supplied with { SignerBindingEvidence = signer with { Scope = Guid.NewGuid() } };
+        var excludedSigner = await collector.CollectAsync(default);
+        check(excludedSigner.Observations.Any(row => row is { Field: "signerBindingCoverage", Value: "ScopeMismatch" }) &&
+              excludedSigner.Observations.Any(row => row is { Field: "suppliedSignerBindingAssessment", Value: null }) &&
+              excludedSigner.Observations.Any(row => row is { Field: "packageBindingCoverage", Value: "Present" }),
+            "Foreign signer evidence is excluded without changing package binding coverage.");
         supplied = new(declaration, binding with { CapturedAt = now.AddMinutes(-11) });
         check((await collector.CollectAsync(default)).Observations.Any(row => row is
             { Field: "declarationBindingComparison", Value: "OutsideComparisonWindow" }),
@@ -107,6 +124,18 @@ internal static class WindowsDriverTests
                   partial.Observations.All(row => row.Field != "providerComparison" || !Equals(row.Value, "Agrees")),
                 "Out-of-scope or oversized metadata cannot erase binding evidence or assert a match.");
         }
+        supplied = valid with
+        {
+            ProvenanceSources = new([installed with { InstalledDate = new DateOnly(2026, 12, 9) }],
+                Enumerable.Repeat(package, 257).ToArray())
+        };
+        var boundedSources = await expanded.CollectAsync(default);
+        check(boundedSources.Observations.Any(row => row is { Field: "installedVersionCoverage", Value: "Present" }) &&
+              boundedSources.Observations.Any(row => row is { Field: "installedDate", Value: "2026-12-09" }) &&
+              boundedSources.Observations.Any(row => row is { Field: "packageSourceCoverage", Value: "SourceLimitExceeded" }) &&
+              boundedSources.Observations.Any(row => row is { Field: "metadataComparisonCoverage", Value: "DriverProvenanceLimit" }) &&
+              boundedSources.Observations.Any(row => row is { Field: "suppliedBindingAssessment", Value: "DoesNotMatchPackage" }),
+            "The separate package budget cannot erase the installed fields or supplied package binding.");
         supplied = valid;
         var folder = Directory.CreateTempSubdirectory("emi-approved-driver-signature-");
         try
@@ -302,6 +331,34 @@ internal static class WindowsDriverTests
             Value(foreign, "packageSourceCoverage") is "NotCollected",
             "Denied, conflicting and unrelated driver claims do not create package comparisons.");
 
+        check(Value(conflict, "providerComparison") is "AmbiguousField" &&
+            Value(conflict, "versionComparison") is "Differs" &&
+            Value(conflict, "declaredDateComparison") is "Agrees",
+            "A provider disagreement cannot erase comparable version or declaration date evidence.");
+        var dated = Project(installed with { InstalledDate = new DateOnly(2026, 12, 9) },
+            declared with { InstalledDate = new DateOnly(2026, 12, 7), Provider = "Invalid/field" });
+        check(Value(dated, "installedDate") is "2026-12-09" &&
+            Value(dated, "packageProviderCoverage") is "InvalidField" &&
+            Value(dated, "declaredDateComparison") is "Agrees",
+            "Actual supplied installed date is independent of declaration date, improper package install date and invalid provider.");
+        var datedConflict = Project(installed with { InstalledDate = new DateOnly(2026, 12, 9) },
+            installed with { InstalledDate = new DateOnly(2026, 12, 8) }, declared);
+        check(Value(datedConflict, "installedDateCoverage") is "Ambiguous" &&
+            datedConflict.Observations.All(item => item.Field != "installedDate") &&
+            Value(datedConflict, "declaredDateComparison") is "Agrees",
+            "Conflicting install dates cannot be reduced to the package declaration date.");
+        var contaminated = Project(installed, declared, declared with { CapturedAt = asOf.AddHours(-2), Provider = "Stale" },
+            declared with { Snapshot = Guid.NewGuid(), Version = new Version(3, 0) });
+        check(contaminated.Status == RunStatus.Partial && Value(contaminated, "providerComparison") is "Agrees" &&
+            Value(contaminated, "versionComparison") is "Differs",
+            "Stale and foreign rows affect coverage without displacing good comparisons.");
+        var separatelyBounded = ApprovedDriverProvenanceReport.ProjectSources(scope, snapshot, asOf.AddHours(-1), asOf, [driver],
+            new(Enumerable.Repeat(installed, 257).ToArray(), [declared, installed]));
+        check(separatelyBounded.ErrorCode == "DriverProvenanceLimit" &&
+            Value(separatelyBounded, "installedSourceCoverage") is "SourceLimitExceeded" &&
+            Value(separatelyBounded, "packageVersionCoverage") is "Present" &&
+            Value(separatelyBounded, "versionComparison") is "NotComparable",
+            "An oversized installed source and an injected wrong-source package row cannot erase the valid package field.");
         var outside = Project(installed, declared with { CapturedAt = asOf.AddMinutes(-11) });
         var stale = Project(installed, declared with { CapturedAt = asOf.AddHours(-2) });
         var oversize = Project(Enumerable.Repeat(declared, 257).ToArray());
@@ -348,6 +405,21 @@ internal static class WindowsDriverTests
             Get(Project([deviceClass], link with { ObservedAt = now.AddMinutes(-11) }), "comparisonStatus").Value is "OutsideComparisonWindow" &&
             Get(Project([deviceClass], link with { Pair = new(device, foreign) }), "driverLinkCoverage").Value is "NotCollected",
             "Conflicting class, malformed claim, stale evidence and foreign pair remain distinct.");
+        var associationConflict = Project([deviceClass, deviceClass with { ObservedAt = now.AddTicks(1), Class = SuppliedDeviceClass.Network }],
+            link, link with { Linked = false });
+        check(Get(associationConflict, "deviceClass").Value is "StorageController" &&
+            Get(associationConflict, "driverLinkCoverage").Value is "Ambiguous" &&
+            associationConflict.Observations.All(item => item.Field != "observedAssociation"),
+            "A valid class survives both a future conflicting class row and an ambiguous eligible association.");
+        var sourceLimited = Project([deviceClass], Enumerable.Repeat(link, 257).ToArray());
+        var validRepeat = Project([deviceClass, deviceClass with { ObservedAt = now.AddMinutes(-1) }],
+            link, link with { ObservedAt = now.AddTicks(1), Linked = false },
+            link with { Coverage = SuppliedDeviceEvidenceCoverage.AccessDenied });
+        check(Get(sourceLimited, "driverLinkCoverage").Value is "SourceLimitExceeded" &&
+            Get(sourceLimited, "deviceClass").Value is "StorageController" &&
+            Get(validRepeat, "observedAssociation").Value is true &&
+            Get(validRepeat, "deviceClass").ObservedAtUtc == now.ToUniversalTime(),
+            "Oversize is isolated, while malformed and future repeats cannot shadow valid associations.");
         check(ApprovedDriverDeviceReport.Project(scope, snapshot, now, [pair, pair], [], []).Observations.Count == 0,
             "Duplicate pair approval is rejected before fixture projection.");
 

@@ -42,17 +42,16 @@ public static class ApprovedDriverDeviceReport
         {
             var key = approvedPairs[i];
             string entity = "drivers.approvedDevice:" + (i + 1).ToString(CultureInfo.InvariantCulture);
-            var classOptions = byDevice?[key.Device].Distinct().Take(2).ToArray() ?? [];
-            var linkOptions = byPair?[key].Distinct().Take(2).ToArray() ?? [];
-            var listed = classOptions.Length == 1 ? classOptions[0] : default;
-            var linked = linkOptions.Length == 1 ? linkOptions[0] : default;
-            string classStatus = byDevice is null ? "SourceLimitExceeded" : Status(classOptions.Length, listed.ObservedAt, listed.Coverage, listed.Class.HasValue,
-                !listed.Class.HasValue || Enum.IsDefined(listed.Class.Value));
-            string linkStatus = byPair is null ? "SourceLimitExceeded" : Status(linkOptions.Length, linked.ObservedAt, linked.Coverage, linked.Linked.HasValue, true);
-            var classAt = classOptions.Length == 1 && classStatus != "InvalidEvidence"
-                ? listed.ObservedAt.ToUniversalTime() : reportAt;
-            var linkAt = linkOptions.Length == 1 && linkStatus != "InvalidEvidence"
-                ? linked.ObservedAt.ToUniversalTime() : reportAt;
+            var classSelection = Select(byDevice?[key.Device], item => item.ObservedAt, item => item.Coverage,
+                item => item.Class, Enum.IsDefined);
+            var linkSelection = Select(byPair?[key], item => item.ObservedAt, item => item.Coverage,
+                item => item.Linked, _ => true);
+            var listed = classSelection.Row;
+            var linked = linkSelection.Row;
+            string classStatus = byDevice is null ? "SourceLimitExceeded" : classSelection.Status;
+            string linkStatus = byPair is null ? "SourceLimitExceeded" : linkSelection.Status;
+            var classAt = listed.ObservedAt == default ? reportAt : listed.ObservedAt.ToUniversalTime();
+            var linkAt = linked.ObservedAt == default ? reportAt : linked.ObservedAt.ToUniversalTime();
             Add(entity, "deviceClassCoverage", classStatus, ClassSource, classAt, "Observed");
             Add(entity, "driverLinkCoverage", linkStatus, LinkSource, linkAt, "Observed");
 
@@ -70,14 +69,45 @@ public static class ApprovedDriverDeviceReport
         return new(complete ? RunStatus.Success : RunStatus.Partial, ScopeText, rows.AsReadOnly(),
             byDevice is null || byPair is null ? "DeviceDriverSourceLimit" : null);
 
-        string Status(int count, DateTimeOffset at, SuppliedDeviceEvidenceCoverage coverage, bool hasValue, bool valid) => count switch
+        (T Row, string Status) Select<T, TValue>(IEnumerable<T>? candidates, Func<T, DateTimeOffset> at,
+            Func<T, SuppliedDeviceEvidenceCoverage> coverage, Func<T, TValue?> getValue, Func<TValue, bool> valid)
+            where T : struct where TValue : struct
         {
-            0 => "NotCollected",
-            2 => "Ambiguous",
-            _ when at == default || at > asOf || at < notBefore || !Enum.IsDefined(coverage) ||
-                ((coverage == SuppliedDeviceEvidenceCoverage.Observed) != hasValue) || !valid => "InvalidEvidence",
-            _ => coverage.ToString()
-        };
+            if (candidates is null)
+                return (default, "NotCollected");
+
+            var accepted = new List<T>();
+            bool invalid = false;
+            foreach (var candidate in candidates)
+            {
+                if (at(candidate) == default || at(candidate) > asOf || at(candidate) < notBefore)
+                {
+                    invalid = true;
+                    continue;
+                }
+
+                var value = getValue(candidate);
+                if (!Enum.IsDefined(coverage(candidate)) ||
+                    (coverage(candidate) == SuppliedDeviceEvidenceCoverage.Observed) != value.HasValue ||
+                    (value is { } actual && !valid(actual)))
+                {
+                    invalid = true;
+                    continue;
+                }
+                accepted.Add(candidate);
+            }
+
+            if (accepted.Count == 0)
+                return (default, invalid ? "InvalidEvidence" : "NotCollected");
+            var first = accepted[0];
+            if (accepted.Any(item => coverage(item) != coverage(first) ||
+                !EqualityComparer<TValue?>.Default.Equals(getValue(item), getValue(first))))
+                return (default, "Ambiguous");
+
+            // Equivalent repeats do not conflict. Use the most recent accepted observation for comparison.
+            T selected = accepted.MaxBy(at);
+            return (selected, coverage(selected).ToString());
+        }
 
         void Add(string group, string field, object value, string source, DateTimeOffset at, string evidence) =>
             rows.Add(new(group, field, value, source, at, ValueStatus: "Present",

@@ -38,7 +38,11 @@ public sealed class ScopedDriverDeviceCollector(ApprovedDriverDeviceScope? appro
 
         var result = ApprovedDriverDeviceReport.Project(allowed.Scope, allowed.Snapshot, now, allowed.Pairs,
             supplied.Classes ?? [], supplied.Associations ?? [], allowed.StartsAt);
-        return new(RunStatus.Partial, ScopeText, result.Observations, result.ErrorCode);
+        cancellationToken.ThrowIfCancellationRequested();
+        DateTimeOffset completed = time.GetUtcNow();
+        return completed < now || completed >= allowed.ExpiresAt
+            ? new(RunStatus.Partial, ScopeText, [], "DeviceDriverScopeExpired")
+            : new(RunStatus.Partial, ScopeText, result.Observations, result.ErrorCode);
     }
 
     private static ApprovedDriverDeviceScope? Freeze(ApprovedDriverDeviceScope? supplied)
