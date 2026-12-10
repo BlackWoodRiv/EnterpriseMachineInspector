@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| APP-13-CREDENTIAL-AUDIT | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ApprovedCredentialHandlingReport.cs, ScopedConfigurationOwnershipCollector.cs, tests/EMI.Tests/Analysis/ConfigurationSourceOwnershipTests.cs, docs/iis-config-source-workflow.md and DEVELOPMENT-STATUS.md. | Other modules independent; no live provider or workflow edits. |
 
 
 
@@ -60,6 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-13-CREDENTIAL-AUDIT | In progress | Summarize separately approved normalized credential-handling classifications with no values | In-memory synthetic claims and metadata only; no config file reading, credential extraction, hashing or credential values. |
 | DRIVE-ALL-01 | Implemented (portable verification) | Report all known mapped drive letters and types without walking files or touching non-fixed roots | 04.6 related, detection only; fixed-drive metrics unchanged. [Delivery](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c8da210e37ee190b267f52fdd8c413e640858315). |
 | IIS-CONFIG-ROOT-01 | Implemented (portable verification) | Join supplied IIS physical root declarations to separately approved configuration discovery roots | 11.4 / 12.2 / 13.3 integration; inert safe input, bounded exact authorization, no default filesystem/IIS reads. [Delivery](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c92a4deb32e89267646901408c255961f6832155). |
 | APP-13-MARKERS-02 | Implemented (portable verification) | Classify allowlisted common appsettings variants from filename metadata only | 13.3 scoped behavior; does not parse content or expand any scope. [Delivery](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/8143e2012b89ef3f6c789511600aa1e54d9fdd25). |
