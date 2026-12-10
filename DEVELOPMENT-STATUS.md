@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| M10B-01 | Jarvis | 2026-12-10 | .github/workflows/configuration-discovery-approved-fixture.yml and DEVELOPMENT-STATUS.md; existing compiled fixture immutable. | Owner selected option zero Sentinel_6f06019c053c81919116d080bd5f19ba on Sentinel_fe7e7ba862f0819182ad8b500d66057f: one run, one new root, exactly two empty files and name/size/time only; same-run cleanup, no rerun. |
 
 
 
@@ -60,7 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| M10B-01 | Prepared (awaiting exact one-time Windows approval) | Configuration source discovery: Verify owned root discovery, detected family, distinct attributable and ambiguous sources, and rejection of foreign evidence through the scanner. | Criterion 13.3. Prepare isolated fixture without registering a workflow. New one-time Windows approval required; previous approval consumed. |
+| M10B-01 | In progress (one-shot Windows acceptance approved) | Configuration source discovery: Verify owned root discovery, detected family, distinct attributable and ambiguous sources, and rejection of foreign evidence through the scanner. | Criterion 13.3. Prepare isolated fixture without registering a workflow. New one-time Windows approval required; previous approval consumed. |
 | M10B-02 | Queued (external gate) | Task Scheduler folder coverage: Demonstrate bounded traversal of owned folders and independent hidden, denied and empty outcomes without reading task objects. | Criterion 20.2. Requires a newly scoped disposable Windows setup; old empty-folder run was consumed. |
 | M10B-03 | Queued (external gate) | Windows Update installed inventory versus history: Verify two independent read-only sources, with history unavailable while installed evidence survives, without checking for or installing updates. | Criterion 23.2. A separately defined disposable Windows fixture, not default runner inventory. |
 | M10B-04 | Queued (external gate) | Certificate store membership: Verify membership across explicitly owned public-only stores and independent denied and unsupported statuses. No trust conclusion. | Criterion 17.8. Requires an approved temporary store fixture; no installed stores or private keys. |
