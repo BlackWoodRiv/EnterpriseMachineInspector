@@ -367,7 +367,14 @@ internal static class WindowsOsTests
         var evidence = new SuppliedWindowsServicingEvidence(scope, os, WindowsClientChannel.GeneralAvailability, offsetTime);
         var servicing = new SuppliedOsServicingSnapshot(snapshot, evidence);
         var join = new SuppliedDeviceJoinFlag(scope, snapshot, now, DeviceJoinCoverage.Observed, true);
-        var supplied = new SuppliedOsScanInputs(DomainJoin: join, CloudDeviceJoin: join, Servicing: servicing);
+        var state = new Observation("windowsLicense.activation", "activationState", "Activated",
+            "Supplied normalized activation evidence", now, Classification: DataClassification.Restricted);
+        var licensing = new Collection(RunStatus.Partial, "Synthetic normalized licensing evidence", [
+            state, new("windowsLicense", "privateFixture", "EMI_PRIVATE_LICENSING", "Fixture", now)
+        ]);
+        var activation = new SuppliedOsActivationSnapshot(scope, snapshot, now, licensing);
+        var supplied = new SuppliedOsScanInputs(DomainJoin: join, CloudDeviceJoin: join, Servicing: servicing,
+            Activation: activation);
         int reads = 0;
         ValueTask<SuppliedOsScanInputs> Supply(ApprovedSuppliedOsScope _, CancellationToken token)
         {
@@ -378,13 +385,14 @@ internal static class WindowsOsTests
         check((await new ScopedOsEvidenceCollector(approval with { IncludeServicing = false }, Supply, clock)
             .CollectAsync(default)).Status == RunStatus.Skipped && reads == 0,
             "Supplying lifecycle evidence cannot opt the scanner into that source.");
-        var collector = new ScopedOsEvidenceCollector(approval with { IncludeDeviceJoin = true }, Supply, clock);
+        var collector = new ScopedOsEvidenceCollector(approval with { IncludeDeviceJoin = true, IncludeActivation = true }, Supply, clock);
         var scan = await new Scanner(new CollectorRegistry([collector]), clock)
             .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
         var rows = scan.Runs.Single().Result.Observations;
         check(rows.Any(row => row is { Field: "publishedServicingState", Value: "WithinPublishedWindow" }) &&
               rows.Any(row => row is { Field: "assessmentDateUtc", Value: "2026-10-13" }) &&
-              rows.Any(row => row is { Field: "joinClassification", Value: "DomainAndCloudDeviceJoined" }),
+              rows.Any(row => row is { Field: "joinClassification", Value: "DomainAndCloudDeviceJoined" }) &&
+              rows.Any(row => row is { Field: "reportedActivationState", Value: "Activated" }),
             "The normalized OS report combines independent sources, with the servicing date derived from UTC.");
 
         var folder = Directory.CreateTempSubdirectory("emi-approved-scoped-servicing-");
@@ -396,11 +404,37 @@ internal static class WindowsOsTests
             string json = File.ReadAllText(Path.Combine(folder.FullName, "summary.json"));
             check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
                 html.Contains("WithinPublishedWindow", StringComparison.Ordinal) && json.Contains("WithinPublishedWindow", StringComparison.Ordinal) &&
-                new[] {scope.ToString(), snapshot.ToString(), "EMI_PRIVATE_SERVICING_NAME"}.All(token =>
+                html.Contains("reportedActivationState", StringComparison.Ordinal) &&
+                json.Contains("reportedActivationState", StringComparison.Ordinal) &&
+                new[] {scope.ToString(), snapshot.ToString(), "EMI_PRIVATE_SERVICING_NAME", "EMI_PRIVATE_LICENSING"}.All(token =>
                     !html.Contains(token, StringComparison.OrdinalIgnoreCase) && !json.Contains(token, StringComparison.OrdinalIgnoreCase)),
                 "Restricted HTML/JSON show the published state but omit IDs and unprojected registry values.");
         }
         finally { folder.Delete(recursive: true); }
+
+        var unapproved = await new ScopedOsEvidenceCollector(approval, Supply, clock).CollectAsync(default);
+        check(unapproved.Observations.All(row => row.Entity != "os.approvedActivation"),
+            "Supplying an activation result cannot opt the scanner into licensing evidence.");
+        foreach (var (bad, expectedStatus) in new (SuppliedOsActivationSnapshot, string)[]
+        {
+            (activation with { Snapshot = Guid.NewGuid() }, "ScopeMismatch"),
+            (activation with { CapturedAt = now.AddTicks(-1) }, "OutsideCaptureWindow"),
+            (activation with { Licensing = licensing with { Observations = [state, state] } }, "Ambiguous"),
+            (activation with { Licensing = licensing with { Observations = [state with
+                { Value = null, ValueStatus = "NotAccessible" }] } }, "AccessDenied"),
+            (activation with { Licensing = licensing with { Observations = [state with
+                { Value = "EMI_PRIVATE_LICENSING" }] } }, "InvalidEvidence")
+        })
+        {
+            supplied = supplied with { Activation = bad };
+            var rejected = await collector.CollectAsync(default);
+            check(rejected.Observations.Any(row => row.Field == "activationCoverage" && Equals(row.Value, expectedStatus)) &&
+                  rejected.Observations.Any(row => row is { Field: "reportedActivationState", Value: null }) &&
+                  rejected.Observations.Any(row => row is { Field: "joinClassification", Value: "DomainAndCloudDeviceJoined" }) &&
+                  rejected.Observations.Any(row => row is { Field: "publishedServicingState", Value: "WithinPublishedWindow" }),
+                "Rejected or unavailable activation evidence cannot erase servicing and device-join evidence.");
+        }
+        supplied = supplied with { Activation = activation };
 
         foreach (var invalid in new SuppliedOsServicingSnapshot?[]
         {

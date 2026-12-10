@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EMI.Abstractions;
 using EMI.Domain;
 
@@ -6,11 +7,12 @@ namespace EMI.Application.Analysis;
 public sealed record ApprovedSuppliedOsScope(Guid Scope, Guid Snapshot, DateTimeOffset StartsAt, DateTimeOffset ExpiresAt,
     IReadOnlyList<SupplementalOsSource> SupplementalSources, bool IncludeRecovery, bool IncludeDeviceJoin = false,
     bool IncludeServicing = false, bool IncludeUpdateEvidence = false,
-    bool IncludeSecureBoot = false, bool IncludeHypervisor = false);
+    bool IncludeSecureBoot = false, bool IncludeHypervisor = false, bool IncludeActivation = false);
 public sealed record SuppliedOsSupplementalSnapshot(Guid Snapshot, IReadOnlyList<SuppliedSupplementalOsInventory> Samples);
 public sealed record SuppliedOsServicingSnapshot(Guid Snapshot, SuppliedWindowsServicingEvidence Evidence);
 public sealed record SuppliedOsUpdateSnapshot(Guid Snapshot, WindowsUpdatePolicyClaim? Policy,
     WindowsUpdateOutcomeWindow? Outcomes);
+public sealed record SuppliedOsActivationSnapshot(Guid Scope, Guid Snapshot, DateTimeOffset CapturedAt, Collection Licensing);
 public enum OsPostureSource { SecureBootRegistry, HypervisorPresentBit }
 public enum OsPostureCoverage { NotCollected, AccessDenied, Unsupported, Observed }
 public sealed record SuppliedOsPostureFlag(Guid Scope, Guid Snapshot, OsPostureSource Source,
@@ -24,7 +26,8 @@ public readonly record struct SuppliedOsScanInputs(
     SuppliedOsServicingSnapshot? Servicing = null,
     SuppliedOsUpdateSnapshot? Updates = null,
     SuppliedOsPostureFlag? SecureBoot = null,
-    SuppliedOsPostureFlag? Hypervisor = null);
+    SuppliedOsPostureFlag? Hypervisor = null,
+    SuppliedOsActivationSnapshot? Activation = null);
 
 /// <summary>Uses already supplied operating-system evidence in a scan. Has no default provider and never invokes recovery.</summary>
 public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
@@ -91,6 +94,8 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
 
         if (approved.IncludeServicing)
             Add("servicing", ProjectServicing(approved, supplied.Servicing, asOf));
+        if (approved.IncludeActivation)
+            Add("activation", ProjectActivation(approved, supplied.Activation, asOf));
 
         if (approved.IncludeUpdateEvidence)
         {
@@ -117,6 +122,79 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
                 "Supplied operating-system source coverage", asOf, EvidenceType: "Inferred",
                 Classification: DataClassification.Restricted));
             rows.AddRange(report.Observations);
+        }
+    }
+
+    private static Collection ProjectActivation(ApprovedSuppliedOsScope scope, SuppliedOsActivationSnapshot? supplied,
+        DateTimeOffset asOf)
+    {
+        const int maximumRows = 64;
+        if (supplied is null)
+            return Result("NotCollected", "NotCollected");
+        if (supplied.Scope != scope.Scope || supplied.Snapshot != scope.Snapshot)
+            return Result("ScopeMismatch", "Unresolved");
+        if (supplied.CapturedAt < scope.StartsAt || supplied.CapturedAt > asOf)
+            return Result("OutsideCaptureWindow", "Unresolved");
+        if (supplied.Licensing?.Observations is not { } rows)
+            return Result("InvalidEvidence", "Unresolved");
+        if (rows.Count > maximumRows)
+            return Result("LimitExceeded", "Unresolved");
+        var bounded = rows.Take(maximumRows + 1).ToArray();
+        if (bounded.Length > maximumRows)
+            return Result("LimitExceeded", "Unresolved");
+        if (bounded.Any(row => row is null))
+            return Result("InvalidEvidence", "Unresolved");
+
+        var matches = bounded.Where(row => row is { Entity: "windowsLicense.activation", Field: "activationState" })
+            .Take(2).ToArray();
+        if (matches.Length > 1)
+            return Result("Ambiguous", "Unresolved");
+        if (supplied.Licensing.Status == RunStatus.AccessDenied && matches.Length == 0)
+            return Result("AccessDenied", "NotAccessible");
+        if (supplied.Licensing.Status is not (RunStatus.Success or RunStatus.Partial))
+            return Result("InvalidEvidence", "Unresolved");
+        if (matches.Length == 0)
+            return Result("NotCollected", "NotCollected");
+
+        var match = matches[0];
+        if (match.ObservedAtUtc < scope.StartsAt || match.ObservedAtUtc > supplied.CapturedAt)
+            return Result("OutsideCaptureWindow", "Unresolved");
+        if (match.Value is null)
+            return match.ValueStatus switch
+            {
+                "NotAccessible" => Result("AccessDenied", "NotAccessible"),
+                "NotCollected" => Result("NotCollected", "NotCollected"),
+                "Unresolved" => Result("Unavailable", "Unresolved"),
+                _ => Result("InvalidEvidence", "Unresolved")
+            };
+        string? value;
+        try
+        {
+            value = match.Value switch
+            {
+                string text => text,
+                JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
+                _ => null
+            };
+        }
+        catch (InvalidOperationException)
+        {
+            return Result("InvalidEvidence", "Unresolved");
+        }
+        return match.ValueStatus == "Present" && value is "Activated" or "NotActivated" or "GracePeriod" or "Notification"
+            ? Result("Observed", "Present", value, match.ObservedAtUtc.ToUniversalTime())
+            : Result("InvalidEvidence", "Unresolved");
+
+        Collection Result(string coverage, string status, string? state = null, DateTimeOffset? capturedAt = null)
+        {
+            const string entity = "os.approvedActivation";
+            const string provenance = "Supplied normalized activation state";
+            return new(state is null ? RunStatus.Partial : RunStatus.Success, "Supplied scoped activation state.", [
+                new(entity, "activationCoverage", coverage, provenance, asOf, EvidenceType: "Inferred",
+                    Classification: DataClassification.Restricted),
+                new(entity, "reportedActivationState", state, provenance, capturedAt ?? asOf, ValueStatus: status,
+                    Classification: DataClassification.Restricted)
+            ]);
         }
     }
 
@@ -186,7 +264,7 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
             scope.SupplementalSources.Count > SourceCount || scope.SupplementalSources.Any(source => !Enum.IsDefined(source)) ||
             scope.SupplementalSources.Distinct().Count() != scope.SupplementalSources.Count ||
             !scope.IncludeRecovery && !scope.IncludeDeviceJoin && !scope.IncludeServicing &&
-            !scope.IncludeUpdateEvidence && !scope.IncludeSecureBoot && !scope.IncludeHypervisor &&
+            !scope.IncludeUpdateEvidence && !scope.IncludeSecureBoot && !scope.IncludeHypervisor && !scope.IncludeActivation &&
             scope.SupplementalSources.Count == 0)
             return null;
 

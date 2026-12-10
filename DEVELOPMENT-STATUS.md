@@ -19,7 +19,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 
-| C40-14A | Codex | 2026-12-10 | src/EMI.Application/Analysis/ScopedOsEvidenceCollector.cs and tests/EMI.Tests/Collectors/02/WindowsOsTests.cs; shared overlap DEVELOPMENT-STATUS.md. | Other paths may proceed. |
 
 
 
@@ -114,7 +113,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-09-W100-033B | Implemented (portable scanner integration; Windows gate open) | Integrate scoped supplied service origin and declarations | W100-033 / 09.9: standard expiry-bounded supplied origin and configuration under one approved service. W100-034 needs native evidence. |
 | WIN-09-W100-033 | Implemented (portable origin comparison; Windows gate open) | Compare independently supplied service-origin claims | W100-033 / 09.9: independent scoped catalog and publisher classifications; W100-034 native access-scope proof remains open. |
 | WIN-04-W100-021-023 | Implemented (portable scanner integration; Windows gates open) | Integrate opt-in supplied volume protection and storage activity | W100-021/023: opt-in supplied posture and activity under explicit volume scope; W100-022/024 still need native evidence. No replay, storage operations or native reads. |
-| C40-14A | In progress | Integrate explicitly scoped supplied activation state alongside servicing and device join | C40-14 / 02.5; synthetic licensing rows only. |
+| C40-14A | Implemented (portable scanner integration; Windows gate open) | Integrate explicitly scoped supplied activation state alongside servicing and device join | C40-14 / 02.5; synthetic licensing rows only. |
 | C40-15B | Implemented (portable scanner integration; Windows gate open) | Integrate approved supplied Secure Boot and hypervisor flag coverage into OS reports | C40-15 / 02.7; synthetic evidence only. |
 | C40-15A | Implemented (portable scanner integration; Windows gate open) | Integrate explicitly scoped supplied update policy and outcomes into OS reports | C40-15 / 02.7; synthetic evidence only. |
 | C40-05A | Implemented (portable scanner integration; Windows gate open) | Isolate invalid supplied KB inventory or update-history samples | C40-05 / 23.2; separate source rejection without Windows Update, COM, servicing or network. |
@@ -1569,3 +1568,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | C40-05A | Isolate invalid supplied KB inventory or update-history samples | Release clean, 2034 portable assertions passed. Validated standard restricted HTML/JSON preserves the independent source and reports scope mismatch or invalid evidence without exporting rejected observations. W100-076 requires separately authorized read-only native evidence; 183/232 unchanged. |
 | 2026-12-10 | C40-15A | Integrate explicitly scoped supplied update policy and outcomes into OS reports | Release clean, 2038 portable assertions passed. Validated standard restricted HTML/JSON preserves independent recovery, policy and outcome evidence, rejects foreign snapshots and distinguishes denial from stale capture. No native or network operations; security and virtualization integration and W100-010 native acceptance remain open. 183/232 unchanged. |
 | 2026-12-10 | C40-15B | Integrate approved supplied Secure Boot and hypervisor flag coverage into OS reports | Release clean, 2040 portable assertions passed. Standard restricted HTML/JSON preserves independent recovery, update, Secure Boot registry indicator and hypervisor-bit evidence. Unapproved sources are omitted; denied, unsupported and foreign evidence never assert false. W100-010 remains open for expressly authorized native evidence; 183/232 unchanged. |
+| 2026-12-10 | C40-14A | Integrate explicitly scoped supplied activation state alongside servicing and device join | Release clean, 2046 portable assertions passed. Validated restricted HTML/JSON admits only approved normalized activation states and retains other sources when activation is denied, stale, foreign or ambiguous. W100-008 still needs authorized Windows servicing, device-join and licensed activation evidence; 183/232 unchanged. |
