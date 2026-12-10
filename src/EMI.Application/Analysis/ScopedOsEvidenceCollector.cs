@@ -4,20 +4,24 @@ using EMI.Domain;
 namespace EMI.Application.Analysis;
 
 public sealed record ApprovedSuppliedOsScope(Guid Scope, Guid Snapshot, DateTimeOffset StartsAt, DateTimeOffset ExpiresAt,
-    IReadOnlyList<SupplementalOsSource> SupplementalSources, bool IncludeRecovery, bool IncludeDeviceJoin = false);
+    IReadOnlyList<SupplementalOsSource> SupplementalSources, bool IncludeRecovery, bool IncludeDeviceJoin = false,
+    bool IncludeServicing = false);
 public sealed record SuppliedOsSupplementalSnapshot(Guid Snapshot, IReadOnlyList<SuppliedSupplementalOsInventory> Samples);
+public sealed record SuppliedOsServicingSnapshot(Guid Snapshot, SuppliedWindowsServicingEvidence Evidence);
 public readonly record struct SuppliedOsScanInputs(
     SuppliedOsSupplementalSnapshot? Supplemental = null,
     SuppliedRecoveryObservation<bool>? RecoveryConfiguration = null,
     SuppliedRecoveryObservation<RecoveryAvailability>? RecoveryAvailability = null,
     SuppliedDeviceJoinFlag? DomainJoin = null,
-    SuppliedDeviceJoinFlag? CloudDeviceJoin = null);
+    SuppliedDeviceJoinFlag? CloudDeviceJoin = null,
+    SuppliedOsServicingSnapshot? Servicing = null);
 
 /// <summary>Uses already supplied operating-system evidence in a scan. Has no default provider and never invokes recovery.</summary>
 public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
     Func<ApprovedSuppliedOsScope, CancellationToken, ValueTask<SuppliedOsScanInputs>> provider,
     TimeProvider clock) : ICollector
 {
+    private const int MaximumServicingRows = 128;
     private static readonly int SourceCount = Enum.GetValues<SupplementalOsSource>().Length;
     private readonly ApprovedSuppliedOsScope? scope = Freeze(approval);
     private readonly Func<ApprovedSuppliedOsScope, CancellationToken, ValueTask<SuppliedOsScanInputs>> read =
@@ -75,6 +79,9 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
             Add("deviceJoin", ApprovedDeviceJoinReport.Project(approved.Scope, approved.Snapshot, approved.StartsAt, asOf,
                 supplied.DomainJoin, supplied.CloudDeviceJoin));
 
+        if (approved.IncludeServicing)
+            Add("servicing", ProjectServicing(approved, supplied.Servicing, asOf));
+
         return new(RunStatus.Partial, "Approved supplied operating-system evidence only. No live operating-system or recovery query.",
             rows.AsReadOnly());
 
@@ -87,13 +94,38 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
         }
     }
 
+    private static Collection ProjectServicing(ApprovedSuppliedOsScope scope, SuppliedOsServicingSnapshot? supplied,
+        DateTimeOffset asOf)
+    {
+        if (supplied is null)
+            return Missing("OsServicingNotCollected");
+        if (supplied.Snapshot != scope.Snapshot || supplied.Evidence is not { } evidence || evidence.Scope != scope.Scope ||
+            evidence.OperatingSystem?.Observations is not { } source)
+            return Missing("OsServicingScopeMismatch");
+        if (evidence.ChannelObservedAt < scope.StartsAt || evidence.ChannelObservedAt > asOf)
+            return Missing("OsServicingOutsideCaptureWindow");
+        if (source.Count > MaximumServicingRows)
+            return Missing("OsServicingEvidenceLimit");
+        var rows = source.Take(MaximumServicingRows + 1).ToArray();
+        if (rows.Length > MaximumServicingRows)
+            return Missing("OsServicingEvidenceLimit");
+        if (rows.Any(row => row is null || row.ObservedAtUtc < scope.StartsAt || row.ObservedAtUtc > asOf))
+            return Missing("OsServicingOutsideCaptureWindow");
+
+        var frozen = evidence with { OperatingSystem = evidence.OperatingSystem with { Observations = Array.AsReadOnly(rows) } };
+        return ApprovedWindowsServicingReport.Project(scope.Scope, frozen, DateOnly.FromDateTime(asOf.UtcDateTime));
+
+        static Collection Missing(string code) =>
+            new(RunStatus.Partial, "Supplied servicing evidence is unavailable in the approved snapshot.", [], code);
+    }
+
     private static ApprovedSuppliedOsScope? Freeze(ApprovedSuppliedOsScope? scope)
     {
         if (scope is null || scope.Scope == Guid.Empty || scope.Snapshot == Guid.Empty || scope.StartsAt == default ||
             scope.ExpiresAt <= scope.StartsAt || scope.SupplementalSources is null ||
             scope.SupplementalSources.Count > SourceCount || scope.SupplementalSources.Any(source => !Enum.IsDefined(source)) ||
             scope.SupplementalSources.Distinct().Count() != scope.SupplementalSources.Count ||
-            !scope.IncludeRecovery && !scope.IncludeDeviceJoin && scope.SupplementalSources.Count == 0)
+            !scope.IncludeRecovery && !scope.IncludeDeviceJoin && !scope.IncludeServicing && scope.SupplementalSources.Count == 0)
             return null;
 
         return scope with { SupplementalSources = Array.AsReadOnly(scope.SupplementalSources.ToArray()) };

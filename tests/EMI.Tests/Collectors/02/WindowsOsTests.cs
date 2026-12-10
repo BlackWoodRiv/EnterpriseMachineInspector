@@ -17,6 +17,7 @@ internal static class WindowsOsTests
         CheckApprovedRecoveryEvidence(check);
         await CheckScopedOsCollectorAsync(check);
         await CheckSuppliedDeviceJoinAsync(check);
+        await CheckScopedServicingAsync(check);
         var installTime = now.AddDays(-30);
         var runtime = new WindowsOsCollector.RuntimeSnapshot(new Version(10, 0, 26100), Architecture.X64,
             345_678, now, 2);
@@ -343,6 +344,79 @@ internal static class WindowsOsTests
                 "Standard validated restricted HTML/JSON hold the classification, not the scope or snapshot identifier.");
         }
         finally { folder.Delete(recursive: true); }
+    }
+
+    private static async Task CheckScopedServicingAsync(Action<bool, string> check)
+    {
+        var offsetTime = new DateTimeOffset(2026, 10, 14, 1, 0, 0, TimeSpan.FromHours(3));
+        var now = offsetTime.ToUniversalTime();
+        var clock = new OsFixtureClock(now);
+        var scope = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        var approval = new ApprovedSuppliedOsScope(scope, snapshot, now.AddMinutes(-1), now.AddMinutes(1),
+            [], false, IncludeServicing: true);
+        var os = await new WindowsOsCollector(() => new(new Version(10, 0, 26100), Architecture.X64, 99, now, 2),
+            key => key switch
+            {
+                "DisplayVersion" => "24H2", "EditionID" => "Professional", "CurrentBuild" => "26100",
+                "InstallationType" => "Client", "ProductName" => "EMI_PRIVATE_SERVICING_NAME", _ => null
+            }).CollectAsync(default);
+        // Bind injected registry observations to the fixture clock rather than the test runner's clock.
+        os = os with { Observations = os.Observations.Select(row => row with { ObservedAtUtc = now }).ToArray() };
+        var evidence = new SuppliedWindowsServicingEvidence(scope, os, WindowsClientChannel.GeneralAvailability, offsetTime);
+        var servicing = new SuppliedOsServicingSnapshot(snapshot, evidence);
+        var join = new SuppliedDeviceJoinFlag(scope, snapshot, now, DeviceJoinCoverage.Observed, true);
+        var supplied = new SuppliedOsScanInputs(DomainJoin: join, CloudDeviceJoin: join, Servicing: servicing);
+        int reads = 0;
+        ValueTask<SuppliedOsScanInputs> Supply(ApprovedSuppliedOsScope _, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            reads++;
+            return ValueTask.FromResult(supplied);
+        }
+        check((await new ScopedOsEvidenceCollector(approval with { IncludeServicing = false }, Supply, clock)
+            .CollectAsync(default)).Status == RunStatus.Skipped && reads == 0,
+            "Supplying lifecycle evidence cannot opt the scanner into that source.");
+        var collector = new ScopedOsEvidenceCollector(approval with { IncludeDeviceJoin = true }, Supply, clock);
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var rows = scan.Runs.Single().Result.Observations;
+        check(rows.Any(row => row is { Field: "publishedServicingState", Value: "WithinPublishedWindow" }) &&
+              rows.Any(row => row is { Field: "assessmentDateUtc", Value: "2026-10-13" }) &&
+              rows.Any(row => row is { Field: "joinClassification", Value: "DomainAndCloudDeviceJoined" }),
+            "The normalized OS report combines independent sources, with the servicing date derived from UTC.");
+
+        var folder = Directory.CreateTempSubdirectory("emi-approved-scoped-servicing-");
+        try
+        {
+            ReportWriter.Write(scan, folder);
+            var report = ReportValidator.LoadSnapshot(folder);
+            string html = File.ReadAllText(Path.Combine(folder.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(folder.FullName, "summary.json"));
+            check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("WithinPublishedWindow", StringComparison.Ordinal) && json.Contains("WithinPublishedWindow", StringComparison.Ordinal) &&
+                new[] {scope.ToString(), snapshot.ToString(), "EMI_PRIVATE_SERVICING_NAME"}.All(token =>
+                    !html.Contains(token, StringComparison.OrdinalIgnoreCase) && !json.Contains(token, StringComparison.OrdinalIgnoreCase)),
+                "Restricted HTML/JSON show the published state but omit IDs and unprojected registry values.");
+        }
+        finally { folder.Delete(recursive: true); }
+
+        foreach (var invalid in new SuppliedOsServicingSnapshot?[]
+        {
+            null,
+            servicing with { Snapshot = Guid.NewGuid() },
+            servicing with { Evidence = evidence with { ChannelObservedAt = now.AddTicks(1) } },
+            servicing with { Evidence = evidence with { OperatingSystem = os with { Observations =
+                os.Observations.Select(row => row with { ObservedAtUtc = now.AddMinutes(-2) }).ToArray() } } }
+        })
+        {
+            supplied = supplied with { Servicing = invalid };
+            var result = await collector.CollectAsync(default);
+            check(result.Observations.Any(row => row is { Field: "servicing", Value: "Partial" }) &&
+                  result.Observations.All(row => row.Entity != "windows.servicing.publishedClient") &&
+                  result.Observations.Any(row => row is { Field: "joinClassification", Value: "DomainAndCloudDeviceJoined" }),
+                "Missing, foreign, future or pre-approval servicing evidence cannot erase allowed device-join results.");
+        }
     }
 
     private sealed class OsFixtureClock(DateTimeOffset now) : TimeProvider
