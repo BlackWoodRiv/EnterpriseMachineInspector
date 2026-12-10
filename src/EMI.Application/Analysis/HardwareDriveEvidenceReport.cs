@@ -2,10 +2,14 @@ using EMI.Domain;
 
 namespace EMI.Application.Analysis;
 
-public enum SuppliedHardwareDriveKind { Physical, Virtual }
+public enum SuppliedHardwareDriveKind { Physical, Virtual, Unknown }
+public enum DriveClassificationCoverage { Observed, Unsupported, AccessDenied, NotCollected }
 public enum DriveTemperatureCoverage { Observed, Unsupported, AccessDenied, NotCollected }
 
-public sealed record SuppliedHardwareDrive(Guid Scope, Guid Drive, DateTimeOffset CapturedAt, SuppliedHardwareDriveKind Kind);
+public sealed record SuppliedHardwareDrive(Guid Scope, Guid Drive, DateTimeOffset CapturedAt, SuppliedHardwareDriveKind Kind)
+{
+    public DriveClassificationCoverage Coverage { get; init; } = DriveClassificationCoverage.Observed;
+}
 public sealed record SuppliedDriveTemperature(Guid Scope, Guid Drive, DateTimeOffset CapturedAt,
     DriveTemperatureCoverage Coverage, double? Celsius = null);
 
@@ -27,6 +31,7 @@ public static class HardwareDriveEvidenceReport
         var allowed = approvedDrives.ToHashSet();
         bool complete = true;
         var report = new List<Observation>();
+        int observedPhysical = 0, observedVirtual = 0;
         var kindByDrive = Index(kinds, row => (row.Scope, row.Drive, row.CapturedAt), out string kindSource);
         var sensorByDrive = Index(sensors, row => (row.Scope, row.Drive, row.CapturedAt), out string sensorSource);
         AddSource("classificationSourceCoverage", kindSource);
@@ -37,9 +42,24 @@ public static class HardwareDriveEvidenceReport
             string entity = FormattableString.Invariant($"hardware.approvedDrive:{i + 1}");
             var kind = kindByDrive.GetValueOrDefault(drive);
             var sensor = sensorByDrive.GetValueOrDefault(drive);
-            bool knownKind = kind.Item is { } typed && !kind.Conflict && Enum.IsDefined(typed.Kind);
-            Add("driveKind", knownKind ? kind.Item!.Kind.ToString() : null,
-                knownKind ? "Present" : kind.Item is null ? MissingStatus(kindSource) : "Unresolved",
+            string kindStatus = kind.Item switch
+            {
+                _ when kind.Conflict => "Unresolved",
+                null => MissingStatus(kindSource),
+                { Coverage: DriveClassificationCoverage.Observed,
+                    Kind: SuppliedHardwareDriveKind.Physical or SuppliedHardwareDriveKind.Virtual } => "Present",
+                { Coverage: DriveClassificationCoverage.Unsupported, Kind: SuppliedHardwareDriveKind.Unknown } => "NotSupported",
+                { Coverage: DriveClassificationCoverage.AccessDenied, Kind: SuppliedHardwareDriveKind.Unknown } => "NotAccessible",
+                { Coverage: DriveClassificationCoverage.NotCollected, Kind: SuppliedHardwareDriveKind.Unknown } => "NotCollected",
+                _ => "Unresolved"
+            };
+            bool knownKind = kindStatus == "Present";
+            if (knownKind)
+            {
+                if (kind.Item!.Kind == SuppliedHardwareDriveKind.Physical) observedPhysical++;
+                else observedVirtual++;
+            }
+            Add("driveKind", knownKind ? kind.Item!.Kind.ToString() : null, kindStatus,
                 "Supplied drive classification", kind.Item?.CapturedAt ?? through);
 
             var sample = sensor.Item;
@@ -62,6 +82,11 @@ public static class HardwareDriveEvidenceReport
                     status == "Present" ? "Observed" : "NotChecked", Classification: DataClassification.Restricted));
         }
 
+        AddCount("approvedDriveCount", approvedDrives.Count);
+        AddCount("observedPhysicalDriveCount", observedPhysical);
+        AddCount("observedVirtualDriveCount", observedVirtual);
+        AddCount("unclassifiedApprovedDriveCount", approvedDrives.Count - observedPhysical - observedVirtual);
+
         return new(complete ? RunStatus.Success : RunStatus.Partial,
             "Approved supplied drive kinds and temperature coverage only. No native device access.",
             report.AsReadOnly());
@@ -69,6 +94,10 @@ public static class HardwareDriveEvidenceReport
         void AddSource(string field, string state) =>
             report.Add(new("hardware.approvedDriveCoverage", field, state, "Supplied drive source coverage",
                 through.ToUniversalTime(), EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+
+        void AddCount(string field, int count) =>
+            report.Add(new("hardware.approvedDriveCoverage", field, count, "Counts within approved drive evidence only",
+                through.ToUniversalTime(), Unit: "count", EvidenceType: "Inferred", Classification: DataClassification.Restricted));
 
         static string MissingStatus(string sourceStatus) => sourceStatus == "LimitExceeded" ? "Unresolved" : "NotCollected";
 

@@ -620,6 +620,35 @@ internal static class WindowsHardwareTests
               Get(mixed, 1, "temperatureCelsius").Value is null && Get(mixed, 2, "temperatureCelsius").Value is null,
             "Conflicting classifications affect only that drive and stale or foreign measurements supply no values.");
 
+        var deniedKind = kinds[1] with
+        {
+            Kind = SuppliedHardwareDriveKind.Unknown, Coverage = DriveClassificationCoverage.AccessDenied
+        };
+        var unavailableKinds = Project([deniedKind, kinds[0] with
+        {
+            Kind = SuppliedHardwareDriveKind.Unknown, Coverage = DriveClassificationCoverage.Unsupported
+        }], [measured, unsupported]);
+        var contradictoryKind = Project([deniedKind with { Kind = SuppliedHardwareDriveKind.Physical }, kinds[0]],
+            [measured, unsupported]);
+        var unknownKind = Project([deniedKind with { Coverage = DriveClassificationCoverage.Observed }], [measured]);
+        check(unavailableKinds.Status == RunStatus.Partial &&
+              Get(unavailableKinds, 1, "driveKind") is { Value: null, ValueStatus: "NotAccessible" } &&
+              Get(unavailableKinds, 2, "driveKind") is { Value: null, ValueStatus: "NotSupported" } &&
+              Get(unavailableKinds, 1, "temperatureCelsius") is { Value: 0.0, ValueStatus: "Present" } &&
+              Get(contradictoryKind, 1, "driveKind") is { Value: null, ValueStatus: "Unresolved" } &&
+              Get(unknownKind, 1, "driveKind") is { Value: null, ValueStatus: "Unresolved" },
+            "Denied, unsupported and ambiguous drive kinds do not become physical or virtual classifications, even with a readable sensor.");
+
+        static int Count(Collection report, string field) => (int)report.Observations.Single(row =>
+            row.Entity == "hardware.approvedDriveCoverage" && row.Field == field).Value!;
+        check(Count(valid, "approvedDriveCount") == 2 && Count(valid, "observedPhysicalDriveCount") == 1 &&
+              Count(valid, "observedVirtualDriveCount") == 1 && Count(valid, "unclassifiedApprovedDriveCount") == 0 &&
+              Count(contradictoryKind, "observedPhysicalDriveCount") == 0 &&
+              Count(contradictoryKind, "observedVirtualDriveCount") == 1 &&
+              Count(contradictoryKind, "unclassifiedApprovedDriveCount") == 1 &&
+              Count(unavailableKinds, "unclassifiedApprovedDriveCount") == 2,
+            "Approved-drive totals reconcile observed classes and unclassified drives without implying host-wide absence.");
+
         var oversized = Project(kinds, Enumerable.Repeat(measured, 129).ToArray());
         var noSensors = Project(kinds, []);
         var rejectedKinds = Project(Enumerable.Repeat(kinds[0], 129).ToArray(), [measured]);

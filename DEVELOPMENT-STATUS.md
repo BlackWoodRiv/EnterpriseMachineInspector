@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| MOD03-DISK-COVERAGE-01 | Dot | 2026-12-10 | HardwareDriveEvidenceReport.cs and WindowsHardwareTests.cs; shared ledger only. Do not edit native collector or other hardware scopes. | Independent; 03.12 still requires representative hardware. |
 
 
 
@@ -71,6 +70,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | MOD03-TPM-CAPABILITIES-01 | Verified (portable partial) | Separate supplied readiness and reported specification family, with independent denied and missing evidence | Criterion 03.11 slice; no physical TPM operation or acceptance claim. |
+| MOD03-DISK-COVERAGE-01 | Verified (portable partial) | Distinguish approved physical, virtual and unclassified disks and retain independent sensor evidence | Criterion 03.12 still requires representative hardware. Scope is supplied evidence only; no native access or host-wide counts. |
 | MOD14-FILE-EVIDENCE-01 | Verified (portable partial) | Add an independent opt-in channel for normalized database-file metadata | Criterion 14.4 slice; no raw identifiers, file paths or live engine/IO. Native acceptance remains separate. |
 | DATA-CONFIG-64-01 | Verified (portable partial) | Allow 64 explicitly selected folders and files consistently across menu, command, and report | Keep exact-file confirmation and nonrecursive scope. Allow 100 KiB only for confirmed project files; existing 32 KiB for other entry points. |
 | DATA-CONTENT-WORKSPACE-01 | Verified (portable partial) | Separate metadata and actual text checks at the Module 19 console entry point; present selected-file outcomes and criteria together | Same exact-file approval and limits. New reports show sanitized rule matches and skipped evidence. Native selected-file reads remain unverified. |
@@ -1778,3 +1778,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | MOD14-FILE-EVIDENCE-01 | Project independent, explicitly approved database-file role and aggregate size/coverage evidence | 42 focused fixtures passed, including bad scope, denied, deduplication, conflicts, budget and private identifier exclusion. No files opened or database engines queried; 14.4 native acceptance remains open. |
 | 2026-12-10 | MOD03-TPM-CAPABILITIES-01 | Project separately approved TPM readiness and specification family | Release and 2284 general assertions passed, including scoped missing, denied, unsupported and conflicting evidence. No hardware query or key access; 03.11 representative acceptance stays open. Project rubric unchanged. |
 | 2026-12-10 | DATA-CONTENT-WORKSPACE-01 | Route option 7 to an explicit drive/folder inventory or exact-file text check and render a per-file criteria grid | Release clean; 2285 portable assertions and interactive console smoke; synthetic JSON, CONFIG and TXT findings preserve the reason, skip and zero-match distinctions. No raw content, scope expansion, native acceptance or rubric change. |
+| 2026-12-10 | MOD03-DISK-COVERAGE-01 | Report observed physical/virtual and unclassified counts within the approved drive scope; preserve denied and unsupported classification independently of temperature | Release, 2287 portable assertions, console smoke and rubric passed. Synthetic mixed, unclassified, denied and conflicting evidence; 03.12 native acceptance stays open. |
