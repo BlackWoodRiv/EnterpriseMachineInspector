@@ -3,7 +3,7 @@ using EMI.Domain;
 
 namespace EMI.Application.Analysis;
 
-public enum ProcessIdentityCoverage { Observed, AccessDenied, Unsupported, NotCollected }
+public enum ProcessIdentityCoverage { Observed, AccessDenied, Unsupported, NotCollected, Unavailable }
 public enum SuppliedProcessImageArchitecture { X86, X64, Arm32, Arm64 }
 public enum SuppliedProcessOwnerClass { SystemAccount, ServiceAccount, UserAccount }
 
@@ -21,6 +21,7 @@ public sealed class ScopedProcessIdentityCollector(ApprovedProcessIdentityScope?
     Func<ApprovedProcessIdentityScope, CancellationToken, ValueTask<SuppliedProcessIdentityInputs>> provider,
     TimeProvider clock) : ICollector
 {
+    private static readonly TimeSpan MaximumIdentityPairSkew = TimeSpan.FromMinutes(1);
     private const string Entity = "process.approvedIdentity";
     private const string Summary = "Approved supplied process image architecture and owner class only. No account identity, privileges, or executable trust is inferred.";
     private readonly Func<ApprovedProcessIdentityScope, CancellationToken, ValueTask<SuppliedProcessIdentityInputs>> read =
@@ -44,9 +45,20 @@ public sealed class ScopedProcessIdentityCollector(ApprovedProcessIdentityScope?
         if (now < started || now >= allowed.ExpiresAt)
             return new(RunStatus.Partial, Summary, [], "ProcessIdentityWindowClosed");
 
-        return new(RunStatus.Partial, Summary, [
-            Field("imageArchitecture", "Supplied image architecture", supplied.Architecture),
-            Field("ownerClass", "Independent supplied account category", supplied.OwnerClass)
+        var architecture = Field("imageArchitecture", "Supplied image architecture", supplied.Architecture);
+        var owner = Field("ownerClass", "Independent supplied account category", supplied.OwnerClass);
+        string pairCoverage = (architecture.ValueStatus, owner.ValueStatus) switch
+        {
+            ("ScopeMismatch", _) or (_, "ScopeMismatch") => "ScopeMismatch",
+            ("OutsideCaptureWindow", _) or (_, "OutsideCaptureWindow") => "OutsideCaptureWindow",
+            ("Present", "Present") when (architecture.ObservedAtUtc - owner.ObservedAtUtc).Duration() > MaximumIdentityPairSkew
+                => "OutsidePairWindow",
+            ("Present", "Present") => "Matched",
+            _ => "IndependentEvidenceOnly"
+        };
+        return new(RunStatus.Partial, Summary, [architecture, owner,
+            new(Entity, "identityPairCoverage", pairCoverage, "Approved supplied identity provenance comparison",
+                now.ToUniversalTime(), ValueStatus: "Present", EvidenceType: "Inferred", Classification: DataClassification.Restricted)
         ]);
 
         Observation Field<T>(string field, string source, SuppliedProcessIdentityFact<T>? fact) where T : struct, Enum
@@ -60,12 +72,14 @@ public sealed class ScopedProcessIdentityCollector(ApprovedProcessIdentityScope?
                 { Coverage: ProcessIdentityCoverage.Observed, Value: { } value } when Enum.IsDefined(value) => "Present",
                 { Coverage: ProcessIdentityCoverage.AccessDenied, Value: null } => "NotAccessible",
                 { Coverage: ProcessIdentityCoverage.Unsupported, Value: null } => "NotSupported",
+                { Coverage: ProcessIdentityCoverage.Unavailable, Value: null } => "Unavailable",
                 { Coverage: ProcessIdentityCoverage.NotCollected, Value: null } => "NotCollected",
                 _ => "InvalidEvidence"
             };
             bool present = status == "Present";
+            bool accepted = fact is not null && status is "Present" or "NotAccessible" or "NotSupported" or "Unavailable" or "NotCollected";
             return new(Entity, field, present ? fact!.Value?.ToString() : null, source,
-                (present ? fact!.CapturedAt : now).ToUniversalTime(), ValueStatus: status,
+                (accepted ? fact!.CapturedAt : now).ToUniversalTime(), ValueStatus: status,
                 EvidenceType: present ? "Observed" : "NotChecked", Classification: DataClassification.Restricted);
         }
     }

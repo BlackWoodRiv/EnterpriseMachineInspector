@@ -39,6 +39,8 @@ internal static class WindowsProcessTests
             (null, "NotCollected"),
             (owner with { Value = null, Coverage = ProcessIdentityCoverage.AccessDenied }, "NotAccessible"),
             (owner with { Value = null, Coverage = ProcessIdentityCoverage.Unsupported }, "NotSupported"),
+            (owner with { Value = null, Coverage = ProcessIdentityCoverage.Unavailable }, "Unavailable"),
+            (owner with { Coverage = ProcessIdentityCoverage.Unavailable }, "InvalidEvidence"),
             (owner with { ProcessInstance = Guid.NewGuid() }, "ScopeMismatch"),
             (owner with { Snapshot = Guid.NewGuid() }, "ScopeMismatch"),
             (owner with { CapturedAt = now.AddTicks(1) }, "OutsideCaptureWindow"),
@@ -51,6 +53,29 @@ internal static class WindowsProcessTests
                 report.Observations.Any(row => row.Field == "ownerClass" && row.Value is null && row.ValueStatus == expected),
                 "Missing, unobtainable, foreign-instance and invalid ownership facts do not override image architecture.");
         }
+
+        inputs = new(architecture with { Coverage = ProcessIdentityCoverage.Unavailable, Value = null, CapturedAt = now.AddSeconds(-1) }, owner);
+        var unavailable = await collector.CollectAsync(default);
+        check(unavailable.Observations.Any(row => row is { Field: "imageArchitecture", ValueStatus: "Unavailable", Value: null } &&
+                row.ObservedAtUtc == now.AddSeconds(-1)) &&
+            unavailable.Observations.Any(row => row is { Field: "ownerClass", Value: "ServiceAccount" }) &&
+            unavailable.Observations.Any(row => row is { Field: "identityPairCoverage", Value: "IndependentEvidenceOnly" }),
+            "The architecture source retains its own unavailable status and capture timestamp without erasing ownership.");
+        inputs = new(architecture, owner);
+        check((await collector.CollectAsync(default)).Observations.Any(row => row is { Field: "identityPairCoverage", Value: "Matched" }),
+            "A supplied identity pair may match only valid fields from the same authorized scope, snapshot and instance.");
+        inputs = new(architecture, owner with { Snapshot = Guid.NewGuid() });
+        var mismatched = await collector.CollectAsync(default);
+        check(mismatched.Observations.Any(row => row is { Field: "identityPairCoverage", Value: "ScopeMismatch" }) &&
+            mismatched.Observations.Any(row => row is { Field: "imageArchitecture", Value: "Arm64" }),
+            "Foreign snapshot provenance prevents pairing without removing the independently verified classification.");
+        inputs = new(architecture with { CapturedAt = now.AddMinutes(-2) }, owner);
+        var wider = new ScopedProcessIdentityCollector(scope with { StartsAt = now.AddMinutes(-3) }, Supply, clock);
+        var tooFar = await wider.CollectAsync(default);
+        check(tooFar.Observations.Any(row => row is { Field: "identityPairCoverage", Value: "OutsidePairWindow" }) &&
+            tooFar.Observations.Any(row => row is { Field: "imageArchitecture", Value: "Arm64" }) &&
+            tooFar.Observations.Any(row => row is { Field: "ownerClass", Value: "ServiceAccount" }),
+            "Matching tokens do not pair evidence captured too far apart; each approved fact is still reported.");
 
         inputs = new(architecture with { Coverage = ProcessIdentityCoverage.AccessDenied, Value = null }, owner);
         var scan = await new Scanner(new CollectorRegistry([collector]), clock)
@@ -65,6 +90,7 @@ internal static class WindowsProcessTests
             check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
                 html.Contains("ServiceAccount", StringComparison.Ordinal) && json.Contains("ServiceAccount", StringComparison.Ordinal) &&
                 html.Contains("NotAccessible", StringComparison.Ordinal) &&
+                json.Contains("IndependentEvidenceOnly", StringComparison.Ordinal) &&
                 new[] {scope.Scope, scope.Snapshot, scope.ProcessInstance}.All(token =>
                     !html.Contains(token.ToString(), StringComparison.OrdinalIgnoreCase) &&
                     !json.Contains(token.ToString(), StringComparison.OrdinalIgnoreCase)),
@@ -243,6 +269,34 @@ internal static class WindowsProcessTests
             Get(Project(start, end with { CapturedAt = now.AddTicks(1) }), "windowCoverage").Value is "InvalidCaptureTime" &&
             Get(Project(null, end), "windowCoverage").Value is "NotCollected",
             "Wrong time bases, process reuse, future and missing snapshots never expose measurements.");
+        var invalidCapacity = Project(start, end, 4097);
+        var unresolvedCapacity = Project(start, end, null);
+        var excessiveCpu = Project(start, end with { Counters = end.Counters with
+            { Process = end.Counters.Process with { CumulativeProcessorTicks = 5 * TimeSpan.TicksPerSecond } } });
+        check(invalidCapacity.Status == RunStatus.Partial &&
+            Get(invalidCapacity, "machineCpuCapacityUsed") is { Value: null, ValueStatus: "InvalidCapacity" } &&
+            Get(invalidCapacity, "processorTimeDelta").Value is 500m &&
+            Get(invalidCapacity, "ioNormalizationCoverage").Value is "Present" &&
+            Get(invalidCapacity, "rateAllDeviceReadBytes").Value is 50m &&
+            Get(unresolvedCapacity, "cpuNormalizationCoverage").Value is "CapacityNotCollected" &&
+            Get(excessiveCpu, "machineCpuCapacityUsed") is { Value: null, ValueStatus: "ExceedsCapacity" } &&
+            Get(excessiveCpu, "rateAllDeviceReadBytes").Value is 50m,
+            "An absent, invalid or incompatible CPU denominator cannot suppress or change independent I/O rates.");
+        check(Get(reset, "cpuNormalizationCoverage").Value is "InvalidEvidence" &&
+            Get(reset, "ioNormalizationCoverage").Value is "Partial",
+            "The two normalization branches retain distinct coverage.");
+        var noElapsedCapture = Project(start, end with { CapturedAt = start.CapturedAt });
+        var contradictory = Project(start with { CapturedAt = now.AddSeconds(-20) }, end);
+        var stale = Project(start with { CapturedAt = start.CapturedAt.AddMinutes(-11) },
+            end with { CapturedAt = end.CapturedAt.AddMinutes(-11) });
+        check(new[] {noElapsedCapture, contradictory, stale}.All(result => result.Status == RunStatus.Partial &&
+                Get(result, "processorTimeDelta").Value is 500m &&
+                Get(result, "deltaAllDeviceReadBytes").Value is 100UL &&
+                Get(result, "machineCpuCapacityUsed").Value is null && Get(result, "rateAllDeviceReadBytes").Value is null) &&
+            Get(noElapsedCapture, "normalizationCoverage").Value is "CaptureTimeMismatch" &&
+            Get(contradictory, "normalizationCoverage").Value is "CaptureTimeMismatch" &&
+            Get(stale, "normalizationCoverage").Value is "StaleWindow",
+            "Stale or conflicting timing suppresses normalized attribution while retaining comparable cumulative deltas.");
 
         var directory = Directory.CreateTempSubdirectory("emi-approved-process-window-");
         try
@@ -256,8 +310,9 @@ internal static class WindowsProcessTests
             check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
                 html.Contains("rateAllDeviceReadBytes", StringComparison.Ordinal) &&
                 html.Contains("not physical disk I/O", StringComparison.Ordinal) &&
-                new[] {scope, clock, instance}.All(identifier => !html.Contains(identifier.ToString("N"), StringComparison.Ordinal) &&
-                    !json.Contains(identifier.ToString("N"), StringComparison.Ordinal)),
+                new[] {scope, clock, instance}.All(identifier =>
+                    new[] {identifier.ToString("N"), identifier.ToString("D")}.All(token =>
+                        !html.Contains(token, StringComparison.OrdinalIgnoreCase) && !json.Contains(token, StringComparison.OrdinalIgnoreCase))),
                 "Reports clarify process I/O scope and do not export process identities or scope identifiers.");
         }
         finally { directory.Delete(recursive: true); }
