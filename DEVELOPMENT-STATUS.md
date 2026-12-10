@@ -18,7 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-MODULE-GRID | Jarvis | 2026-12-10 | src/EMI.Reporting/ReportWriter.cs, tests/ReportDashboardBrowserSmoke.cjs, tests/test_report_html_policy.py and report plan docs. | Independent of scoped IIS folder evidence; shared DEVELOPMENT-STATUS.md centrally coordinated. |
+| REPORT-MODULE-GRID | Jarvis | 2026-12-10 | src/EMI.Reporting/ReportWriter.cs, tests/ReportDashboardBrowserSmoke.cjs, tests/test_report_html_policy.py, tests/EMI.Tests/ReportDashboardTests.cs and report plan docs. | Independent of scoped IIS folder evidence; shared DEVELOPMENT-STATUS.md centrally coordinated. |
 
 
 
