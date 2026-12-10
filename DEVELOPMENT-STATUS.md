@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| W20-CI | Jarvis | 2026-12-10 | .github/workflows/ci.yml portable Linux job and DEVELOPMENT-STATUS.md. | No other workflow edits. |
 | W20-01 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/Hardware*EvidenceReport.cs, ScopedHardwareEvidenceCollector.cs and tests/EMI.Tests/Collectors/03/WindowsHardwareTests.cs. DEVELOPMENT-STATUS.md coordinated centrally. | Other module groups independent; no native, workflow or rubric files. |
 | W20-02 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/Hardware*EvidenceReport.cs, ScopedHardwareEvidenceCollector.cs and tests/EMI.Tests/Collectors/03/WindowsHardwareTests.cs. DEVELOPMENT-STATUS.md coordinated centrally. | Other module groups independent; no native, workflow or rubric files. |
 | W20-03 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/Hardware*EvidenceReport.cs, ScopedHardwareEvidenceCollector.cs and tests/EMI.Tests/Collectors/03/WindowsHardwareTests.cs. DEVELOPMENT-STATUS.md coordinated centrally. | Other module groups independent; no native, workflow or rubric files. |
@@ -80,6 +81,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| W20-CI | In progress | Run the three new synthetic fixture projects in the existing Linux portable CI job | No Windows workflow or native execution scope changes; no criterion credit. |
 | W20-01 | In progress | CPU topology: retain independently valid supplied socket/core/cache fields when a sibling field is invalid | Criterion 03.10; synthetic normalized evidence only, no native or release credit. |
 | W20-02 | In progress | Memory modules: distinguish malformed or over-budget supplied DIMM coverage from zero reported modules | Criterion 03.10; synthetic normalized evidence only, no native or release credit. |
 | W20-03 | In progress | Display/battery: preserve independent coverage when related synthetic evidence is invalid or stale | Criterion 03.11; synthetic normalized evidence only, no native or release credit. |
