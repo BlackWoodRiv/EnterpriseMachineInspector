@@ -1,3 +1,4 @@
+using EMI.Application;
 using EMI.Reporting;
 using EMI.Application.Analysis;
 using EMI.Domain;
@@ -11,6 +12,7 @@ internal static class WindowsUpdateTests
     {
         CheckApprovedSourceOutcomes(check);
         CheckSuppliedHistory(check);
+        await CheckScopedCollectorAsync(check);
         var unavailable = new WindowsUpdateCollector(() => true, marker => marker.Field switch
         {
             "componentServicingRebootMarker" => throw new UnauthorizedAccessException(),
@@ -118,6 +120,99 @@ internal static class WindowsUpdateTests
             !payload.Contains(event1.ToString(), StringComparison.Ordinal) &&
             !payload.Contains(event2.ToString(), StringComparison.Ordinal),
             "Report observations omit authorization scope and raw history event identities");
+    }
+
+    private static async Task CheckScopedCollectorAsync(Action<bool, string> check)
+    {
+        var scope = Guid.NewGuid();
+        var foreign = Guid.NewGuid();
+        var eventId = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        var clock = new UpdateFixtureClock(now);
+        var expires = now.AddMinutes(1);
+        const UpdateEvidenceCoverage complete = UpdateEvidenceCoverage.ObservedComplete;
+        var installed = new InstalledUpdateSample(scope, complete, [1u]);
+        var history = new UpdateHistorySample(scope, complete,
+            [new(eventId, 2u, UpdateHistoryOperation.Install, UpdateHistoryOutcome.Succeeded)]);
+        int calls = 0;
+        Guid actualScope = Guid.Empty;
+        ValueTask<SuppliedInstalledUpdateInputs> Supply(Guid approved, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            actualScope = approved;
+            calls++;
+            return ValueTask.FromResult(new SuppliedInstalledUpdateInputs(installed, history));
+        }
+
+        check((await new ScopedInstalledUpdateCollector(Guid.Empty, expires, Supply, clock).CollectAsync(default))
+                  .ErrorCode == "UpdateEvidenceScopeNotApproved" &&
+              (await new ScopedInstalledUpdateCollector(scope, now, Supply, clock).CollectAsync(default))
+                  .Status == RunStatus.Skipped && calls == 0,
+            "Missing approval and exact expiry never invoke the supplied update provider.");
+
+        var collector = new ScopedInstalledUpdateCollector(scope, expires, Supply, clock);
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var result = scan.Runs.Single().Result;
+        check(scan.Status == RunStatus.Success && actualScope == scope && calls == 1 &&
+              result.Observations.Any(o => o is { Entity: "windowsUpdate.kb:1", Field: "presentInInstalledInventory", Value: true }) &&
+              result.Observations.Any(o => o is { Entity: "windowsUpdate.kb:2", Field: "presentInInstalledInventory", Value: false }),
+            "The normal scanner accepts the approved inventory independently of successful historical installs.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-scoped-update-");
+        try
+        {
+            ReportWriter.Write(scan, directory);
+            var bundle = ReportValidator.LoadSnapshot(directory);
+            string json = File.ReadAllText(Path.Combine(directory.FullName, "summary.json"));
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            check(bundle is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                  html.Contains("presentInInstalledInventory", StringComparison.Ordinal) &&
+                  html.Contains("observedSuccessfulInstalls", StringComparison.Ordinal) &&
+                  new[] { scope, eventId }.All(id =>
+                      !json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase) &&
+                      !html.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+                "One validated standard bundle keeps history and inventory separate and omits internal identifiers.");
+        }
+        finally { directory.Delete(recursive: true); }
+
+        Task<Collection> Project(InstalledUpdateSample? inventory, UpdateHistorySample? outcomes) =>
+            new ScopedInstalledUpdateCollector(scope, expires, (_, _) =>
+                ValueTask.FromResult(new SuppliedInstalledUpdateInputs(inventory, outcomes)), clock).CollectAsync(default);
+        var absent = await Project(null, history);
+        var denied = await Project(installed, history with { Coverage = UpdateEvidenceCoverage.AccessDenied, Rows = [] });
+        check(absent.Status == RunStatus.Partial && absent.Observations.Any(o => o is
+                  { Field: "presentInInstalledInventory", Value: null, ValueStatus: "NotCollected" }) &&
+              denied.Status == RunStatus.Partial && denied.Observations.Any(o => o is
+                  { Field: "observedHistoryEvents", Value: null, ValueStatus: "NotAccessible" }),
+            "Missing or denied sources do not become false or zero when other evidence is available.");
+
+        check((await Project(installed with { ScopeId = foreign }, history with { ScopeId = foreign })) is
+                  { ErrorCode: "UpdateEvidenceScopeMismatch", Observations.Count: 0 } &&
+              (await Project(installed with { KbIdentifiers = [0u] }, history)) is
+                  { ErrorCode: "UpdateEvidenceInvalid", Observations.Count: 0 },
+            "Equally mismatched scopes and invalid KB evidence are rejected with no observation leakage.");
+
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        bool cancelled = false;
+        try { _ = await collector.CollectAsync(cancellation.Token); }
+        catch (OperationCanceledException) { cancelled = true; }
+        check(cancelled && calls == 1, "Cancellation is honored before invoking the provider.");
+
+        var late = new ScopedInstalledUpdateCollector(scope, expires, (_, _) =>
+        {
+            clock.Now = expires;
+            return ValueTask.FromResult(new SuppliedInstalledUpdateInputs(installed, history));
+        }, clock);
+        check((await late.CollectAsync(default)) is { ErrorCode: "UpdateEvidenceScopeExpired", Observations.Count: 0 },
+            "Evidence that arrives at expiry never reaches the report.");
+    }
+
+    private sealed class UpdateFixtureClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     private static void CheckApprovedSourceOutcomes(Action<bool, string> check)
