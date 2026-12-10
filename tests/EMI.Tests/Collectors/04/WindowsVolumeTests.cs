@@ -466,6 +466,58 @@ internal static class WindowsVolumeTests
         }
         finally { directory.Delete(recursive: true); }
 
+        var instance = Guid.NewGuid();
+        var supplemental = evidence with
+        {
+            Posture = new([new(scopeId, snapshot, volume, now, full, SuppliedVolumeFileSystem.Refs)],
+                [new(scopeId, snapshot, volume, now, full, SuppliedVolumeOnlineState.Online)],
+                [new(scopeId, snapshot, volume, now, SuppliedStorageCoverage.AccessDenied)]),
+            Activity = new([new(scopeId, snapshot, volume, now, full,
+                new(instance, instance, now.AddSeconds(-2), now, new(40, 100), new(100, 100)))],
+                [new(scopeId, snapshot, volume, now, SuppliedStorageCoverage.AccessDenied)], [])
+        };
+        ValueTask<SuppliedStorageScanInputs> SupplyExtra(ApprovedStorageTopologyScope _, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            return ValueTask.FromResult(supplemental);
+        }
+        var stable = scope with { Volumes = [volume] };
+        var defaultScope = new ScopedStorageEvidenceCollector(stable, expiry, SupplyExtra, clock);
+        var both = new ScopedStorageEvidenceCollector(stable, expiry, SupplyExtra, clock,
+            ApprovedStorageExtraSources.VolumePosture | ApprovedStorageExtraSources.Activity);
+        var defaultResult = await defaultScope.CollectAsync(default);
+        var extraScan = await new Scanner(new CollectorRegistry([both]), clock)
+            .ScanAsync("fixture-machine", "custom", [both.Descriptor], default);
+        var extra = extraScan.Runs.Single().Result;
+        check(defaultResult.Status == RunStatus.Success && defaultResult.Observations.All(item =>
+            !item.Entity.StartsWith("storage.approvedPosture", StringComparison.Ordinal) &&
+            !item.Entity.StartsWith("storage.approvedActivity", StringComparison.Ordinal)),
+            "Supplemental observations are excluded unless the operator explicitly opts in.");
+        check(extraScan.Status == RunStatus.Partial &&
+            extra.Observations.Any(item => item is { Field: "mountPattern", Value: "DirectoryMountOnly" }) &&
+            extra.Observations.Any(item => item is { Field: "observedFileSystem", Value: "Refs" }) &&
+            extra.Observations.Any(item => item is { Field: "bitLockerCoverage", Value: "AccessDenied" }) &&
+            extra.Observations.Any(item => item is { Field: "readBytesPerSecond", Value: 30m }) &&
+            extra.Observations.Any(item => item is { Field: "existingSnapshotCoverage", Value: "AccessDenied" }) &&
+            extra.Observations.All(item => item.Field != "observedSnapshotCount"),
+            "Independent denial keeps coverage partial without erasing permitted topology, posture and rate evidence.");
+
+        var extraFolder = Directory.CreateTempSubdirectory("emi-approved-scoped-storage-extra-");
+        try
+        {
+            ReportWriter.Write(extraScan, extraFolder);
+            var bundle = ReportValidator.LoadSnapshot(extraFolder);
+            string html = File.ReadAllText(Path.Combine(extraFolder.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(extraFolder.FullName, "summary.json"));
+            check(bundle is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("bitLockerCoverage", StringComparison.Ordinal) && json.Contains("readBytesPerSecond", StringComparison.Ordinal) &&
+                new[] {scopeId, snapshot, disk, partition, volume, instance, mount}.All(id =>
+                    !html.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+                "Standard exports preserve opt-in evidence and omit all opaque volume and counter identities.");
+        }
+        finally { extraFolder.Delete(recursive: true); }
+
         var late = new ScopedStorageEvidenceCollector(scope with { Volumes = [volume] }, expiry, (_, _) =>
         {
             clock.Now = expiry;
