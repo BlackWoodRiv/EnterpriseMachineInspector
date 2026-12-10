@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| MOD14-FILE-EVIDENCE-01 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/{ScopedDatabaseInventoryCollector,ScopedDatabaseInventoryReport}.cs and tests/EMI.ScopedDatabase.Fixtures/Program.cs; shared: DEVELOPMENT-STATUS.md | No engine calls, live reads, schema or rubric changes; APP-16K and FS-19G untouched. |
 
 
 
@@ -69,6 +70,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD14-FILE-EVIDENCE-01 | In progress | Add an independent opt-in channel for normalized database-file metadata | Criterion 14.4 slice; no raw identifiers, file paths or live engine/IO. Native acceptance remains separate. |
 | DATA-CONFIG-64-01 | Verified (portable partial) | Allow 64 explicitly selected folders and files consistently across menu, command, and report | Keep exact-file confirmation and nonrecursive scope. Allow 100 KiB only for confirmed project files; existing 32 KiB for other entry points. |
 | DATA-CONFIG-MULTIFOLDER-01 | Verified (portable partial) | Add menu option 8 and explicit file selection across up to eight folders | Exact immediate children only, at most eight files, read-only verified volume handles and normalized report results. |
 | DATA-INVENTORY-FAIR-01 | Verified (portable partial) | Add bounded per-folder fairness, prioritize configuration and text metadata, and show omissions | Keep the 20k root safety limit; attach normalized criteria for one explicit bounded text input to the same scan report. No automatic content discovery. |
