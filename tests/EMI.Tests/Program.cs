@@ -220,6 +220,7 @@ EligibleWorkbookEvidenceTests.Run(Check);
 CoverageWorkbookIntegrityTests.Run(Check);
 WorkbookHardwareSheetTests.Run(Check);
 ModuleCoverageFormatParityTests.Run(Check);
+await ModuleCoverageFormatParityTests.RunScopedAsync(Check);
 MemoryThresholdCoverageTests.Run(Check);
 PackageEvidenceConsistencyTests.Run(Check);
 NuGetArtifactEvidenceTests.Run(Check);

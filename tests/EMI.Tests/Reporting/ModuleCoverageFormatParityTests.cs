@@ -1,3 +1,6 @@
+using EMI.Abstractions;
+using EMI.Application;
+using EMI.Application.Analysis;
 using System.IO.Compression;
 using System.Text.Json;
 using System.Xml.Linq;
@@ -88,6 +91,88 @@ internal static class ModuleCoverageFormatParityTests
             AllReject(Report(Run("=1", RunStatus.Success))) && AllReject(Report(Run("01", (RunStatus)99))) &&
             AllReject(Report(Enumerable.Repeat(fixture.Runs[0], 41).ToArray())),
             "Duplicate or out-of-range IDs, formula-like IDs, unknown statuses and oversized sets fail across formats");
+    }
+
+    internal static async Task RunScopedAsync(Action<bool, string> check)
+    {
+        const string privateError = "SYNTHETIC_PROVIDER_ERROR_NOT_EXPORTABLE";
+        const string machineLabel = "SYNTHETIC_SCOPED_MACHINE";
+        const string profileLabel = "SYNTHETIC_SCOPED_PROFILE";
+        var at = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        var clock = new FixedTime(at);
+        var scope = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        var pair = new ApprovedDisplayPair(Guid.NewGuid(), Guid.NewGuid());
+        var marker = Guid.NewGuid();
+        var hardware = new ScopedHardwareEvidenceCollector(new(scope, snapshot, at.AddMinutes(-1),
+            at.AddMinutes(1), [pair], [], []), (_, _) => ValueTask.FromResult(new SuppliedHardwareScanInputs(
+                [new(scope, snapshot, pair.Adapter, at, SuppliedGraphicsCoverage.Observed, 0)],
+                [new(scope, snapshot, pair, at, SuppliedGraphicsCoverage.Observed, 1920, 1080, 60000)])), clock);
+        var storage = new FailingStorage(privateError);
+        var windowsUpdate = new ScopedInstalledUpdateCollector(scope, at.AddMinutes(1), (_, _) =>
+            ValueTask.FromResult(new SuppliedInstalledUpdateInputs(
+                new(scope, UpdateEvidenceCoverage.ObservedComplete, [1234567u]),
+                new(scope, UpdateEvidenceCoverage.ObservedComplete,
+                    [new(marker, 1234568u, UpdateHistoryOperation.Install, UpdateHistoryOutcome.Succeeded)]))), clock);
+        var scanner = new Scanner(new CollectorRegistry([hardware, storage, windowsUpdate]), clock);
+        var scan = await scanner.ScanAsync(machineLabel, profileLabel,
+            [hardware.Descriptor, storage.Descriptor, windowsUpdate.Descriptor], default);
+        check(scan.Status == RunStatus.Partial &&
+            scan.Runs.Select(run => run.Result.Status).SequenceEqual([RunStatus.Partial, RunStatus.Failed, RunStatus.Success]) &&
+            scan.Runs[1].Result is { ErrorCode: "CollectorFailure", Observations.Count: 0 },
+            "A failed provider cannot suppress independent supplied modules or export exception text.");
+
+        var folder = Directory.CreateTempSubdirectory("emi-supplied-module-format-parity-");
+        try
+        {
+            ReportWriter.Write(scan, folder);
+            var bundle = ReportValidator.LoadSnapshot(folder);
+            string html = File.ReadAllText(Path.Combine(folder.FullName, "index.html"));
+            string summaryPath = Path.Combine(folder.FullName, "summary.json");
+            string json = File.ReadAllText(summaryPath);
+            var privateMarkers = new[] {privateError, scope.ToString(), snapshot.ToString(),
+                pair.Adapter.ToString(), pair.Display.ToString(), marker.ToString()};
+            check(bundle is { Validation.Valid: true, Classification: DataClassification.Restricted, Report: not null } &&
+                html.Contains("dedicatedMemoryBytes", StringComparison.Ordinal) &&
+                html.Contains("presentInInstalledInventory", StringComparison.Ordinal) &&
+                json.Contains("windowsUpdate.kb:1234567", StringComparison.Ordinal) &&
+                privateMarkers.All(token => !html.Contains(token, StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(token, StringComparison.OrdinalIgnoreCase)),
+                "The validated rich bundle has expected scoped evidence but no opaque source identities or exception string.");
+
+            var restored = bundle.Report!;
+            byte[] workbook = ModuleCoverageWorkbook.TryRender(restored, bundle.Classification!)!;
+            using var archive = Open(workbook);
+            XNamespace sheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            var moduleRows = Load(archive.GetEntry("xl/worksheets/sheet2.xml")!).Descendants(sheet + "row")
+                .Select(row => Pair(row.Elements(sheet + "c").Select(cell => cell.Value).ToArray())).ToArray();
+            check(moduleRows.SequenceEqual([("Module", "Status"), ("03", "Partial"), ("04", "Failed"), ("23", "Success")]) &&
+                ModuleCoverageCsv.TryRender(restored) == "module_id,status\n03,Partial\n04,Failed\n23,Success\n",
+                "Workbook and CSV preserve exact statuses from the verified mixed scan rather than implying full coverage.");
+            string[] forbidden = [.. privateMarkers, machineLabel, profileLabel, "1234567", "1234568", "dedicatedMemoryBytes"];
+            check(archive.GetEntry("xl/worksheets/sheet3.xml") is null &&
+                archive.Entries.Select(Load).All(part => !part.Descendants(sheet + "f").Any() &&
+                    forbidden.All(token => !part.ToString().Contains(token, StringComparison.OrdinalIgnoreCase))),
+                "Default Excel coverage never republishes detailed scoped readings or formula content.");
+
+            File.AppendAllText(summaryPath, " ");
+            var tampered = ReportValidator.LoadSnapshot(folder);
+            check(!tampered.Validation.Valid && tampered.Report is null,
+                "Modified summary cannot be loaded as verified input for the aggregate exports.");
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
+    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class FailingStorage(string error) : ICollector
+    {
+        public CollectorDescriptor Descriptor { get; } = new("04", "Storage");
+        public Task<Collection> CollectAsync(CancellationToken cancellationToken) =>
+            throw new InvalidOperationException(error);
     }
 
     private static string[] Lines(string output) => output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
