@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| APP-12-IIS-ROOT-EVIDENCE-02 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ApprovedApplicationRootCoverage.cs, src/EMI.Console/{Program,IisFolderHintSelection,ScopedIisFolderScan,ScopedIisApplicationDiscovery}.cs, tests/EMI.Tests/Analysis/ApprovedApplicationRootCoverageTests.cs, docs/iis-config-source-workflow.md; shared DEVELOPMENT-STATUS.md | No direct log, FS-19G, workflow or ledger changes. |
 
 
 
@@ -69,6 +70,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-12-IIS-ROOT-EVIDENCE-02 | In progress | Join authorized IIS root declarations to independently observed marker coverage in Module 12 | Criterion 12.2, no duplicate reads or deduced app identities. H39 exact Windows approval remains separate. |
 | CONSOLE-UX-PROGRESS-01 | Verified (portable partial) | Add numbered profiles, terminal styling and real collection/report progress | Actual scanner counts, separate report-generation stage, explicit full-scan scope, NO_COLOR fallback; scripted output and report schema unchanged. |
 | DOC-W100-SNAPSHOT-01 | Verified | Reconcile Wave 100 delivery snapshot against the canonical rubric and current hosted evidence | Four exact accepted criteria and four hosted runs verified; planning baseline and all 100 tasks preserved. |
 | REPORT-INFERENCE-BASIS-01 | Verified (portable partial) | Explain the input format, rule signal and method beside every matched configuration finding | Fixed catalog evidence only, no raw source values, no new file reads, and no schema or rubric change. |
