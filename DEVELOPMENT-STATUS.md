@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-23E | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedInstalledUpdateCollector.cs, tests/EMI.Tests/Collectors/23/WindowsUpdateTests.cs; shared DEVELOPMENT-STATUS.md synchronized by exact head | Other modules, collector registry and CI may proceed |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -106,6 +107,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | DOC-J42 | Verified | Publish portable health-check criterion and refreshed module status | Regenerate from exactly published ledger and keep synthetic health transport separate from any real service or network claim. |
 | APP-32E | Verified (portable criterion) | Correlate approved application error trends with time-bounded health checks | Criterion 32.5 supplemental. Caller-supplied approved synthetic opaque target and credential-free bounded fixture transport, exact diagnostic windows. No default networking, endpoints, real logs, credentials, site activation or APP-16K edits. |
 | DOC-J41 | Verified | Publish scoped Windows Update policy and outcome progress | Regenerate from exactly published ledger and keep Windows servicing and native update verification separate. |
+| WIN-23E | In progress | Integrate scoped supplied installed KB inventory and update history | W100-075 / 23.2; only expiry-bounded injected samples. No default provider or live update reads. |
 | WIN-23D | Verified (portable criterion) | Report scoped supplied Windows Update source policy and latest observed outcomes | Criterion 23.3 supplemental. Approved normalized synthetic policy and outcome windows with separate provenance; no live update, COM, servicing operations, endpoint or registry, data/credentials. |
 | DOC-J40 | Verified | Publish dated Windows servicing criteria and current project progress | Regenerate from exactly published ledger and keep Windows servicing and native verification separate. |
 | WIN-23C | Verified (portable criterion) | Project published Windows servicing from matched approved OS evidence | Criterion 23.4 supplemental. Approved normalized OS fixture plus explicit GA channel; published offline Microsoft table with exact evidence. No live OS, entitlement, updates, activation, policy changes or domain reads. |
