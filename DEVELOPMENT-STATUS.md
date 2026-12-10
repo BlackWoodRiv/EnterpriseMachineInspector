@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| QA-W100-099A | Jarvis | 2026-12-10 | tests/EMI.Tests/Reporting/ModuleCoverageFormatParityTests.cs, tests/EMI.Tests/Program.cs; shared DEVELOPMENT-STATUS.md synchronized by exact head | Other module-specific tests, collectors and CI may proceed |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -107,6 +108,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | DOC-J42 | Verified | Publish portable health-check criterion and refreshed module status | Regenerate from exactly published ledger and keep synthetic health transport separate from any real service or network claim. |
 | APP-32E | Verified (portable criterion) | Correlate approved application error trends with time-bounded health checks | Criterion 32.5 supplemental. Caller-supplied approved synthetic opaque target and credential-free bounded fixture transport, exact diagnostic windows. No default networking, endpoints, real logs, credentials, site activation or APP-16K edits. |
 | DOC-J41 | Verified | Publish scoped Windows Update policy and outcome progress | Regenerate from exactly published ledger and keep Windows servicing and native update verification separate. |
+| QA-W100-099A | In progress | Verify mixed scoped scan and aggregate export boundaries | W100-099; portable actual scanner and export entry points with supplied fixtures only. |
 | WIN-03-W100-011 | Implemented (portable scanner integration; Windows gate open) | Integrate supplied CPU and DIMM coverage without merging sources | W100-011 / 03.10: independently scoped supplied CPU topology/cache/clock and DIMM capacity/transfer rates. W100-012 needs representative Windows evidence. |
 | WIN-03-W100-013C | Implemented (portable scanner integration; hardware gate open) | Integrate scoped supplied hardware evidence in the standard report | W100-013/015: expiry-bounded injected hardware scopes share one standard report; W100-014/016 need approved real hardware. No default provider or native queries. |
 | WIN-03-W100-013B | Implemented (portable battery slice; hardware gate open) | Report independent supplied battery capacity and power state | W100-013 / 03.11: scoped supplied battery capacity and power state; W100-014 representative hardware remains open. No native queries. |
