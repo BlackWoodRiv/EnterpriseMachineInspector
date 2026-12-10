@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-04-W100-021-023 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedStorageEvidenceCollector.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared DEVELOPMENT-STATUS.md synchronized by exact head | Other documentation, collectors and CI may proceed |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -107,6 +108,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | DOC-J42 | Verified | Publish portable health-check criterion and refreshed module status | Regenerate from exactly published ledger and keep synthetic health transport separate from any real service or network claim. |
 | APP-32E | Verified (portable criterion) | Correlate approved application error trends with time-bounded health checks | Criterion 32.5 supplemental. Caller-supplied approved synthetic opaque target and credential-free bounded fixture transport, exact diagnostic windows. No default networking, endpoints, real logs, credentials, site activation or APP-16K edits. |
 | DOC-J41 | Verified | Publish scoped Windows Update policy and outcome progress | Regenerate from exactly published ledger and keep Windows servicing and native update verification separate. |
+| WIN-04-W100-021-023 | In progress | Integrate opt-in supplied volume protection and storage activity | W100-021/023 portable scanner integration only; no replay, storage operations or native reads. |
 | WIN-02-W100-009B | Implemented (portable scanner integration; Windows gate open) | Integrate scoped supplied recovery and supplemental OS reports | W100-009 / 02.7: standard report accepts frozen-scope supplied recovery and optional OS sources; W100-010 remains open, no native query or recovery actions. |
 | WIN-02-W100-009 | Implemented (portable recovery slice; Windows gate open) | Distinguish supplied recovery configuration and availability | W100-009 / 02.7: independent supplied recovery configuration/availability and bounded correlation. W100-010 remains open, no native queries or recovery actions. |
 | DOC-W100-100A | Verified (documentation checkpoint only) | Reconcile portable module evidence with open acceptance gates | W100-100 prep: exact portable and scoped evidence and native blockers in the Wave 100 checkpoint; no rubric, CI, Wiki or release change. |
