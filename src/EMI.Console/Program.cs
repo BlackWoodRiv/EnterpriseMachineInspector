@@ -36,7 +36,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
       emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] [--iis-peer-parent LOCAL_DIRECTORY] [--iis-topology-stdin] --confirm-iis-metadata [--confirm-iis-config-content] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 19 --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--output EXISTING_LOCAL_DIRECTORY]
-      emi scan --profile full --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --profile full --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--data-config-stdin json|xml|text] [--output EXISTING_LOCAL_DIRECTORY]
       emi inspect-config --format json|xml|text [--output EXISTING_LOCAL_DIRECTORY]
       emi inspect-config --list-rules
       emi validate --report DIRECTORY
@@ -174,6 +174,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool iisTopologyStdin = false;
     var dataRoots = new List<string>();
     bool confirmDataMetadata = false;
+    InferenceInput? dataConfigurationFormat = null;
     for (int i = 1; i < args.Length; i++)
     {
         switch (args[i])
@@ -218,6 +219,10 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                     return InvalidArguments();
                 dataRoots.Add(dataRoot);
                 break;
+            case "--data-config-stdin" when command == "scan" && dataConfigurationFormat is null && i + 1 < args.Length:
+                dataConfigurationFormat = ParseInferenceInput(args[++i]);
+                if (dataConfigurationFormat is null) return InvalidArguments();
+                break;
             case "--confirm-data-metadata" when command == "scan" && !confirmDataMetadata:
                 confirmDataMetadata = true;
                 break;
@@ -248,6 +253,10 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         profile == "full" && modules.Count == 0;
     if (confirmDataMetadata && dataRoots.Count == 0 || dataRoots.Count > 0 &&
         (!scopedDataPlan || iisFolders.Count > 0 || (!dryRun && !confirmDataMetadata)))
+        return InvalidArguments();
+
+    if (dataConfigurationFormat is not null &&
+        (dataRoots.Count == 0 || !confirmDataMetadata || iisTopologyStdin || !Console.IsInputRedirected || interactive))
         return InvalidArguments();
 
     IisFolderHintSelection? iisHints = null;
@@ -331,6 +340,22 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     try
     {
         var parent = ValidateOutputParent(output ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        InferenceResult? configuration = null;
+        if (dataConfigurationFormat is { } format)
+        {
+            using var input = Console.OpenStandardInput();
+            using var inputDeadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token);
+            inputDeadline.CancelAfter(TimeSpan.FromSeconds(5));
+            try
+            {
+                configuration = await ReadOneConfigurationAsync(format, input, inputDeadline.Token);
+            }
+            catch (OperationCanceledException) when (inputDeadline.IsCancellationRequested)
+            {
+                Console.Error.WriteLine("Supplied configuration input did not finish in time. No scan was started.");
+                return cancellation.IsCancellationRequested ? 130 : 2;
+            }
+        }
         ScanReport report;
         DirectoryInfo destination;
         await using (var display = interactive ? new ConsoleScanDisplay() : null)
@@ -346,6 +371,22 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             display?.SetStage("Collecting local inventory...");
             report = await scanner.ScanAsync(MachineId(), selectedProfile, plan, cancellation.Token,
                 display is null ? null : display.CollectionProgress);
+            if (configuration is { } supplied)
+            {
+                // Add only normalized observations from caller-supplied bytes to the existing inventory report.
+                var runs = report.Runs.Select(run => run.Collector.Id == "19"
+                    ? run with
+                    {
+                        Result = run.Result with
+                        {
+                            Observations = [.. run.Result.Observations,
+                                .. ScopedIisFolderScan.InferenceObservations(supplied, "suppliedDataConfiguration", report.CompletedAtUtc)]
+                        }
+                    }
+                    : run).ToArray();
+                report = report with { Runs = runs, Status = report.Status == RunStatus.Success && supplied.Coverage != "Evaluated"
+                    ? RunStatus.Partial : report.Status };
+            }
             display?.SetStage("Generating HTML and JSON report, manifest and checksums...");
             destination = CreatePrivateDirectory(parent, report.ScanId);
             ReportWriter.Write(report, destination);
@@ -388,28 +429,14 @@ static async Task<int> InspectConfigurationAsync(string[] args)
         args.Length == 5 && (args[3] != "--output" || string.IsNullOrWhiteSpace(args[4])) ||
         !Console.IsInputRedirected)
         return InvalidArguments();
-    InferenceInput? format = args[2] switch
-    {
-        "json" => InferenceInput.Json,
-        "xml" => InferenceInput.Xml,
-        "text" => InferenceInput.Text,
-        _ => null
-    };
+    InferenceInput? format = ParseInferenceInput(args[2]);
     if (format is null) return InvalidArguments();
     if (args.Length == 5 && !OperatingSystem.IsWindows()) return UnsupportedPlatform();
     using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-    var buffer = new byte[ConfigurationInference.MaximumBytes + 1];
     try
     {
         using var input = Console.OpenStandardInput();
-        int received = 0;
-        while (received < buffer.Length)
-        {
-            int read = await input.ReadAsync(buffer.AsMemory(received), deadline.Token);
-            if (read == 0) break;
-            received += read;
-        }
-        var result = ConfigurationInference.Check(format.Value, buffer.AsMemory(0, received));
+        var result = await ReadOneConfigurationAsync(format.Value, input, deadline.Token);
         if (args.Length == 3)
             Console.WriteLine(JsonSerializer.Serialize(result, ReportWriter.Json));
         else if (OperatingSystem.IsWindows())
@@ -437,6 +464,34 @@ static async Task<int> InspectConfigurationAsync(string[] args)
     {
         Console.Error.WriteLine("Configuration input or private report output is unavailable.");
         return 4;
+    }
+}
+
+static InferenceInput? ParseInferenceInput(string name) => name switch
+{
+    "json" => InferenceInput.Json,
+    "xml" => InferenceInput.Xml,
+    "text" => InferenceInput.Text,
+    _ => null
+};
+
+static async Task<InferenceResult> ReadOneConfigurationAsync(InferenceInput format, Stream input, CancellationToken token)
+{
+    var buffer = new byte[ConfigurationInference.MaximumBytes + 1];
+    try
+    {
+        int received = 0;
+        while (received < buffer.Length)
+        {
+            int read = await input.ReadAsync(buffer.AsMemory(received), token);
+            if (read == 0) break;
+            received += read;
+        }
+        var bytes = buffer.AsMemory(0, received);
+        int start = bytes.Span.StartsWith(new byte[] { 0xef, 0xbb, 0xbf }) ? 3 : 0;
+        if (bytes.Span[start..].StartsWith("%PDF-"u8))
+            return new("UnsupportedFormat", format, ConfigurationInference.Catalog.Count, []);
+        return ConfigurationInference.Check(format, bytes);
     }
     finally { CryptographicOperations.ZeroMemory(buffer); }
 }

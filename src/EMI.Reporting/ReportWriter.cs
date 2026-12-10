@@ -576,6 +576,14 @@ public static partial class ReportWriter
             Files &amp; folders</h2>
             <p class="eyeline" id="data-drive-scope">Selected data roots only. Windows volumes are excluded. File contents and raw paths are not included. Unrecorded counts do not mean zero.</p>
             """);
+        var suppliedDataChecks = report.Runs.Where(run => run.Collector.Id == "19").SelectMany(run => run.Result.Observations)
+            .Where(item => item.Entity == "suppliedDataConfiguration" && item.Source == "Bounded configuration inference" &&
+                item.Classification == DataClassification.Restricted && item.Field == "configurationInferenceCoverage").Take(2).ToArray();
+        if (suppliedDataChecks is [{ Value: string suppliedOutcome }])
+            page.Append("<p><strong>Supplied file content:</strong> ").Append(Bidi(suppliedOutcome))
+                .Append(". Only the explicit input was checked. <a href=\"#findings-heading\">See the criterion results and evidence</a>.</p>");
+        else
+            page.Append("<p><strong>File content:</strong> Not assessed by the drive scan. Only metadata was checked.</p>");
         if (dataRuns.Length == 0)
             page.Append("<p>No scoped file and folder results were recorded in this scan.</p>");
         else
@@ -598,6 +606,15 @@ public static partial class ReportWriter
                     page.Append("<strong>Entry cap reached.</strong> Unvisited entries are not included. ");
                 if (rows.Any(row => row.Field == "examinedEntryCount"))
                 {
+                    if (rows.Any(row => row.Field == "directoryCandidateBudget"))
+                    {
+                        page.Append("Candidates checked: ").Append(Bidi(ReadCount(rows, "candidateEntriesExamined")))
+                            .Append("; per-folder candidate window: ").Append(Bidi(ReadCount(rows, "directoryCandidateBudget")))
+                            .Append("; files retained per folder: ").Append(Bidi(ReadCount(rows, "directoryRetainedFileBudget")))
+                            .Append("; known files omitted: ").Append(Bidi(ReadCount(rows, "knownOmittedFileCount")))
+                            .Append("; folders at the candidate limit: ").Append(Bidi(ReadCount(rows, "saturatedDirectoryCandidateWindowCount")))
+                            .Append(". Counts in the entries column describe the retained traversal, not all candidates. ");
+                    }
                     page.Append("Entry budget: ").Append(Bidi(ReadCount(rows, "entryBudget")))
                         .Append("; depth budget: ").Append(Bidi(ReadCount(rows, "depthBudget")))
                         .Append("; depth-limited: ").Append(Bidi(ReadCount(rows, "depthLimitedDirectoryCount")))
@@ -619,6 +636,11 @@ public static partial class ReportWriter
                 <h3 id="data-purpose-heading">What was checked</h3>
                 <p class="eyeline">File-name and extension patterns or folder-name prefixes were checked in memory. Counts below are hints about purpose, not inspection of contents or proof of a file type. Protected locations and links are not followed.</p>
                 """);
+            if (dataRuns.Any(item => item.Rows.Any(row => row.Field == "directoryCandidateBudget")))
+                page.Append("""
+                    <p class="eyeline">Within each sampled folder, configuration and text metadata are prioritized before media and archives. Entries outside the candidate window are unknown. For individual file content and criteria, use the separate inspect-config command with a specifically supplied supported file.</p>
+                    """);
+
             if (categories.Length == 0)
                 page.Append("<p>No category counts were recorded for the selected roots.</p>");
             else

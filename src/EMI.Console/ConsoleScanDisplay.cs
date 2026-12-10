@@ -49,7 +49,7 @@ internal sealed class ConsoleScanDisplay : IAsyncDisposable
     {
         string prefix = FormattableString.Invariant($"File and folder inventory [{progress.Root}/{progress.Total}]");
         if (progress.Counts is { } counts)
-            prefix += FormattableString.Invariant($" · {counts.Examined:N0} examined · {counts.Files:N0} files · {counts.Folders:N0} folders");
+            prefix += FormattableString.Invariant($" · {counts.Examined:N0} retained entries · {counts.Files:N0} files · {counts.Folders:N0} folders");
         if (progress.Outcome is { } result)
         {
             SetStage(prefix + " · " + result);

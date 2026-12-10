@@ -221,12 +221,37 @@ internal static class IisTopologyCoverageTests
         check(progress.SequenceEqual([new DataMetadataProgress(6, 2, 2)]),
             "Final progress reports examined entries separately from counted files and folders, with no names.");
         var batched = new List<DataMetadataProgress>();
-        var larger = WindowsDataMetadataInventory.Summarize((_, _, _) => Enumerable.Range(1, 257)
-            .Select(i => new WindowsDirectoryEntry($"fixture-{i}.txt", 0)), 1, 257, progress: batched.Add);
-        check(larger.Examined == 257 && batched.SequenceEqual([
-                new DataMetadataProgress(128, 128, 0), new DataMetadataProgress(256, 256, 0),
-                new DataMetadataProgress(257, 257, 0)]),
-            "File progress updates while the traversal is still processing entries and agrees with the final summary.");
+        var multipleFolders = WindowsDataMetadataInventory.Summarize((path, _, _) => path == ""
+            ? Enumerable.Range(1, 3).Select(i => new WindowsDirectoryEntry($"folder-{i}", FileAttributes.Directory))
+            : Enumerable.Range(1, 64).Select(i => new WindowsDirectoryEntry($"fixture-{i}.txt", 0)),
+            2, 257, progress: batched.Add);
+        check(multipleFolders.Examined == 195 && batched.SequenceEqual([
+                new DataMetadataProgress(128, 125, 3), new DataMetadataProgress(195, 192, 3)]),
+            "Progress continues across folder quotas and agrees with the final retained summary.");
+
+        var windows = new List<(string Path, int Limit)>();
+        IEnumerable<WindowsDirectoryEntry> Mixed(string path, int limit, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            windows.Add((path, limit));
+            return path == "" ? new WindowsDirectoryEntry[] { new("nested", FileAttributes.Directory) }
+                .Concat(Enumerable.Range(1, 253).Select(i => new WindowsDirectoryEntry($"fixture-{i}.zip", 0)))
+                .Concat([new("appsettings.Production.json", 0), new("notes.txt", 0), new("outside-window.config", 0)])
+                .Take(limit)
+                : new WindowsDirectoryEntry[] { new("child.config", 0) }.Take(limit);
+        }
+        var fair = WindowsDataMetadataInventory.Summarize(Mixed, 2, 1000);
+        check(windows.SequenceEqual([("", 256), ("nested", 256)]) &&
+            fair is { CandidateEntriesExamined: 257, Examined: 66, KnownOmittedFileEntries: 191,
+                SaturatedDirectoryCandidateWindows: 1, EntryLimitReached: false, CoverageLimited: true } &&
+            fair.PurposeCounts.Contains(new(IisEntryPurpose.Configuration, 2, 0)) &&
+            fair.PurposeCounts.Contains(new(IisEntryPurpose.Document, 1, 0)) &&
+            fair.PurposeCounts.Contains(new(IisEntryPurpose.Archive, 62, 0)),
+            "A saturated folder retains config and text before archives and leaves room for the next directory.");
+        windows.Clear();
+        var global = WindowsDataMetadataInventory.Summarize(Mixed, 2, 256);
+        check(windows.SequenceEqual([("", 256)]) && global.CandidateEntriesExamined == 256 && global.EntryLimitReached,
+            "The root budget charges all scanned candidates, even when some files are not retained.");
         check(calls.SequenceEqual(["", "APP_CANARY", "DENIED_CANARY"]) &&
             sample is { Examined: 6, Files: 2, Folders: 2, ProtectedEntries: 1, UnreadableDirectories: 1,
                 SkippedReparsePoints: 1, RejectedNames: 0, CoverageLimited: true } &&

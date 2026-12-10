@@ -61,6 +61,14 @@ For all 40 modules and exact evidence, see [Project status](docs/project-status.
 4. **Explore.** Use the sidebar to select a module or the separate **Files & folders** view (Module 19). **Scan overview** shows recorded execution, not a health score. **Machine inventory**, **Drive capacity**, and **Network & IP** summarize observed CPU/RAM, per-letter capacity and usage, and recorded interface/IP details. Search across all rows within a grid and use its page controls; module evidence and findings also have status filters.
 
 To include file and folder metadata in the same **Full** report, choose the optional data roots by number in the interactive menu (for example `1,3`), or type a full folder path, then confirm the scan. The list shows local fixed-drive candidates and omits the Windows system drive; scan-time validation still rejects Windows volume aliases and out-of-scope roots. The console displays per-root entries examined plus counted files and folders; there is no claimed completion percentage for a tree of unknown size. With no roots selected, Full does not enumerate file and folder trees. Option 7 remains available as a standalone Module 19 scan.
+File counts in a crowded folder prioritize settings and text **metadata** within the bounded candidate window. To attach actual criteria results to the same report, explicitly pipe **one** supported input (up to 32 KiB). PowerShell 7 example:
+
+```powershell
+Get-Content -Raw -LiteralPath 'D:\Data\appsettings.json' |
+    .\emi.exe scan --profile full --data-root 'D:\Data' --confirm-data-metadata --data-config-stdin json
+```
+
+The file must be chosen by the operator. This option does not discover or open arbitrary files, does not support PDF, and does not export raw text or secret values.
 
 ```powershell
 .\emi.exe scan --profile full --data-root D:\Data --confirm-data-metadata

@@ -210,10 +210,17 @@ internal static class ReportDashboardTests
                     DataRow(1, "depthBudget", 12), DataRow(1, "examinedEntryCount", 20000),
                     DataRow(1, "observedFileCount", 18000), DataRow(1, "observedFolderCount", 2000),
                     DataRow(1, "entryLimitReached", true), DataRow(1, "inferredFileBackupCount", 3),
-                    DataRow(1, "selectedDriveLetter", "D:"), DataRow(2, "selectedDriveLetter", @"C:\PrivatePathCanary"),
+                    DataRow(1, "selectedDriveLetter", "D:"),
+                    DataRow(1, "directoryCandidateBudget", 256), DataRow(1, "directoryRetainedFileBudget", 64),
+                    DataRow(1, "candidateEntriesExamined", 20000), DataRow(1, "knownOmittedFileCount", 89),
+                    DataRow(1, "saturatedDirectoryCandidateWindowCount", 4), DataRow(2, "selectedDriveLetter", @"C:\PrivatePathCanary"),
                     DataRow(1, "inferredFolderConfigurationCount", 2), DataRow(1, "inferredFileUnknownCount", 1),
                     DataRow(2, "dataInventoryCoverage", "WindowsVolumeExcluded"),
-                    new("other", "dataInventoryCoverage", "PHONY_INVENTORY_CANARY", "Unrelated source", time)
+                    new("other", "dataInventoryCoverage", "PHONY_INVENTORY_CANARY", "Unrelated source", time),
+                    .. ScopedIisFolderScan.InferenceObservations(
+                        EMI.Infrastructure.Windows.Collectors.ConfigurationInference.Check(
+                            EMI.Infrastructure.Windows.Collectors.InferenceInput.Text, "password=SYNTHETIC_PRIVATE_SAMPLE"u8.ToArray()),
+                        "suppliedDataConfiguration", time)
                 ]))]
             }, data);
             string dataHtml = File.ReadAllText(Path.Combine(data.FullName, "index.html"));
@@ -223,6 +230,11 @@ internal static class ReportDashboardTests
                 dataPanel.Contains("Windows volume excluded") && dataPanel.Contains("Entry cap reached.") &&
                 dataPanel.Contains("20000") && dataPanel.Contains("Not recorded") &&
                 dataPanel.Contains("Unvisited entries are not included.") &&
+                dataPanel.Contains("known files omitted:") && dataPanel.Contains("Entries outside the candidate window are unknown.") &&
+                dataPanel.Contains("configuration and text metadata are prioritized") &&
+                dataPanel.Contains("Supplied file content:") && dataPanel.Contains("Evaluated") &&
+                dataHtml.Contains("<a href=\"#module-1\">Module <bdi dir=\"auto\">19</bdi></a>") &&
+                !dataHtml.Contains("SYNTHETIC_PRIVATE_SAMPLE") &&
                 dataPanel.Contains("Drive D:") && !dataPanel.Contains("PrivatePathCanary") &&
                 dataPanel.Contains("Files and folders by inferred purpose") && dataPanel.Contains("Unclassified") &&
                 dataPanel.Contains("A backup extension such as .bak") &&

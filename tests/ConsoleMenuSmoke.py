@@ -416,6 +416,16 @@ def main():
     for arguments in (combined, ["scan", "--profile", "quick", "--data-root", "D:\\", "--dry-run"]):
         refused = subprocess.run([*command, *arguments], capture_output=True, text=True, timeout=10)
         assert refused.returncode == 2, "Full without confirmation and unsupported profiles are rejected"
+    attached_plan = subprocess.run([*command, *combined, "--confirm-data-metadata", "--data-config-stdin", "json", "--dry-run"],
+                                   input="", capture_output=True, text=True, timeout=10)
+    assert attached_plan.returncode == 0 and len(json.loads(attached_plan.stdout)) == 40
+    for extra in (["--data-config-stdin", "json"], ["--data-config-stdin", "pdf", "--confirm-data-metadata"]):
+        refused = subprocess.run([*command, *combined, *extra, "--dry-run"],
+                                 input="", capture_output=True, text=True, timeout=10)
+        assert refused.returncode == 2, "Supplied-content plans require confirmation and a supported declared format"
+    pdf = subprocess.run([*command, "inspect-config", "--format", "text"], input="%PDF-1.7\nfixture",
+                         capture_output=True, text=True, timeout=10)
+    assert pdf.returncode == 1 and json.loads(pdf.stdout)["coverage"] == "UnsupportedFormat"
     default_data = subprocess.run([*command, "scan", "--module", "19", "--dry-run"], capture_output=True,
                                   text=True, timeout=10)
     assert json.loads(default_data.stdout)[0]["availability"] == "NotSupported", "Default scans must not enable inventory"

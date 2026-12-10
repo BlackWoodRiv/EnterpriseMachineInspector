@@ -10,7 +10,11 @@ public sealed record DataMetadataSummary(int Examined, int Files, int Folders, i
     int RejectedNames, int SkippedReparsePoints, int ProtectedEntries, int DepthLimitedDirectories,
     bool EntryLimitReached, IReadOnlyList<IisEntryPurposeCount> PurposeCounts)
 {
-    public bool CoverageLimited => EntryLimitReached || UnreadableDirectories != 0 || RejectedNames != 0 ||
+    public int CandidateEntriesExamined { get; init; }
+    public int KnownOmittedFileEntries { get; init; }
+    public int SaturatedDirectoryCandidateWindows { get; init; }
+
+    public bool CoverageLimited => KnownOmittedFileEntries != 0 || SaturatedDirectoryCandidateWindows != 0 || EntryLimitReached || UnreadableDirectories != 0 || RejectedNames != 0 ||
         SkippedReparsePoints != 0 || ProtectedEntries != 0 || DepthLimitedDirectories != 0;
 }
 
@@ -20,6 +24,8 @@ public static class WindowsDataMetadataInventory
     public const int MaximumRoots = 4;
     public const int MaximumEntries = 20_000;
     public const int MaximumDepth = 12;
+    public const int DirectoryCandidateBudget = 256;
+    public const int DirectoryRetainedFileBudget = 64;
 
     public static bool TryNormalizeRoot(string value, out string root)
     {
@@ -73,6 +79,7 @@ public static class WindowsDataMetadataInventory
         if (maximumDepth is < 1 or > MaximumDepth || maximumEntries is < 1 or > MaximumEntries)
             throw new ArgumentOutOfRangeException(nameof(maximumEntries), "Expected bounded traversal limits.");
         int protectedCount = 0;
+        int examinedCandidates = 0, omittedFiles = 0, saturatedWindows = 0;
         var sample = WindowsFileTraversal.Walk((path, limit, ct) => Guarded(path, limit, ct), maximumDepth, maximumEntries, token, progress);
         int files = 0, folders = 0;
         var counts = new Dictionary<IisEntryPurpose, (int Files, int Folders)>();
@@ -81,7 +88,7 @@ public static class WindowsDataMetadataInventory
             token.ThrowIfCancellationRequested();
             if (row.IsReparsePoint) continue;
             var name = row.RelativePath[(row.RelativePath.LastIndexOf('\\') + 1)..].ToLowerInvariant();
-            var purpose = WindowsIisFolderMetadataReader.GuessPurpose(name, row.IsDirectory);
+            var purpose = MetadataPurpose(name, row.IsDirectory);
             var (fileCount, folderCount) = counts.GetValueOrDefault(purpose);
             if (row.IsDirectory) { folders++; counts[purpose] = (fileCount, folderCount + 1); }
             else { files++; counts[purpose] = (fileCount + 1, folderCount); }
@@ -89,26 +96,79 @@ public static class WindowsDataMetadataInventory
 
         return new(sample.ExaminedEntries, files, folders, sample.UnreadableDirectories,
             sample.RejectedNames - protectedCount, sample.ReparsePoints, protectedCount,
-            sample.DepthLimitedDirectories, sample.EntryLimitReached, Array.AsReadOnly(counts.OrderBy(pair => pair.Key)
-                .Select(pair => new IisEntryPurposeCount(pair.Key, pair.Value.Files, pair.Value.Folders)).ToArray()));
-
-        IEnumerable<FileTraversalEntry> Guarded(string relative, int limit, CancellationToken ct)
+            sample.DepthLimitedDirectories, sample.EntryLimitReached || examinedCandidates == maximumEntries,
+            Array.AsReadOnly(counts.OrderBy(pair => pair.Key)
+                .Select(pair => new IisEntryPurposeCount(pair.Key, pair.Value.Files, pair.Value.Folders)).ToArray()))
         {
-            foreach (var entry in enumerate(relative, limit, ct).Take(limit))
+            CandidateEntriesExamined = examinedCandidates,
+            KnownOmittedFileEntries = omittedFiles,
+            SaturatedDirectoryCandidateWindows = saturatedWindows
+        };
+
+        IEnumerable<FileTraversalEntry> Guarded(string relative, int walkerLimit, CancellationToken ct)
+        {
+            int cap = Math.Min(DirectoryCandidateBudget, Math.Min(walkerLimit, maximumEntries - examinedCandidates));
+            if (cap <= 0) yield break; // No more provider calls after exhausting the root's authorized budget.
+            var structural = new List<(FileTraversalEntry Entry, bool Protected)>();
+            var candidates = new List<(FileTraversalEntry Entry, int Rank)>();
+            int fetched = 0;
+            foreach (var entry in enumerate(relative, cap, ct).Take(cap))
             {
                 ct.ThrowIfCancellationRequested();
+                examinedCandidates++;
+                ++fetched;
                 bool directory = entry.Attributes.HasFlag(FileAttributes.Directory);
+                bool reparse = entry.Attributes.HasFlag(FileAttributes.ReparsePoint);
                 if (directory && IsProtected(entry.Name))
                 {
-                    protectedCount++;
-                    // Count in the examined-entry budget without adding a path or enqueueing the directory.
-                    yield return new(string.Empty, true);
+                    structural.Add((new(string.Empty, true), true)); // Keep the existing rejected-path sentinel.
+                }
+                else if (directory || reparse || !WindowsFileScope.IsSafeComponent(entry.Name))
+                {
+                    structural.Add((new(entry.Name, directory, reparse), false));
                 }
                 else
-                    yield return new(entry.Name, directory, entry.Attributes.HasFlag(FileAttributes.ReparsePoint));
+                {
+                    candidates.Add((new(entry.Name, false), FilePriority(entry.Name)));
+                }
             }
+
+            // Equality is intentionally conservative: no extra read is allowed to prove end of directory.
+            if (fetched == cap) saturatedWindows++;
+            int retained = Math.Min(DirectoryRetainedFileBudget, candidates.Count);
+            omittedFiles += candidates.Count - retained;
+            foreach (var (entry, isProtected) in structural)
+            {
+                if (isProtected) protectedCount++;
+                yield return entry;
+            }
+            foreach (var candidate in candidates.OrderBy(item => item.Rank)
+                .ThenBy(item => item.Entry.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(item => item.Entry.Name, StringComparer.Ordinal).Take(retained))
+                yield return candidate.Entry;
         }
     }
+
+    private static int FilePriority(string name)
+    {
+        name = name.ToLowerInvariant();
+        string extension = Path.GetExtension(name);
+        if (MetadataPurpose(name, false) == IisEntryPurpose.Configuration)
+            return 0;
+        return extension switch
+        {
+            ".txt" or ".md" or ".rst" => 1,
+            ".log" or ".etl" or ".cs" or ".csproj" or ".ts" => 2,
+            ".zip" or ".7z" or ".tar" or ".gz" or ".rar" or ".mp3" or ".flac" or ".wav" or
+                ".mp4" or ".mkv" or ".avi" or ".mov" or ".png" or ".jpg" or ".jpeg" or ".webp" or ".gif" => 4,
+            _ => 3
+        };
+    }
+
+    private static IisEntryPurpose MetadataPurpose(string name, bool directory) =>
+        !directory && Path.GetExtension(name) is (".settings" or ".properties" or ".cnf")
+            ? IisEntryPurpose.Configuration
+            : WindowsIisFolderMetadataReader.GuessPurpose(name, directory);
 
     private static bool IsProtected(string value) =>
         value.Equals("System Volume Information", StringComparison.OrdinalIgnoreCase) ||

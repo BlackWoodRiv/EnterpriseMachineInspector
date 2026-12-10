@@ -50,6 +50,11 @@ internal sealed class ScopedDataMetadataScan : ICollector
             {
                 Add("entryBudget", WindowsDataMetadataInventory.MaximumEntries, "entries");
                 Add("depthBudget", WindowsDataMetadataInventory.MaximumDepth, "levels");
+                Add("directoryCandidateBudget", WindowsDataMetadataInventory.DirectoryCandidateBudget, "entries");
+                Add("directoryRetainedFileBudget", WindowsDataMetadataInventory.DirectoryRetainedFileBudget, "files");
+                Add("candidateEntriesExamined", sample.CandidateEntriesExamined, "count");
+                Add("knownOmittedFileCount", sample.KnownOmittedFileEntries, "count");
+                Add("saturatedDirectoryCandidateWindowCount", sample.SaturatedDirectoryCandidateWindows, "count");
                 Add("examinedEntryCount", sample.Examined, "count");
                 Add("observedFileCount", sample.Files, "count");
                 Add("observedFolderCount", sample.Folders, "count");
