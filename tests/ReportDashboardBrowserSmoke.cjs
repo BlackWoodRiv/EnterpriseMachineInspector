@@ -340,10 +340,20 @@ async function verifyReportSections(page, javaScriptEnabled) {
         /Modules absent from this report are not counted.*unsupported evidence is not a finding/);
     await verifySectionLink("Findings availability", "findings-heading", "findings-availability-note",
         /not proof of effective settings, secret contents, or protection/);
+    const brief = page.getByRole("region", { name: "Executive brief" });
+    assert.match(await brief.innerText(), /3 configuration rule matches were recorded/);
     const findings = page.getByRole("region", { name: "Findings availability" });
     const rows = findings.locator("#finding-table tbody > tr");
     const filters = findings.locator("#finding-filters");
     assert.equal(await rows.count(), 3, "synthetic findings only; coverage rows are not findings");
+    const evidenceLink = rows.first().getByRole("link", { name: "Module 13" });
+    const moduleTarget = await evidenceLink.getAttribute("href");
+    assert.ok(moduleTarget.startsWith("#module-"));
+    await evidenceLink.click();
+    await verifyFragment(page, moduleTarget, "findings lead to their own module evidence", { focus: true });
+    assert.equal(await page.locator("summary" + moduleTarget).locator("..").getAttribute("open"), null);
+    await verifySectionLink("Findings availability", "findings-heading", "findings-availability-note",
+        /not proof of effective settings, secret contents, or protection/);
     if (!javaScriptEnabled) {
         assert.equal(await filters.isVisible(), false, "inert findings controls stay hidden without JS");
         assert.equal(await findings.locator("#finding-table tbody > tr:visible").count(), 3, "no-script keeps every finding");

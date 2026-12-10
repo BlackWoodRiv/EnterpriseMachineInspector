@@ -118,7 +118,10 @@ internal static class ReportDashboardTests
                 html.Contains("Modules absent from this report are not counted. Missing, denied, or unsupported evidence is not a finding.") &&
                 Regex.Matches(html, "id=\"execution-coverage-scope\"").Count == 1 &&
                 Regex.Matches(html, "id=\"findings-availability-note\"").Count == 1 &&
-                html.Contains("This inventory report does not evaluate findings, severity, or compliance."),
+                html.Contains("This inventory report does not evaluate findings, severity, or compliance.") &&
+                html.Contains("id=\"executive-brief\"") &&
+                html.Contains("3 of 4 recorded module runs did not report success.") &&
+                html.Contains("No configuration signals were recorded in this report."),
                 "Dashboard: findings availability is separate from execution coverage and makes no health claim");
             check(html.Contains("<bdi dir=\"auto\">") && html.Contains("Example ") &&
                 html.Contains("&lt;script&gt;") && !html.Contains(hostile),
@@ -185,6 +188,8 @@ internal static class ReportDashboardTests
                 findingsHtml.Contains("data-finding-category=\"Data handling\" data-finding-evidence=\"HashLikeNotVerified\"") &&
                 findingsHtml.Contains("Fixture &lt;script&gt;") && findingsHtml.Contains("x&lt;bad&gt;") &&
                 findingsHtml.Contains("How it was inferred") &&
+                findingsHtml.Contains("2 configuration rule matches were recorded.") &&
+                findingsHtml.Contains("<a href=\"#module-1\">Module <bdi dir=\"auto\">13</bdi></a>") &&
                 findingsHtml.Contains("matched a &lt;synthetic&gt; envelope shape") &&
                 !findingsHtml.Contains("Fixture <script>") && !findingsHtml.Contains("x<bad>") &&
                 ReportValidator.Validate(findings).Valid,

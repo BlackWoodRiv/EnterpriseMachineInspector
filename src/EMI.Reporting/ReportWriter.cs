@@ -410,6 +410,13 @@ public static partial class ReportWriter
             } : "Not recorded";
         }
 
+        var inference = report.Runs.SelectMany((run, index) => run.Result.Observations
+                .Where(item => item.Source == "Bounded configuration inference" &&
+                    item.Field.StartsWith("inference.", StringComparison.Ordinal) &&
+                    item.EvidenceType == "Inferred" && item.Classification == DataClassification.Restricted)
+                .Select(item => (Observation: item, ModuleIndex: index)))
+            .ToArray();
+
         string cssHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(css)));
         string scriptHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(script)));
         var page = new StringBuilder("""
@@ -433,6 +440,7 @@ public static partial class ReportWriter
             <span>Machine Inspector<small>Inventory workspace</small></span></a>
             <nav class="panel section-index screen-only" aria-label="Report sections"><ul>
             <li><a href="#overview-heading">Scan overview</a></li>
+            <li><a href="#executive-brief">Executive brief</a></li>
             <li><a href="#machine-overview">Machine inventory</a></li>
             <li><a href="#storage-overview">Drive capacity</a></li>
             <li><a href="#network-overview">Network &amp; IP</a></li>
@@ -491,6 +499,7 @@ public static partial class ReportWriter
                 : "Not recorded").Append("""
             </dd></div></dl></section>
             """);
+        AppendExecutiveBrief(page, report, inference.Select(item => item.Observation).ToArray());
         AppendInventoryOverview(page, report);
         page.Append("""
             <section class="panel overview-coverage" aria-labelledby="execution-coverage">
@@ -583,11 +592,6 @@ public static partial class ReportWriter
                 item.Value is string)
             .ToLookup(item => (item.Entity, Rule: item.Field["inferenceBasis.".Length..]),
                 item => (string)item.Value!);
-        var inference = report.Runs.SelectMany(run => run.Result.Observations)
-            .Where(item => item.Source == "Bounded configuration inference" &&
-                item.Field.StartsWith("inference.", StringComparison.Ordinal) &&
-                item.EvidenceType == "Inferred" && item.Classification == DataClassification.Restricted)
-            .ToArray();
         page.Append("""
             <section class="panel" aria-labelledby="findings-heading">
             <h2 id="findings-heading" tabindex="-1" aria-describedby="findings-availability-note">Findings availability</h2>
@@ -600,7 +604,7 @@ public static partial class ReportWriter
                 <p id="findings-availability-note">Configuration and text inference matches are grouped below. They are declarations or structural hints, not proof of effective settings, secret contents, or protection.</p>
                 <dl class="stats">
                 """);
-            foreach (var group in inference.GroupBy(item => item.Unit ?? "Other").OrderBy(group => group.Key, StringComparer.Ordinal))
+            foreach (var group in inference.GroupBy(item => item.Observation.Unit ?? "Other").OrderBy(group => group.Key, StringComparer.Ordinal))
                 page.Append("<div><dt>").Append(Bidi(group.Key)).Append("</dt><dd>")
                     .Append(Number(group.Count())).Append("</dd></div>");
             page.Append("""
@@ -609,12 +613,12 @@ public static partial class ReportWriter
                 <label for="finding-query">Search findings<input id="finding-query" type="search" maxlength="160" autocomplete="off" aria-controls="finding-table"></label>
                 <label for="finding-category">Category<select id="finding-category" aria-label="Finding category" aria-controls="finding-table"><option value="">All categories</option>
                 """);
-            foreach (var category in inference.Select(item => item.Unit ?? "Other").Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
+            foreach (var category in inference.Select(item => item.Observation.Unit ?? "Other").Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
                 page.Append("<option value=\"").Append(Html(category)).Append("\">").Append(Html(category)).Append("</option>");
             page.Append("""
                 </select></label><label for="finding-evidence">Evidence status<select id="finding-evidence" aria-label="Finding evidence status" aria-controls="finding-table"><option value="">All evidence statuses</option>
                 """);
-            foreach (var evidenceStatus in inference.Select(item => item.ValueStatus).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
+            foreach (var evidenceStatus in inference.Select(item => item.Observation.ValueStatus).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
                 page.Append("<option value=\"").Append(Html(evidenceStatus)).Append("\">")
                     .Append(Html(InferenceOutcomeLabel(evidenceStatus))).Append("</option>");
             page.Append("""
@@ -629,9 +633,10 @@ public static partial class ReportWriter
                 <div class="table-scroll" tabindex="0" role="region" aria-label="Configuration inference findings">
                 <table id="finding-table"><caption>Configuration inference findings</caption><thead><tr>
                 <th scope="col">Category</th><th scope="col">Input</th><th scope="col">Rule</th>
-                <th scope="col">Finding</th><th scope="col">Evidence status</th><th scope="col">How it was inferred</th></tr></thead><tbody>
+                <th scope="col">Finding</th><th scope="col">Evidence status</th><th scope="col">How it was inferred</th><th scope="col">Module evidence</th></tr></thead><tbody>
                 """);
-            foreach (var item in inference.OrderBy(item => item.Unit, StringComparer.Ordinal).ThenBy(item => item.Field, StringComparer.Ordinal))
+            foreach (var (item, moduleIndex) in inference.OrderBy(item => item.Observation.Unit, StringComparer.Ordinal)
+                .ThenBy(item => item.Observation.Field, StringComparer.Ordinal))
             {
                 var basis = inferenceBasis[(item.Entity, item.Field["inference.".Length..])].Distinct(StringComparer.Ordinal).Take(2).ToArray();
                 page.Append("<tr data-finding-category=\"").Append(Html(item.Unit ?? "Other"))
@@ -641,7 +646,9 @@ public static partial class ReportWriter
                     .Append("</td><td>").Append(Bidi(Convert.ToString(item.Value, CultureInfo.InvariantCulture) ?? ""))
                     .Append("</td><td><span class=\"badge\">")
                     .Append(Bidi(InferenceOutcomeLabel(item.ValueStatus))).Append("</span></td><td>")
-                    .Append(Bidi(basis is [var recorded] ? recorded : "Basis not recorded")).Append("</td></tr>");
+                    .Append(Bidi(basis is [var recorded] ? recorded : "Basis not recorded")).Append("</td><td><a href=\"#")
+                    .Append(Anchor(moduleIndex)).Append("\">Module ").Append(Bidi(report.Runs[moduleIndex].Collector.Id))
+                    .Append("</a></td></tr>");
             }
             page.Append("</tbody></table></div>");
         }

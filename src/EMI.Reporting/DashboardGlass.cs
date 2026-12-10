@@ -47,7 +47,13 @@ public static partial class ReportWriter
           .overview-panels>.panel{grid-column:1/-1}
           .overview-panels>.overview-lead{grid-column:1;grid-row:1}
           .overview-panels>.overview-coverage{grid-column:2;grid-row:1}
-          .overview-panels>.inventory-overview{grid-column:1/-1;grid-row:2}
+          .overview-panels>.executive-brief{grid-column:1/-1;grid-row:2}
+          .overview-panels>.inventory-overview{grid-column:1/-1;grid-row:3}
+          .brief-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem}
+          .brief-card{border:1px solid #536e88;background:#112c3e;border-radius:.9rem;padding:.7rem .8rem}
+          .brief-card h3{margin:0 0 .25rem;font-size:.95rem;color:#edfaff}
+          .brief-card p{margin:.25rem 0;color:#c5ddec;font-size:.82rem}
+          .brief-card a{font-size:.77rem;font-weight:720}
           .overview-panels .panel,.module{min-width:0;margin:0;padding:clamp(.85rem,2vw,1.22rem);border-radius:1.4rem;border:1px solid #557995;
             background:rgba(12,35,54,.67);
             box-shadow:inset 0 1px 0 #ffffff16,0 .8rem 2.1rem #020b1749;
@@ -126,7 +132,7 @@ public static partial class ReportWriter
           footer{border:0;color:#a8bed2}
         }
         @media screen and (max-width:68rem){
-          .overview-panels>.overview-lead,.overview-panels>.overview-coverage,.overview-panels>.inventory-overview{grid-column:1/-1;grid-row:auto}
+          .overview-panels>.overview-lead,.overview-panels>.overview-coverage,.overview-panels>.executive-brief,.overview-panels>.inventory-overview{grid-column:1/-1;grid-row:auto}
           .overview-panels>.overview-lead{min-height:0}
         }
         @media screen and (max-width:52rem){

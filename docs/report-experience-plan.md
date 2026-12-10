@@ -44,6 +44,22 @@ A small-screen navigation button leaves the overview in view by default. Without
 - Module 19 retains selected non-Windows roots only, metadata counts, coverage caps and exclusions. Nothing here increases collector scope or rescans the system. Without scope evidence, the section says so explicitly.
 - Search matches normalized terms across every row, including later pages. Modules and findings also filter evidence status. Pagination is screen-only; print preserves every row inside explicitly opened module sections. The offline CSP and JSON schema are unchanged.
 
+## Executive and technical report wave
+
+The reference is the official [Invicti executive report example](https://docs.invicti.com/ie-is/img/reports_img/executive-report-overview.png),
+its [actions summary](https://docs.invicti.com/ie-is/img/reports_img/executive-vulnerability-summary.png), and
+the separation between summary and detail in the [technical report](https://docs.invicti.com/ie-is/technical-report).
+Adapt the presentation, not the web scanning behavior or severity model.
+
+1. Executive brief: show coverage gaps, recorded rule matches, and declarations that merit confirmation with specific review links.
+   Empty and unassessed must be explicit. A normalized rule match is not a confirmed issue.
+2. Evidence workspace: preserve category/evidence search, add stable links to module evidence, and separate observation,
+   inference, and unavailable coverage. Add a dedicated rule detail card and grouping by action in a subsequent slice.
+3. Decision views: add review-ready inventory summaries with drill-down stable across print/no JavaScript, and add
+   a change view only when the operator supplies two verified comparable reports. No automatic baseline or unsupported severity.
+4. Acceptance: compare desktop and narrow/mobile screenshots, verify shell and drawer navigation by keyboard, exercise
+   findings search and evidence links, validate report integrity, and keep the JSON contract and read boundaries unchanged.
+
 ## Scope and design
 
 1. **Offline HTML dashboard.** Put overall scan status, coverage and important
