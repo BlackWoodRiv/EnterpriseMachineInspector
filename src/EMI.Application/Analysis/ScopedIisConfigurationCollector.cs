@@ -16,6 +16,8 @@ public readonly record struct SuppliedIisConfigurationInputs(
     SuppliedIisObservation<SuppliedIisEffectiveRead>? EffectiveRead)
 {
     public SuppliedIisObservation<SuppliedIisInertTopology>? LocalTopology { get; init; }
+    public SuppliedIisObservation<SuppliedIisAutoStartDeclaration>? AutoStartDeclaration { get; init; }
+    public SuppliedIisObservation<SuppliedIisAutoStartRead>? EffectiveAutoStart { get; init; }
 }
 
 /// <summary>Adapts an explicitly supplied normalized provider to the standard scanner.
@@ -49,6 +51,18 @@ public sealed class ScopedIisConfigurationCollector(
 
         var configuration = ApprovedIisConfigurationReport.Project(approval.Scope, approval.Snapshot, approval.ServerReference, completed,
             supplied.Role, supplied.Declaration, supplied.EffectiveRead, approval.StartsAt);
+        if (supplied.AutoStartDeclaration is not null || supplied.EffectiveAutoStart is not null)
+        {
+            bool localEffectiveReadConfirmed = configuration.Observations.Any(item =>
+                item is { Field: "observedEffectiveSource", Value: nameof(IisConfigurationSource.Local) });
+            var settings = ApprovedIisAutoStartReport.Project(approval, completed,
+                supplied.AutoStartDeclaration, supplied.EffectiveAutoStart, localEffectiveReadConfirmed);
+            configuration = new(configuration.Status == RunStatus.Success && settings.Status == RunStatus.Success
+                    ? RunStatus.Success : RunStatus.Partial,
+                configuration.Coverage + " " + settings.Coverage,
+                configuration.Observations.Concat(settings.Observations).ToArray(),
+                configuration.ErrorCode);
+        }
         if (supplied.LocalTopology is not { } topology)
             return configuration;
 

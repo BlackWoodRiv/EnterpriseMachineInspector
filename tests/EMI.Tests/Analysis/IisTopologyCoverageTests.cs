@@ -501,6 +501,87 @@ internal static class IisTopologyCoverageTests
         }
         finally { topologyBundle.Delete(recursive: true); }
 
+        var site = Guid.NewGuid();
+        var declaration = new SuppliedIisObservation<SuppliedIisAutoStartDeclaration>(
+            approval.Scope, approval.Snapshot, approval.ServerReference, at,
+            new(site, IisAutoStartDeclarationKind.InheritedDefault, false));
+        var effective = new SuppliedIisObservation<SuppliedIisAutoStartRead>(
+            approval.Scope, approval.Snapshot, approval.ServerReference, at,
+            new(site, IisConfigurationRead.Readable, false));
+        var settingInput = inputs with { AutoStartDeclaration = declaration, EffectiveAutoStart = effective };
+        async Task<ScanReport> ScanSettings(SuppliedIisConfigurationInputs evidence)
+        {
+            var scoped = new ScopedIisConfigurationCollector(approval, (_, _) => ValueTask.FromResult(evidence), clock);
+            return await new Scanner(new CollectorRegistry([scoped]), clock)
+                .ScanAsync("fixture-machine", "custom", [scoped.Descriptor], default);
+        }
+
+        var settings = await ScanSettings(settingInput);
+        var settingRows = settings.Runs.Single().Result.Observations;
+        check(settings.Status == RunStatus.Success &&
+            settingRows.Any(item => item is { Field: "roleEvidence", Value: "Installed" }) &&
+            settingRows.Any(item => item is { Field: "declarationCoverage", Value: "InheritedDefault" }) &&
+            settingRows.Any(item => item is { Field: "declaredAutoStart", Value: false, EvidenceType: "Configured" }) &&
+            settingRows.Any(item => item is { Field: "effectiveAutoStart", Value: false, EvidenceType: "Observed" }) &&
+            settingRows.Any(item => item is { Field: "autoStartComparison", Value: "InheritedDefaultMatchesEffective" }),
+            "The scanner reports installed role, inherited configuration and effective false independently, not running state.");
+
+        var deniedSettings = (await ScanSettings(settingInput with
+        {
+            EffectiveAutoStart = effective with { Evidence = new(site, IisConfigurationRead.AccessDenied, null) }
+        })).Runs.Single().Result;
+        check(deniedSettings.Status == RunStatus.Partial &&
+            deniedSettings.Observations.Any(item => item is { Field: "effectiveCoverage", Value: "AccessDenied" }) &&
+            deniedSettings.Observations.Any(item => item is { Field: "declaredAutoStart", Value: false }) &&
+            deniedSettings.Observations.All(item => item.Field != "effectiveAutoStart"),
+            "A denial cannot be replaced with a declared auto-start value.");
+
+        var sharedSettings = (await ScanSettings(settingInput with
+        {
+            EffectiveRead = inputs.EffectiveRead!.Value with
+                { Evidence = new(IisConfigurationRead.Readable, IisConfigurationSource.Shared) }
+        })).Runs.Single().Result;
+        check(sharedSettings.Status == RunStatus.Partial &&
+            sharedSettings.Observations.Any(item => item is
+                { Field: "effectiveCoverage", Value: "LocalEffectiveContextUnconfirmed" }) &&
+            sharedSettings.Observations.All(item => item.Field != "effectiveAutoStart"),
+            "A supplied setting cannot turn shared configuration into local effective evidence.");
+
+        foreach (var (read, expected) in new (SuppliedIisObservation<SuppliedIisAutoStartRead>, string)[]
+        {
+            (effective with { Evidence = new(Guid.NewGuid(), IisConfigurationRead.Readable, false) }, "SiteMismatch"),
+            (effective with { Evidence = new(site, IisConfigurationRead.Readable, true) }, "SettingMismatch")
+        })
+        {
+            var result = (await ScanSettings(settingInput with { EffectiveAutoStart = read })).Runs.Single().Result;
+            check(result.Status == RunStatus.Partial &&
+                result.Observations.Any(item => item.Field == "autoStartComparison" && Equals(item.Value, expected)),
+                $"The setting comparison distinguishes {expected}.");
+        }
+
+        var explicitSetting = (await ScanSettings(settingInput with
+        {
+            AutoStartDeclaration = declaration with
+                { Evidence = new(site, IisAutoStartDeclarationKind.ExplicitSite, false) }
+        })).Runs.Single().Result;
+        check(explicitSetting.Observations.Any(item => item is
+                { Field: "autoStartComparison", Value: "ExplicitDeclarationMatchesEffective" }),
+            "Explicit matching settings are not misreported as inherited defaults.");
+        var settingFolder = Directory.CreateTempSubdirectory("emi-approved-iis-autostart-");
+        try
+        {
+            ReportWriter.Write(settings, settingFolder);
+            check(ReportValidator.LoadSnapshot(settingFolder).Validation.Valid &&
+                new[] { "index.html", "summary.json" }.All(file =>
+                {
+                    var contents = File.ReadAllText(Path.Combine(settingFolder.FullName, file));
+                    return contents.Contains("InheritedDefaultMatchesEffective", StringComparison.Ordinal) &&
+                        !contents.Contains(site.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                        !contents.Contains(site.ToString("N"), StringComparison.OrdinalIgnoreCase);
+                }), "Validated standard reports retain setting provenance but never raw site identity.");
+        }
+        finally { settingFolder.Delete(recursive: true); }
+
         var expiresDuringRead = new ScopedIisConfigurationCollector(approval, (_, _) =>
         {
             clock.Now = approval.ExpiresAt;
