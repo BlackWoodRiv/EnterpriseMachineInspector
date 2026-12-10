@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| QA-DASH-KEYBOARD | Jarvis | 2026-12-10 | tests/ReportDashboardBrowserSmoke.cjs and shared DEVELOPMENT-STATUS.md only. | M10B-06 owned sources independent; no workflow or product changes. |
 | M10B-06 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedIisConfigurationCollector.cs, ApprovedIisAutoStartReport.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs and DEVELOPMENT-STATUS.md. | Supplied Boolean fixture evidence only. No native run, file access, external endpoint or activation; foreign reservations untouched. |
 
 
@@ -61,6 +62,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| QA-DASH-KEYBOARD | In progress | Stabilize offline dashboard keyboard navigation smoke | Exact Chromium job 149029976641 read the fragment before same-document navigation was observed. Preserve Tab/Enter, target and native disclosure verification. |
 | M10B-01 | Verified (criterion complete) | Discover and classify two scoped synthetic configuration markers through the scanner; prove attributable, ambiguous and foreign outcomes | Criterion 13.3 / W100-047/048; [one-time Windows acceptance](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48508842493/job/149021578311) emitted the success marker after cleanup. Enumerated only the owned temporary root, using only two empty files and name/size/time, never contents or other paths. No default discovery provider, no rerun or full native module claim. |
 | M10B-02 | Implemented (portable traversal; Windows gate open) | Task Scheduler folder coverage: Demonstrate bounded traversal of owned folders and independent hidden, denied and empty outcomes without reading task objects. | Criterion 20.2. Requires a newly scoped disposable Windows setup; old empty-folder run was consumed. |
 | M10B-03 | Queued (external gate) | Windows Update installed inventory versus history: Verify two independent read-only sources, with history unavailable while installed evidence survives, without checking for or installing updates. | Criterion 23.2. A separately defined disposable Windows fixture, not default runner inventory. |
