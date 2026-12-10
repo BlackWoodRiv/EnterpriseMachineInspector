@@ -1,0 +1,15 @@
+# IIS-directed configuration discovery plan
+
+## Scope and implementation
+
+1. **List drives without walking them.** Module 04 lists the drive letters and types already returned by Windows. Network, optical, and removable entries are list-only: no root readiness, capacity, volume label or directory probe is added for them. Fixed-volume metrics keep their prior scope. Volumes without drive letters are separate evidence and not implied by this list.
+2. **Use explicit IIS declarations as hints.** For the root site and any child IIS application, the virtual directory mapped to `/` identifies the application's declared physical root. A secondary virtual directory such as `/assets` does not become an application root. The current matcher operates only on caller-supplied inert IIS XML, not installed IIS settings.
+3. **Intersect hints with separate approval.** Require the same scope and snapshot and a live approval window. Match exact, bounded local directory declarations against a supplied mapping to approved opaque root IDs. Do not select a whole drive, a neighboring or nested path by prefix, a network/device path, variable expansion, or ambiguous declarations. Lexical matching never constitutes filesystem authorization. Before reading any native metadata, a separately authorized provider must verify the directory identity and reparse boundary; there is no default provider.
+4. **Identify configuration by metadata only.** Pass only the matched opaque roots to the existing scoped configuration discovery adapter. Recognize the known `appsettings.json` variants and supported `web.config`, Java and PHP names without opening files. Preserve partial, denied, empty and ambiguous results; never export the path, the raw filename, any setting name/value, or identifiers.
+5. **Keep log discovery separate.** A website root does not authorize log search, default IIS log directories, shared configuration, or archives. Discovery and consent for the declared log sources remain the responsibility of criterion 16.4; linking runtime/log windows remains criterion 11.7.
+
+## Verification and release
+
+- Portable fixtures use inert data, prove exact root and snapshot matching, and fail if a foreign, remote, ambiguous or traversal-like candidate is adopted.
+- A future end-to-end Windows acceptance requires separate explicit approval for both the IIS declaration source and owned metadata fixture. No live scan, file-content reads, endpoint access, automatic recursion or general-purpose drive walk is authorized by this plan.
+- Track DRIVE-ALL-01, IIS-CONFIG-ROOT-01 and APP-13-MARKERS-02 in [the development queue](../DEVELOPMENT-STATUS.md#parallel-implementation-queue). This does not close 12.2, 16.4 or advance the 232-criterion rubric on its own.

@@ -9,6 +9,7 @@ internal static class IisTopologyCoverageTests
     internal static void Run(Action<bool, string> check)
     {
         CheckApprovedFixture(check);
+        CheckApprovedConfigurationRoots(check).GetAwaiter().GetResult();
         CheckApprovedLocalConfiguration(check);
         CheckApprovedLogCorrelation(check);
         CheckScopedIisScan(check).GetAwaiter().GetResult();
@@ -210,6 +211,96 @@ internal static class IisTopologyCoverageTests
                 "Standard bundles contain supplied IIS topology counts but no source paths, site or pool names, addresses, or raw XML.");
         }
         finally { directory.Delete(recursive: true); }
+    }
+
+    private static async Task CheckApprovedConfigurationRoots(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), portal = Guid.NewGuid(), sub = Guid.NewGuid(),
+            secondary = Guid.NewGuid(), owner = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 9, 0, 0, TimeSpan.Zero);
+        const string fixture = """
+            <configuration><system.applicationHost>
+              <applicationPools><add name="fixture-pool"/></applicationPools>
+              <sites><site name="fixture-site">
+                <application path="/" applicationPool="fixture-pool">
+                  <virtualDirectory path="/" physicalPath="c:\Fixture\Portal\"/>
+                  <virtualDirectory path="/assets" physicalPath="D:\Fixture\Assets"/>
+                </application>
+                <application path="/shop" applicationPool="fixture-pool">
+                  <virtualDirectory path="/" physicalPath="D:\Fixture\Store"/>
+                </application>
+                <application path="/adjacent" applicationPool="fixture-pool">
+                  <virtualDirectory path="/" physicalPath="C:\Fixture\Portal2"/>
+                </application>
+                <application path="/remote" applicationPool="fixture-pool">
+                  <virtualDirectory path="/" physicalPath="\\fixture-server\share"/>
+                </application>
+              </site></sites>
+            </system.applicationHost></configuration>
+            """;
+        ApprovedIisConfigurationRoot[] mappings =
+        [
+            new(portal, @"C:\Fixture\Portal"), new(sub, @"D:\Fixture\Store"), new(secondary, @"D:\Fixture\Assets")
+        ];
+        IisConfigurationRootSelection Select(string xml) =>
+            ApprovedIisTopologyFixture.SelectConfigurationRoots(scope, scope, xml, now, mappings);
+
+        var selected = Select(fixture);
+        check(selected.ErrorCode is null && selected.SelectedRoots.ToHashSet().SetEquals([portal, sub]) &&
+            selected.RejectedApplicationRoots == 2 && selected.AmbiguousApplicationRoots == 0,
+            "Only exact approved root virtual directories of IIS applications are candidates; secondary, neighboring and remote directories are not adopted.");
+        var conflicted = Select(fixture.Replace("""path="/assets" """, """path="/" """, StringComparison.Ordinal));
+        check(conflicted.AmbiguousApplicationRoots == 1 && conflicted.SelectedRoots.SequenceEqual([sub]),
+            "Two differing physical paths for the same application root must not authorize either root.");
+        check(Select("<!DOCTYPE configuration []>" + fixture).SelectedRoots.Count == 0 &&
+            ApprovedIisTopologyFixture.SelectConfigurationRoots(scope, scope, fixture, now,
+                [new(portal, @"C:\"), new(sub, @"D:\Fixture\Store")]).ErrorCode == "IisConfigurationRootsNotApproved" &&
+            Select(fixture.Replace(@"c:\Fixture\Portal\", @"c:\Fixture\More\..\Portal", StringComparison.Ordinal))
+                .SelectedRoots.SequenceEqual([sub]),
+            "Drive-wide approvals, relative segments and external XML constructs do not admit roots.");
+
+        var approval = new ApprovedConfigurationOwnershipScope(scope, snapshot, now.AddMinutes(-1),
+            now.AddMinutes(1), [portal, sub, secondary]);
+        var snapshotEvidence = new SuppliedIisConfigurationRootSnapshot(scope, snapshot, now, fixture);
+        var clock = new IisFixtureClock(now);
+        var requested = new List<Guid>();
+        ValueTask<SuppliedConfigurationRootDiscovery?> Probe(ConfigurationMetadataProbeRequest request, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            requested.Add(request.Root);
+            return ValueTask.FromResult<SuppliedConfigurationRootDiscovery?>(new(request.Scope, request.Snapshot,
+                request.Root, now, ConfigurationRootEvidenceState.Enumerated,
+                [new(new(request.Root, Guid.NewGuid(), owner), "appsettings.Staging.json", now)]));
+        }
+        var scannerModule = ScopedConfigurationOwnershipCollector.ForIisDiscovery(approval, mappings,
+            snapshotEvidence, Probe, clock);
+        var scan = await new Scanner(new CollectorRegistry([scannerModule]), clock)
+            .ScanAsync("fixture", "custom", [scannerModule.Descriptor], default);
+        var observations = scan.Runs.Single().Result.Observations;
+        check(requested.ToHashSet().SetEquals([portal, sub]) && requested.Count == 2 &&
+            observations.Count(row => row is { Field: "sourceFamily", Value: "DotNet" }) == 2 &&
+            observations.Any(row => row is { Field: "rootEvidence", Value: "NotCollected" }),
+            "The standard configuration scanner sends only matched approved opaque roots to the injected metadata provider.");
+        var mismatched = ScopedConfigurationOwnershipCollector.ForIisDiscovery(approval, mappings,
+            snapshotEvidence with { Snapshot = Guid.NewGuid() }, Probe, clock);
+        check((await mismatched.CollectAsync(default)).ErrorCode == "ConfigurationOwnershipNotCollected" && requested.Count == 2,
+            "Foreign IIS snapshots and unselected roots cannot invoke the configuration provider.");
+        var folder = Directory.CreateTempSubdirectory("emi-approved-iis-config-roots-");
+        try
+        {
+            ReportWriter.Write(scan, folder);
+            check(ReportValidator.LoadSnapshot(folder).Validation.Valid &&
+                new[] { "index.html", "summary.json" }.All(file =>
+                {
+                    var html = File.ReadAllText(Path.Combine(folder.FullName, file));
+                    return html.Contains("DotNet", StringComparison.Ordinal) &&
+                        !html.Contains(@"Fixture\Portal", StringComparison.OrdinalIgnoreCase) &&
+                        !html.Contains("appsettings.", StringComparison.OrdinalIgnoreCase) &&
+                        !html.Contains("fixture-server", StringComparison.OrdinalIgnoreCase) &&
+                        !html.Contains(portal.ToString("N"), StringComparison.OrdinalIgnoreCase);
+                }), "IIS-derived configuration evidence reports only approved source families, never paths, names or root IDs.");
+        }
+        finally { folder.Delete(recursive: true); }
     }
 
     private static void CheckApprovedLocalConfiguration(Action<bool, string> check)

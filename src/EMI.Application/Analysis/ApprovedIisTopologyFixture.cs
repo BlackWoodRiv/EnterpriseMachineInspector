@@ -14,7 +14,23 @@ public static class ApprovedIisTopologyFixture
     private const string Source = "Approved supplied inert local IIS XML declaration";
     private const string Coverage = "Local supplied declarations only: directory path presence and binding provenance, not effective configuration, running IIS or TLS.";
 
-    public static Collection Project(Guid approvedScope, Guid evidenceScope, string? xml, DateTimeOffset evidenceAt)
+    public static Collection Project(Guid approvedScope, Guid evidenceScope, string? xml, DateTimeOffset evidenceAt) =>
+        ProjectCore(approvedScope, evidenceScope, xml, evidenceAt, null);
+
+    /// <summary>Adopts matching application roots from supplied IIS declarations without touching the filesystem.</summary>
+    public static IisConfigurationRootSelection SelectConfigurationRoots(Guid approvedScope, Guid evidenceScope,
+        string? xml, DateTimeOffset evidenceAt, IReadOnlyList<ApprovedIisConfigurationRoot> approvedRoots)
+    {
+        ArgumentNullException.ThrowIfNull(approvedRoots);
+        var matcher = IisConfigurationRootMatcher.Create(approvedRoots);
+        if (matcher is null)
+            return new([], 0, 0, "IisConfigurationRootsNotApproved");
+        var topology = ProjectCore(approvedScope, evidenceScope, xml, evidenceAt, matcher);
+        return topology.ErrorCode is { } reason ? new([], 0, 0, reason) : matcher.Complete();
+    }
+
+    private static Collection ProjectCore(Guid approvedScope, Guid evidenceScope, string? xml,
+        DateTimeOffset evidenceAt, IisConfigurationRootMatcher? matcher)
     {
         if (approvedScope == Guid.Empty || evidenceScope != approvedScope || evidenceAt == default)
             return Failure("IisFixtureScopeNotApproved");
@@ -99,6 +115,8 @@ public static class ApprovedIisTopologyFixture
                     string? target = (string?)directory.Attribute("physicalPath");
                     if (string.IsNullOrWhiteSpace(target))
                         target = null;
+                    if (path == "/")
+                        matcher?.Observe(appId, target);
                     // Compare declaration text only; never resolve the target or pass it into summary/report data.
                     if (!directoryTargets.TryAdd(reference, target) &&
                         !string.Equals(directoryTargets[reference], target, StringComparison.Ordinal))

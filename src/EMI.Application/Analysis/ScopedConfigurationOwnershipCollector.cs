@@ -46,6 +46,36 @@ public sealed class ScopedConfigurationOwnershipCollector(ApprovedConfigurationO
         return new(scope, (allowed, token) => ScopedConfigurationDiscovery.DiscoverAsync(allowed, probe, clock, token), clock);
     }
 
+    /// <summary>Restricts a configuration metadata provider to exact, separately approved roots declared by supplied IIS evidence.</summary>
+    public static ScopedConfigurationOwnershipCollector ForIisDiscovery(ApprovedConfigurationOwnershipScope? scope,
+        IReadOnlyList<ApprovedIisConfigurationRoot> rootMappings, SuppliedIisConfigurationRootSnapshot? supplied,
+        Func<ConfigurationMetadataProbeRequest, CancellationToken, ValueTask<SuppliedConfigurationRootDiscovery?>> probe,
+        TimeProvider clock)
+    {
+        ArgumentNullException.ThrowIfNull(rootMappings);
+        ArgumentNullException.ThrowIfNull(probe);
+        ArgumentNullException.ThrowIfNull(clock);
+        var mappings = rootMappings.Take(IisConfigurationRootMatcher.MaximumRoots + 1).ToArray();
+        return new(scope, (allowed, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+            var now = clock.GetUtcNow();
+            if (supplied is null || supplied.Scope != allowed.Scope || supplied.Snapshot != allowed.Snapshot ||
+                supplied.CapturedAt < allowed.StartsAt || supplied.CapturedAt > now ||
+                mappings.Length > IisConfigurationRootMatcher.MaximumRoots ||
+                mappings.Any(mapping => !allowed.ApprovedRoots.Contains(mapping.Root)))
+                return ValueTask.FromResult<SuppliedConfigurationOwnershipSnapshot?>(null);
+
+            var selected = ApprovedIisTopologyFixture.SelectConfigurationRoots(allowed.Scope, supplied.Scope,
+                supplied.Xml, supplied.CapturedAt, mappings);
+            if (selected.ErrorCode is not null || selected.SelectedRoots.Count == 0)
+                return ValueTask.FromResult<SuppliedConfigurationOwnershipSnapshot?>(null);
+
+            var restricted = allowed with { ApprovedRoots = selected.SelectedRoots };
+            return ScopedConfigurationDiscovery.DiscoverAsync(restricted, probe, clock, token);
+        }, clock);
+    }
+
     public async Task<Collection> CollectAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
