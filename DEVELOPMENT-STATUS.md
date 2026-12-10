@@ -19,6 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 
+| C40-05A | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedInstalledUpdateCollector.cs and tests/EMI.Tests/Collectors/23/WindowsUpdateTests.cs; shared overlap DEVELOPMENT-STATUS.md. | Other paths may proceed. |
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -110,6 +111,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-09-W100-033B | Implemented (portable scanner integration; Windows gate open) | Integrate scoped supplied service origin and declarations | W100-033 / 09.9: standard expiry-bounded supplied origin and configuration under one approved service. W100-034 needs native evidence. |
 | WIN-09-W100-033 | Implemented (portable origin comparison; Windows gate open) | Compare independently supplied service-origin claims | W100-033 / 09.9: independent scoped catalog and publisher classifications; W100-034 native access-scope proof remains open. |
 | WIN-04-W100-021-023 | Implemented (portable scanner integration; Windows gates open) | Integrate opt-in supplied volume protection and storage activity | W100-021/023: opt-in supplied posture and activity under explicit volume scope; W100-022/024 still need native evidence. No replay, storage operations or native reads. |
+| C40-05A | In progress | Isolate invalid supplied KB inventory or update-history samples | C40-05 / 23.2; separate source rejection without Windows Update, COM, servicing or network. |
 | C40-03A | Implemented (portable scanner integration; Windows gate open) | Enforce per-store capture windows for supplied public memberships | C40-03 / 17.8: stale or future evidence is distinct from readable empty stores and contributes no association; valid independent memberships survive. |
 | C40-02A | Implemented (portable scanner integration; Windows gate open) | Separate supplied configuration-root coverage from source ownership | C40-02 / 13.3: distinct supplied empty, denied, unsupported, missing and contradictory coverage; restricted report-local root labels. No filesystem reads or broadened approval. |
 | C40-01A | Implemented (portable scanner integration; Windows gate open) | Report a bounded approved batch of supplied service origins | C40-01 / 09.9: immutable origin-only service scope, independent catalog and publisher limits with denied, unknown and conflicting statuses. The configuration scope stays with the approved primary service. |
