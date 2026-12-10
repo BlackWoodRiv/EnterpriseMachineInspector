@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-09-W100-033B | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedServiceEvidenceCollector.cs, tests/EMI.Tests/Collectors/09/WindowsServiceTests.cs; shared DEVELOPMENT-STATUS.md synchronized by exact head | Other documentation, collectors and CI may proceed |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -107,6 +108,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | DOC-J42 | Verified | Publish portable health-check criterion and refreshed module status | Regenerate from exactly published ledger and keep synthetic health transport separate from any real service or network claim. |
 | APP-32E | Verified (portable criterion) | Correlate approved application error trends with time-bounded health checks | Criterion 32.5 supplemental. Caller-supplied approved synthetic opaque target and credential-free bounded fixture transport, exact diagnostic windows. No default networking, endpoints, real logs, credentials, site activation or APP-16K edits. |
 | DOC-J41 | Verified | Publish scoped Windows Update policy and outcome progress | Regenerate from exactly published ledger and keep Windows servicing and native update verification separate. |
+| WIN-09-W100-033B | In progress | Integrate scoped supplied service origin and declarations | W100-033 / 09.9 portable scanner integration only; no SCM or service changes. |
 | WIN-09-W100-033 | Implemented (portable origin comparison; Windows gate open) | Compare independently supplied service-origin claims | W100-033 / 09.9: independent scoped catalog and publisher classifications; W100-034 native access-scope proof remains open. |
 | WIN-04-W100-021-023 | Implemented (portable scanner integration; Windows gates open) | Integrate opt-in supplied volume protection and storage activity | W100-021/023: opt-in supplied posture and activity under explicit volume scope; W100-022/024 still need native evidence. No replay, storage operations or native reads. |
 | WIN-02-W100-009B | Implemented (portable scanner integration; Windows gate open) | Integrate scoped supplied recovery and supplemental OS reports | W100-009 / 02.7: standard report accepts frozen-scope supplied recovery and optional OS sources; W100-010 remains open, no native query or recovery actions. |
