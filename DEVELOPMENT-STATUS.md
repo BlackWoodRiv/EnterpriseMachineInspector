@@ -18,6 +18,9 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| DRIVE-ALL-01 | Jarvis | 2026-12-10 | src/EMI.Infrastructure.Windows/Collectors/04/WindowsVolumeCollector.cs and tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs. | No shared workflows; foreign filesystem work untouched. |
+| IIS-CONFIG-ROOT-01 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ApprovedIisTopologyFixture.cs, ApprovedIisConfigurationRoots.cs, ScopedConfigurationOwnershipCollector.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs and docs/iis-config-source-workflow.md. | DEVELOPMENT-STATUS.md coordinated centrally; no APP-16K or FS-19G changes. |
+| APP-13-MARKERS-02 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ConfigurationSourceMarkerEvidence.cs and tests/EMI.Tests/Analysis/ConfigurationSourceOwnershipTests.cs. | No contents, native or provider registration. |
 
 
 
@@ -60,6 +63,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DRIVE-ALL-01 | In progress | Report all known mapped drive letters and types without walking files or touching non-fixed roots | 04.6 related, detection only; fixed-drive metrics unchanged. |
+| IIS-CONFIG-ROOT-01 | In progress | Join supplied IIS physical root declarations to separately approved configuration discovery roots | 11.4 / 12.2 / 13.3 integration; inert safe input, bounded exact authorization, no default filesystem/IIS reads. |
+| APP-13-MARKERS-02 | In progress | Classify allowlisted common appsettings variants from filename metadata only | 13.3 scoped behavior; does not parse content or expand any scope. |
 | W20B-CI | Implemented (hosted run pending) | Add scoped synthetic security fixture to the existing Linux portable checks | No native Windows run, workflow scope expansion, or criterion credit. |
 | W20B-01 | Implemented (portable; native acceptance open) | Preserve unsupported and denied activation distinctly without accepting contradictory state | Unsupported and denied activation are different; contradictory state cannot become a value. Criterion 02.5 stays open. [Delivery](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/2f5330b18176932dfaf7972a3adcdc7de17d5dbb). |
 | W20B-02 | Implemented (portable; native acceptance open) | Isolate permitted servicing fields from unrelated supplied observations and bound the whole snapshot | Only five allowlisted identity observations enter servicing comparison; the entire input limit applies before filtering. Criterion 02.5 stays open. [Delivery](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/2f5330b18176932dfaf7972a3adcdc7de17d5dbb). |
