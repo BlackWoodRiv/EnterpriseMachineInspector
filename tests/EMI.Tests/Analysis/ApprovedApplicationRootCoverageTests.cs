@@ -32,6 +32,33 @@ internal static class ApprovedApplicationRootCoverageTests
                 Enumerable.Repeat(rows[0], ApprovedApplicationRootCoverage.MaximumPlacements + 1).ToArray()) is
             { LimitExceeded: true, DistinctPlacements: 0 },
             "Budgets apply before deduplication to roots and observations");
+        Guid denied = Guid.NewGuid(), conflict = Guid.NewGuid();
+        var markerRows = new ApplicationRootMarkerEvidence[]
+        {
+            new(a, ApplicationMarkerCoverage.Observed, 2), new(a, ApplicationMarkerCoverage.Observed, 2),
+            new(b, ApplicationMarkerCoverage.Observed, 0), new(c, ApplicationMarkerCoverage.Partial, 0),
+            new(denied, ApplicationMarkerCoverage.AccessDenied, null),
+            new(conflict, ApplicationMarkerCoverage.Observed, 2), new(conflict, ApplicationMarkerCoverage.Observed, 0),
+            new(outside, ApplicationMarkerCoverage.Observed, 100),
+            new(b, ApplicationMarkerCoverage.AccessDenied, 400), new(b, ApplicationMarkerCoverage.Observed, -1)
+        };
+        var roots = new[] { a, b, c, denied, conflict };
+        var declarations = new ApplicationRootPlacement[]
+        {
+            new(a, first), new(a, second), new(a, second), new(b, first),
+            new(c, first), new(denied, second), new(conflict, first)
+        };
+        var correlated = ApprovedApplicationRootCoverage.CorrelateMarkers(roots, declarations, markerRows);
+        check(correlated == new ApplicationRootMarkerSummary(2, 1, 1, 1, 2, 1, 2, 3, 1),
+            "Only authorized comparable markers link to declarations; zero, partial, denied, conflict and outside rows stay distinct.");
+        check(ApprovedApplicationRootCoverage.CorrelateMarkers(roots, declarations, []) is
+            { RootsWithoutObservedMetadata: 5, RootsWithObservedNoMarkers: 0, RootsWithMarkerEvidence: 0 },
+            "Missing metadata is not a complete observation of zero markers.");
+        check(ApprovedApplicationRootCoverage.CorrelateMarkers([a, Guid.Empty], declarations, markerRows).InvalidApproval &&
+            ApprovedApplicationRootCoverage.CorrelateMarkers(roots, declarations,
+                Enumerable.Repeat(markerRows[0], ApprovedApplicationRootCoverage.MaximumPlacements + 1).ToArray()).LimitExceeded &&
+            !JsonSerializer.Serialize(correlated).Contains(a.ToString(), StringComparison.Ordinal),
+            "Invalid scopes and oversized inputs fail closed; correlation exposes only counts.");
         check(!JsonSerializer.Serialize(evidence).Contains(a.ToString(), StringComparison.Ordinal),
             "Only coverage counts, not root identities, are exposed");
     }

@@ -1,5 +1,6 @@
 using EMI.Abstractions;
 using EMI.Application;
+using EMI.Application.Analysis;
 using EMI.Domain;
 using EMI.Infrastructure.Windows.Collectors;
 
@@ -33,8 +34,15 @@ internal sealed class ScopedIisFolderScan : ICollector
 
     public CollectorDescriptor Descriptor { get; } = new("11", "IIS infrastructure");
 
+    private IReadOnlyList<ApplicationRootMarkerEvidence>? readyRootEvidence;
+
+    internal IReadOnlyList<ApplicationRootMarkerEvidence> TakeRootEvidence() =>
+        Interlocked.Exchange(ref readyRootEvidence, null) ?? [];
+
     public Task<Collection> CollectAsync(CancellationToken cancellationToken)
     {
+        Interlocked.Exchange(ref readyRootEvidence, null);
+        var rootEvidence = new List<ApplicationRootMarkerEvidence>();
         var rows = new List<Observation>();
         if (hints is { } selection)
         {
@@ -51,6 +59,18 @@ internal sealed class ScopedIisFolderScan : ICollector
             cancellationToken.ThrowIfCancellationRequested();
             var folder = folders[i];
             var (coverage, summary) = WindowsIisFolderMetadataReader.Read(consent, operation, folder, cancellationToken);
+            if (folder.Role == IisMetadataFolderRole.ApplicationRoot &&
+                hints?.ApprovedRootIds.TryGetValue(folder.Path, out Guid rootKey) == true)
+            {
+                var state = summary switch
+                {
+                    { Limited: false, ReparseEntriesSkipped: 0 } => ApplicationMarkerCoverage.Observed,
+                    not null => ApplicationMarkerCoverage.Partial,
+                    _ when coverage == "AccessDenied" => ApplicationMarkerCoverage.AccessDenied,
+                    _ => ApplicationMarkerCoverage.Unavailable
+                };
+                rootEvidence.Add(new(rootKey, state, summary?.ConfigurationMarkers));
+            }
             string entity = FormattableString.Invariant($"iis.approvedMetadata.{i + 1}");
             var captured = time.GetUtcNow();
             Add("folderRelation", folder.Role.ToString());
@@ -94,6 +114,7 @@ internal sealed class ScopedIisFolderScan : ICollector
                 rows.Add(new(entity, field, value, inspected ? "Scoped non-sensitive configuration setting" : "Scoped immediate Windows directory metadata", captured,
                     Unit: unit, EvidenceType: inspected ? "Configured" : inferred ? "Inferred" : "Observed", Classification: DataClassification.Restricted));
         }
+        Interlocked.Exchange(ref readyRootEvidence, rootEvidence.AsReadOnly());
         return Task.FromResult(new Collection(RunStatus.Partial,
             includeContent
                 ? "Approved folder metadata and bounded Debug/log-level declarations only; no raw values, credentials or runtime verification."

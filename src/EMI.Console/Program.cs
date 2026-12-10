@@ -283,7 +283,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     {
         var scoped = new ScopedIisFolderScan(iisHints?.Folders ?? iisFolders, confirmIisContent, TimeProvider.System, iisHints);
         registry = appDiscovery && iisHints is { } approvedHints
-            ? new CollectorRegistry([scoped, new ScopedIisApplicationDiscovery(approvedHints, TimeProvider.System)])
+            ? new CollectorRegistry([scoped, new ScopedIisApplicationDiscovery(approvedHints, scoped, TimeProvider.System)])
             : new CollectorRegistry([scoped]);
     }
 

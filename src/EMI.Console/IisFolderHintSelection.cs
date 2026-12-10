@@ -6,6 +6,10 @@ using EMI.Infrastructure.Windows.Collectors;
 internal sealed record IisFolderHintSelection(IReadOnlyList<IisMetadataFolder> Folders, int MatchedRoots,
     int RejectedDeclarations, int AmbiguousDeclarations, string? ErrorCode = null, ApplicationRootCounts PlacementCounts = default)
 {
+    // These invocation-local identities never go into the report or CLI JSON.
+    internal IReadOnlyDictionary<string, Guid> ApprovedRootIds { get; init; } = new Dictionary<string, Guid>();
+    internal IReadOnlyList<ApplicationRootPlacement> DeclaredPlacements { get; init; } = [];
+
     internal static async Task<IisFolderHintSelection> ReadAsync(Stream input, IReadOnlyList<IisMetadataFolder> approved,
         CancellationToken token)
     {
@@ -60,6 +64,10 @@ internal sealed record IisFolderHintSelection(IReadOnlyList<IisMetadataFolder> F
             _ => false
         }).ToArray();
         return new(Array.AsReadOnly(folders), selectedPaths.Count,
-            result.RejectedApplicationRoots, result.AmbiguousApplicationRoots, PlacementCounts: placementCounts);
+            result.RejectedApplicationRoots, result.AmbiguousApplicationRoots, PlacementCounts: placementCounts)
+        {
+            ApprovedRootIds = roots.ToDictionary(root => root.Path, root => root.Root, StringComparer.Ordinal),
+            DeclaredPlacements = result.Placements
+        };
     }
 }
