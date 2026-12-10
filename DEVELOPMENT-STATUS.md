@@ -18,7 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| CONFIG-RULES-50 | Jarvis | 2026-12-10 | src/EMI.Infrastructure.Windows/Collectors/11/{ConfigurationInference,WindowsIisConfigContentReader}.cs, src/EMI.Console/{Program,ScopedIisFolderScan}.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs, tests/ConsoleMenuSmoke.py, docs/config-inference-rules.md; shared DEVELOPMENT-STATUS.md | No log-source ownership, native CI, or ledger edits. |
+| CONFIG-RULES-50 | Jarvis | 2026-12-10 | src/EMI.Infrastructure.Windows/Collectors/11/{ConfigurationInference,WindowsIisConfigContentReader}.cs, src/EMI.Console/{Program,ScopedIisFolderScan}.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs, tests/ConsoleMenuSmoke.py, docs/config-inference-rules.md, src/EMI.Reporting/ReportWriter.cs; shared DEVELOPMENT-STATUS.md | No log-source ownership, native CI, or ledger edits. |
 | DATA-METADATA-INVENTORY-02 | Jarvis | 2026-12-10 | .github/workflows/data-volume-metadata-approved-fixture.yml, tests/WindowsDataVolumeMetadataFixture.ps1; shared DEVELOPMENT-STATUS.md and docs/data-volume-metadata-inventory.md | Exact accepted one-shot on a new temporary VHD. |
 
 
