@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| C40-26B | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ApprovedIisTopologyFixture.cs and tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs; shared DEVELOPMENT-STATUS.md via checked HEAD. | APP-16K and FS-19G untouched. |
 
 
 
@@ -60,6 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| C40-26B | In progress | Preserve independent declared virtual directories and SNI when an individual binding row is unsupported | W100-041 / 11.6: inert synthetic XML only; redirection, excessive input and ambiguous structure still fail closed. No native access or criterion credit. |
 | C40-26A | Implemented (portable scanner integration; Windows gate open) | Integrate bounded inert IIS topology into module 11 scan output | W100-041 / 11.6: exact approved synthetic declaration scope only; never load native/shared configuration, read sites or contact endpoints. W100-042 native gate remains open. |
 | WIN-04W | Implemented (portable storage activity; native gate open) | Report bounded supplied storage counter windows alongside existing snapshot evidence | W100-023 / W70-14 portable preparation only: normalized synthetic counter intervals and pre-existing snapshot timestamps, independent bounded coverage. No workload, snapshot creation, native reads, paths, or rubric credit. |
 | WIN-04V | Implemented (portable storage posture; native scope open) | Separate supplied filesystem online and encryption posture evidence | W100-021 / W70-13 portable preparation only: normalized synthetic filesystem, online status and BitLocker conversion/protection categories; no platform access, key material, identifiers, configuration changes or rubric credit. |
