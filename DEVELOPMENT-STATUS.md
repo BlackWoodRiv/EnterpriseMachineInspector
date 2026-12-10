@@ -19,6 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 
+| WIN-20-W100-068A | Jarvis | 2026-12-10 | tests/WindowsApprovedTaskFolders.ps1, tests/test_approved_task_folders_preflight.py; shared: DEVELOPMENT-STATUS.md (head checked) | Other modules and CI may proceed; this reservation does not own or change workflows. |
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -110,6 +111,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-09-W100-033B | Implemented (portable scanner integration; Windows gate open) | Integrate scoped supplied service origin and declarations | W100-033 / 09.9: standard expiry-bounded supplied origin and configuration under one approved service. W100-034 needs native evidence. |
 | WIN-09-W100-033 | Implemented (portable origin comparison; Windows gate open) | Compare independently supplied service-origin claims | W100-033 / 09.9: independent scoped catalog and publisher classifications; W100-034 native access-scope proof remains open. |
 | WIN-04-W100-021-023 | Implemented (portable scanner integration; Windows gates open) | Integrate opt-in supplied volume protection and storage activity | W100-021/023: opt-in supplied posture and activity under explicit volume scope; W100-022/024 still need native evidence. No replay, storage operations or native reads. |
+| WIN-20-W100-068A | In progress | Prepare guarded disposable task-folder acceptance probe without enabling it | W100-068 / 20.2: portable/static preflight only; native execution needs exact fresh approval. |
 | APP-13-W100-047 | Implemented (portable scanner integration; Windows gate open) | Integrate approved supplied configuration-source ownership with report-local labels | W100-047 / 13.3: distinct source families and ownership states; raw opaque source and owner tokens excluded. W100-048 remains open. |
 | WIN-20-W100-067 | Implemented (portable scanner integration; Windows gate open) | Integrate explicitly scoped supplied task-folder coverage | W100-067 / 20.2: expiring approved roots/depth with separate denied, hidden and limited counts; native W100-068 remains open. |
 | WIN-17-W100-057 | Implemented (portable scanner integration; Windows gate open) | Integrate scoped supplied store memberships without exporting stable references | W100-057 / 17.8: report-local membership ordinals and per-store coverage; W100-058 native evidence remains open. |
