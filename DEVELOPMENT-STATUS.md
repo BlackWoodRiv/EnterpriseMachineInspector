@@ -18,6 +18,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| CONFIG-RULES-50 | Jarvis | 2026-12-10 | src/EMI.Infrastructure.Windows/Collectors/11/{ConfigurationInference,WindowsIisConfigContentReader}.cs, src/EMI.Console/{Program,ScopedIisFolderScan}.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs, tests/ConsoleMenuSmoke.py, docs/config-inference-rules.md; shared DEVELOPMENT-STATUS.md | No log-source ownership, native CI, or ledger edits. |
+| DATA-METADATA-INVENTORY-02 | Jarvis | 2026-12-10 | .github/workflows/data-volume-metadata-approved-fixture.yml, tests/WindowsDataVolumeMetadataFixture.ps1; shared DEVELOPMENT-STATUS.md and docs/data-volume-metadata-inventory.md | Exact accepted one-shot on a new temporary VHD. |
 
 
 
@@ -60,6 +62,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| CONFIG-RULES-50 | In progress | Evaluate 50 defined non-sensitive XML, JSON and text inference rules | Explicit supplied input or separately approved application files. No whole-drive content, raw output, credentials or sensitive values. |
+| DATA-METADATA-INVENTORY-02 | In progress | Verify Windows-volume exclusion and non-Windows metadata scan on one temporary virtual disk | Exact owner approval: one new VHD, two empty files, no other disk changes, same-run cleanup. |
 | DATA-METADATA-INVENTORY-01 | Verified (portable partial) | Add opt-in bounded recursive counts on selected fixed non-Windows data roots | Native path pins the checked volume; no Windows-volume access, reparse traversal, protected subtrees, raw paths or contents. No native run; acceptance open. |
 | IIS-PEER-CONTEXT-01 | Verified (portable partial) | Classify approved immediate entries and show coarse purpose counts for same-parent folders | Parent must be independently approved and a direct parent of an included app. No drive root, recursion, reparse traversal, raw names, contents or Windows execution of the new path. |
 | IIS-FOLDER-HINTS-01 | Verified (portable partial) | Connect supplied inert IIS topology to exact CLI-approved application roots | Only confirmed operator paths can enter the scanner; report counts only. No installed IIS queries, real execution or criterion credit. |
