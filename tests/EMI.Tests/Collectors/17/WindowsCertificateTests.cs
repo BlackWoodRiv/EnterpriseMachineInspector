@@ -1,3 +1,5 @@
+using EMI.Application.Analysis;
+using EMI.Application;
 using System.Text.Json;
 using EMI.Reporting;
 using System.Security.Cryptography;
@@ -10,8 +12,92 @@ using Snapshot = EMI.Infrastructure.Windows.Collectors.WindowsCertificateCollect
 
 internal static class WindowsCertificateTests
 {
+    private static async Task CheckScopedStoreMembershipAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 10, 5, 0, 0, TimeSpan.Zero);
+        var clock = new CertificateStoreFixtureClock(now);
+        var a = ApprovedCertificateStore.WebHosting;
+        var b = ApprovedCertificateStore.Intermediate;
+        var denied = ApprovedCertificateStore.TrustedPeople;
+        var excluded = ApprovedCertificateStore.LocalMachineRoot;
+        var selectedStores = new[] {a, b, denied};
+        var approval = new ApprovedCertificateStoreScope(Guid.NewGuid(), Guid.NewGuid(), now.AddMinutes(-1),
+            now.AddMinutes(1), selectedStores);
+        var shared = Guid.NewGuid();
+        var unrelated = Guid.NewGuid();
+        var input = new SuppliedCertificateStoreSnapshot(approval.Scope, approval.Snapshot, now,
+            [new(a, CertificateStoreCoverage.Complete, [shared]), new(b, CertificateStoreCoverage.Complete, [shared]),
+             new(denied, CertificateStoreCoverage.AccessDenied, []), new(excluded, CertificateStoreCoverage.Complete, [unrelated])]);
+        int reads = 0;
+        ValueTask<SuppliedCertificateStoreSnapshot?> Supply(ApprovedCertificateStoreScope _, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            reads++;
+            return ValueTask.FromResult<SuppliedCertificateStoreSnapshot?>(input);
+        }
+
+        var blank = new ScopedCertificateStoreCollector(approval with { Stores = [] }, Supply, clock);
+        check((await blank.CollectAsync(default)).Status == RunStatus.Skipped && reads == 0,
+            "An absent explicit store selection never calls the supplied provider.");
+        var collector = new ScopedCertificateStoreCollector(approval, Supply, clock);
+        selectedStores[0] = excluded;
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var rows = scan.Runs.Single().Result.Observations;
+        check(rows.Any(row => row is { Entity: "pki.reportMember.1", Field: "observedStoreCount", Value: 2 }) &&
+              rows.Any(row => row is { Entity: "pki.reportMember.1", Field: "seenIn.WebHosting", Value: true }) &&
+              rows.Any(row => row is { Entity: "pki.reportMember.1", Field: "seenIn.Intermediate", Value: true }) &&
+              rows.Any(row => row is { Entity: "pki.store.TrustedPeople", Field: "storeCoverage", Value: "AccessDenied" }) &&
+              rows.Any(row => row is { Field: "excludedStoreRows", Value: 1 }) &&
+              rows.All(row => !row.Entity.Contains("LocalMachineRoot", StringComparison.Ordinal) &&
+                  !row.Field.Contains("LocalMachineRoot", StringComparison.Ordinal)),
+            "Two memberships share a report-local ordinal; denied and unapproved stores are not treated as readable empty ones.");
+
+        var folder = Directory.CreateTempSubdirectory("emi-approved-cert-membership-");
+        try
+        {
+            ReportWriter.Write(scan, folder);
+            var report = ReportValidator.LoadSnapshot(folder);
+            string html = File.ReadAllText(Path.Combine(folder.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(folder.FullName, "summary.json"));
+            check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("pki.reportMember.1", StringComparison.Ordinal) &&
+                json.Contains("pki.reportMember.1", StringComparison.Ordinal) &&
+                new[] {approval.Scope, approval.Snapshot, shared, unrelated}.SelectMany(id => new[] {id.ToString(), id.ToString("N")})
+                    .All(token => !html.Contains(token, StringComparison.OrdinalIgnoreCase) && !json.Contains(token, StringComparison.OrdinalIgnoreCase)),
+                "Standard restricted HTML/JSON retain memberships without raw cross-store or authorization references.");
+        }
+        finally { folder.Delete(recursive: true); }
+
+        var original = input;
+        input = original with { Snapshot = Guid.NewGuid() };
+        check((await collector.CollectAsync(default)) is { ErrorCode: "CertificateStoreSnapshotMismatch", Observations.Count: 0 },
+            "A foreign certificate snapshot cannot produce report values.");
+        input = original with { StoreEvidence = [new(a, CertificateStoreCoverage.Complete, Enumerable.Repeat(shared, 257).ToArray()),
+            new(b, CertificateStoreCoverage.Complete, [shared])] };
+        var bounded = await collector.CollectAsync(default);
+        check(bounded.Observations.Any(row => row is { Entity: "pki.store.WebHosting", Field: "storeCoverage", Value: "Invalid" }) &&
+            bounded.Observations.Any(row => row is { Field: "observedStoreCount", Value: 1 }),
+            "An over-budget store remains invalid, while valid independent memberships survive.");
+
+        var late = new ScopedCertificateStoreCollector(approval with { Stores = [a, b] }, (request, token) =>
+        {
+            clock.Utc = approval.ExpiresAt;
+            return Supply(request, token);
+        }, clock);
+        check((await late.CollectAsync(default)) is { ErrorCode: "CertificateStoreScopeExpired", Observations.Count: 0 },
+            "Scope expiry during collection prevents exporting supplied certificate memberships.");
+    }
+
+    private sealed class CertificateStoreFixtureClock(DateTimeOffset utc) : TimeProvider
+    {
+        public DateTimeOffset Utc { get; set; } = utc;
+        public override DateTimeOffset GetUtcNow() => Utc;
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        await CheckScopedStoreMembershipAsync(check);
         var clock = new FixtureClock();
         var now = clock.GetUtcNow();
         var fingerprint = new string('A', 64);
