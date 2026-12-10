@@ -91,6 +91,80 @@ internal static class IisTopologyCoverageTests
             emptyHost.Status == RunStatus.Partial && Get(emptyHost, "sniMissingHostCount").Value is 1 &&
             conflict.Status == RunStatus.Partial && Get(conflict, "conflictingBindingCount").Value is 1,
             "Missing pool links, SNI host and conflicting binding claims remain distinct.");
+        const string originalIpv6Binding = """<binding protocol="https" sslFlags="1" bindingInformation="[2001:0DB8:0:0:0:0:0:1]:049153:EMI-FIXTURE.INVALID" />""";
+        const string equivalentIpv6Binding = """<binding protocol="https" sslFlags="1" bindingInformation="2001:db8::1:49153:emi-fixture.invalid" />""";
+        Collection WithBindings(string rows) => Project(fixture.Replace("<bindings>",
+            "<bindings>" + rows, StringComparison.Ordinal));
+        var equivalentBindings = WithBindings(originalIpv6Binding + equivalentIpv6Binding);
+        var normalizedConflict = WithBindings(originalIpv6Binding +
+            equivalentIpv6Binding.Replace("sslFlags=\"1\"", "sslFlags=\"0\"", StringComparison.Ordinal));
+        check(equivalentBindings.Status == RunStatus.Success &&
+            Get(equivalentBindings, "declaredLocalBindingCount").Value is 2 &&
+            Get(equivalentBindings, "declaredSniCount").Value is 2 &&
+            normalizedConflict.Status == RunStatus.Partial &&
+            Get(normalizedConflict, "conflictingBindingCount").Value is 1 &&
+            Get(normalizedConflict, "declaredSniCount").Value is 1,
+            "Equivalent IPv6 and port spelling is one binding; conflicting SNI retains other binding evidence.");
+
+        var distinctBindings = WithBindings("""
+            <binding protocol="https" sslFlags="1" bindingInformation="*:49153:emi-fixture.invalid" />
+            <binding protocol="https" sslFlags="1" bindingInformation="0.0.0.0:49153:emi-fixture.invalid" />
+            <binding protocol="https" sslFlags="1" bindingInformation="[::ffff:127.0.0.1]:49153:emi-fixture.invalid" />
+            <binding protocol="https" sslFlags="1" bindingInformation="127.0.0.1:49154:emi-fixture.invalid" />
+            <binding protocol="https" sslFlags="1" bindingInformation="127.0.0.1:49153:other-fixture.invalid" />
+            <binding protocol="http" bindingInformation="127.0.0.1:49153:emi-fixture.invalid" />
+            """);
+        var badBracketedAddress = WithBindings("""
+            <binding protocol="https" sslFlags="1" bindingInformation="[2001:db8::1]:443:49153:emi-fixture.invalid" />
+            """);
+        check(distinctBindings.Status == RunStatus.Success &&
+            Get(distinctBindings, "declaredLocalBindingCount").Value is 7 &&
+            Get(distinctBindings, "declaredSniCount").Value is 6 &&
+            badBracketedAddress.Status == RunStatus.Partial &&
+            Get(badBracketedAddress, "invalidBindingCount").Value is 1 &&
+            Get(badBracketedAddress, "declaredSniCount").Value is 1,
+            "Different address types, ports, hosts and protocols remain distinct; an embedded extra port is invalid.");
+
+        var numericScopes = WithBindings("""
+            <binding protocol="https" sslFlags="1" bindingInformation="[fe80::1%1]:49153:emi-fixture.invalid" />
+            <binding protocol="https" sslFlags="1" bindingInformation="[fe80::1%01]:49153:emi-fixture.invalid" />
+            <binding protocol="https" sslFlags="1" bindingInformation="[fe80::1%2]:49153:emi-fixture.invalid" />
+            <binding protocol="https" sslFlags="1" bindingInformation="[fe80::1%fixtureInterface]:49153:emi-fixture.invalid" />
+            """);
+        check(numericScopes.Status == RunStatus.Partial &&
+            Get(numericScopes, "declaredSniCount").Value is 3 &&
+            Get(numericScopes, "invalidBindingCount").Value is 1,
+            "Numeric IPv6 scopes normalize without conflating distinct scopes or resolving interface names.");
+
+        Collection WithDirectories(string rows) => Project(fixture.Replace("</application>",
+            rows + "</application>", StringComparison.Ordinal));
+        var identicalDirectories = WithDirectories("""
+            <virtualDirectory path="/" physicalPath="C:\EMI_PATH_CANARY" />
+            <virtualDirectory path="/ASSETS" physicalPath=" " />
+            """);
+        var differentTarget = WithDirectories("""<virtualDirectory path="/" physicalPath="D:\EMI_OTHER_CANARY" />""");
+        var conflictingPresence = WithDirectories("""<virtualDirectory path="/" />""");
+        check(identicalDirectories.Status == RunStatus.Success &&
+            Get(identicalDirectories, "linkedVirtualDirectoryCount").Value is 2 &&
+            Get(identicalDirectories, "directoryPathPresentCount").Value is 1 &&
+            Get(identicalDirectories, "directoryPathAbsentCount").Value is 1 &&
+            Get(identicalDirectories, "directoryDeclarationConflictCount").Value is 0 &&
+            differentTarget.Status == RunStatus.Partial &&
+            Get(differentTarget, "directoryDeclarationConflictCount").Value is 1 &&
+            Get(differentTarget, "directoryPathPresentCount").Value is 1 &&
+            Get(differentTarget, "directoryPathConflictCount").Value is 0 &&
+            conflictingPresence.Status == RunStatus.Partial &&
+            Get(conflictingPresence, "directoryDeclarationConflictCount").Value is 1 &&
+            Get(conflictingPresence, "directoryPathConflictCount").Value is 1 &&
+            Get(conflictingPresence, "directoryPathPresentCount").Value is 0 &&
+            Get(conflictingPresence, "directoryPathAbsentCount").Value is 1 &&
+            Get(conflictingPresence, "declaredSniCount").Value is 1,
+            "Repeated directory declarations deduplicate; conflicts preserve independent path presence and SNI.");
+        var oversizedDirectories = WithDirectories(string.Concat(Enumerable.Repeat(
+            """<virtualDirectory path="/"/>""", IisVirtualDirectoryCoverage.MaximumRowsPerInput)));
+        check(oversizedDirectories is { ErrorCode: "IisFixtureLimit", Observations.Count: 0 },
+            "Repeated directory rows still count toward the raw input budget.");
+
         const string unsupportedBinding = """<binding protocol="unknown" bindingInformation="not-declared" />""";
         var mixedBindings = Project(fixture.Replace("</bindings>", unsupportedBinding + "</bindings>", StringComparison.Ordinal));
         var allInvalid = Project(fixture.Replace("""protocol="https" sslFlags="1" """, """protocol="unknown" sslFlags="1" """,
@@ -357,8 +431,13 @@ internal static class IisTopologyCoverageTests
               <sites><site name="SITE_CANARY">
                 <application path="/" applicationPool="APP_POOL_CANARY">
                   <virtualDirectory path="/asset" physicalPath="PATH_CANARY" />
+                  <virtualDirectory path="/ASSET" physicalPath="PATH_CANARY" />
+                  <virtualDirectory path="/asset" physicalPath="OTHER_PATH_CANARY" />
                 </application>
-                <bindings><binding protocol="https" sslFlags="1" bindingInformation="*:443:binding-canary.invalid" /></bindings>
+                <bindings>
+                  <binding protocol="https" sslFlags="1" bindingInformation="[2001:0db8:0::2]:0443:binding-canary.invalid" />
+                  <binding protocol="https" sslFlags="1" bindingInformation="[2001:db8::2]:443:binding-canary.invalid" />
+                </bindings>
               </site></sites>
             </system.applicationHost></configuration>
             """;
@@ -374,8 +453,11 @@ internal static class IisTopologyCoverageTests
 
         var topologyScan = await ScanTopology(topology);
         var topologyRows = topologyScan.Runs.Single().Result.Observations;
-        check(topologyScan.Status == RunStatus.Success &&
-            topologyRows.Any(row => row is { Field: "localTopologyCoverage", Value: "Declared" }) &&
+        check(topologyScan.Status == RunStatus.Partial &&
+            topologyRows.Any(row => row is { Field: "localTopologyCoverage", Value: "PartialDeclaration" }) &&
+            topologyRows.Any(row => row is { Field: "directoryDeclarationConflictCount", Value: 1 }) &&
+            topologyRows.Any(row => row is { Field: "directoryPathPresentCount", Value: 1 }) &&
+            topologyRows.Any(row => row is { Field: "declaredLocalBindingCount", Value: 1 }) &&
             topologyRows.Any(row => row is { Field: "linkedVirtualDirectoryCount", Value: 1, EvidenceType: "Configured" }) &&
             topologyRows.Any(row => row is { Field: "declaredSniCount", Value: 1, EvidenceType: "Configured" }) &&
             topologyRows.Any(row => row is { Field: "configurationEvidenceOutcome", Value: "EffectiveLocal" }),
@@ -410,6 +492,9 @@ internal static class IisTopologyCoverageTests
                 {
                     var rendered = File.ReadAllText(Path.Combine(topologyBundle.FullName, file));
                     return rendered.Contains("declaredSniCount", StringComparison.Ordinal) &&
+                        rendered.Contains("directoryDeclarationConflictCount", StringComparison.Ordinal) &&
+                        !rendered.Contains("2001:", StringComparison.Ordinal) &&
+                        !rendered.Contains("]:0443:", StringComparison.Ordinal) &&
                         !rendered.Contains("CANARY", StringComparison.Ordinal) &&
                         !rendered.Contains("binding-canary.invalid", StringComparison.Ordinal);
                 }), "Standard reports expose scoped declaration counts without source identities, paths or XML.");

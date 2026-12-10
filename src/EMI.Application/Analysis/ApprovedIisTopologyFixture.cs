@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Sockets;
 using System.Xml;
 using System.Xml.Linq;
 using EMI.Domain;
@@ -51,14 +52,16 @@ public static class ApprovedIisTopologyFixture
         var sites = new List<Guid>();
         var pools = new List<Guid>();
         var applications = new List<IisApplicationPlacement>();
-        var directories = new List<IisDirectoryPresence>();
+        var directories = new HashSet<IisDirectoryPresence>();
         var bindings = new List<IisBindingDeclaration>();
         var siteIds = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
         var poolIds = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
         var appIds = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
         var bindingIds = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
         var directoryIds = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
-        int bindingRows = 0, invalidBindingRows = 0;
+        var directoryTargets = new Dictionary<Guid, string?>();
+        var conflictingDirectories = new HashSet<Guid>();
+        int directoryRows = 0, bindingRows = 0, invalidBindingRows = 0;
         foreach (var pool in poolsNode.Elements("add"))
         {
             if (pools.Count >= IisTopologyCoverage.MaximumPools)
@@ -88,13 +91,19 @@ public static class ApprovedIisTopologyFixture
                 applications.Add(new(appId, siteId, poolId));
                 foreach (var directory in app.Elements("virtualDirectory"))
                 {
-                    if (directories.Count >= IisVirtualDirectoryCoverage.MaximumRowsPerInput)
+                    if (++directoryRows > IisVirtualDirectoryCoverage.MaximumRowsPerInput)
                         return Failure("IisFixtureLimit");
                     if (!TryLabel(directory, "path", out string path) || !path.StartsWith('/'))
                         return Failure("IisFixtureUnsupportedTopology");
                     var reference = GetReference(directoryIds, appId.ToString("N") + path);
-                    bool present = !string.IsNullOrWhiteSpace((string?)directory.Attribute("physicalPath"));
-                    directories.Add(new(new(reference, appId), present));
+                    string? target = (string?)directory.Attribute("physicalPath");
+                    if (string.IsNullOrWhiteSpace(target))
+                        target = null;
+                    // Compare declaration text only; never resolve the target or pass it into summary/report data.
+                    if (!directoryTargets.TryAdd(reference, target) &&
+                        !string.Equals(directoryTargets[reference], target, StringComparison.Ordinal))
+                        conflictingDirectories.Add(reference);
+                    directories.Add(new(new(reference, appId), target is not null));
                 }
             }
 
@@ -111,15 +120,15 @@ public static class ApprovedIisTopologyFixture
                     invalidBindingRows++;
                     continue;
                 }
-                bindings.Add(new(GetReference(bindingIds, siteId.ToString("N") + protocol + bindingIdentity),
+                bindings.Add(new(GetReference(bindingIds, siteId.ToString("N") + protocol + ":" + bindingIdentity),
                     siteId, protocol, sni, hasHost, IisConfigurationSource.Local));
             }
         }
 
-        var counts = IisScopedTopologySummary.Summarize(sites, pools, applications, directories, bindings);
+        var counts = IisScopedTopologySummary.Summarize(sites, pools, applications, directories.ToArray(), bindings);
         bool unresolved = counts.SitePools.DanglingClaims + counts.SitePools.MissingEndpointRows +
             counts.SitePools.DuplicateMembershipRows + counts.Directories.Ambiguous + counts.Directories.Incomplete +
-            counts.PathPresence.Conflicting + counts.Bindings.Invalid + counts.Bindings.Conflicting +
+            conflictingDirectories.Count + counts.Bindings.Invalid + counts.Bindings.Conflicting +
             counts.Bindings.SniMissingHost + invalidBindingRows > 0;
         var at = evidenceAt.ToUniversalTime();
         return new(unresolved ? RunStatus.Partial : RunStatus.Success, Coverage,
@@ -132,6 +141,7 @@ public static class ApprovedIisTopologyFixture
                 Count("directoryPathPresentCount", counts.PathPresence.Present),
                 Count("directoryPathAbsentCount", counts.PathPresence.Absent),
                 Count("directoryPathConflictCount", counts.PathPresence.Conflicting),
+                Count("directoryDeclarationConflictCount", conflictingDirectories.Count),
                 Count("declaredLocalBindingCount", counts.Bindings.LocalSource),
                 Count("declaredSniCount", counts.Bindings.ConfiguredSni),
                 Count("sniMissingHostCount", counts.Bindings.SniMissingHost),
@@ -184,9 +194,27 @@ public static class ApprovedIisTopologyFixture
                 CultureInfo.InvariantCulture, out ushort port) || port == 0)
             return false;
         string address = info[..portColon];
-        if (address != "*" && !IPAddress.TryParse(address, out _))
-            return false;
-        identity = info;
+        if (address != "*")
+        {
+            // Brackets delimit an IPv6 literal, not a second embedded port.
+            bool bracketed = address.StartsWith('[') && address.EndsWith(']');
+            var literal = bracketed ? address.AsSpan(1, address.Length - 2) : address.AsSpan();
+            int scopeMarker = literal.IndexOf('%');
+            // Parse the numeric scope ourselves so the literal parser never sees an interface name.
+            uint scope = 0;
+            if (literal.Contains('[') || literal.Contains(']') ||
+                (scopeMarker >= 0 && !uint.TryParse(literal[(scopeMarker + 1)..], NumberStyles.None,
+                    CultureInfo.InvariantCulture, out scope)) ||
+                !IPAddress.TryParse(scopeMarker < 0 ? literal : literal[..scopeMarker], out var parsedAddress) ||
+                ((bracketed || scopeMarker >= 0) && parsedAddress.AddressFamily != AddressFamily.InterNetworkV6))
+                return false;
+            address = parsedAddress.ToString();
+            if (scope != 0)
+                address += "%" + scope.ToString(CultureInfo.InvariantCulture);
+        }
+
+        // Delimit canonical address and port explicitly; keep wildcard and address families distinct.
+        identity = "[" + address + "]:" + port.ToString(CultureInfo.InvariantCulture) + info[hostColon..];
         var flagsText = (string?)binding.Attribute("sslFlags") ?? "0";
         if (!uint.TryParse(flagsText, NumberStyles.None, CultureInfo.InvariantCulture, out uint flags))
             return false;
