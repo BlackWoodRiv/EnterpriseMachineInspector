@@ -16,6 +16,7 @@ internal static class WindowsNetworkTests
     {
         CheckApprovedNetworkContext(check);
         await CheckScopedNetworkConfigurationAsync(check);
+        await CheckScopedLocalEndpointAsync(check);
         CheckPassiveRouteCoverage(check);
         var adapter = new Adapter("fixture", "Test Adapter", NetworkInterfaceType.Ethernet, OperationalStatus.Up,
             1_000_000_000, () =>
@@ -310,6 +311,64 @@ internal static class WindowsNetworkTests
                   new[] {scope, snapshot, foreign}.All(id => !html.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase) &&
                       !json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
                 "Standard restricted HTML/JSON retain categories and statuses without exporting scope identifiers.");
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
+    private static async Task CheckScopedLocalEndpointAsync(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), ownerDenied = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        const ApprovedLocalEndpointProtocol tcp = ApprovedLocalEndpointProtocol.Tcp;
+        const ApprovedLocalEndpointProtocol udp = ApprovedLocalEndpointProtocol.Udp;
+        var approval = new ApprovedLocalEndpointScope(scope, snapshot, now.AddMinutes(-1), now.AddMinutes(1), tcp | udp);
+        var clock = new NetworkConfigurationFixtureClock(now);
+        var wildcard = new SuppliedLocalEndpoint(ownerDenied, LocalEndpointBinding.Wildcard, LocalEndpointOwnerCoverage.AccessDenied);
+        var loopback = new SuppliedLocalEndpoint(Guid.NewGuid(), LocalEndpointBinding.Loopback, LocalEndpointOwnerCoverage.Observed);
+        var tcpTable = new SuppliedLocalEndpointTable(scope, snapshot, tcp, now, LocalEndpointTableCoverage.Partial,
+            [wildcard, loopback, wildcard]);
+        var udpTable = new SuppliedLocalEndpointTable(scope, snapshot, udp, now, LocalEndpointTableCoverage.Complete, []);
+        var input = new SuppliedLocalEndpointInputs(tcpTable, udpTable);
+        ScopedLocalEndpointCollector Create(ApprovedLocalEndpointScope selected) =>
+            new(selected, (_, _) => ValueTask.FromResult(input), clock);
+        var collector = Create(approval);
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var report = scan.Runs.Single().Result;
+        static object? Value(Collection data, ApprovedLocalEndpointProtocol protocol, string field) =>
+            data.Observations.Single(row => row.Entity == "network.approvedEndpoints." + protocol && row.Field == field).Value;
+        check(Value(report, tcp, "observedEndpointCount") is 2 && Value(report, tcp, "wildcardBindingCount") is 1 &&
+              Value(report, tcp, "loopbackBindingCount") is 1 && Value(report, tcp, "ownerDeniedCount") is 1 &&
+              Value(report, udp, "observedEndpointCount") is 0,
+            "TCP and UDP counts retain binding, ownership and protocol distinctions with duplicate rows removed.");
+        input = new(tcpTable with { Rows = [wildcard, wildcard with { Binding = LocalEndpointBinding.SpecificLocal }] },
+            udpTable with { Coverage = LocalEndpointTableCoverage.AccessDenied });
+        var rejected = await collector.CollectAsync(default);
+        check(rejected.Observations.Count == 2 && Value(rejected, tcp, "endpointTableCoverage") is "InvalidEvidence" &&
+              Value(rejected, udp, "endpointTableCoverage") is "AccessDenied",
+            "A conflicting source or denied table contributes coverage only, with no fabricated count.");
+        input = new(tcpTable with { Snapshot = Guid.NewGuid() }, udpTable);
+        var foreign = await collector.CollectAsync(default);
+        check(Value(foreign, tcp, "endpointTableCoverage") is "ScopeMismatch" &&
+              Value(foreign, udp, "observedEndpointCount") is 0 &&
+              (await Create(approval with { Protocols = udp }).CollectAsync(default)).Observations.All(row =>
+                  row.Entity == "network.approvedEndpoints.Udp"),
+            "Foreign or unapproved TCP evidence cannot alter the independent approved UDP result.");
+
+        var folder = Directory.CreateTempSubdirectory("emi-approved-local-endpoint-fixture-");
+        try
+        {
+            ReportWriter.Write(scan, folder);
+            var bundle = ReportValidator.LoadSnapshot(folder);
+            string html = File.ReadAllText(Path.Combine(folder.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(folder.FullName, "summary.json"));
+            check(bundle is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                  html.Contains("wildcardBindingCount", StringComparison.Ordinal) &&
+                  json.Contains("ownerDeniedCount", StringComparison.Ordinal) &&
+                  new[] {scope, snapshot, ownerDenied, loopback.Reference}.All(id =>
+                      !html.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase) &&
+                      !json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+                "Standard restricted HTML/JSON exposes aggregate local evidence without exporting endpoint references.");
         }
         finally { folder.Delete(recursive: true); }
     }
