@@ -1,0 +1,31 @@
+name: One-time approved configuration ownership fixture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/configuration-ownership-approved-fixture.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  approved-configuration-ownership:
+    if: >-
+      github.repository == 'BlackWoodRiv/EnterpriseMachineInspector' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1' &&
+      github.event.before == 'd5c864e14d671902f7c577a1b5e05f571bda24d8' &&
+      github.event.head_commit.message == 'WIN-13-W100-048: Verify the approved two-file configuration fixture'
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Verify the approved metadata and remove both empty files
+        shell: pwsh
+        run: dotnet run --project tests/EMI.ConfigurationOwnership.WindowsFixture -c Release -- WIN-13-W100-048-one-shot-v1
