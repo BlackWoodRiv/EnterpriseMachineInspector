@@ -2,7 +2,7 @@ param([string] $ApprovalToken = '')
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-# Not wired to any workflow. These checks are defense in depth, not owner approval.
+# The one-shot workflow binds this fixture to the separately approved CI push.
 if (-not $IsWindows -or $env:GITHUB_ACTIONS -cne 'true' -or
     $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
     $env:GITHUB_REPOSITORY -cne 'BlackWoodRiv/EnterpriseMachineInspector' -or

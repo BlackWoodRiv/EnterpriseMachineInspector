@@ -1,0 +1,28 @@
+name: One-time approved Task Scheduler folder fixture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/task-folders-approved-fixture.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  approved-task-folders:
+    if: >-
+      github.repository == 'BlackWoodRiv/EnterpriseMachineInspector' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1' &&
+      github.event.before == '305c2efe4ae3a043eb9cfbc44aeea31394cc37c1' &&
+      startsWith(github.event.head_commit.message, 'WIN-20-W100-068B: Verify the three approved disposable Task Scheduler folders')
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and remove the three owned empty folders
+        shell: pwsh
+        run: ./tests/WindowsApprovedTaskFolders.ps1 -ApprovalToken WIN-20-W100-068-one-shot-v1
