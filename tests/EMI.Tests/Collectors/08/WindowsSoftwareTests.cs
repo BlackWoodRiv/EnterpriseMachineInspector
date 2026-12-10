@@ -1,3 +1,4 @@
+using EMI.Application;
 using EMI.Domain;
 using EMI.Application.Analysis;
 using EMI.Reporting;
@@ -9,9 +10,90 @@ using RegistrySource = EMI.Infrastructure.Windows.Collectors.WindowsSoftwareColl
 
 internal static class WindowsSoftwareTests
 {
+    private static async Task CheckScopedSoftwareInventoryAsync(Action<bool, string> check)
+    {
+        var clock = new SoftwareFixtureClock(new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero));
+        var now = clock.GetUtcNow();
+        var scope = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        const ApprovedSoftwareInventorySources all = ApprovedSoftwareInventorySources.PackageDeclaration |
+            ApprovedSoftwareInventorySources.EnabledFeatures | ApprovedSoftwareInventorySources.PortableMarkers;
+        var approval = new ApprovedSoftwareInventoryScope(scope, snapshot, now.AddMinutes(-1), now.AddMinutes(1), all);
+        ReadOnlyMemory<byte> manifest = """
+            <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
+              <Identity Name="emi-fixture-not-a-real-app" Publisher="CN=EMI_FIXTURE_CANARY" Version="1.2.3.4" ProcessorArchitecture="x64"/>
+              <Applications><Application Id="fixture"/></Applications>
+            </Package>
+            """u8.ToArray();
+        var input = new SuppliedSoftwareInventoryInputs(new(scope, snapshot, now, MsixManifestReadStatus.Read, manifest),
+            new(scope, snapshot, now, SuppliedInventoryCountCoverage.AccessDenied),
+            new(scope, snapshot, now, SuppliedInventoryCountCoverage.Observed, 0));
+        int calls = 0;
+        ValueTask<SuppliedSoftwareInventoryInputs> Supply(ApprovedSoftwareInventoryScope _, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            calls++;
+            return ValueTask.FromResult(input);
+        }
+
+        var denied = new ScopedSoftwareInventoryCollector(approval with { Sources = (ApprovedSoftwareInventorySources)8 },
+            Supply, clock);
+        check((await denied.CollectAsync(default)).Status == RunStatus.Skipped && calls == 0,
+            "An unrecognized software approval cannot call the provider.");
+        var selected = new ScopedSoftwareInventoryCollector(approval with { Sources = ApprovedSoftwareInventorySources.PortableMarkers },
+            Supply, clock);
+        var selectedReport = await selected.CollectAsync(default);
+        check(selectedReport.Observations.All(row => row.Entity == "software.approvedPortableMarkers"),
+            "A caller cannot add an unapproved software source just by supplying it.");
+
+        var collector = new ScopedSoftwareInventoryCollector(approval, Supply, clock);
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var rows = scan.Runs.Single().Result.Observations;
+        check(rows.Any(row => row is { Field: "declaredVersion", Value: "1.2.3.4" }) &&
+            rows.Any(row => row is { Field: "enabledFeatureCount", Value: null, ValueStatus: "NotAccessible" }) &&
+            rows.Any(row => row is { Field: "portableMarkerCount", Value: 0, ValueStatus: "Present" }) &&
+            rows.All(row => !row.Field.Contains("installed", StringComparison.OrdinalIgnoreCase)),
+            "A denied source does not erase the other evidence, a zero is observed, and no application installation is asserted.");
+
+        var folder = Directory.CreateTempSubdirectory("emi-approved-software-inventory-");
+        try
+        {
+            ReportWriter.Write(scan, folder);
+            var report = ReportValidator.LoadSnapshot(folder);
+            string html = File.ReadAllText(Path.Combine(folder.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(folder.FullName, "summary.json"));
+            check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("1.2.3.4", StringComparison.Ordinal) && json.Contains("1.2.3.4", StringComparison.Ordinal) &&
+                new[] {scope.ToString(), snapshot.ToString(), "EMI_FIXTURE_CANARY", "emi-fixture-not-a-real-app"}.All(token =>
+                    !html.Contains(token, StringComparison.OrdinalIgnoreCase) && !json.Contains(token, StringComparison.OrdinalIgnoreCase)),
+                "Standard restricted HTML/JSON retain version evidence without manifest identifiers or authorization IDs.");
+        }
+        finally { folder.Delete(recursive: true); }
+
+        input = input with { Package = input.Package! with { Snapshot = Guid.NewGuid() },
+            PortableMarkers = input.PortableMarkers! with { Count = 8193 } };
+        var invalid = await collector.CollectAsync(default);
+        check(invalid.Observations.Any(row => row is { Field: "evidenceCoverage", Value: "ScopeMismatch" }) &&
+            invalid.Observations.All(row => row.Field != "declaredVersion") &&
+            invalid.Observations.Any(row => row is { Field: "portableMarkerCount", Value: null, ValueStatus: "InvalidEvidence" }),
+            "The wrong package snapshot and out-of-budget marker count disclose no evidence values.");
+
+        clock.Utc = approval.ExpiresAt;
+        check((await collector.CollectAsync(default)).Status == RunStatus.Skipped && calls == 3,
+            "An expired software scope invokes no provider.");
+    }
+
+    private sealed class SoftwareFixtureClock(DateTimeOffset utc) : TimeProvider
+    {
+        public DateTimeOffset Utc { get; set; } = utc;
+        public override DateTimeOffset GetUtcNow() => Utc;
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckSuppliedArchitecture(check);
+        await CheckScopedSoftwareInventoryAsync(check);
         var collector = new WindowsSoftwareCollector(() => true, () =>
         [
             new RegistrySource("machine", _ =>
