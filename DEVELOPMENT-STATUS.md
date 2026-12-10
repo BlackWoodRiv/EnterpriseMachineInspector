@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| C40-29A | Codex | 2026-12-10 | src/EMI.Application/Analysis/EventWindowReportEvidence.cs, tests/EMI.EventWindowReport.Fixtures/Program.cs; shared overlap DEVELOPMENT-STATUS.md. | Other paths may proceed, including APP-16K and FS-19G ownership. |
 
 
 
@@ -121,6 +122,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-09-W100-033B | Implemented (portable scanner integration; Windows gate open) | Integrate scoped supplied service origin and declarations | W100-033 / 09.9: standard expiry-bounded supplied origin and configuration under one approved service. W100-034 needs native evidence. |
 | WIN-09-W100-033 | Implemented (portable origin comparison; Windows gate open) | Compare independently supplied service-origin claims | W100-033 / 09.9: independent scoped catalog and publisher classifications; W100-034 native access-scope proof remains open. |
 | WIN-04-W100-021-023 | Implemented (portable scanner integration; Windows gates open) | Integrate opt-in supplied volume protection and storage activity | W100-021/023: opt-in supplied posture and activity under explicit volume scope; W100-022/024 still need native evidence. No replay, storage operations or native reads. |
+| C40-29A | In progress | Reject invalid supplied event-window results at the aggregate report boundary | C40-29 / 18.1; synthetic supplied rows only. |
 | C40-25A | Implemented (portable scanner integration; Windows gate open) | Enforce the supplied IIS capture window independently for role, declaration and effective configuration | C40-25 / 11.3; synthetic records only. |
 | C40-35A | Implemented (portable scanner integration; hardware gate open) | Keep PnP class and association source limits independent | C40-35 / 26.2; synthetic supplied evidence only. |
 | C40-32A | Implemented (portable scanner integration; Windows gate open) | Report bounded parser outcomes independently of supplied hashes | C40-32 / 19.7; in-memory synthetic fixtures only. |
