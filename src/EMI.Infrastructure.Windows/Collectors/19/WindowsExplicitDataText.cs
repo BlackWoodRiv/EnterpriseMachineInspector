@@ -1,12 +1,13 @@
 using System.Security.Cryptography;
 using EMI.Infrastructure.Windows.Security;
+using EMI.Domain;
 
 namespace EMI.Infrastructure.Windows.Collectors;
 
 public static class WindowsExplicitDataText
 {
-    public const int MaximumFiles = 8;
-    public const int MaximumFolders = 8;
+    public const int MaximumFiles = ExplicitTextSelectionLimits.MaximumFiles;
+    public const int MaximumFolders = ExplicitTextSelectionLimits.MaximumFolders;
     public sealed record Selection(string Root, string Name, InferenceInput Format);
 
     public static bool TrySelect(string path, IReadOnlyList<string> roots, out Selection? selected)
@@ -37,14 +38,14 @@ public static class WindowsExplicitDataText
         if (!TrySelect(path, [selected.Root], out var verified) || verified != selected)
             return Failure("ScopeRejected");
         token.ThrowIfCancellationRequested();
-        byte[] buffer = new byte[ConfigurationInference.MaximumBytes + 1];
+        byte[] buffer = new byte[ExplicitTextSelectionLimits.MaximumFileBytes + 1];
         try
         {
             using var boundary = WindowsDirectoryBoundary.OpenApprovedDataRoot(selected.Root);
             if (boundary is null) return Failure("WindowsVolumeExcluded");
             using var handle = boundary.OpenExplicitDataText(selected.Name);
             long length = WindowsDirectoryBoundary.ScopedIisConfigLength(handle);
-            if (length > ConfigurationInference.MaximumBytes) return Failure("LimitExceeded");
+            if (length > ExplicitTextSelectionLimits.MaximumFileBytes) return Failure("FileSizeLimitExceeded");
             token.ThrowIfCancellationRequested();
             using var input = new FileStream(handle, FileAccess.Read);
             int consumed = 0;
@@ -55,13 +56,13 @@ public static class WindowsExplicitDataText
                 if (read == 0) break;
                 consumed += read;
             }
-            if (consumed > ConfigurationInference.MaximumBytes) return Failure("LimitExceeded");
+            if (consumed > ExplicitTextSelectionLimits.MaximumFileBytes) return Failure("FileSizeLimitExceeded");
             if (consumed != length || WindowsDirectoryBoundary.ScopedIisConfigLength(handle) != length)
                 return Failure("SourceChanged");
             var bytes = buffer.AsMemory(0, consumed);
             int start = bytes.Span.StartsWith(new byte[] { 0xef, 0xbb, 0xbf }) ? 3 : 0;
             if (bytes.Span[start..].StartsWith("%PDF-"u8)) return Failure("UnsupportedFormat");
-            return ConfigurationInference.Check(selected.Format, bytes);
+            return ConfigurationInference.CheckExplicitFile(selected.Format, bytes);
         }
         catch (UnauthorizedAccessException) { return Failure("AccessDenied"); }
         catch (IOException) { return Failure("UnavailableOrExcluded"); }

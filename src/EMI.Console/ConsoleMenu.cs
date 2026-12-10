@@ -1,5 +1,6 @@
 using System.Globalization;
 using EMI.Application;
+using EMI.Domain;
 using EMI.Infrastructure.Windows.Collectors;
 
 internal static class ConsoleMenu
@@ -142,7 +143,8 @@ internal static class ConsoleMenu
 
     private static async Task ConfirmSelectedTextAsync(Func<string[], bool, Task<int>> runCommand)
     {
-        Console.WriteLine("Enter up to eight project folders, not entire drives. Only exact files entered below are read.");
+        Console.WriteLine(FormattableString.Invariant(
+            $"Enter up to {WindowsExplicitDataText.MaximumFolders} project folders, not entire drives. Only exact files entered below are read."));
         var folders = new List<string>();
         while (true)
         {
@@ -180,7 +182,8 @@ internal static class ConsoleMenu
         selection.Add("--confirm-data-config-files");
         if (await runCommand(["scan", .. selection, "--dry-run"], true) != 0) return;
 
-        Console.WriteLine("Only these file contents will be checked (maximum 32 KiB each):");
+        Console.WriteLine(FormattableString.Invariant(
+            $"Only these file contents will be checked (up to {WindowsExplicitDataText.MaximumFiles} files, maximum {ExplicitTextSelectionLimits.MaximumFileBytes / 1024} KiB each):"));
         foreach (var file in files) Console.WriteLine("  " + file);
         Console.Write("Read these exact files and include only normalized criterion results? [y/N]: ");
         if (!string.Equals(Console.ReadLine()?.Trim(), "y", StringComparison.OrdinalIgnoreCase)) return;

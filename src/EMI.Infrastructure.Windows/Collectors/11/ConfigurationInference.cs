@@ -1,3 +1,4 @@
+using EMI.Domain;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
@@ -89,13 +90,20 @@ public static class ConfigurationInference
     public static IReadOnlyList<InferenceCriterion> Catalog { get; } =
         Array.AsReadOnly(Rules.Select(rule => rule.Criterion).ToArray());
 
-    public static InferenceResult Check(InferenceInput format, ReadOnlyMemory<byte> bytes)
+    public static InferenceResult Check(InferenceInput format, ReadOnlyMemory<byte> bytes) =>
+        CheckWithBound(format, bytes, MaximumBytes);
+
+    // Used only after a bounded, individually approved file read; IIS and stdin retain MaximumBytes.
+    internal static InferenceResult CheckExplicitFile(InferenceInput format, ReadOnlyMemory<byte> bytes) =>
+        CheckWithBound(format, bytes, ExplicitTextSelectionLimits.MaximumFileBytes);
+
+    private static InferenceResult CheckWithBound(InferenceInput format, ReadOnlyMemory<byte> bytes, int maximumBytes)
     {
         if (!Enum.IsDefined(format)) throw new ArgumentOutOfRangeException(nameof(format));
         var rules = Rules.Where(rule => rule.Criterion.Format == format).ToArray();
         InferenceResult Result(string coverage, IReadOnlyList<InferenceFinding>? items = null) =>
             new(coverage, format, rules.Length, items ?? []);
-        if (bytes.Length > MaximumBytes) return Result("LimitExceeded");
+        if (bytes.Length > maximumBytes) return Result("LimitExceeded");
         if (bytes.IsEmpty) return Result("Empty");
         if (bytes.Span.StartsWith(new byte[] { 0xEF, 0xBB, 0xBF })) bytes = bytes[3..];
         var findings = new List<InferenceFinding>();
@@ -117,7 +125,7 @@ public static class ConfigurationInference
                         return Result("UnsupportedInput");
                     using (var input = new MemoryStream(segment.Array, segment.Offset, segment.Count, writable: false))
                     using (var xml = XmlReader.Create(input, new XmlReaderSettings
-                    { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = MaximumBytes }))
+                    { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = maximumBytes }))
                     {
                         if (xml.MoveToContent() != XmlNodeType.Element || xml.Name != "configuration" || xml.NamespaceURI.Length != 0)
                             return Result("UnsupportedShape");

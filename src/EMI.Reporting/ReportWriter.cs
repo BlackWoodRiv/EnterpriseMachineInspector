@@ -587,7 +587,7 @@ public static partial class ReportWriter
             var selectedChecks = report.Runs.Where(run => run.Collector.Id == "19").SelectMany(run => run.Result.Observations)
                 .Where(item => item.Entity.StartsWith("selectedDataText.", StringComparison.Ordinal) &&
                     item.Source == "Bounded configuration inference" && item.Classification == DataClassification.Restricted &&
-                    item.Field == "configurationInferenceCoverage").Take(8).ToArray();
+                    item.Field == "configurationInferenceCoverage").Take(ExplicitTextSelectionLimits.MaximumFiles).ToArray();
             if (selectedChecks.Length == 0)
                 page.Append("<p><strong>File content:</strong> Not assessed by the drive scan. Only metadata was checked.</p>");
             else
@@ -596,7 +596,8 @@ public static partial class ReportWriter
                 OpenGrid(page, "selected-file-coverage", "Selected text file outcomes", ["File", "Result"]);
                 for (int i = 0; i < selectedChecks.Length; i++)
                     page.Append("<tr><td>Selected file ").Append(Number(i + 1)).Append("</td><td>")
-                        .Append(Bidi(selectedChecks[i].Value as string ?? "Not recorded")).Append("</td></tr>");
+                        .Append(Bidi(selectedChecks[i].Value is "FileSizeLimitExceeded" ? "File exceeded the size limit; content was not evaluated"
+                            : selectedChecks[i].Value as string ?? "Not recorded")).Append("</td></tr>");
                 CloseGrid(page);
             }
         }

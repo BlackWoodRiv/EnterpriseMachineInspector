@@ -242,6 +242,32 @@ internal static class ReportDashboardTests
                 dataHtml.Contains("Open the Files &amp; folders summary") &&
                 !dataPanel.Contains("PHONY_INVENTORY_CANARY") && ReportValidator.Validate(data).Valid,
                 "Module 19 coverage appears independently without confusing an excluded volume with zero observed files.");
+            var many = Directory.CreateTempSubdirectory("emi-dashboard-text-batch-");
+            try
+            {
+                var maximum = ExplicitTextSelectionLimits.MaximumFileBytes;
+                var largeJson = System.Text.Encoding.UTF8.GetBytes("{}" + new string(' ', maximum - 2));
+                check(EMI.Infrastructure.Windows.Collectors.ConfigurationInference.Check(
+                        EMI.Infrastructure.Windows.Collectors.InferenceInput.Json, largeJson).Coverage == "LimitExceeded" &&
+                    EMI.Infrastructure.Windows.Collectors.ConfigurationInference.CheckExplicitFile(
+                        EMI.Infrastructure.Windows.Collectors.InferenceInput.Json, largeJson).Coverage == "Evaluated" &&
+                    EMI.Infrastructure.Windows.Collectors.ConfigurationInference.CheckExplicitFile(
+                        EMI.Infrastructure.Windows.Collectors.InferenceInput.Json, new byte[maximum + 1]).Coverage == "LimitExceeded",
+                    "Only explicit file analysis accepts 100 KiB; the default and over-limit checks remain bounded.");
+                var checks = Enumerable.Range(1, ExplicitTextSelectionLimits.MaximumFiles)
+                    .Select(i => new Observation($"selectedDataText.{i}", "configurationInferenceCoverage",
+                        i == ExplicitTextSelectionLimits.MaximumFiles ? "FileSizeLimitExceeded" : "Evaluated",
+                        "Bounded configuration inference", time, Classification: DataClassification.Restricted)).ToArray();
+                var batch = report with { Runs = [Run("19", "File system", new(RunStatus.Partial, "Explicit text files", checks))] };
+                ReportWriter.Write(batch, many);
+                string rendered = File.ReadAllText(Path.Combine(many.FullName, "index.html"));
+                check(rendered.Contains("Selected file 64") && rendered.Contains("File exceeded the size limit; content was not evaluated"),
+                    "The report keeps the final selected-file result and explains file size limits.");
+            }
+            finally
+            {
+                many.Delete(true);
+            }
             ReportWriter.Write(report with { Runs = [] }, empty);
             string emptyHtml = File.ReadAllText(Path.Combine(empty.FullName, "index.html"));
             check(emptyHtml.Contains("Classification: Internal") && emptyHtml.Contains("No module results were recorded.") &&

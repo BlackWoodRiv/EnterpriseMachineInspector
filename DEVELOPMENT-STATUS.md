@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| DATA-CONFIG-64-01 | Jarvis | 2026-12-10 | src/EMI.Domain/ExplicitTextSelectionLimits.cs, src/EMI.Infrastructure.Windows/{Collectors/19/WindowsExplicitDataText,Collectors/11/ConfigurationInference}.cs, src/EMI.Console/ConsoleMenu.cs, src/EMI.Reporting/ReportWriter.cs, tests/ConsoleMenuSmoke.py, tests/EMI.Tests/ReportDashboardTests.cs, README.md; shared: DEVELOPMENT-STATUS.md | Explicit file cap 100 KiB only; no scope or metadata budget changes. |
 
 
 
@@ -70,7 +69,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DATA-CONFIG-64-01 | In progress | Allow 64 explicitly selected folders and files consistently across menu, command, and report | Keep exact-file confirmation and nonrecursive scope. Allow 100 KiB only for confirmed project files; existing 32 KiB for other entry points. |
+| DATA-CONFIG-64-01 | Verified (portable partial) | Allow 64 explicitly selected folders and files consistently across menu, command, and report | Keep exact-file confirmation and nonrecursive scope. Allow 100 KiB only for confirmed project files; existing 32 KiB for other entry points. |
 | DATA-CONFIG-MULTIFOLDER-01 | Verified (portable partial) | Add menu option 8 and explicit file selection across up to eight folders | Exact immediate children only, at most eight files, read-only verified volume handles and normalized report results. |
 | DATA-INVENTORY-FAIR-01 | Verified (portable partial) | Add bounded per-folder fairness, prioritize configuration and text metadata, and show omissions | Keep the 20k root safety limit; attach normalized criteria for one explicit bounded text input to the same scan report. No automatic content discovery. |
 | REPORT-PRISM-NAV-02 | Verified (portable and Chromium) | Clarify Executive brief actions and add wider navigation, styled scrolling, and semantic offline icons | Preserve accessible names, mobile, print, offline CSP and recorded-evidence semantics. |
@@ -1771,3 +1770,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | REPORT-PRISM-NAV-02 | Clarify scan outcomes, widen and style the report rail, add local icons, and combine interface and IP facts in one grid | Release, 2275 portable assertions, static offline SVG policy and desktop/mobile Chromium passed. Rows without addresses remain visible and coverage statuses do not imply absence. No collector, schema or native scope change. |
 | 2026-12-10 | DATA-INVENTORY-FAIR-01 | Bound each folder's metadata candidates, prioritize configuration/text, and attach one explicitly supplied text input's criteria to the same scan bundle | Release, 2277 portable assertions, console smoke, HTML policy and local Chromium passed. The root budget remains 20,000; no implicit file content reads, raw content or PDF. Real combined Windows execution is not independently verified. |
 | 2026-12-10 | DATA-CONFIG-MULTIFOLDER-01 | Accept eight project folders in the separate content selection, show the exact-file preview, and report normalized per-file outcomes | Build, 2277 portable assertions and interactive dry-run/cancellation smoke passed. The pinned Windows content read is not independently exercised. No whole-drive or automatic descendant content scans. |
+| 2026-12-10 | DATA-CONFIG-64-01 | Raise individually confirmed batch limits to 64 folders, 64 files, and 100 KiB per file | Release and 2279 portable assertions passed; tests cover 64/65 inputs, exact size boundaries, and all report rows. Default IIS and stdin remain 32 KiB. No recursive reading, no raw content in reports, no new native scope. |

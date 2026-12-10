@@ -68,7 +68,7 @@ Get-Content -Raw -LiteralPath 'D:\Data\appsettings.json' |
     .\emi.exe scan --profile full --data-root 'D:\Data' --confirm-data-metadata --data-config-stdin json
 ```
 
-For multiple project folders, choose menu option 8 or repeat `--data-config-folder` and `--data-config-file` with `--confirm-data-config-files`. Enter the exact immediate files you authorize (up to eight across eight folders); the menu previews that list before reading. Whole drive roots, undeclared subfolders, hidden/system files, links and PDFs are excluded from this content option. The file must be chosen by the operator. This option does not discover or open arbitrary files, does not support PDF, and does not export raw text or secret values.
+For multiple project folders, choose menu option 8 or repeat `--data-config-folder` and `--data-config-file` with `--confirm-data-config-files`. Enter the exact immediate files you authorize (up to 64 across 64 explicitly selected folders, up to 100 KiB per confirmed file); the menu previews that list before reading. Whole drive roots, undeclared subfolders, hidden/system files, links and PDFs are excluded from this content option. The file must be chosen by the operator. This option does not discover or open arbitrary files, does not support PDF, and does not export raw text or secret values.
 
 ```powershell
 .\emi.exe scan --profile full --data-root D:\Data --confirm-data-metadata

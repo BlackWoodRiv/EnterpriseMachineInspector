@@ -64,7 +64,7 @@ def test_menu(command, *, progress_eof=False):
         enter("n")
         expect("Select an option:")
         enter("8")
-        expect("Enter up to eight project folders")
+        expect("Enter up to 64 project folders")
         expect("Project folder (blank to finish):")
         enter(r"D:\ProjectA")
         expect("Project folder (blank to finish):")
@@ -454,11 +454,14 @@ def main():
                                 capture_output=True, text=True, timeout=10)
         assert denied.returncode == 2, "Unselected, nested and unsupported files must not be accepted"
     content_only = ["scan", "--module", "19", "--confirm-data-config-files", "--dry-run"]
-    for i in range(1, 9):
+    for i in range(1, 65):
         folder = f"D:\\Project{i}"
         content_only += ["--data-config-folder", folder, "--data-config-file", folder + "\\notes.txt"]
-    eight = subprocess.run([*command, *content_only], capture_output=True, text=True, timeout=10)
-    assert eight.returncode == 0 and json.loads(eight.stdout)[0]["availability"] == "Partial"
+    sixty_four = subprocess.run([*command, *content_only], capture_output=True, text=True, timeout=10)
+    assert sixty_four.returncode == 0 and json.loads(sixty_four.stdout)[0]["availability"] == "Partial"
+    for extra in (["--data-config-folder", r"D:\Project65"], ["--data-config-file", r"D:\Project64\second.txt"]):
+        over = subprocess.run([*command, *content_only, *extra], capture_output=True, text=True, timeout=10)
+        assert over.returncode == 2, "The 65th folder or file must be rejected before any content is read"
     default_data = subprocess.run([*command, "scan", "--module", "19", "--dry-run"], capture_output=True,
                                   text=True, timeout=10)
     assert json.loads(default_data.stdout)[0]["availability"] == "NotSupported", "Default scans must not enable inventory"
