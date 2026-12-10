@@ -1,0 +1,95 @@
+using EMI.Abstractions;
+using EMI.Domain;
+
+namespace EMI.Application.Analysis;
+
+public sealed record ApprovedSuppliedOsScope(Guid Scope, Guid Snapshot, DateTimeOffset StartsAt, DateTimeOffset ExpiresAt,
+    IReadOnlyList<SupplementalOsSource> SupplementalSources, bool IncludeRecovery);
+public sealed record SuppliedOsSupplementalSnapshot(Guid Snapshot, IReadOnlyList<SuppliedSupplementalOsInventory> Samples);
+public readonly record struct SuppliedOsScanInputs(
+    SuppliedOsSupplementalSnapshot? Supplemental = null,
+    SuppliedRecoveryObservation<bool>? RecoveryConfiguration = null,
+    SuppliedRecoveryObservation<RecoveryAvailability>? RecoveryAvailability = null);
+
+/// <summary>Uses already supplied operating-system evidence in a scan. Has no default provider and never invokes recovery.</summary>
+public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
+    Func<ApprovedSuppliedOsScope, CancellationToken, ValueTask<SuppliedOsScanInputs>> provider,
+    TimeProvider clock) : ICollector
+{
+    private static readonly int SourceCount = Enum.GetValues<SupplementalOsSource>().Length;
+    private readonly ApprovedSuppliedOsScope? scope = Freeze(approval);
+    private readonly Func<ApprovedSuppliedOsScope, CancellationToken, ValueTask<SuppliedOsScanInputs>> read =
+        provider ?? throw new ArgumentNullException(nameof(provider));
+    private readonly TimeProvider time = clock ?? throw new ArgumentNullException(nameof(clock));
+
+    public CollectorDescriptor Descriptor { get; } = new("02", "Operating system");
+
+    public async Task<Collection> CollectAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var started = time.GetUtcNow();
+        if (scope is not { } approved || started < approved.StartsAt || started >= approved.ExpiresAt)
+            return new(RunStatus.Skipped, "An active explicit scope is required for supplied operating-system evidence.",
+                [], "OsEvidenceScopeNotApproved");
+
+        var supplied = await read(approved, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        var asOf = time.GetUtcNow();
+        if (asOf < started || asOf >= approved.ExpiresAt)
+            return new(RunStatus.Partial, "The approved operating-system evidence window closed before acceptance.",
+                [], "OsEvidenceWindowClosed");
+
+        var rows = new List<Observation>();
+        if (approved.SupplementalSources.Count != 0)
+        {
+            var supplemental = supplied.Supplemental;
+            if (supplemental is null)
+                Add("supplemental", ApprovedOsSupplementalInventory.Project(approved.Scope, approved.SupplementalSources, [], asOf));
+            else if (supplemental.Snapshot != approved.Snapshot || supplemental.Samples is null ||
+                supplemental.Samples.Count > SourceCount * 2)
+                Add("supplemental", new(RunStatus.Partial, "The supplied supplemental snapshot or budget did not match.", [],
+                    "OsSupplementalScopeOrLimit"));
+            else
+            {
+                var bounded = supplemental.Samples.Take(SourceCount * 2 + 1).ToArray();
+                if (bounded.Length > SourceCount * 2)
+                    Add("supplemental", new(RunStatus.Partial, "Too many supplemental sources.", [], "OsSupplementalLimit"));
+                else
+                {
+                    var permitted = bounded.Where(sample => sample is not null && sample.Scope == approved.Scope &&
+                        sample.ObservedAt >= approved.StartsAt && sample.ObservedAt <= asOf &&
+                        approved.SupplementalSources.Contains(sample.Source)).ToArray();
+                    var report = ApprovedOsSupplementalInventory.Project(approved.Scope, approved.SupplementalSources, permitted, asOf);
+                    Add("supplemental", bounded.Length != permitted.Length ? report with { Status = RunStatus.Partial } : report);
+                }
+            }
+        }
+
+        if (approved.IncludeRecovery)
+            Add("recovery", ApprovedOsRecoveryReport.Project(approved.Scope, approved.Snapshot, approved.StartsAt, asOf,
+                supplied.RecoveryConfiguration, supplied.RecoveryAvailability));
+
+        return new(RunStatus.Partial, "Approved supplied operating-system evidence only. No live operating-system or recovery query.",
+            rows.AsReadOnly());
+
+        void Add(string group, Collection report)
+        {
+            rows.Add(new("os.approvedCoverage", group, report.Status.ToString(),
+                "Supplied operating-system source coverage", asOf, EvidenceType: "Inferred",
+                Classification: DataClassification.Restricted));
+            rows.AddRange(report.Observations);
+        }
+    }
+
+    private static ApprovedSuppliedOsScope? Freeze(ApprovedSuppliedOsScope? scope)
+    {
+        if (scope is null || scope.Scope == Guid.Empty || scope.Snapshot == Guid.Empty || scope.StartsAt == default ||
+            scope.ExpiresAt <= scope.StartsAt || scope.SupplementalSources is null ||
+            scope.SupplementalSources.Count > SourceCount || scope.SupplementalSources.Any(source => !Enum.IsDefined(source)) ||
+            scope.SupplementalSources.Distinct().Count() != scope.SupplementalSources.Count ||
+            !scope.IncludeRecovery && scope.SupplementalSources.Count == 0)
+            return null;
+
+        return scope with { SupplementalSources = Array.AsReadOnly(scope.SupplementalSources.ToArray()) };
+    }
+}

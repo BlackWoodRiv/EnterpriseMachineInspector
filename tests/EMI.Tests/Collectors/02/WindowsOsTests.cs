@@ -1,3 +1,4 @@
+using EMI.Application;
 using EMI.Reporting;
 using System.Text.Json;
 using EMI.Application.Analysis;
@@ -14,6 +15,7 @@ internal static class WindowsOsTests
         await CheckApprovedServicingAsync(check);
         CheckScopedSupplementalInventory(check);
         CheckApprovedRecoveryEvidence(check);
+        await CheckScopedOsCollectorAsync(check);
         var installTime = now.AddDays(-30);
         var runtime = new WindowsOsCollector.RuntimeSnapshot(new Version(10, 0, 26100), Architecture.X64,
             345_678, now, 2);
@@ -186,6 +188,93 @@ internal static class WindowsOsTests
             check(reads == 1, "Cancellation prevents further OS registry reads");
         }
     }
+    private static async Task CheckScopedOsCollectorAsync(Action<bool, string> check)
+    {
+        var scope = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        var foreign = Guid.NewGuid();
+        var at = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        var clock = new OsFixtureClock(at);
+        var selection = new[] { SupplementalOsSource.OptionalFeature };
+        var approval = new ApprovedSuppliedOsScope(scope, snapshot, at.AddMinutes(-1), at.AddMinutes(1),
+            selection, IncludeRecovery: true);
+        var configured = new SuppliedRecoveryObservation<bool>(scope, snapshot, at, RecoverySourceCoverage.Observed, true);
+        var available = new SuppliedRecoveryObservation<RecoveryAvailability>(scope, snapshot, at,
+            RecoverySourceCoverage.Observed, RecoveryAvailability.Available);
+        var supplemental = new SuppliedOsSupplementalSnapshot(snapshot, [
+            new(scope, SupplementalOsSource.OptionalFeature, at, SupplementalOsCoverage.Complete,
+                [new(SupplementalOsItem.WslFeature, "Disabled")]),
+            new(scope, SupplementalOsSource.Sdk, at, SupplementalOsCoverage.Complete,
+                [new(SupplementalOsItem.DotNetSdk, "8.0.456")])
+        ]);
+        int calls = 0;
+        bool original = false;
+        ValueTask<SuppliedOsScanInputs> Supply(ApprovedSuppliedOsScope grant, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            calls++;
+            original = grant.SupplementalSources.SequenceEqual([SupplementalOsSource.OptionalFeature]);
+            return ValueTask.FromResult(new SuppliedOsScanInputs(supplemental, configured, available));
+        }
+
+        var blank = new ScopedOsEvidenceCollector(approval with { Snapshot = Guid.Empty }, Supply, clock);
+        var expired = new ScopedOsEvidenceCollector(approval with { ExpiresAt = at }, Supply, clock);
+        check((await blank.CollectAsync(default)).Status == RunStatus.Skipped &&
+              (await expired.CollectAsync(default)).Status == RunStatus.Skipped && calls == 0,
+            "An absent or expired operating-system approval cannot invoke a provider.");
+
+        var valid = new ScopedOsEvidenceCollector(approval, Supply, clock);
+        selection[0] = SupplementalOsSource.Sdk;
+        var scan = await new Scanner(new CollectorRegistry([valid]), clock)
+            .ScanAsync("fixture-machine", "custom", [valid.Descriptor], default);
+        var rows = scan.Runs.Single().Result.Observations;
+        check(scan.Status == RunStatus.Partial && original && calls == 1 &&
+            rows.Any(row => row is { Entity: "os.supplemental.OptionalFeature.WslFeature", Field: "observedValue", Value: "Disabled" }) &&
+            rows.Any(row => row is { Field: "comparison", Value: "EnabledAndObservedAvailable" }) &&
+            rows.All(row => row.Value is not "8.0.456"),
+            "A standard scan preserves the approved selection and never admits an unapproved source.");
+
+        var folder = Directory.CreateTempSubdirectory("emi-approved-scoped-os-");
+        try
+        {
+            ReportWriter.Write(scan, folder);
+            var report = ReportValidator.LoadSnapshot(folder);
+            string html = File.ReadAllText(Path.Combine(folder.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(folder.FullName, "summary.json"));
+            check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("EnabledAndObservedAvailable", StringComparison.Ordinal) &&
+                html.Contains("WslFeature", StringComparison.Ordinal) &&
+                new[] {scope.ToString(), snapshot.ToString(), "8.0.456"}.All(token =>
+                    !html.Contains(token, StringComparison.OrdinalIgnoreCase) && !json.Contains(token, StringComparison.OrdinalIgnoreCase)),
+                "Validated HTML/JSON show separate authorized sources, not scope IDs or unapproved additions.");
+        }
+        finally { folder.Delete(recursive: true); }
+
+        var independent = new ScopedOsEvidenceCollector(approval with
+            { SupplementalSources = [SupplementalOsSource.OptionalFeature] }, (_, _) => ValueTask.FromResult(
+                new SuppliedOsScanInputs(supplemental with { Snapshot = foreign }, configured, available)), clock);
+        var reportWithMissingSource = await independent.CollectAsync(default);
+        check(reportWithMissingSource.Observations.Any(row => row is
+                { Entity: "os.approvedCoverage", Field: "supplemental", Value: "Partial" }) &&
+            reportWithMissingSource.Observations.Any(row => row is
+                { Field: "comparison", Value: "EnabledAndObservedAvailable" }),
+            "An unmatched supplemental snapshot does not discard independent valid recovery evidence.");
+
+        var late = new ScopedOsEvidenceCollector(approval, (_, _) =>
+        {
+            clock.Now = approval.ExpiresAt;
+            return ValueTask.FromResult(new SuppliedOsScanInputs(supplemental, configured, available));
+        }, clock);
+        check((await late.CollectAsync(default)) is { ErrorCode: "OsEvidenceWindowClosed", Observations.Count: 0 },
+            "Expiration during collection rejects the supplied evidence before export.");
+    }
+
+    private sealed class OsFixtureClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
     private static void CheckApprovedRecoveryEvidence(Action<bool, string> check)
     {
         var scope = Guid.NewGuid();
