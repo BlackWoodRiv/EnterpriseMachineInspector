@@ -91,12 +91,85 @@ internal static class WindowsSoftwareTests
         check(invalid.Observations.Any(row => row is { Field: "evidenceCoverage", Value: "ScopeMismatch" }) &&
             invalid.Observations.All(row => row.Field != "declaredVersion") &&
             invalid.Observations.Any(row => row is { Field: "observedInstalledPackageCount", Value: 2 }) &&
-            invalid.Observations.Any(row => row is { Field: "portableMarkerCount", Value: null, ValueStatus: "InvalidEvidence" }),
+            invalid.Observations.Any(row => row is { Field: "portableMarkerCount", Value: null, ValueStatus: "LimitExceeded" }),
             "The wrong package snapshot and out-of-budget marker count disclose no evidence values.");
 
         clock.Utc = approval.ExpiresAt;
         check((await collector.CollectAsync(default)).Status == RunStatus.Skipped && calls == 4,
             "An expired software scope invokes no provider.");
+    }
+
+    private static async Task CheckSoftwareCoverageAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        var clock = new SoftwareFixtureClock(now);
+        var approval = new ApprovedSoftwareInventoryScope(Guid.NewGuid(), Guid.NewGuid(), now.AddMinutes(-1),
+            now.AddMinutes(1), ApprovedSoftwareInventorySources.PackageDeclaration |
+            ApprovedSoftwareInventorySources.EnabledFeatures | ApprovedSoftwareInventorySources.PortableMarkers |
+            ApprovedSoftwareInventorySources.InstalledPackages);
+        SuppliedPackageDeclaration Package(MsixManifestReadStatus status, ReadOnlyMemory<byte> bytes = default) =>
+            new(approval.Scope, approval.Snapshot, now, status, bytes);
+        SuppliedInventoryCount Count(SuppliedInventoryCountCoverage coverage, int? count = null) =>
+            new(approval.Scope, approval.Snapshot, now, coverage, count);
+
+        foreach (var (package, expectedState, expectedParse, expectedRead) in new[]
+        {
+            (Package(MsixManifestReadStatus.AccessDenied), "NotAccessible", null, "AccessDenied"),
+            (Package(MsixManifestReadStatus.Unavailable), "Unresolved", null, "Unavailable"),
+            (Package(MsixManifestReadStatus.NotCollected), "NotCollected", null, "NotCollected"),
+            (Package(MsixManifestReadStatus.Read), "Missing", "Absent", "Read"),
+            (Package(MsixManifestReadStatus.Read, "<badEMI_CANARY"u8.ToArray()), "InvalidXml", "InvalidXml", "Read"),
+            (Package(MsixManifestReadStatus.Read, new byte[MsixManifestSummary.MaximumBytes + 1]),
+                "LimitExceeded", "LimitExceeded", "Read"),
+            (Package(MsixManifestReadStatus.NotCollected, "<badEMI_CANARY"u8.ToArray()), "InvalidEvidence", null, null)
+        })
+        {
+            var input = new SuppliedSoftwareInventoryInputs(package,
+                Count(SuppliedInventoryCountCoverage.Observed, 8193),
+                Count(SuppliedInventoryCountCoverage.AccessDenied, 42),
+                Count(SuppliedInventoryCountCoverage.Observed, 0));
+            var collector = new ScopedSoftwareInventoryCollector(approval, (_, _) => ValueTask.FromResult(input), clock);
+            var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+                .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+            var report = scan.Runs.Single().Result;
+            var rows = report.Observations;
+            const string declaration = "software.approvedPackageDeclaration";
+            Observation? Find(string entity, string field) =>
+                rows.SingleOrDefault(r => r.Entity == entity && r.Field == field);
+
+            check(report.Status == RunStatus.Partial &&
+                Equals(Find(declaration, "evidenceCoverage")?.Value, expectedState) &&
+                Equals(Find(declaration, "sourceReadStatus")?.Value, expectedRead) &&
+                Equals(Find(declaration, "manifestStatus")?.Value, expectedParse) &&
+                rows.Where(r => r.Entity == declaration &&
+                    r.Field is "declaredVersion" or "declaredArchitecture" or "applicationDeclarations" or "packageDependencyDeclarations")
+                    .All(r => r.Value is null),
+                $"Supplied package coverage is {expectedState}; it never invents declaration values.");
+
+            check(Find("software.approvedFeatures", "evidenceCoverage")?.Value is "LimitExceeded" &&
+                Find("software.approvedFeatures", "enabledFeatureCount") is { Value: null, ValueStatus: "LimitExceeded" } &&
+                Find("software.approvedPortableMarkers", "evidenceCoverage")?.Value is "InvalidEvidence" &&
+                Find("software.approvedPortableMarkers", "portableMarkerCount") is { Value: null, ValueStatus: "InvalidEvidence" } &&
+                Find("software.approvedInstalledPackages", "observedInstalledPackageCount") is
+                    { Value: 0, ValueStatus: "Present", EvidenceType: "Observed" },
+                "Over-budget observations, contradictory counts and valid observed zero stay independent.");
+
+            var json = JsonSerializer.Serialize(scan, ReportWriter.Json);
+            check(json.Contains(expectedState, StringComparison.Ordinal) &&
+                json.Contains("observedInstalledPackageCount", StringComparison.Ordinal) &&
+                !json.Contains("EMI_CANARY", StringComparison.Ordinal) &&
+                !json.Contains("8193", StringComparison.Ordinal),
+                "The standard JSON projection retains coverage without publishing rejected counts or raw declarations.");
+        }
+
+        var boundaries = new SuppliedSoftwareInventoryInputs(EnabledFeatures: Count(SuppliedInventoryCountCoverage.Observed, 8192),
+            PortableMarkers: Count(SuppliedInventoryCountCoverage.Unsupported));
+        var boundaryCollector = new ScopedSoftwareInventoryCollector(approval, (_, _) => ValueTask.FromResult(boundaries), clock);
+        var boundaryRows = (await boundaryCollector.CollectAsync(default)).Observations;
+        check(boundaryRows.Any(r => r is { Field: "enabledFeatureCount", Value: 8192, ValueStatus: "Present" }) &&
+            boundaryRows.Any(r => r is { Field: "portableMarkerCount", Value: null, ValueStatus: "NotSupported" }) &&
+            boundaryRows.Any(r => r is { Field: "observedInstalledPackageCount", Value: null, ValueStatus: "NotCollected" }),
+            "The exact count budget is accepted while unsupported and absent counts remain blank.");
     }
 
     private sealed class SoftwareFixtureClock(DateTimeOffset utc) : TimeProvider
@@ -109,6 +182,7 @@ internal static class WindowsSoftwareTests
     {
         CheckSuppliedArchitecture(check);
         await CheckScopedSoftwareInventoryAsync(check);
+        await CheckSoftwareCoverageAsync(check);
         var collector = new WindowsSoftwareCollector(() => true, () =>
         [
             new RegistrySource("machine", _ =>

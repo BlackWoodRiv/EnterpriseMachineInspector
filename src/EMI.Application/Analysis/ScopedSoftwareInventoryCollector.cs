@@ -58,19 +58,40 @@ public sealed class ScopedSoftwareInventoryCollector(ApprovedSoftwareInventorySc
             const string entity = "software.approvedPackageDeclaration";
             const string source = "Scoped supplied MSIX/AppX declaration";
             var package = supplied.Package;
-            string state = package switch
+            Collection? declaration = null;
+            string state;
+            if (package is null)
+                state = "NotCollected";
+            else if (ScopeState(package.Scope, package.Snapshot, package.CapturedAt) is { } problem)
+                state = problem;
+            else if (!Enum.IsDefined(package.ReadStatus) ||
+                (package.ReadStatus != MsixManifestReadStatus.Read && !package.Manifest.IsEmpty))
+                state = "InvalidEvidence";
+            else
             {
-                null => "NotCollected",
-                _ when ScopeState(package.Scope, package.Snapshot, package.CapturedAt) is { } problem => problem,
-                _ when !Enum.IsDefined(package.ReadStatus) ||
-                    (package.ReadStatus != MsixManifestReadStatus.Read && !package.Manifest.IsEmpty) => "InvalidEvidence",
-                _ => package.ReadStatus.ToString()
-            };
+                declaration = MsixManifestSummary.CreateReport(package.ReadStatus, package.Manifest,
+                    package.CapturedAt.ToUniversalTime());
+                // Reading bytes is not the same as successfully interpreting a declaration.
+                state = package.ReadStatus switch
+                {
+                    MsixManifestReadStatus.AccessDenied => "NotAccessible",
+                    MsixManifestReadStatus.NotCollected => "NotCollected",
+                    MsixManifestReadStatus.Unavailable => "Unresolved",
+                    _ => declaration.Observations.Single(row => row.Field == "manifestStatus").Value switch
+                    {
+                        nameof(MsixManifestStatus.Observed) => "Present",
+                        nameof(MsixManifestStatus.Absent) => "Missing",
+                        string manifestStatus => manifestStatus,
+                        _ => "Unresolved"
+                    }
+                };
+            }
+
             rows.Add(new(entity, "evidenceCoverage", state, source, now,
                 EvidenceType: "Inferred", Classification: DataClassification.Restricted));
-            if (state == nameof(MsixManifestReadStatus.Read))
-                rows.AddRange(MsixManifestSummary.CreateReport(package!.ReadStatus, package.Manifest, package.CapturedAt.ToUniversalTime())
-                    .Observations.Select(row => row with { Entity = entity, Classification = DataClassification.Restricted }));
+            if (declaration is not null)
+                rows.AddRange(declaration.Observations.Select(row =>
+                    row with { Entity = entity, Classification = DataClassification.Restricted }));
         }
         if (allowed.Sources.HasFlag(ApprovedSoftwareInventorySources.EnabledFeatures))
             AddCount("software.approvedFeatures", "Supplied enabled Windows feature count", "enabledFeatureCount", supplied.EnabledFeatures);
@@ -94,6 +115,7 @@ public sealed class ScopedSoftwareInventoryCollector(ApprovedSoftwareInventorySc
                 null => "NotCollected",
                 _ when ScopeState(evidence.Scope, evidence.Snapshot, evidence.CapturedAt) is { } problem => problem,
                 { Coverage: SuppliedInventoryCountCoverage.Observed, Count: >= 0 and <= MaximumCount } => "Present",
+                { Coverage: SuppliedInventoryCountCoverage.Observed, Count: > MaximumCount } => "LimitExceeded",
                 { Coverage: SuppliedInventoryCountCoverage.AccessDenied, Count: null } => "NotAccessible",
                 { Coverage: SuppliedInventoryCountCoverage.Unsupported, Count: null } => "NotSupported",
                 { Coverage: SuppliedInventoryCountCoverage.NotCollected, Count: null } => "NotCollected",
