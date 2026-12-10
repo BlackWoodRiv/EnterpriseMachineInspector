@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| DATA-CONTENT-WORKSPACE-01 | Dot | 2026-12-10 13:32 | ConsoleMenu.cs, ReportWriter.cs, related smoke/fixture tests and README. Overlap risk: Module 19 console/dashboard ownership only; do not touch FS-19G, collectors, rules, or safety gates. | Independent of native acceptance. |
 
 
 
