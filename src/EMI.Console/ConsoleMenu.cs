@@ -23,6 +23,7 @@ internal static class ConsoleMenu
                   4. Module delivery progress  Show evidence across all 40 modules
                   5. Check local permissions   Show current access and capabilities
                   7. Inspect a data drive      Module 19; explicit metadata-only scope
+                  8. Check selected text files  Choose project folders and confirm exact files
                 """);
             ConsoleTheme.WriteLine("  SAVED REPORTS", ConsoleColor.Yellow);
             Console.WriteLine("""
@@ -61,6 +62,9 @@ internal static class ConsoleMenu
                     break;
                 case "7":
                     await ConfirmDataInventoryAsync(runCommand);
+                    break;
+                case "8":
+                    await ConfirmSelectedTextAsync(runCommand);
                     break;
                 default:
                     Console.WriteLine("Choose a numbered option.");
@@ -134,6 +138,56 @@ internal static class ConsoleMenu
         await runCommand(output.Length == 0
             ? ["scan", .. selection, "--confirm-data-metadata"]
             : ["scan", .. selection, "--confirm-data-metadata", "--output", output], true);
+    }
+
+    private static async Task ConfirmSelectedTextAsync(Func<string[], bool, Task<int>> runCommand)
+    {
+        Console.WriteLine("Enter up to eight project folders, not entire drives. Only exact files entered below are read.");
+        var folders = new List<string>();
+        while (true)
+        {
+            Console.Write("Project folder (blank to finish): ");
+            var input = Console.ReadLine()?.Trim();
+            if (input is null) return;
+            if (input.Length == 0) break;
+            if (folders.Count >= WindowsExplicitDataText.MaximumFolders)
+            {
+                Console.WriteLine("Folder limit reached. Press Enter to continue or close the prompt to cancel.");
+                continue;
+            }
+            if (!WindowsDataMetadataInventory.TryNormalizeRoot(input, out var folder) || folder.Length <= 3 ||
+                folders.Contains(folder, StringComparer.OrdinalIgnoreCase))
+            {
+                Console.WriteLine("Enter a distinct, complete project folder path, not a drive letter.");
+                continue;
+            }
+            folders.Add(folder);
+        }
+        if (folders.Count == 0) return;
+        List<string> selection = ["--module", "19", .. folders.SelectMany(folder => new[] { "--data-config-folder", folder })];
+        var files = new List<string>();
+        for (int i = 0; i < WindowsExplicitDataText.MaximumFiles; i++)
+        {
+            Console.Write("Full path of an exact text file (blank to finish): ");
+            var path = Console.ReadLine()?.Trim();
+            if (path is null) return;
+            if (path.Length == 0) break;
+            files.Add(path);
+            selection.Add("--data-config-file");
+            selection.Add(path);
+        }
+        if (files.Count == 0) return;
+        selection.Add("--confirm-data-config-files");
+        if (await runCommand(["scan", .. selection, "--dry-run"], true) != 0) return;
+
+        Console.WriteLine("Only these file contents will be checked (maximum 32 KiB each):");
+        foreach (var file in files) Console.WriteLine("  " + file);
+        Console.Write("Read these exact files and include only normalized criterion results? [y/N]: ");
+        if (!string.Equals(Console.ReadLine()?.Trim(), "y", StringComparison.OrdinalIgnoreCase)) return;
+        Console.Write("Existing output directory (Enter for the default): ");
+        var output = Console.ReadLine()?.Trim();
+        if (output is null) return;
+        await runCommand(output.Length == 0 ? ["scan", .. selection] : ["scan", .. selection, "--output", output], true);
     }
 
     private static string[]? ReadDataRoots()

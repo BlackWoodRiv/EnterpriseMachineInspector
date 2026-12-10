@@ -1,0 +1,73 @@
+using System.Security.Cryptography;
+using EMI.Infrastructure.Windows.Security;
+
+namespace EMI.Infrastructure.Windows.Collectors;
+
+public static class WindowsExplicitDataText
+{
+    public const int MaximumFiles = 8;
+    public const int MaximumFolders = 8;
+    public sealed record Selection(string Root, string Name, InferenceInput Format);
+
+    public static bool TrySelect(string path, IReadOnlyList<string> roots, out Selection? selected)
+    {
+        selected = null;
+        if (!WindowsDataMetadataInventory.TryNormalizeRoot(path, out var full) || full.Length <= 3)
+            return false;
+        int split = full.LastIndexOf('\\');
+        string root = split == 2 ? full[..3] : full[..split];
+        string name = full[(split + 1)..];
+        if (root.Length <= 3 || !roots.Contains(root, StringComparer.Ordinal) || name.StartsWith('.'))
+            return false; // Exact, immediate child of an explicitly selected folder, never a drive root.
+        InferenceInput? format = Path.GetExtension(name).ToLowerInvariant() switch
+        {
+            ".json" => InferenceInput.Json,
+            ".xml" or ".config" => InferenceInput.Xml,
+            ".txt" or ".md" or ".ini" or ".yaml" or ".yml" or ".toml" or ".properties" or ".cnf" => InferenceInput.Text,
+            _ => null
+        };
+        if (format is null) return false;
+        selected = new(root, name, format.Value);
+        return true;
+    }
+
+    public static InferenceResult Read(Selection selected, CancellationToken token)
+    {
+        var path = selected.Root + "\\" + selected.Name;
+        if (!TrySelect(path, [selected.Root], out var verified) || verified != selected)
+            return Failure("ScopeRejected");
+        token.ThrowIfCancellationRequested();
+        byte[] buffer = new byte[ConfigurationInference.MaximumBytes + 1];
+        try
+        {
+            using var boundary = WindowsDirectoryBoundary.OpenApprovedDataRoot(selected.Root);
+            if (boundary is null) return Failure("WindowsVolumeExcluded");
+            using var handle = boundary.OpenExplicitDataText(selected.Name);
+            long length = WindowsDirectoryBoundary.ScopedIisConfigLength(handle);
+            if (length > ConfigurationInference.MaximumBytes) return Failure("LimitExceeded");
+            token.ThrowIfCancellationRequested();
+            using var input = new FileStream(handle, FileAccess.Read);
+            int consumed = 0;
+            while (consumed < buffer.Length)
+            {
+                token.ThrowIfCancellationRequested();
+                int read = input.Read(buffer.AsSpan(consumed));
+                if (read == 0) break;
+                consumed += read;
+            }
+            if (consumed > ConfigurationInference.MaximumBytes) return Failure("LimitExceeded");
+            if (consumed != length || WindowsDirectoryBoundary.ScopedIisConfigLength(handle) != length)
+                return Failure("SourceChanged");
+            var bytes = buffer.AsMemory(0, consumed);
+            int start = bytes.Span.StartsWith(new byte[] { 0xef, 0xbb, 0xbf }) ? 3 : 0;
+            if (bytes.Span[start..].StartsWith("%PDF-"u8)) return Failure("UnsupportedFormat");
+            return ConfigurationInference.Check(selected.Format, bytes);
+        }
+        catch (UnauthorizedAccessException) { return Failure("AccessDenied"); }
+        catch (IOException) { return Failure("UnavailableOrExcluded"); }
+        catch (NotSupportedException) { return Failure("Unsupported"); }
+        finally { CryptographicOperations.ZeroMemory(buffer); }
+
+        InferenceResult Failure(string reason) => new(reason, selected.Format, ConfigurationInference.Catalog.Count, []);
+    }
+}

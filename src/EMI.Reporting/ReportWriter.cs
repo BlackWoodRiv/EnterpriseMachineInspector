@@ -583,7 +583,23 @@ public static partial class ReportWriter
             page.Append("<p><strong>Supplied file content:</strong> ").Append(Bidi(suppliedOutcome))
                 .Append(". Only the explicit input was checked. <a href=\"#findings-heading\">See the criterion results and evidence</a>.</p>");
         else
-            page.Append("<p><strong>File content:</strong> Not assessed by the drive scan. Only metadata was checked.</p>");
+        {
+            var selectedChecks = report.Runs.Where(run => run.Collector.Id == "19").SelectMany(run => run.Result.Observations)
+                .Where(item => item.Entity.StartsWith("selectedDataText.", StringComparison.Ordinal) &&
+                    item.Source == "Bounded configuration inference" && item.Classification == DataClassification.Restricted &&
+                    item.Field == "configurationInferenceCoverage").Take(8).ToArray();
+            if (selectedChecks.Length == 0)
+                page.Append("<p><strong>File content:</strong> Not assessed by the drive scan. Only metadata was checked.</p>");
+            else
+            {
+                page.Append("<p><strong>Confirmed file content:</strong> Only individually approved files were eligible for reading. <a href=\"#findings-heading\">See criterion results</a>.</p>");
+                OpenGrid(page, "selected-file-coverage", "Selected text file outcomes", ["File", "Result"]);
+                for (int i = 0; i < selectedChecks.Length; i++)
+                    page.Append("<tr><td>Selected file ").Append(Number(i + 1)).Append("</td><td>")
+                        .Append(Bidi(selectedChecks[i].Value as string ?? "Not recorded")).Append("</td></tr>");
+                CloseGrid(page);
+            }
+        }
         if (dataRuns.Length == 0)
             page.Append("<p>No scoped file and folder results were recorded in this scan.</p>");
         else

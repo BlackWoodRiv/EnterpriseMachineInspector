@@ -63,6 +63,24 @@ def test_menu(command, *, progress_eof=False):
         expect("Start metadata-only inspection of these data roots?")
         enter("n")
         expect("Select an option:")
+        enter("8")
+        expect("Enter up to eight project folders")
+        expect("Project folder (blank to finish):")
+        enter(r"D:\ProjectA")
+        expect("Project folder (blank to finish):")
+        enter(r"E:\ProjectB")
+        expect("Project folder (blank to finish):")
+        enter("")
+        expect("Full path of an exact text file (blank to finish):")
+        enter(r"D:\ProjectA\appsettings.json")
+        expect("Full path of an exact text file (blank to finish):")
+        enter(r"E:\ProjectB\notes.txt")
+        expect("Full path of an exact text file (blank to finish):")
+        enter("")
+        preview = expect("Read these exact files and include only normalized criterion results?")
+        assert r"D:\ProjectA\appsettings.json" in preview and r"E:\ProjectB\notes.txt" in preview
+        enter("n")
+        expect("Select an option:")
         enter("1")
         full_prompt = expect("Profile number (Enter for quick, 0 to cancel):")
         assert "Full scan" in full_prompt and "all 40 catalog modules" in full_prompt
@@ -426,6 +444,21 @@ def main():
     pdf = subprocess.run([*command, "inspect-config", "--format", "text"], input="%PDF-1.7\nfixture",
                          capture_output=True, text=True, timeout=10)
     assert pdf.returncode == 1 and json.loads(pdf.stdout)["coverage"] == "UnsupportedFormat"
+    multiple = ["scan", "--profile", "full", "--data-root", r"D:\ProjectA", "--data-root", r"E:\ProjectB",
+                "--confirm-data-metadata", "--data-config-file", r"D:\ProjectA\appsettings.json",
+                "--data-config-file", r"E:\ProjectB\notes.txt", "--confirm-data-config-files", "--dry-run"]
+    multifolder = subprocess.run([*command, *multiple], capture_output=True, text=True, timeout=10)
+    assert multifolder.returncode == 0 and len(json.loads(multifolder.stdout)) == 40
+    for invalid in (r"E:\ProjectB\nested\notes.txt", r"E:\Outside\notes.txt", r"E:\ProjectB\manual.pdf"):
+        denied = subprocess.run([*command, *[invalid if arg == r"E:\ProjectB\notes.txt" else arg for arg in multiple]],
+                                capture_output=True, text=True, timeout=10)
+        assert denied.returncode == 2, "Unselected, nested and unsupported files must not be accepted"
+    content_only = ["scan", "--module", "19", "--confirm-data-config-files", "--dry-run"]
+    for i in range(1, 9):
+        folder = f"D:\\Project{i}"
+        content_only += ["--data-config-folder", folder, "--data-config-file", folder + "\\notes.txt"]
+    eight = subprocess.run([*command, *content_only], capture_output=True, text=True, timeout=10)
+    assert eight.returncode == 0 and json.loads(eight.stdout)[0]["availability"] == "Partial"
     default_data = subprocess.run([*command, "scan", "--module", "19", "--dry-run"], capture_output=True,
                                   text=True, timeout=10)
     assert json.loads(default_data.stdout)[0]["availability"] == "NotSupported", "Default scans must not enable inventory"

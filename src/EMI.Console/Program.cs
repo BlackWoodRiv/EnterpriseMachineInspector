@@ -37,6 +37,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] [--iis-peer-parent LOCAL_DIRECTORY] [--iis-topology-stdin] --confirm-iis-metadata [--confirm-iis-config-content] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 19 --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --profile full --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--data-config-stdin json|xml|text] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --profile full --data-config-folder LOCAL_PROJECT_FOLDER --data-config-file EXACT_FILE --confirm-data-config-files
       emi inspect-config --format json|xml|text [--output EXISTING_LOCAL_DIRECTORY]
       emi inspect-config --list-rules
       emi validate --report DIRECTORY
@@ -175,6 +176,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     var dataRoots = new List<string>();
     bool confirmDataMetadata = false;
     InferenceInput? dataConfigurationFormat = null;
+    var suppliedFilePaths = new List<string>();
+    var contentFolders = new List<string>();
+    bool confirmConfigurationFiles = false;
     for (int i = 1; i < args.Length; i++)
     {
         switch (args[i])
@@ -219,6 +223,20 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                     return InvalidArguments();
                 dataRoots.Add(dataRoot);
                 break;
+            case "--data-config-folder" when command == "scan" && i + 1 < args.Length &&
+                    contentFolders.Count < WindowsExplicitDataText.MaximumFolders:
+                if (!WindowsDataMetadataInventory.TryNormalizeRoot(args[++i], out var folderScope) ||
+                    folderScope.Length <= 3 || contentFolders.Contains(folderScope, StringComparer.OrdinalIgnoreCase))
+                    return InvalidArguments();
+                contentFolders.Add(folderScope);
+                break;
+            case "--data-config-file" when command == "scan" && i + 1 < args.Length &&
+                    suppliedFilePaths.Count < WindowsExplicitDataText.MaximumFiles:
+                suppliedFilePaths.Add(args[++i]);
+                break;
+            case "--confirm-data-config-files" when command == "scan" && !confirmConfigurationFiles:
+                confirmConfigurationFiles = true;
+                break;
             case "--data-config-stdin" when command == "scan" && dataConfigurationFormat is null && i + 1 < args.Length:
                 dataConfigurationFormat = ParseInferenceInput(args[++i]);
                 if (dataConfigurationFormat is null) return InvalidArguments();
@@ -258,6 +276,22 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     if (dataConfigurationFormat is not null &&
         (dataRoots.Count == 0 || !confirmDataMetadata || iisTopologyStdin || !Console.IsInputRedirected || interactive))
         return InvalidArguments();
+
+    var selectedFiles = new List<WindowsExplicitDataText.Selection>();
+    if (confirmConfigurationFiles != (suppliedFilePaths.Count > 0) ||
+        contentFolders.Count > 0 && suppliedFilePaths.Count == 0 ||
+        suppliedFilePaths.Count > 0 && (!scopedDataPlan || iisFolders.Count > 0 || dataConfigurationFormat is not null ||
+            contentFolders.Count == 0 && (dataRoots.Count == 0 || !confirmDataMetadata)))
+        return InvalidArguments();
+    var authorizedFolders = contentFolders.Count > 0 ? contentFolders : dataRoots;
+    foreach (string path in suppliedFilePaths)
+    {
+        if (!WindowsExplicitDataText.TrySelect(path, authorizedFolders, out var file) || file is null ||
+            selectedFiles.Any(existing => existing.Root == file.Root &&
+                existing.Name.Equals(file.Name, StringComparison.OrdinalIgnoreCase)))
+            return InvalidArguments();
+        selectedFiles.Add(file);
+    }
 
     IisFolderHintSelection? iisHints = null;
     if (iisTopologyStdin)
@@ -312,7 +346,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             {
                 descriptor.Id, descriptor.Name, descriptor.Version,
                 availability = registered is not null || iisFolders.Count > 0 ||
-                    module.Id == "19" && dataRoots.Count > 0 ? "Partial" : "NotSupported"
+                    module.Id == "19" && (dataRoots.Count > 0 || selectedFiles.Count > 0) ? "Partial" : "NotSupported"
             };
         });
         if (interactive)
@@ -371,21 +405,37 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             display?.SetStage("Collecting local inventory...");
             report = await scanner.ScanAsync(MachineId(), selectedProfile, plan, cancellation.Token,
                 display is null ? null : display.CollectionProgress);
+            var contentEvidence = new List<Observation>();
+            bool incompleteContent = false;
             if (configuration is { } supplied)
             {
-                // Add only normalized observations from caller-supplied bytes to the existing inventory report.
+                contentEvidence.AddRange(ScopedIisFolderScan.InferenceObservations(supplied, "suppliedDataConfiguration", report.CompletedAtUtc));
+                incompleteContent = supplied.Coverage != "Evaluated";
+            }
+            for (int i = 0; i < selectedFiles.Count && !cancellation.IsCancellationRequested; i++)
+            {
+                display?.SetStage($"Checking explicitly selected text file {i + 1}/{selectedFiles.Count}...");
+                InferenceResult result;
+                try { result = WindowsExplicitDataText.Read(selectedFiles[i], cancellation.Token); }
+                catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { break; }
+                incompleteContent |= result.Coverage != "Evaluated";
+                contentEvidence.AddRange(ScopedIisFolderScan.InferenceObservations(result,
+                    FormattableString.Invariant($"selectedDataText.{i + 1}"), DateTimeOffset.UtcNow));
+            }
+            if (contentEvidence.Count > 0 || cancellation.IsCancellationRequested)
+            {
                 var runs = report.Runs.Select(run => run.Collector.Id == "19"
                     ? run with
                     {
-                        Result = run.Result with
-                        {
-                            Observations = [.. run.Result.Observations,
-                                .. ScopedIisFolderScan.InferenceObservations(supplied, "suppliedDataConfiguration", report.CompletedAtUtc)]
-                        }
+                        Result = selectedFiles.Count > 0 && dataRoots.Count == 0
+                            ? new Collection(incompleteContent ? RunStatus.Partial : RunStatus.Success,
+                                "Explicit text files only; no folder metadata inventory was requested.", contentEvidence.AsReadOnly())
+                            : run.Result with { Observations = [.. run.Result.Observations, .. contentEvidence] }
                     }
                     : run).ToArray();
-                report = report with { Runs = runs, Status = report.Status == RunStatus.Success && supplied.Coverage != "Evaluated"
-                    ? RunStatus.Partial : report.Status };
+                var status = cancellation.IsCancellationRequested ? RunStatus.Cancelled :
+                    incompleteContent || runs.Any(run => run.Result.Status != RunStatus.Success) ? RunStatus.Partial : RunStatus.Success;
+                report = report with { Runs = runs, Status = status };
             }
             display?.SetStage("Generating HTML and JSON report, manifest and checksums...");
             destination = CreatePrivateDirectory(parent, report.ScanId);
