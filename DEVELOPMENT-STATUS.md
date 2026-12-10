@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| IIS-CONFIG-CONTENT-02 | Jarvis | 2026-12-10 | .github/workflows/iis-config-content-approved-fixture.yml, tests/WindowsIisConfigContentFixture.ps1; shared DEVELOPMENT-STATUS.md and docs/iis-config-source-workflow.md | No collector or ledger edits. |
 
 
 
@@ -61,7 +60,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| IIS-CONFIG-CONTENT-02 | In progress | Verify bounded Debug and default-log-level extraction on disposable Windows | Exactly two synthetic files, one owned folder, one attempt, same-run cleanup, no real IIS configuration. |
+| IIS-CONFIG-CONTENT-02 | Verified (scoped Windows) | Verify bounded Debug and default-log-level extraction on disposable Windows | [Exact Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48528228111/job/149088515483) accepted both scoped declarations, verified output and same-run cleanup. No real IIS, default discovery or credit change. |
 | IIS-CONFIG-CONTENT-01 | Verified (portable partial) | Add separately authorized bounded Debug and default-log-level checks in web.config and appsettings.json | Recognized settings only; no raw values, credentials, connection strings, arbitrary filenames, endpoints, or new Windows content run. |
 | IIS-FOLDER-NATIVE-02 | Verified (scoped Windows) | Verify the opt-in CLI metadata scan on two disposable Windows directories | [Exact Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48527543042/job/149086129976) passed metadata-only CLI, independent counts, report integrity and cleanup. No contents opened; one-time approval consumed. |
 | IIS-FOLDER-NATIVE-01 | Verified (portable partial) | Add opt-in bounded Windows scan of separately approved local IIS folders | Reader uses the existing fixed-volume, no-reparse boundary; metadata totals only. Manual roots only, no installed IIS discovery, file contents or live execution. Windows CLI acceptance not yet run. |
@@ -1710,3 +1709,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | IIS-FOLDER-NATIVE-01 | Add an explicitly scoped real-folder metadata scan to the IIS CLI and standard report | Release clean, 2242 assertions, CLI dry-run/rejection smoke and rubric passed. Native CLI runtime and automatic installed IIS root discovery remain open; 187/232 unchanged. |
 | 2026-12-10 | IIS-FOLDER-NATIVE-02 | Verify real-directory metadata with two disposable Windows folders | [Exact CI job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48527543042/job/149086129976); two input files stayed empty and unchanged, report validated, no name leaked, cleanup passed. No native content test or rubric credit. |
 | 2026-12-10 | IIS-CONFIG-CONTENT-01 | Add opt-in non-sensitive IIS config checks with isolated consent | Release clean, 2248 .NET assertions, CLI smoke and rubric passed. Debug and recognized log level only; native content-path acceptance remains open and 187/232 unchanged. |
+| 2026-12-10 | IIS-CONFIG-CONTENT-02 | Verify real handle-backed reading of the two allowed synthetic config files | [Exact one-shot Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48528228111/job/149088515483) passed the CLI flow, both declarations, integrity, unchanged input metadata and cleanup; approval consumed. 187/232 unchanged because installed IIS root discovery and independent log provenance are still open. |
