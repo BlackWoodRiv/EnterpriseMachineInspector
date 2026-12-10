@@ -58,6 +58,7 @@ public static class ApprovedIisTopologyFixture
         var appIds = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
         var bindingIds = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
         var directoryIds = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
+        int bindingRows = 0, invalidBindingRows = 0;
         foreach (var pool in poolsNode.Elements("add"))
         {
             if (pools.Count >= IisTopologyCoverage.MaximumPools)
@@ -102,10 +103,14 @@ public static class ApprovedIisTopologyFixture
                 return Failure("IisFixtureUnsupportedTopology");
             foreach (var binding in bindingNodes.SelectMany(node => node.Elements("binding")))
             {
-                if (bindings.Count >= IisVirtualDirectoryCoverage.MaximumRowsPerInput)
+                if (++bindingRows > IisVirtualDirectoryCoverage.MaximumRowsPerInput)
                     return Failure("IisFixtureLimit");
-                if (!TryBinding(binding, out var protocol, out bool sni, out bool hasHost, out string bindingIdentity))
-                    return Failure("IisFixtureUnsupportedTopology");
+                if (!Only(binding) ||
+                    !TryBinding(binding, out var protocol, out bool sni, out bool hasHost, out string bindingIdentity))
+                {
+                    invalidBindingRows++;
+                    continue;
+                }
                 bindings.Add(new(GetReference(bindingIds, siteId.ToString("N") + protocol + bindingIdentity),
                     siteId, protocol, sni, hasHost, IisConfigurationSource.Local));
             }
@@ -115,7 +120,7 @@ public static class ApprovedIisTopologyFixture
         bool unresolved = counts.SitePools.DanglingClaims + counts.SitePools.MissingEndpointRows +
             counts.SitePools.DuplicateMembershipRows + counts.Directories.Ambiguous + counts.Directories.Incomplete +
             counts.PathPresence.Conflicting + counts.Bindings.Invalid + counts.Bindings.Conflicting +
-            counts.Bindings.SniMissingHost > 0;
+            counts.Bindings.SniMissingHost + invalidBindingRows > 0;
         var at = evidenceAt.ToUniversalTime();
         return new(unresolved ? RunStatus.Partial : RunStatus.Success, Coverage,
             [
@@ -130,7 +135,7 @@ public static class ApprovedIisTopologyFixture
                 Count("declaredLocalBindingCount", counts.Bindings.LocalSource),
                 Count("declaredSniCount", counts.Bindings.ConfiguredSni),
                 Count("sniMissingHostCount", counts.Bindings.SniMissingHost),
-                Count("invalidBindingCount", counts.Bindings.Invalid),
+                Count("invalidBindingCount", counts.Bindings.Invalid + invalidBindingRows),
                 Count("conflictingBindingCount", counts.Bindings.Conflicting)
             ]);
 

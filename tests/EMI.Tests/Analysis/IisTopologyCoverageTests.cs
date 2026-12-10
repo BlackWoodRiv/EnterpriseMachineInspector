@@ -91,6 +91,23 @@ internal static class IisTopologyCoverageTests
             emptyHost.Status == RunStatus.Partial && Get(emptyHost, "sniMissingHostCount").Value is 1 &&
             conflict.Status == RunStatus.Partial && Get(conflict, "conflictingBindingCount").Value is 1,
             "Missing pool links, SNI host and conflicting binding claims remain distinct.");
+        const string unsupportedBinding = """<binding protocol="unknown" bindingInformation="not-declared" />""";
+        var mixedBindings = Project(fixture.Replace("</bindings>", unsupportedBinding + "</bindings>", StringComparison.Ordinal));
+        var allInvalid = Project(fixture.Replace("""protocol="https" sslFlags="1" """, """protocol="unknown" sslFlags="1" """,
+            StringComparison.Ordinal));
+        check(mixedBindings.Status == RunStatus.Partial &&
+            Get(mixedBindings, "linkedVirtualDirectoryCount").Value is 2 &&
+            Get(mixedBindings, "declaredSniCount").Value is 1 &&
+            Get(mixedBindings, "invalidBindingCount").Value is 1 &&
+            allInvalid.Status == RunStatus.Partial && Get(allInvalid, "invalidBindingCount").Value is 1 &&
+            Get(allInvalid, "declaredLocalBindingCount").Value is 0,
+            "Unsupported binding rows do not erase independent virtual directories or other SNI declarations.");
+        const string smallInvalid = """<binding/>""";
+        var oversizedBindings = Project(fixture.Replace("</bindings>",
+            string.Concat(Enumerable.Repeat(smallInvalid, IisVirtualDirectoryCoverage.MaximumRowsPerInput)) + "</bindings>",
+            StringComparison.Ordinal));
+        check(oversizedBindings is { ErrorCode: "IisFixtureLimit", Observations.Count: 0 },
+            "Rejected IIS binding rows still count toward the input budget.");
         check(ApprovedIisTopologyFixture.Project(scope, Guid.NewGuid(), fixture, now)
                 is { ErrorCode: "IisFixtureScopeNotApproved", Observations.Count: 0 } &&
             Project(fixture.Replace("<sites>", """<sites configSource="other.config">""", StringComparison.Ordinal))
