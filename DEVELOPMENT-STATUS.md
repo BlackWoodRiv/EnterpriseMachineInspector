@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-26-W100-079 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ApprovedDriverProvenanceReport.cs, tests/EMI.Tests/Collectors/26/WindowsDriverTests.cs; shared DEVELOPMENT-STATUS.md synchronized by exact head | Other modules, collector registry and CI may proceed |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -57,6 +58,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-04R | Implemented (portable combined scan; native gates open) | Connect scoped supplied storage layout and mount evidence to one scan module | W70-11 and W70-12 preparation only. Explicit immutable approved scope and expiry, synthetic injected sources, standard report. No native calls, automatic registration, new permissions, or rubric credit. |
 | WIN-04Q | Implemented (portable mount classifications; native gate open) | Report supplied mounted-volume coverage without inferring absent roots | W70-12 / 04.6 preparation: approved opaque synthetic volume and mount references, independent coverage of drive letters, directory mounts and volume kinds. No Windows volume enumeration, filesystem, paths, or rubric credit. |
 | WIN-04P | Implemented (portable topology projection; native gate open) | Project supplied disk partition and volume associations with bounded extents | W70-11 / 04.5 preparation: normalized synthetic disk, volume and partition references and extent provenance; no storage I/O, mount paths, native Windows claims, or rubric credit. |
+| WIN-26-W100-079 | In progress | Compare scoped supplied driver facts by field | W100-079 / 26.3: independent installed and package claims, no native device reads. |
 | WIN-26C | Implemented (portable PnP association; representative hardware gate open) | Project approved PnP device-class and driver association evidence | W70-50 / 26.2 preparation: normalized synthetic opaque device/driver references, exact observed coverage and approved device classes; no native PnP, device paths, identifiers in reports, or rubric credit. |
 | APP-11F | Implemented (portable scan bridge; default native provider remains open) | Connect supplied IIS configuration evidence to explicitly scoped scan orchestration | W70-29 preparation: portable injected normalized provider only, explicit expiry and exact evidence scope, never auto-register or read files or OS. No second CI attempt or rubric promotion. |
 | DOC-11E | Verified (exact approved Windows fixture) | Record exact approved IIS configuration fixture disposition | Use only the exact attempt-1 job from APP-11E commit. Verify host marker and cleanup where present; no rubric, candidate or native collector promotion; no rerun. |
