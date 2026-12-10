@@ -17,10 +17,10 @@ public static class HardwareDisplayEvidenceReport
 
     public static Collection Project(Guid scope, Guid snapshot, DateTimeOffset asOf,
         IReadOnlyList<ApprovedDisplayPair> approvedPairs, IReadOnlyList<SuppliedGraphicsMemory> memory,
-        IReadOnlyList<SuppliedDisplayMode> modes)
+        IReadOnlyList<SuppliedDisplayMode> modes, DateTimeOffset? windowStart = null)
     {
         const string description = "Supplied dedicated memory and display modes only. No active display or device query.";
-        if (scope == Guid.Empty || snapshot == Guid.Empty || asOf == default ||
+        if (scope == Guid.Empty || snapshot == Guid.Empty || asOf == default || windowStart > asOf ||
             approvedPairs is not { Count: > 0 and <= MaxPairs } ||
             approvedPairs.Any(pair => pair.Adapter == Guid.Empty || pair.Display == Guid.Empty) ||
             approvedPairs.Distinct().Count() != approvedPairs.Count)
@@ -49,24 +49,31 @@ public static class HardwareDisplayEvidenceReport
             string entity = FormattableString.Invariant($"hardware.approvedDisplay:{i + 1}");
             var sample = byPair.GetValueOrDefault(pair);
             var row = sample.Row;
-            string status = sample.Conflict ? "Unresolved" : row is null ? "NotCollected" :
-                Status(row.Coverage, row.CapturedAt, row.Width.HasValue || row.Height.HasValue || row.RefreshMilliHertz.HasValue,
-                    row.Width is >= 1 and <= 65535 && row.Height is >= 1 and <= 65535 &&
-                    row.RefreshMilliHertz is null or (>= 1 and <= 10_000_000));
+            bool hasAny = row is not null &&
+                (row.Width.HasValue || row.Height.HasValue || row.RefreshMilliHertz.HasValue);
             string source = "Supplied display mode";
             Add(entity, "approvedAdapterOrdinal", Array.IndexOf(adapters, pair.Adapter) + 1,
                 "Present", "Approved adapter-display association", asOf, evidenceType: "Configured");
-            Add(entity, "modeWidth", row?.Width, status, source, row?.CapturedAt, "pixels");
-            Add(entity, "modeHeight", row?.Height, status, source, row?.CapturedAt, "pixels");
-            Add(entity, "modeRefreshMilliHertz", row?.RefreshMilliHertz,
-                status == "Present" && row?.RefreshMilliHertz is null ? "Missing" : status, source, row?.CapturedAt, "mHz");
-            complete &= status == "NotSupported" || status == "Present" && row?.RefreshMilliHertz is not null;
+            AddModeField("modeWidth", row?.Width, 65_535, "pixels");
+            AddModeField("modeHeight", row?.Height, 65_535, "pixels");
+            AddModeField("modeRefreshMilliHertz", row?.RefreshMilliHertz, 10_000_000, "mHz");
+
+            void AddModeField(string field, uint? value, uint maximum, string unit)
+            {
+                string status = sample.Conflict ? "Unresolved" : row is null ? "NotCollected" :
+                    row.Coverage == SuppliedGraphicsCoverage.Observed && value is null &&
+                        row.CapturedAt != default && row.CapturedAt <= asOf && !(row.CapturedAt < windowStart)
+                        ? "Missing" : Status(row.Coverage, row.CapturedAt, hasAny, value >= 1 && value <= maximum);
+                Add(entity, field, value, status, source, row?.CapturedAt, unit);
+                complete &= status is "Present" or "NotSupported";
+            }
+
         }
         return new(complete ? RunStatus.Success : RunStatus.Partial, description, rows.AsReadOnly());
 
         string Status(SuppliedGraphicsCoverage coverage, DateTimeOffset at, bool hasAny, bool valid) => coverage switch
         {
-            _ when at == default || at > asOf => "Unresolved",
+            _ when at == default || at > asOf || at < windowStart => "Unresolved",
             SuppliedGraphicsCoverage.Observed when valid => "Present",
             SuppliedGraphicsCoverage.Unsupported when !hasAny => "NotSupported",
             SuppliedGraphicsCoverage.AccessDenied when !hasAny => "NotAccessible",

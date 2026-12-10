@@ -257,6 +257,43 @@ internal static class WindowsHardwareTests
             Value(overflow, "hardware.dimmCoverage", "capacitySumOverflow") is true,
             "Partial, conflicting and overflowing samples cannot imply a full installed module total.");
 
+        var independent = await Collect(cpu with
+        {
+            Sockets = [new(socket, 4, null)],
+            Caches = null,
+            Clocks = [new(CpuClockKind.DeclaredNominal, 3200m, now),
+                new(CpuClockKind.ObservedSample, 2000m, now.AddMinutes(-2))]
+        }, dimms);
+        check(Value(independent, "hardware.cpu", "physicalCoreCount") is 4 &&
+            Value(independent, "hardware.cpu", "logicalProcessorCount") is null &&
+            Value(independent, "hardware.cpu", "cacheCoverage") is "Unavailable" &&
+            Value(independent, "hardware.cpu.clock.DeclaredNominal", "maximumFrequency") is 3200m &&
+            Value(independent, "hardware.cpu.clock.ObservedSample", "maximumFrequency") is null,
+            "Missing sibling CPU fields and missing cache evidence preserve other fields; pre-window clocks are not used.");
+        var oversizedCpu = await Collect(cpu with { Sockets = Enumerable.Repeat(cpu.Sockets![0], 257).ToArray() }, dimms);
+        check(Value(oversizedCpu, "hardware.cpu", "socketCoverage") is "LimitExceeded" &&
+            Value(oversizedCpu, "hardware.cpu", "observedSocketCount") is null &&
+            Value(oversizedCpu, "hardware.cpu.cache.L3", "capacityTotal") is 1048576L &&
+            Value(oversizedCpu, "hardware.cpu.clock.ObservedSample", "maximumFrequency") is 2000m,
+            "Rejected socket input cannot suppress accepted cache or clock evidence.");
+
+        var empty = await Collect(cpu, dimms with { Modules = [] });
+        var unavailable = await Collect(cpu, null);
+        var malformed = await Collect(cpu, dimms with { Modules = null });
+        var oversizedDimms = await Collect(cpu, dimms with
+        {
+            Modules = Enumerable.Repeat(first, HardwareComponentSample.MaxDimms + 1).ToArray()
+        });
+        check(Value(empty, "hardware.dimmCoverage", "inventoryCoverage") is "Complete" &&
+            Value(empty, "hardware.dimmCoverage", "observedModuleCount") is 0 &&
+            Value(empty, "hardware.dimmCoverage", "completeCapacityBytes") is 0UL &&
+            Value(unavailable, "hardware.dimmCoverage", "inventoryCoverage") is "Unavailable" &&
+            Value(malformed, "hardware.dimmCoverage", "inventoryCoverage") is "InvalidOrConflicting" &&
+            Value(oversizedDimms, "hardware.dimmCoverage", "inventoryCoverage") is "LimitExceeded" &&
+            new[] { unavailable, malformed, oversizedDimms }.All(report => !report.Observations.Any(item =>
+                item is { Entity: "hardware.dimmCoverage", Field: "observedModuleCount" or "completeCapacityBytes" })),
+            "Explicit complete empty evidence differs from unavailable, malformed and oversized DIMM inventories.");
+
         string json = System.Text.Json.JsonSerializer.Serialize(paired);
         check(new[] {scopeId, snapshot, module, socket, cache}.All(id =>
             !json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
@@ -280,7 +317,11 @@ internal static class WindowsHardwareTests
             [new(scopeId, snapshot, display.Adapter, now, SuppliedGraphicsCoverage.Observed, 0)],
             [new(scopeId, snapshot, display, now, SuppliedGraphicsCoverage.Observed, 1920, 1080, 59940)],
             [new(foreign, snapshot, battery, now, SuppliedBatteryField.PowerState, SuppliedBatteryCoverage.Observed,
-                Power: SuppliedBatteryPowerState.Charging)],
+                Power: SuppliedBatteryPowerState.Charging),
+            new(scopeId, snapshot, battery, now.AddMinutes(-2), SuppliedBatteryField.DesignCapacity,
+                SuppliedBatteryCoverage.Observed, 50000),
+            new(scopeId, snapshot, battery, now, SuppliedBatteryField.RemainingCapacity,
+                SuppliedBatteryCoverage.Observed, 0)],
             [new(scopeId, drive, now, SuppliedHardwareDriveKind.Virtual)],
             [new(scopeId, drive, now, DriveTemperatureCoverage.Unsupported)]);
         int calls = 0;
@@ -309,6 +350,8 @@ internal static class WindowsHardwareTests
             all.Any(row => row is { Field: "driveKind", Value: "Virtual" }) &&
             all.Any(row => row is { Entity: "hardware.approvedCoverage", Field: "battery", Value: "Partial" }) &&
             all.Any(row => row is { Field: "powerState", ValueStatus: "NotCollected" }) &&
+            all.Any(row => row is { Field: "designCapacity", Value: null, ValueStatus: "Unresolved" }) &&
+            all.Any(row => row is { Field: "remainingCapacity", Value: 0UL, ValueStatus: "Present" }) &&
             all.All(row => row.Value is not "Charging"),
             "A standard scan preserves independent sources, original scoped IDs and missing coverage.");
 
@@ -439,6 +482,16 @@ internal static class WindowsHardwareTests
             Get(invalid, display1, "modeWidth").ValueStatus == "Unresolved" &&
             Get(invalid, display2, "modeWidth").ValueStatus == "Unresolved",
             "Future captures, conflicting modes and invalid dimensions cannot appear as observed.");
+        var invalidRefresh = Project([memory], [mode with { RefreshMilliHertz = 0 }, inactive]);
+        var oldMode = HardwareDisplayEvidenceReport.Project(scope, snapshot, now, [first], [memory],
+            [mode with { CapturedAt = now.AddMinutes(-2) }], now.AddMinutes(-1));
+        check(invalidRefresh.Status == RunStatus.Partial &&
+            Get(invalidRefresh, display1, "modeWidth") is { Value: 1920u, ValueStatus: "Present" } &&
+            Get(invalidRefresh, display1, "modeHeight") is { Value: 1080u, ValueStatus: "Present" } &&
+            Get(invalidRefresh, display1, "modeRefreshMilliHertz") is { Value: null, ValueStatus: "Unresolved" } &&
+            Get(oldMode, display1, "modeWidth") is { Value: null, ValueStatus: "Unresolved" } &&
+            Get(oldMode, graphics, "dedicatedMemoryBytes") is { Value: 0UL, ValueStatus: "Present" },
+            "An invalid display field or out-of-window display leaves sibling measurements intact.");
         var budget = Project(Enumerable.Repeat(memory, 129).ToArray(), [mode, inactive]);
         var withoutScope = HardwareDisplayEvidenceReport.Project(scope, snapshot, now, [first, first], [memory], [mode]);
         string text = System.Text.Json.JsonSerializer.Serialize(full);
@@ -493,10 +546,18 @@ internal static class WindowsHardwareTests
             "Conflicting classifications affect only that drive and stale or foreign measurements supply no values.");
 
         var oversized = Project(kinds, Enumerable.Repeat(measured, 129).ToArray());
+        var noSensors = Project(kinds, []);
+        var rejectedKinds = Project(Enumerable.Repeat(kinds[0], 129).ToArray(), [measured]);
         var unapproved = HardwareDriveEvidenceReport.Project(scope, now, now, [physical, physical], kinds, [measured]);
         string text = System.Text.Json.JsonSerializer.Serialize(valid);
         check(oversized.Status == RunStatus.Partial && Get(oversized, 1, "driveKind").Value is "Physical" &&
-              Get(oversized, 1, "temperatureCelsius").ValueStatus == "NotCollected" &&
+              Get(oversized, 1, "temperatureCelsius").ValueStatus == "Unresolved" &&
+              oversized.Observations.Any(row => row is { Field: "temperatureSourceCoverage", Value: "LimitExceeded" }) &&
+              Get(noSensors, 1, "temperatureCelsius").ValueStatus == "NotCollected" &&
+              noSensors.Observations.Any(row => row is { Field: "temperatureSourceCoverage", Value: "NotSupplied" }) &&
+              rejectedKinds.Observations.Any(row => row is { Field: "classificationSourceCoverage", Value: "LimitExceeded" }) &&
+              Get(rejectedKinds, 1, "driveKind") is { Value: null, ValueStatus: "Unresolved" } &&
+              Get(rejectedKinds, 1, "temperatureCelsius").Value is 0.0 &&
               unapproved.Status == RunStatus.Skipped && new[] {scope, physical, virtualDrive}.All(id =>
                   !text.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
             "Sensor budget failure preserves independent drive classification, and outputs omit opaque identifiers.");

@@ -26,9 +26,11 @@ public static class HardwareDriveEvidenceReport
 
         var allowed = approvedDrives.ToHashSet();
         bool complete = true;
-        var kindByDrive = Index(kinds, row => (row.Scope, row.Drive, row.CapturedAt));
-        var sensorByDrive = Index(sensors, row => (row.Scope, row.Drive, row.CapturedAt));
         var report = new List<Observation>();
+        var kindByDrive = Index(kinds, row => (row.Scope, row.Drive, row.CapturedAt), out string kindSource);
+        var sensorByDrive = Index(sensors, row => (row.Scope, row.Drive, row.CapturedAt), out string sensorSource);
+        AddSource("classificationSourceCoverage", kindSource);
+        AddSource("temperatureSourceCoverage", sensorSource);
         for (int i = 0; i < approvedDrives.Count; i++)
         {
             var drive = approvedDrives[i];
@@ -37,14 +39,14 @@ public static class HardwareDriveEvidenceReport
             var sensor = sensorByDrive.GetValueOrDefault(drive);
             bool knownKind = kind.Item is { } typed && !kind.Conflict && Enum.IsDefined(typed.Kind);
             Add("driveKind", knownKind ? kind.Item!.Kind.ToString() : null,
-                knownKind ? "Present" : kind.Item is null ? "NotCollected" : "Unresolved",
+                knownKind ? "Present" : kind.Item is null ? MissingStatus(kindSource) : "Unresolved",
                 "Supplied drive classification", kind.Item?.CapturedAt ?? through);
 
             var sample = sensor.Item;
             string state = sample switch
             {
                 _ when sensor.Conflict => "Unresolved",
-                null => "NotCollected",
+                null => MissingStatus(sensorSource),
                 { Coverage: DriveTemperatureCoverage.Unsupported, Celsius: null } => "NotSupported",
                 { Coverage: DriveTemperatureCoverage.AccessDenied, Celsius: null } => "NotAccessible",
                 { Coverage: DriveTemperatureCoverage.NotCollected, Celsius: null } => "NotCollected",
@@ -64,26 +66,40 @@ public static class HardwareDriveEvidenceReport
             "Approved supplied drive kinds and temperature coverage only. No native device access.",
             report.AsReadOnly());
 
+        void AddSource(string field, string state) =>
+            report.Add(new("hardware.approvedDriveCoverage", field, state, "Supplied drive source coverage",
+                through.ToUniversalTime(), EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+
+        static string MissingStatus(string sourceStatus) => sourceStatus == "LimitExceeded" ? "Unresolved" : "NotCollected";
+
         Dictionary<Guid, (T? Item, bool Conflict)> Index<T>(IReadOnlyList<T> rows,
-            Func<T, (Guid Scope, Guid Drive, DateTimeOffset At)> select) where T : class
+            Func<T, (Guid Scope, Guid Drive, DateTimeOffset At)> select, out string coverage) where T : class
         {
             var index = new Dictionary<Guid, (T? Item, bool Conflict)>();
-            if (rows is null || rows.Count > MaxRows)
+            coverage = "NotSupplied";
+            if (rows is null || rows.Count == 0)
+                return index;
+            if (rows.Count > MaxRows)
             {
+                coverage = "LimitExceeded";
                 complete = false;
                 return index;
             }
+
+            coverage = "Supplied";
             int seen = 0;
             foreach (var row in rows)
             {
                 if (++seen > MaxRows)
                 {
+                    coverage = "LimitExceeded";
                     complete = false;
                     index.Clear();
                     break;
                 }
                 if (row is null)
                 {
+                    coverage = "RecordsRejected";
                     complete = false;
                     continue;
                 }
@@ -91,6 +107,7 @@ public static class HardwareDriveEvidenceReport
                 var (rowScope, drive, timestamp) = select(row);
                 if (rowScope != scope || !allowed.Contains(drive) || timestamp < from || timestamp > through)
                 {
+                    coverage = "RecordsRejected";
                     complete = false;
                     continue;
                 }

@@ -16,10 +16,10 @@ public static class HardwareBatteryEvidenceReport
     private static readonly TimeSpan MaximumChargeComparisonSkew = TimeSpan.FromMinutes(5);
 
     public static Collection Project(Guid scope, Guid snapshot, DateTimeOffset asOf, IReadOnlyList<Guid> approvedBatteries,
-        IReadOnlyList<SuppliedBatterySample> samples)
+        IReadOnlyList<SuppliedBatterySample> samples, DateTimeOffset? windowStart = null)
     {
         const string coverage = "Supplied battery energy (mWh) and power state only; no device query or health estimate.";
-        if (scope == Guid.Empty || snapshot == Guid.Empty || asOf == default ||
+        if (scope == Guid.Empty || snapshot == Guid.Empty || asOf == default || windowStart > asOf ||
             approvedBatteries is not { Count: > 0 and <= 16 } ||
             approvedBatteries.Contains(Guid.Empty) || approvedBatteries.Distinct().Count() != approvedBatteries.Count)
             return new(RunStatus.Skipped, coverage, [], "BatteryScopeInvalid");
@@ -87,7 +87,7 @@ public static class HardwareBatteryEvidenceReport
                 string valueStatus = row switch
                 {
                     null => "NotCollected",
-                    _ when sample.Conflict || row.CapturedAt == default || row.CapturedAt > asOf => "Unresolved",
+                    _ when sample.Conflict || row.CapturedAt == default || row.CapturedAt > asOf || row.CapturedAt < windowStart => "Unresolved",
                     { Coverage: SuppliedBatteryCoverage.Observed } when valid => "Present",
                     { Coverage: SuppliedBatteryCoverage.AccessDenied, EnergyMilliwattHours: null, Power: null } => "NotAccessible",
                     { Coverage: SuppliedBatteryCoverage.Unsupported, EnergyMilliwattHours: null, Power: null } => "NotSupported",

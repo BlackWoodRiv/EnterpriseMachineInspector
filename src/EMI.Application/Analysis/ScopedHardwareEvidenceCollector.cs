@@ -45,10 +45,10 @@ public sealed class ScopedHardwareEvidenceCollector(ApprovedSuppliedHardwareScop
         var observations = new List<Observation>();
         if (approved.Displays.Count != 0)
             Add("graphics", HardwareDisplayEvidenceReport.Project(approved.Scope, approved.Snapshot, asOf,
-                approved.Displays, supplied.Memory ?? [], supplied.Modes ?? []));
+                approved.Displays, supplied.Memory ?? [], supplied.Modes ?? [], approved.StartsAt));
         if (approved.Batteries.Count != 0)
             Add("battery", HardwareBatteryEvidenceReport.Project(approved.Scope, approved.Snapshot, asOf,
-                approved.Batteries, supplied.BatterySamples ?? []));
+                approved.Batteries, supplied.BatterySamples ?? [], approved.StartsAt));
         if (approved.Drives.Count != 0)
             Add("drives", HardwareDriveEvidenceReport.Project(approved.Scope, approved.StartsAt, asOf,
                 approved.Drives, supplied.DriveKinds ?? [], supplied.DriveTemperatures ?? []));
@@ -58,12 +58,11 @@ public sealed class ScopedHardwareEvidenceCollector(ApprovedSuppliedHardwareScop
             var cpu = supplied.Cpu;
             if (cpu is null)
                 Add("cpu", new(RunStatus.Partial, "CPU source was not supplied.", []));
-            else if (!Matches(cpu.Scope, cpu.Snapshot, cpu.CapturedAt) || cpu.Sockets is null ||
-                cpu.Caches is null || cpu.Clocks is null)
+            else if (!Matches(cpu.Scope, cpu.Snapshot, cpu.CapturedAt))
                 Add("cpu", new(RunStatus.Partial, "CPU scope or capture did not match.", [], "CpuEvidenceScopeOrCapture"));
             else
                 Add("cpu", HardwareCpuEvidenceReport.Project(cpu.SocketCoverage, cpu.Sockets,
-                    cpu.CacheCoverage, cpu.Caches, cpu.Clocks, cpu.CapturedAt));
+                    cpu.CacheCoverage, cpu.Caches, cpu.Clocks, cpu.CapturedAt, approved.StartsAt));
             var dimms = supplied.Dimms;
             if (dimms is not null && !Matches(dimms.Scope, dimms.Snapshot, dimms.CapturedAt))
                 Add("dimms", new(RunStatus.Partial, "DIMM scope or capture did not match.", [], "DimmEvidenceScopeOrCapture"));
