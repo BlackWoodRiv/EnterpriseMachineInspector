@@ -1,0 +1,33 @@
+name: One-time approved data-volume metadata fixture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/data-volume-metadata-approved-fixture.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  approved-data-volume-metadata:
+    if: >-
+      github.repository == 'BlackWoodRiv/EnterpriseMachineInspector' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1' &&
+      github.event.before == 'cdb03d25f2006396a3a33941b3d4a4ab022e6852' &&
+      github.event.head_commit.message == 'DATA-METADATA-INVENTORY-02: Run the authorized one-shot VHD fixture'
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Verify the two isolated data entries and remove the owned disk
+        shell: pwsh
+        env:
+          EMI_ONE_TIME_DATA_VOLUME_SCOPE: DATA-METADATA-INVENTORY-02-v1
+        run: ./tests/WindowsDataVolumeMetadataFixture.ps1
