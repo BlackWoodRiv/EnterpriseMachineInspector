@@ -7,12 +7,13 @@ public enum DriverSignatureSourceCoverage { Observed, AccessDenied, Unsupported,
 public enum SuppliedSignatureBinding { MatchesPackage, DoesNotMatchPackage, NoSignatureFound }
 
 public sealed record ApprovedDriverSignatureScope(Guid Scope, Guid Snapshot, Guid Driver, DateTimeOffset StartsAt,
-    DateTimeOffset ExpiresAt);
+    DateTimeOffset ExpiresAt, bool IncludeProvenance = false);
 public sealed record SuppliedDriverSignatureFact<T>(Guid Scope, Guid Snapshot, Guid Driver, DateTimeOffset CapturedAt,
     DriverSignatureSourceCoverage Coverage, T? Value = null) where T : struct;
 public readonly record struct SuppliedDriverSignatureInputs(
     SuppliedDriverSignatureFact<bool>? DeclaredSignature = null,
-    SuppliedDriverSignatureFact<SuppliedSignatureBinding>? BindingEvidence = null);
+    SuppliedDriverSignatureFact<SuppliedSignatureBinding>? BindingEvidence = null,
+    IReadOnlyList<SuppliedDriverProvenance>? Provenance = null);
 
 /// <summary>Reports one scoped driver signature declaration and a supplied binding assessment independently.
 /// Does not inspect packages or perform certificate, signature, chain, revocation or trust verification.</summary>
@@ -62,14 +63,27 @@ public sealed class ScopedDriverSignatureCollector(ApprovedDriverSignatureScope?
                 _ => "NotComparable"
             };
 
-        return new(RunStatus.Partial, NoTrustClaim, [
+        var observations = new List<Observation> {
             Value("signatureDeclared", "Supplied package declaration", declarationStatus,
                 declared?.Value, declared?.CapturedAt, "Configured"),
             Value("suppliedBindingAssessment", "Independent supplied signature binding assessment", bindingStatus,
                 binding?.Value?.ToString(), binding?.CapturedAt, "Observed"),
             Value("declarationBindingComparison", "Comparison of supplied driver signature sources", "Present",
                 relation, now, "Inferred")
-        ]);
+        };
+        if (allowed.IncludeProvenance)
+        {
+            var report = ApprovedDriverProvenanceReport.Project(allowed.Scope, allowed.Snapshot, allowed.StartsAt, now,
+                [allowed.Driver], supplied.Provenance ?? []);
+            observations.Add(Value("metadataComparisonCoverage", "Supplied driver metadata comparison", "Present",
+                report.ErrorCode ?? report.Status.ToString(), now, "Inferred"));
+            observations.AddRange(report.Observations);
+        }
+
+        string coverage = allowed.IncludeProvenance
+            ? NoTrustClaim + " Supplied installed and declared metadata have independent comparison coverage."
+            : NoTrustClaim;
+        return new(RunStatus.Partial, coverage, observations.AsReadOnly());
 
         string Status<T>(SuppliedDriverSignatureFact<T>? fact, Func<T, bool> valid) where T : struct => fact switch
         {

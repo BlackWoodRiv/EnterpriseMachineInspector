@@ -77,9 +77,37 @@ internal static class WindowsDriverTests
             { Field: "declarationBindingComparison", Value: "OutsideComparisonWindow" }),
             "The snapshot alone does not permit combining observations outside the skew window.");
 
-        supplied = new(declaration, binding with { Value = SuppliedSignatureBinding.DoesNotMatchPackage });
-        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
-            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var installed = new SuppliedDriverProvenance(scope.Scope, scope.Snapshot, scope.Driver, now,
+            DriverProvenanceSource.InstalledRecord, DriverProvenanceCoverage.Observed,
+            "EMI_PRIVATE_DRIVER_PROVIDER", new Version(1, 0), new DateOnly(2026, 12, 8));
+        var package = installed with { Source = DriverProvenanceSource.PackageDeclaration, Version = new Version(2, 0) };
+        supplied = new(declaration, binding with { Value = SuppliedSignatureBinding.DoesNotMatchPackage }, [installed, package]);
+        check((await collector.CollectAsync(default)).Observations.All(row => row.Field != "metadataComparisonCoverage"),
+            "Supplying driver metadata cannot activate an unapproved comparison.");
+        var expanded = new ScopedDriverSignatureCollector(scope with { IncludeProvenance = true }, Supply, clock);
+        var scan = await new Scanner(new CollectorRegistry([expanded]), clock)
+            .ScanAsync("fixture-machine", "custom", [expanded.Descriptor], default);
+        var rows = scan.Runs.Single().Result.Observations;
+        check(rows.Any(row => row is { Field: "providerComparison", Value: "Agrees" }) &&
+              rows.Any(row => row is { Field: "versionComparison", Value: "Differs" }) &&
+              rows.Any(row => row is { Field: "declaredDateComparison", Value: "Agrees" }) &&
+              rows.Any(row => row is { Field: "suppliedBindingAssessment", Value: "DoesNotMatchPackage" }),
+            "Independent metadata comparisons and package binding coexist without implying trust.");
+        var valid = supplied;
+        foreach (var (bad, expected) in new (IReadOnlyList<SuppliedDriverProvenance>, string)[]
+        {
+            ([installed, package with { Driver = Guid.NewGuid() }], "Partial"),
+            (Enumerable.Repeat(installed, 257).ToArray(), "DriverProvenanceLimit")
+        })
+        {
+            supplied = valid with { Provenance = bad };
+            var partial = await expanded.CollectAsync(default);
+            check(partial.Observations.Any(row => row.Field == "metadataComparisonCoverage" && Equals(row.Value, expected)) &&
+                  partial.Observations.Any(row => row is { Field: "suppliedBindingAssessment", Value: "DoesNotMatchPackage" }) &&
+                  partial.Observations.All(row => row.Field != "providerComparison" || !Equals(row.Value, "Agrees")),
+                "Out-of-scope or oversized metadata cannot erase binding evidence or assert a match.");
+        }
+        supplied = valid;
         var folder = Directory.CreateTempSubdirectory("emi-approved-driver-signature-");
         try
         {
@@ -90,6 +118,9 @@ internal static class WindowsDriverTests
             check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
                 html.Contains("DeclaredButBindingDoesNotMatch", StringComparison.Ordinal) &&
                 json.Contains("DeclaredButBindingDoesNotMatch", StringComparison.Ordinal) &&
+                html.Contains("versionComparison", StringComparison.Ordinal) &&
+                !html.Contains("EMI_PRIVATE_DRIVER_PROVIDER", StringComparison.Ordinal) &&
+                !json.Contains("EMI_PRIVATE_DRIVER_PROVIDER", StringComparison.Ordinal) &&
                 new[] {scope.Scope, scope.Snapshot, scope.Driver}.All(token =>
                     !html.Contains(token.ToString(), StringComparison.OrdinalIgnoreCase) &&
                     !json.Contains(token.ToString(), StringComparison.OrdinalIgnoreCase)),
