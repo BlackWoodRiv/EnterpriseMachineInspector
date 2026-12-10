@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| IIS-11-CORRELATE-01 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedIisConfigurationCollector.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs; shared DEVELOPMENT-STATUS.md | APP-16K paths and module ledger untouched. |
 
 
 
@@ -60,6 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| IIS-11-CORRELATE-01 | In progress | Expose exact approved IIS topology, runtime and aggregate log-window correlation through Scanner | Criterion 11.7; inert observations only, no source discovery, no real IIS/logs, no clearance of 16.4 dependency. |
 | IIS-11-ACCEPT-02 | Verified (criterion complete) | Verify bounded IIS shared-declaration, virtual-directory and SNI evidence on temporary Windows | Criterion 11.6 / M10B-07; [exact approved Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48524226104/job/149074595674) passed the native alternate topology and inert declaration check after cleanup. No active site, shared destination or TLS. |
 | IIS-11-SHARED-01 | Verified (portable partial) | Report the declared shared-configuration flag separately from virtual-directory conflicts, SNI and effective observations | Criterion 11.6; 13 new scanner/report checks passed. Inert supplied XML only; no destination inspection, credentials, network or installed configuration. Native acceptance remains open. |
 | IIS-11-ACCEPT-01 | Verified (criterion complete) | Verify installed IIS role and explicit versus inherited effective settings through the standard scanner | Criterion 11.3 / W100-039/040; [exact one-time Windows acceptance](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48522651028/job/149069122355) passed both scanner and cleanup markers. Only owned, unregistered alternate configuration. No live site, shared configuration, default scanner provider or full native claim. Never rerun. |
