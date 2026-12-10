@@ -57,9 +57,34 @@ internal static class WindowsContextTests
                 "Unavailable or mismatched session evidence does not erase independently supplied architecture.");
         }
 
-        inputs = new(session, image, operatingSystem);
-        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
-            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var machine = new SuppliedExecutionContextField<SuppliedExecutionMachineCategory>(scope.Scope,
+            scope.Snapshot, scope.ExecutionInstance, now, observed, SuppliedExecutionMachineCategory.Server);
+        var account = new SuppliedExecutionContextField<SuppliedExecutionAccountCategory>(scope.Scope,
+            scope.Snapshot, scope.ExecutionInstance, now, observed, SuppliedExecutionAccountCategory.Service);
+        var offset = new SuppliedExecutionContextField<int>(scope.Scope, scope.Snapshot, scope.ExecutionInstance, now,
+            observed, 330);
+        inputs = new(session, image, operatingSystem, machine, account, offset);
+        check((await collector.CollectAsync(default)).Observations.Count == 3,
+            "Supplying optional execution context cannot activate an unapproved field.");
+        var selected = scope with { IncludeMachineCategory = true, IncludeAccountCategory = true, IncludeUtcOffset = true };
+        var expanded = new ScopedExecutionContextCollector(selected, Supply, clock);
+        var scan = await new Scanner(new CollectorRegistry([expanded]), clock)
+            .ScanAsync("fixture-machine", "custom", [expanded.Descriptor], default);
+        var observedRows = scan.Runs.Single().Result.Observations;
+        check(observedRows.Any(row => row is { Field: "machineCategory", Value: "Server" }) &&
+              observedRows.Any(row => row is { Field: "accountCategory", Value: "Service" }) &&
+              observedRows.Any(row => row is { Field: "utcOffsetMinutes", Value: 330, Unit: "minutes" }),
+            "The supplied offset and coarse categories keep independent provenance.");
+
+        inputs = inputs with { MachineCategory = machine with { Snapshot = Guid.NewGuid() },
+            AccountCategory = account with { Coverage = SuppliedExecutionContextCoverage.AccessDenied, Value = null },
+            UtcOffsetMinutes = offset with { Value = 841 } };
+        var rejected = (await expanded.CollectAsync(default)).Observations;
+        check(rejected.Any(row => row is { Field: "machineCategory", Value: null, ValueStatus: "ScopeMismatch" }) &&
+              rejected.Any(row => row is { Field: "accountCategory", Value: null, ValueStatus: "NotAccessible" }) &&
+              rejected.Any(row => row is { Field: "utcOffsetMinutes", Value: null, ValueStatus: "InvalidEvidence" }) &&
+              rejected.Any(row => row is { Field: "osArchitecture", Value: "X64" }),
+            "Foreign, denied and invalid optional fields preserve existing architecture evidence.");
         var folder = Directory.CreateTempSubdirectory("emi-approved-execution-context-");
         try
         {
@@ -69,6 +94,7 @@ internal static class WindowsContextTests
             string json = File.ReadAllText(Path.Combine(folder.FullName, "summary.json"));
             check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
                 html.Contains("ServiceSession", StringComparison.Ordinal) && json.Contains("ServiceSession", StringComparison.Ordinal) &&
+                html.Contains("utcOffsetMinutes", StringComparison.Ordinal) && json.Contains("accountCategory", StringComparison.Ordinal) &&
                 new[] {scope.Scope, scope.Snapshot, scope.ExecutionInstance}.All(token =>
                     !html.Contains(token.ToString(), StringComparison.OrdinalIgnoreCase) &&
                     !json.Contains(token.ToString(), StringComparison.OrdinalIgnoreCase)),
