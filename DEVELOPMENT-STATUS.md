@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| QA-SOFTWARE-JSON-01 | Jarvis | 2026-12-10 | tests/EMI.Tests/Collectors/08/WindowsSoftwareTests.cs and DEVELOPMENT-STATUS.md | No collector or schema changes. |
 
 
 
@@ -69,6 +70,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| QA-SOFTWARE-JSON-01 | In progress | Validate rejected inventory counts at their JSON value, not as substrings in random identifiers | Ordinary run 48543498850/job 149141432668 failed the broad substring check. |
 | DASHBOARD-WINDOWS-SMOKE-01 | Verified (portable partial) | Update Windows smoke's packaged report assertions to the redesigned dashboard | Ordinary run 48543145560/job 149140196554 expected obsolete navigation labels after a successful scan. |
 | DATA-FULL-PROGRESS-01 | Verified (portable partial) | Include explicitly approved Module 19 roots in the Full profile and show true entry/file/folder progress | No unapproved roots, content reads, native dispatch or new filesystem scope. |
 | REPORT-GLASS-DASHBOARD-01 | Verified (portable and Chromium) | Rebuild offline HTML as a glass dashboard with hardware, volume and network views, module navigation and paged search | Existing permitted evidence only; JSON and collector scope unchanged. |
