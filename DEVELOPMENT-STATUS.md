@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| M10B-06 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedIisConfigurationCollector.cs, ApprovedIisAutoStartReport.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs and DEVELOPMENT-STATUS.md. | Supplied Boolean fixture evidence only. No native run, file access, external endpoint or activation; foreign reservations untouched. |
 
 
 
@@ -65,7 +66,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | M10B-03 | Queued (external gate) | Windows Update installed inventory versus history: Verify two independent read-only sources, with history unavailable while installed evidence survives, without checking for or installing updates. | Criterion 23.2. A separately defined disposable Windows fixture, not default runner inventory. |
 | M10B-04 | Queued (external gate) | Certificate store membership: Verify membership across explicitly owned public-only stores and independent denied and unsupported statuses. No trust conclusion. | Criterion 17.8. Requires an approved temporary store fixture; no installed stores or private keys. |
 | M10B-05 | Queued (external gate) | Windows service origin: Verify independently observed catalog membership, publisher status and permission outcomes; unknown is not third-party. | Criterion 09.9. Requires approved disposable read-only Windows service fixture; no start, stop or service change. |
-| M10B-06 | Queued (external gate) | Local IIS configuration provenance: Verify role observation, configured declaration and effective local settings independently, including missing/denied evidence. | Criterion 11.3. Requires fresh isolated alternate-configuration scope. Prior one-shot consumed. |
+| M10B-06 | In progress (effective-setting product evidence) | Local IIS configuration provenance: Verify role observation, configured declaration and effective local settings independently, including missing/denied evidence. | Criterion 11.3. Requires fresh isolated alternate-configuration scope. Prior one-shot consumed. |
 | M10B-07 | Queued (external gate) | IIS shared configuration, directory and SNI declarations: Verify independent states for shared configuration declaration, conflicting virtual directory and valid SNI under one isolated fixture. | Criterion 11.6. Requires scoped inert IIS setup, no shared-store access, endpoint or TLS call. |
 | M10B-08 | Queued (external gate) | Approved application roots: Verify deduplicated metadata from exactly two synthetic app markers in an owned root without opening either file. | Criterion 12.2. Previously requested H39 approval still pending. Do not duplicate or expand it. |
 | M10B-09 | Queued (external gate) | Dependency SBOM: Render and validate the approved schema, bounded components and relationship/license provenance from synthetic evidence. | Criterion 15.6. Existing H19 exact CycloneDX schema decision pending. No new approval inferred. |
