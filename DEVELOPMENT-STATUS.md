@@ -18,6 +18,16 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| M10-01 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedConfigurationDiscovery.cs and ScopedConfigurationOwnershipCollector.cs; tests/EMI.Tests/Analysis/ConfigurationSourceOwnershipTests.cs. Shared DEVELOPMENT-STATUS.md coordinated centrally; no CI workflow edits. | Disjoint module paths; APP-16K and FS-19G untouched. |
+| M10-02 | Jarvis | 2026-12-10 | same module 13 paths as M10-01. Shared DEVELOPMENT-STATUS.md coordinated centrally; no CI workflow edits. | Disjoint module paths; APP-16K and FS-19G untouched. |
+| M10-03 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedInstalledUpdateCollector.cs and InstalledUpdateHistoryEvidence.cs; tests/EMI.Tests/Collectors/23/WindowsUpdateTests.cs. Shared DEVELOPMENT-STATUS.md coordinated centrally; no CI workflow edits. | Disjoint module paths; APP-16K and FS-19G untouched. |
+| M10-04 | Jarvis | 2026-12-10 | same module 23 paths as M10-03. Shared DEVELOPMENT-STATUS.md coordinated centrally; no CI workflow edits. | Disjoint module paths; APP-16K and FS-19G untouched. |
+| M10-05 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedCertificateStoreCollector.cs and CertificateStoreAssociationReport.cs; tests/EMI.Tests/Collectors/17/WindowsCertificateTests.cs. Shared DEVELOPMENT-STATUS.md coordinated centrally; no CI workflow edits. | Disjoint module paths; APP-16K and FS-19G untouched. |
+| M10-06 | Jarvis | 2026-12-10 | same module 17 paths as M10-05. Shared DEVELOPMENT-STATUS.md coordinated centrally; no CI workflow edits. | Disjoint module paths; APP-16K and FS-19G untouched. |
+| M10-07 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedSoftwareInventoryCollector.cs; tests/EMI.Tests/Collectors/08/WindowsSoftwareTests.cs. Shared DEVELOPMENT-STATUS.md coordinated centrally; no CI workflow edits. | Disjoint module paths; APP-16K and FS-19G untouched. |
+| M10-08 | Jarvis | 2026-12-10 | same module 08 paths as M10-07. Shared DEVELOPMENT-STATUS.md coordinated centrally; no CI workflow edits. | Disjoint module paths; APP-16K and FS-19G untouched. |
+| M10-09 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ApprovedIisTopologyFixture.cs; tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs. Shared DEVELOPMENT-STATUS.md coordinated centrally; no CI workflow edits. | Disjoint module paths; APP-16K and FS-19G untouched. |
+| M10-10 | Jarvis | 2026-12-10 | same module 11 paths as M10-09. Shared DEVELOPMENT-STATUS.md coordinated centrally; no CI workflow edits. | Disjoint module paths; APP-16K and FS-19G untouched. |
 
 
 
@@ -60,6 +70,16 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| M10-01 | In progress | Introduce a bounded root-by-root metadata discovery adapter to bridge explicitly supplied providers into the standard scanner | Criterion 13.3; synthetic supplied metadata only; hosted development CI does not close native acceptance. |
+| M10-02 | In progress | Preserve independent discovery root coverage when a provider refuses a root, returns foreign evidence, or goes over budget | Criterion 13.3; synthetic supplied metadata only; hosted development CI does not close native acceptance. |
+| M10-03 | In progress | Reject Windows Update source data collected before an explicitly supplied approval start | Criterion 23.2; synthetic supplied metadata only; hosted development CI does not close native acceptance. |
+| M10-04 | In progress | Preserve independent history and installed evidence while failing closed on a reversed sampling clock | Criterion 23.2; synthetic supplied metadata only; hosted development CI does not close native acceptance. |
+| M10-05 | In progress | Keep identical certificate-store rows distinct from conflicting evidence, without asserting trust | Criterion 17.8; synthetic supplied metadata only; hosted development CI does not close native acceptance. |
+| M10-06 | In progress | Keep per-store input-budget failures explicit and preserve independently valid public membership evidence | Criterion 17.8; synthetic supplied metadata only; hosted development CI does not close native acceptance. |
+| M10-07 | In progress | Separate supplied unreadable, malformed and oversized package declarations in standard report coverage | Criterion 08.4; synthetic supplied metadata only; hosted development CI does not close native acceptance. |
+| M10-08 | In progress | Present completeness of each selected software count independently without false empty counts or inferred installation | Criterion 08.7; synthetic supplied metadata only; hosted development CI does not close native acceptance. |
+| M10-09 | In progress | Retain SNI declaration semantics across equivalent synthetic address and port spellings without preserving endpoints | Criterion 11.6; synthetic supplied metadata only; hosted development CI does not close native acceptance. |
+| M10-10 | In progress | Represent duplicate virtual-directory declarations consistently and keep independent SNI or path-presence evidence | Criterion 11.6; synthetic supplied metadata only; hosted development CI does not close native acceptance. |
 | C40-02B | Implemented (portable module integration; discovery gate open) | Classify configuration source families from explicitly supplied filename markers in scoped module 13 scans | W100-047 / 13.3. In-memory synthetic metadata only. No path traversal, file or OS reads, new Windows job, or criterion credit. |
 | WIN-13-W100-048 | Verified (one-shot Windows fixture; criterion open) | Verify module 13 scoped ownership without reading configuration contents | [Exact Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48503937442/job/149004896674) passed and both files and their root were removed. The Windows fixture uses approved known paths with supplied attribution and does not establish product source discovery or native ambiguous ownership. 13.3 remains open, never rerun this workflow. |
 | C40-26B | Implemented (portable topology isolation; Windows gate open) | Preserve independent declared virtual directories and SNI when an individual binding row is unsupported | W100-041 / 11.6: inert synthetic XML only; redirection, excessive input and ambiguous structure still fail closed. No native access or criterion credit. |
