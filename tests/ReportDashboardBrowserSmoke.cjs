@@ -74,6 +74,12 @@ async function verifyNavigation(page, width) {
 
     await link.click();
     await verifyFragment(page, target, "navigation reaches the focused module disclosure", { focus: true });
+    if (await page.locator(ids.filters).isVisible()) {
+        await page.waitForFunction(() => document.getElementById("report-main").classList.contains("show-module"));
+        assert.equal(await page.locator(ids.detail + ":visible").count(), 1, "sidebar switches the middle workspace to one module");
+        assert.equal(await link.getAttribute("aria-current"), "location");
+        assert.equal(await page.locator("#overview-heading").isVisible(), false, "selected module has a focused workspace");
+    }
     assert.equal(await detail.getAttribute("open"), null, "jump must not open the target");
     assert.equal(await body.isVisible(), false, "evidence remains hidden after the jump");
 
@@ -117,6 +123,9 @@ async function verifyFilters(page) {
     assert.ok(records.length >= 2 && new Set(records.map(record => record.status)).size >= 2,
         "fixture needs at least two modules and two statuses");
     const total = records.length;
+    await page.getByRole("link", { name: "Show all modules" }).click();
+    await verifyFragment(page, "#module-heading", "all modules removes the selected module");
+    await page.waitForFunction(() => !document.getElementById("report-main").classList.contains("show-module"));
     await verifyCounts(page, total, total);
 
     const term = records[0].label;
@@ -164,7 +173,7 @@ async function verifyFilters(page) {
 }
 
 async function verifyLargeEvidence(page, javaScriptEnabled) {
-    const detail = page.locator("details.module").filter({ has: page.locator(".evidence-controls [data-evidence-more]") }).first();
+    const detail = page.locator("details.module").filter({ has: page.locator(".evidence-controls [data-evidence-next]") }).first();
     const rows = detail.locator("tbody tr");
     const controls = detail.locator(".evidence-controls");
     const total = await rows.count();
@@ -189,8 +198,11 @@ async function verifyLargeEvidence(page, javaScriptEnabled) {
     const resetEvidence = controls.getByRole("button", { name: "Reset evidence view" });
     assert.equal(await resetEvidence.isDisabled(), true, "reset is inactive in the initial evidence view");
     assert.equal(await controls.getByRole("status").innerText(), "Showing 100 of " + total + " evidence rows.");
-    await controls.getByRole("button", { name: "Show 100 more" }).click();
-    assert.equal(await detail.locator("tbody tr:visible").count(), total, "the next page reveals remaining rows");
+    await controls.getByRole("button", { name: "Next page" }).click();
+    assert.equal(await detail.locator("tbody tr:visible").count(), total - 100, "next page replaces the first page");
+    assert.match(await controls.getByRole("status").innerText(), /^Showing 101–/);
+    await controls.getByRole("button", { name: "Previous page" }).click();
+    assert.equal(await detail.locator("tbody tr:visible").count(), 100, "previous returns to the first page");
     const search = controls.getByRole("searchbox");
     assert.equal(await status.getAttribute("aria-controls"), await detail.getByRole("table").getAttribute("id"),
         "the exact status selector identifies its module table");
@@ -416,6 +428,49 @@ async function verifyContrast(page) {
     await page.emulateMedia({ media: "screen", colorScheme: "light" });
 }
 
+async function verifyMachineInventory(page, javaScriptEnabled) {
+    const files = page.locator("#module-navigation").getByRole("link", { name: "19 Files & folders" });
+    await files.click();
+    await verifyFragment(page, "#data-drive-heading", "data root inventory opens from module sidebar", { focus: true });
+    const data = page.getByRole("table", { name: "Coverage by selected data root" });
+    assert.match(await data.innerText(), /321\s+27/);
+    if (javaScriptEnabled) {
+        await page.waitForFunction(() => document.getElementById("report-main").classList.contains("show-data-root"));
+        assert.equal(await files.getAttribute("aria-current"), "location");
+        assert.equal(await page.locator("#storage-overview").isVisible(), false, "file inventory has its own focused view");
+    }
+    await page.getByRole("navigation", { name: "Report sections" }).getByRole("link", { name: "Scan overview" }).click();
+    await verifyFragment(page, "#overview-heading", "overview is restored after leaving the data panel");
+    await page.waitForFunction(() => !document.getElementById("report-main").classList.contains("show-data-root"));
+    const overview = page.getByRole("region", { name: "Machine inventory" });
+    assert.match(await overview.innerText(), /EMI Fixture CPU <synthetic>/);
+    assert.match(await overview.innerText(), /32 GiB/);
+    assert.match(await overview.innerText(), /Cores: 8 · Logical: 16/);
+    const storage = page.getByRole("table", { name: "Drive inventory" });
+    assert.match(await storage.getByRole("row").nth(1).innerText(), /512 GiB\s+384 GiB\s+128 GiB\s+75% used/);
+    assert.equal(await storage.getByRole("meter").count(), 1, "incomplete and list-only drives have no usage meter");
+    const address = page.getByRole("table", { name: "Recorded IP addresses" });
+    assert.equal(await address.locator("tbody tr").count(), 29);
+    const visible = address.locator("tbody tr:visible");
+    if (javaScriptEnabled) {
+        const network = page.getByRole("region", { name: "Network interfaces & IP" });
+        await network.getByRole("searchbox", { name: "Search recorded IP addresses" }).waitFor();
+        assert.equal(await visible.count(), 25);
+        await network.locator(".evidence-controls").last().getByRole("button", { name: "Next page" }).click();
+        assert.equal(await visible.count(), 4);
+        const search = network.getByRole("searchbox", { name: "Search recorded IP addresses" });
+        await search.fill("Fixture 192.0.2.28");
+        assert.equal(await visible.count(), 1, "multi-term search reaches matching rows across all pages");
+        assert.match(await visible.first().innerText(), /192[.]0[.]2[.]28/);
+        await page.emulateMedia({ media: "print" });
+        assert.equal(await visible.count(), 29, "print includes all address rows");
+        await page.emulateMedia({ media: "screen" });
+        await network.locator(".evidence-controls").last().getByRole("button", { name: "Clear search" }).click();
+    } else {
+        assert.equal(await visible.count(), 29, "all rows remain accessible without JavaScript");
+    }
+}
+
 async function verifyMixedDirection(page, width) {
     const detail = page.locator(ids.detail).first();
     await detail.locator("summary").click();
@@ -483,6 +538,7 @@ async function testContext(browser, fixture, width, javaScriptEnabled) {
         await verifyLargeKeyboardIndex(page);
         await verifyReportSections(page, javaScriptEnabled);
         await verifyMixedDirection(page, width);
+        await verifyMachineInventory(page, javaScriptEnabled);
         if (width === 1280 && javaScriptEnabled)
             await verifyContrast(page);
         assert.deepEqual(unexpectedRequests, [], "only the supplied local fixture may be requested");
@@ -515,6 +571,6 @@ async function main() {
 }
 
 main().catch(error => {
-    console.error(error.message);
+    console.error(error.stack || error.message);
     process.exitCode = 1;
 });

@@ -14,7 +14,7 @@ import unittest
 MAX_BYTES = 4 * 1024 * 1024
 SAFE_TAGS = frozenset("""
     a article aside b bdi body br button caption code col colgroup dd details div dl dt em footer
-    h1 h2 h3 h4 h5 h6 head header hr html input label li main meta nav ol option
+    h1 h2 h3 h4 h5 h6 head header hr html input label li main meta meter nav ol option
     p pre script section select small span strong style summary table tbody td tfoot
     th thead time title tr ul
 """.split())
@@ -51,7 +51,9 @@ class PolicyParser(HTMLParser):
         require(tag in SAFE_TAGS, "Unexpected or active markup element")
         attrs = dict(attributes)
         require(len(attrs) == len(attributes), "Duplicate markup attribute")
-        require(all(name in SAFE_ATTRIBUTES or name.startswith(("aria-", "data-")) for name in attrs),
+        require(all(name in SAFE_ATTRIBUTES or name.startswith(("aria-", "data-")) or
+                    (tag == "meter" and name in ("min", "max") and re.fullmatch(r"[0-9]+", attrs[name] or ""))
+                    for name in attrs),
                 "Unexpected, resource-bearing or executable markup attribute")
         require("href" not in attrs or (tag == "a" and LOCAL_FRAGMENT.fullmatch(attrs["href"] or "")),
                 "Only local fragment anchor links are allowed")
@@ -145,6 +147,13 @@ def make_fixture(css="body{color:black}\n", script="document.title = 'fixture';\
 class ReportHtmlPolicyTests(unittest.TestCase):
     def test_exact_hashes_and_escaped_visible_text(self):
         verify_html_policy(make_fixture(), SENTINEL)
+
+    def test_native_meter_accepts_numeric_bounds_without_active_attributes(self):
+        verify_html_policy(make_fixture(body='<meter min="0" max="100" value="75" aria-label="Used"></meter>'))
+        for markup in ('<meter max="invalid"></meter>', '<meter onclick="f()"></meter>',
+                       '<span max="100"></span>'):
+            with self.assertRaises(ValueError):
+                verify_html_policy(make_fixture(body=markup))
 
     def test_local_grid_semantics_do_not_allow_active_markup(self):
         verify_html_policy(make_fixture(body='<table><colgroup><col class="evidence-value"></colgroup>'

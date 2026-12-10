@@ -77,7 +77,7 @@ try
         new("synthetic-config", "inference." + id, description, "Bounded configuration inference",
             report.CompletedAtUtc, Unit: category, ValueStatus: status, EvidenceType: "Inferred",
             Classification: DataClassification.Restricted);
-    var dashboardFixture = emitHtml ? report with
+    var dashboardFixture = emitHtml ? ReportDashboardTests.InventoryFixture(report with
     {
         Runs = [report.Runs[0] with
         {
@@ -101,7 +101,7 @@ try
                             Finding("J20", "Data handling", "DeclaredHashedUnverified", "Hashing declaration"),
                             Finding("J01", "Diagnostics", "SignalObserved", "Verbose logging")
                         ]) : new Collection(RunStatus.NotSupported, "Synthetic navigation-only module", [])))]
-    } : report;
+    }) : report;
     ReportWriter.Write(dashboardFixture, directory);
     string Read(string name) => File.ReadAllText(Path.Combine(directory.FullName, name));
     string summaryJson = Read("summary.json");

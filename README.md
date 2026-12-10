@@ -58,6 +58,7 @@ For all 40 modules and exact evidence, see [Project status](docs/project-status.
 1. **Plan.** A named profile or repeated `--module` arguments selects the scope. `plan` and `scan --dry-run` show that selection without reading Windows inventory. Profiles do not grant more permissions.
 2. **Collect.** The scanner runs the available read-only collectors using the current Windows identity. A failed, denied or unsupported module is not silently treated as a successful read.
 3. **Write.** A fresh report folder contains `index.html`, versioned [`summary.json`](schemas/summary-0.1.0.schema.json), `manifest.json`, and `checksums.sha256`. Open the HTML from that folder; updating EMI does not update old HTML in place.
+4. **Explore.** Use the sidebar to select a module or the separate **Files & folders** view (Module 19). **Scan overview** shows recorded execution, not a health score. **Machine inventory**, **Drive capacity**, and **Network & IP** summarize observed CPU/RAM, per-letter capacity and usage, and recorded interface/IP details. Search across all rows within a grid and use its page controls; module evidence and findings also have status filters.
 4. **Review and validate.** Use the offline dashboard to jump to a module, search evidence within it, or filter configuration findings by category and evidence state. Details stay closed until opened. Review, comparison and export can use an existing verified bundle without rescanning the machine.
 
 ```powershell

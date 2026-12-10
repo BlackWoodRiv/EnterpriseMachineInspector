@@ -31,6 +31,13 @@ Complete the Desktop Excel check only in an explicitly authorized fixture
 environment. Bind the result to the candidate hash and Excel version; do not
 infer desktop acceptance from OOXML parsing or browser print.
 
+## Offline dashboard redesign
+
+- The sidebar puts recorded modules and the scoped **Files & folders** view in one place. A selection focuses the center workspace; module disclosures remain closed until opened. The overview, inventory, and findings remain directly reachable.
+- Inventory cards and grids consume only the current report's present Module 03, 04, and 06 observations. Drive capacity is per drive letter, not per physical disk. The usage meter is omitted when evidence is unavailable or not comparable. Recorded IPs are local configuration, not reachability evidence.
+- Module 19 retains selected non-Windows roots only, metadata counts, coverage caps and exclusions. Nothing here increases collector scope or rescans the system. Without scope evidence, the section says so explicitly.
+- Search matches normalized terms across every row, including later pages. Modules and findings also filter evidence status. Pagination is screen-only; print preserves every row inside explicitly opened module sections. The offline CSP and JSON schema are unchanged.
+
 ## Scope and design
 
 1. **Offline HTML dashboard.** Put overall scan status, coverage and important

@@ -8,7 +8,7 @@ using EMI.Domain;
 
 namespace EMI.Reporting;
 
-public static class ReportWriter
+public static partial class ReportWriter
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -185,13 +185,35 @@ public static class ReportWriter
               label: normalize(label.textContent), status: item.dataset.status
             };
           });
+          function showSelectedModule() {
+            const selected = modules.find(module => module.item.querySelector("a").hash === location.hash);
+            document.getElementById("report-main").classList.toggle("show-module", Boolean(selected));
+            for (const module of modules) {
+              module.detail.classList.toggle("inactive-module", Boolean(selected) && module !== selected);
+              const link = module.item.querySelector("a");
+              if (module === selected) link.setAttribute("aria-current", "location");
+              else link.removeAttribute("aria-current");
+            }
+            if (selected) {
+              selected.detail.classList.remove("filter-excluded");
+              // The target may have been display:none when the browser attempted fragment navigation.
+              requestAnimationFrame(() => {
+                const target = selected.detail.querySelector("summary");
+                if (location.hash !== "#" + target.id) return;
+                const current = document.activeElement;
+                if (current === document.body || current === selected.item.querySelector("a"))
+                  target.focus({ preventScroll: true });
+                if (document.activeElement === target) target.scrollIntoView({ block: "nearest" });
+              });
+            }
+          }
           function update() {
             const needle = normalize(query.value.slice(0, 160));
             let count = 0;
             for (const module of modules) {
               const show = module.label.includes(needle) && (!status.value || module.status === status.value);
               module.item.classList.toggle("filter-excluded", !show);
-              module.detail.classList.toggle("filter-excluded", !show);
+              module.detail.classList.toggle("filter-excluded", !show && module.item.querySelector("a").hash !== location.hash);
               if (show) count++;
             }
             feedback.dataset.empty = String(count === 0);
@@ -206,7 +228,9 @@ public static class ReportWriter
             update();
             query.focus();
           });
+          window.addEventListener("hashchange", () => { update(); showSelectedModule(); });
           update();
+          showSelectedModule();
           panel.hidden = false;
 
           const findingControls = document.getElementById("finding-filters");
@@ -220,28 +244,39 @@ public static class ReportWriter
               row, category: row.dataset.findingCategory, evidence: row.dataset.findingEvidence,
               text: normalize(Array.from(row.cells, cell => cell.textContent).join(" ") + " " + row.dataset.findingEvidence)
             }));
+            const previous = document.getElementById("finding-prev");
+            const next = document.getElementById("finding-next");
+            const pageSize = 25;
+            let current = 0;
             function filterFindings() {
               const terms = normalize(search.value.slice(0, 160)).split(" ").filter(Boolean);
-              let shown = 0;
-              for (const item of rows) {
-                const visible = terms.every(term => item.text.includes(term)) &&
+              const matching = rows.filter(item => terms.every(term => item.text.includes(term)) &&
                   (!category.value || item.category === category.value) &&
-                  (!evidence.value || item.evidence === evidence.value);
-                item.row.classList.toggle("filter-excluded", !visible);
-                if (visible) shown++;
-              }
-              count.dataset.empty = String(shown === 0);
-              count.textContent = shown + " of " + rows.length + " findings shown." +
-                (shown === 0 ? " No findings match these filters." : "");
+                  (!evidence.value || item.evidence === evidence.value));
+              const pageRows = matching.slice(current * pageSize, (current + 1) * pageSize);
+              const included = new Set(pageRows);
+              for (const item of rows) item.row.classList.toggle("filter-excluded", !included.has(item));
+              if (previous) previous.disabled = current === 0;
+              if (next) next.disabled = (current + 1) * pageSize >= matching.length;
+              count.dataset.empty = String(matching.length === 0);
+              count.textContent = current > 0
+                ? (current * pageSize + 1) + "–" + (current * pageSize + pageRows.length) + " of " + matching.length +
+                  " matching findings · " + rows.length + " total"
+                : pageRows.length + " of " + rows.length + " findings shown." +
+                  (matching.length === 0 ? " No findings match these filters."
+                    : matching.length > pageSize ? " " + matching.length + " match the filters." : "");
             }
-            search.addEventListener("input", filterFindings);
-            category.addEventListener("change", filterFindings);
-            evidence.addEventListener("change", filterFindings);
+            function firstPage() { current = 0; filterFindings(); }
+            search.addEventListener("input", firstPage);
+            category.addEventListener("change", firstPage);
+            evidence.addEventListener("change", firstPage);
+            previous?.addEventListener("click", () => { current--; filterFindings(); if (previous.disabled) next.focus(); });
+            next?.addEventListener("click", () => { current++; filterFindings(); if (next.disabled) previous.focus(); });
             clear.addEventListener("click", () => {
               search.value = "";
               category.value = "";
               evidence.value = "";
-              filterFindings();
+              firstPage();
               search.focus();
             });
             filterFindings();
@@ -255,44 +290,55 @@ public static class ReportWriter
             if (!controls) continue;
             const search = controls.querySelector("input");
             const valueStatus = controls.querySelector("select");
-            const more = controls.querySelector("[data-evidence-more]");
+            const previous = controls.querySelector("[data-evidence-prev]");
+            const next = controls.querySelector("[data-evidence-next]");
             const resetEvidence = controls.querySelector("[data-evidence-reset]");
             const info = controls.querySelector("[role=status]");
             const rows = Array.from(detail.querySelectorAll("tbody > tr"));
             const pageSize = Number(controls.dataset.pageSize);
-            let limit = pageSize;
+            let current = 0;
             let index;
             function page() {
-              const needle = normalize(search.value.slice(0, 160));
-              if (needle && !index) index = rows.map(row =>
+              const terms = normalize(search.value.slice(0, 160)).split(" ").filter(Boolean);
+              if (terms.length && !index) index = rows.map(row =>
                 normalize(Array.from(row.cells, cell => cell.textContent).join(" ")));
               let matches = 0;
               for (let i = 0; i < rows.length; i++) {
-                const match = (!needle || index[i].includes(needle)) &&
+                const match = terms.every(term => index[i].includes(term)) &&
                   (!valueStatus.value || rows[i].dataset.valueStatus === valueStatus.value);
                 if (match) matches++;
-                rows[i].classList.toggle("evidence-excluded", !match || matches > limit);
+                rows[i].classList.toggle("evidence-excluded", !match || matches <= current * pageSize || matches > (current + 1) * pageSize);
               }
-              if (more) more.disabled = matches <= limit;
-              resetEvidence.disabled = search.value === "" && valueStatus.value === "" && limit === pageSize;
-              const shown = Math.min(matches, limit);
+              if (previous) previous.disabled = current === 0;
+              if (next) next.disabled = matches <= (current + 1) * pageSize;
+              resetEvidence.disabled = search.value === "" && valueStatus.value === "" && current === 0;
+              const shown = Math.max(0, Math.min(matches - current * pageSize, pageSize));
+              const position = current === 0 ? String(shown) :
+                (current * pageSize + 1) + "–" + (current * pageSize + shown);
               info.dataset.empty = String(matches === 0);
-              if (!needle && !valueStatus.value) {
-                info.textContent = "Showing " + shown + " of " + rows.length + " evidence rows.";
+              if (terms.length === 0 && !valueStatus.value) {
+                info.textContent = "Showing " + position + " of " + rows.length + " evidence rows.";
               } else {
                 const total = " " + rows.length + " rows in this module.";
                 info.textContent = matches === 0 ? "No evidence matches these filters." + total
-                    : "Showing " + shown + " of " + matches + " matching " +
+                    : "Showing " + position + " of " + matches + " matching " +
                       (matches === 1 ? "row." : "rows.") + total;
               }
             }
-            search.addEventListener("input", () => { limit = pageSize; page(); });
-            valueStatus.addEventListener("change", () => { limit = pageSize; page(); });
-            if (more) more.addEventListener("click", () => { limit += pageSize; page(); });
+            search.addEventListener("input", () => { current = 0; page(); });
+            valueStatus.addEventListener("change", () => { current = 0; page(); });
+            previous?.addEventListener("click", () => {
+              current--; page();
+              if (previous.disabled) next.focus();
+            });
+            next?.addEventListener("click", () => {
+              current++; page();
+              if (next.disabled) previous.focus();
+            });
             resetEvidence.addEventListener("click", () => {
               search.value = "";
               valueStatus.value = "";
-              limit = pageSize;
+              current = 0;
               page();
               search.focus();
             });
@@ -328,8 +374,8 @@ public static class ReportWriter
 
         // Browsers normalize CRLF before hashing inline stylesheet text. Hash the exact LF bytes
         // emitted below instead of allowing any inline CSS. Nothing in the style block is dynamic.
-        var css = DashboardStyles.Replace("\r\n", "\n", StringComparison.Ordinal);
-        var script = DashboardScript.Replace("\r\n", "\n", StringComparison.Ordinal);
+        var css = (DashboardStyles + "\n" + DashboardGlassStyles).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var script = (DashboardScript + "\n" + DashboardSummaryScript).Replace("\r\n", "\n", StringComparison.Ordinal);
         var dataRuns = report.Runs.Select((run, index) => (run, index))
             .Where(item => item.run.Collector.Id == "19")
             .SelectMany(item => item.run.Result.Observations
@@ -375,27 +421,75 @@ public static class ReportWriter
             <a class="skip-link" href="#report-main">Skip to report overview</a>
             <header class="hero"><div class="wrap"><p class="eyebrow">EMI · Offline inventory</p>
             <h1>Enterprise Machine Inspector</h1>
-            <p>Review the scan outcome, module coverage and available evidence.</p>
+            <p>Machine inventory, execution coverage and traceable evidence.</p>
             <p class="classification">
             """).Append("Classification: ").Append(Html(classification)).Append("""
             </p></div></header>
-            <main id="report-main" class="wrap" tabindex="-1">
+            <div class="wrap dashboard-layout"><aside class="report-sidebar">
             <nav class="panel section-index screen-only" aria-label="Report sections"><ul>
             <li><a href="#overview-heading">Scan overview</a></li>
+            <li><a href="#machine-overview">Machine inventory</a></li>
+            <li><a href="#storage-overview">Drive capacity</a></li>
+            <li><a href="#network-overview">Network &amp; IP</a></li>
             <li><a href="#execution-coverage" aria-describedby="execution-coverage-scope">Execution coverage</a></li>
             """);
-        if (dataRuns.Length > 0)
-            page.Append("<li><a href=\"#data-drive-heading\" aria-describedby=\"data-drive-scope\">Data drive inspection</a></li>");
         page.Append("""
             <li><a href="#findings-heading" aria-describedby="findings-availability-note">Findings availability</a></li>
-            <li><a href="#module-navigation">Jump to a module</a></li>
             </ul></nav>
+            """);
+        page.Append("""
+            <nav id="module-navigation" class="panel jump module-navigator" aria-labelledby="navigation-heading" tabindex="-1">
+            <h2 id="navigation-heading">Modules</h2>
+            <p class="eyeline">Choose a module to show its details in the report.</p>
+            <a class="data-root-link" href="#data-drive-heading" aria-describedby="data-drive-scope"><span class="module-id">19</span> Files &amp; folders</a>
+            """);
+        if (report.Runs.Count == 0)
+            page.Append("<p>No module results were recorded.</p>");
+        else
+        {
+            page.Append("""
+                <div id="module-filters" class="module-filters" hidden>
+                <div class="filter-fields">
+                <label for="module-query">Search module ID or title<input id="module-query" type="search" maxlength="160" autocomplete="off"></label>
+                <label for="module-status">Execution status<select id="module-status"><option value="">All statuses</option>
+                """);
+            foreach (var status in Enum.GetValues<RunStatus>())
+                page.Append("<option value=\"").Append(status).Append("\">").Append(status).Append("</option>");
+            page.Append("""
+                </select></label><button id="module-reset" type="button">Clear filters</button>
+                </div><p id="module-feedback" class="filter-feedback" role="status" aria-live="polite" aria-atomic="true"></p></div>
+                <ul class="module-index" aria-label="Recorded modules">
+                """);
+            for (int i = 0; i < report.Runs.Count; i++)
+            {
+                var run = report.Runs[i];
+                page.Append("<li data-status=\"").Append(run.Result.Status).Append("\"><a href=\"#")
+                    .Append(Anchor(i)).Append("\"><span class=\"module-label\"><span class=\"module-id\">")
+                    .Append(Bidi(run.Collector.Id)).Append("</span> <span class=\"module-name\">")
+                    .Append(Bidi(run.Collector.Name)).Append("</span></span>")
+                    .Append(Status(run.Result.Status)).Append("</a></li>");
+            }
+            page.Append("</ul>");
+        }
+        page.Append("""
+            </nav></aside><main id="report-main" tabindex="-1"><div class="overview-panels">
             <section class="panel" aria-labelledby="overview-heading">
-            <h2 id="overview-heading" tabindex="-1">Scan overview</h2><dl class="kv"><div><dt>Scan status</dt><dd>
+            <p class="section-kicker">Report summary</p><h2 id="overview-heading" tabindex="-1">Scan overview</h2><dl class="kv"><div><dt>Scan status</dt><dd>
             """).Append(Status(report.Status)).Append("</dd></div><div><dt>Profile</dt><dd>")
-            .Append(Bidi(report.Profile)).Append("</dd></div><div><dt>Completed (UTC)</dt><dd><time>")
-            .Append(Utc(report.CompletedAtUtc)).Append("""
-            </time></dd></div></dl><h3 id="execution-coverage" tabindex="-1" aria-describedby="execution-coverage-scope">Module coverage</h3>
+            .Append(Bidi(report.Profile)).Append("</dd></div><div><dt>Completed (UTC)</dt><dd><time datetime=\"")
+            .Append(Utc(report.CompletedAtUtc)).Append("\">")
+            .Append(report.CompletedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture))
+            .Append("</time></dd></div><div><dt>Elapsed</dt><dd>")
+            .Append(report.CompletedAtUtc >= report.StartedAtUtc
+                ? (report.CompletedAtUtc - report.StartedAtUtc).TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture) + " s"
+                : "Not recorded").Append("""
+            </dd></div></dl></section>
+            """);
+        AppendInventoryOverview(page, report);
+        page.Append("""
+            <section class="panel" aria-labelledby="execution-coverage">
+            <p class="section-kicker">Scope &amp; limitations</p>
+            <h2 id="execution-coverage" tabindex="-1" aria-describedby="execution-coverage-scope">Execution coverage</h2>
             <p class="eyeline" id="execution-coverage-scope">Counts describe recorded execution. Modules absent from this report are not counted. Missing, denied, or unsupported evidence is not a finding.</p>
             <dl class="stats">
             """);
@@ -405,15 +499,31 @@ public static class ReportWriter
         foreach (var status in Enum.GetValues<RunStatus>())
             page.Append("<div><dt>").Append(status).Append("</dt><dd>")
                 .Append(Number(counts.GetValueOrDefault(status))).Append("</dd></div>");
-        page.Append("</dl></section>");
-        if (dataRuns.Length > 0)
+        page.Append("</dl>");
+        if (report.Runs.Count > 0)
+        {
+            int complete = counts.GetValueOrDefault(RunStatus.Success);
+            var usable = complete + counts.GetValueOrDefault(RunStatus.Partial);
+            page.Append("<div class=\"coverage-meter\"><label for=\"collector-coverage\">")
+                .Append(Number(usable)).Append(" of ").Append(Number(report.Runs.Count))
+                .Append(" recorded modules returned success or partial coverage</label><meter id=\"collector-coverage\" min=\"0\" max=\"")
+                .Append(Number(report.Runs.Count)).Append("\" value=\"").Append(Number(usable))
+                .Append("\"></meter><p class=\"meta\">This is not a completeness or security score.</p></div>");
+        }
+        page.Append("</section>");
+        page.Append("""
+            <section class="panel data-root-panel" aria-labelledby="data-drive-heading">
+            <p class="section-kicker">Module 19 · Data inventory</p>
+            <h2 id="data-drive-heading" tabindex="-1" aria-describedby="data-drive-scope">Files &amp; folders</h2>
+            <p class="eyeline" id="data-drive-scope">Selected data roots only. Windows volumes are excluded. File contents and raw paths are not included. Unrecorded counts do not mean zero.</p>
+            """);
+        if (dataRuns.Length == 0)
+            page.Append("<p>No scoped file and folder results were recorded in this scan.</p>");
+        else
         {
             page.Append("""
-                <section class="panel" aria-labelledby="data-drive-heading">
-                <h2 id="data-drive-heading" tabindex="-1" aria-describedby="data-drive-scope">Data drive inspection</h2>
-                <p id="data-drive-scope">Module 19, selected data roots only. Windows volumes are excluded. File contents and raw paths are not included. Unrecorded counts do not mean zero.</p>
                 <div class="table-scroll" tabindex="0" role="region" aria-label="Data drive coverage">
-                <table><caption>Coverage by selected data root</caption><thead><tr>
+                <table id="data-drive-summary" data-summary-grid><caption>Coverage by selected data root</caption><thead><tr>
                 <th scope="col">Selection</th><th scope="col">Coverage</th><th scope="col">Entries examined</th>
                 <th scope="col">Files</th><th scope="col">Folders</th><th scope="col">Limits and gaps</th></tr></thead><tbody>
                 """);
@@ -439,8 +549,9 @@ public static class ReportWriter
                 else page.Append("No inventory counts were recorded.");
                 page.Append("</td></tr>");
             }
-            page.Append("</tbody></table></div></section>");
+            page.Append("</tbody></table></div>");
         }
+        page.Append("</section>");
 
         static string InferenceOutcomeLabel(string outcome) => outcome switch
         {
@@ -499,7 +610,13 @@ public static class ReportWriter
                     .Append(Html(InferenceOutcomeLabel(evidenceStatus))).Append("</option>");
             page.Append("""
                 </select></label><button id="finding-reset" type="button" aria-controls="finding-table">Clear finding filters</button>
-                </div><p id="finding-count" class="filter-feedback" role="status" aria-live="polite" aria-atomic="true"></p></div>
+                </div>
+                """);
+            if (inference.Length > 25)
+                page.Append("<div class=\"evidence-control-fields finding-pages\"><button id=\"finding-prev\" type=\"button\">Previous page</button>" +
+                    "<button id=\"finding-next\" type=\"button\">Next page</button></div>");
+            page.Append("""
+                <p id="finding-count" class="filter-feedback" role="status" aria-live="polite" aria-atomic="true"></p></div>
                 <div class="table-scroll" tabindex="0" role="region" aria-label="Configuration inference findings">
                 <table id="finding-table"><caption>Configuration inference findings</caption><thead><tr>
                 <th scope="col">Category</th><th scope="col">Input</th><th scope="col">Rule</th>
@@ -521,41 +638,11 @@ public static class ReportWriter
         }
         page.Append("""
             <p class="eyeline">Execution statuses describe what the scan could observe. Missing, denied and unsupported evidence do not imply a healthy system.</p>
-            </section>
-            <nav id="module-navigation" class="panel jump module-navigator" aria-labelledby="navigation-heading" tabindex="-1">
-            <h2 id="navigation-heading">Jump to a module</h2>
-            <p class="eyeline">Select a card to go to its module and press Enter or click the heading to open its evidence.</p>
+            </section></div>
             """);
-        if (report.Runs.Count == 0)
-            page.Append("<p>No module results were recorded.</p>");
-        else
-        {
-            page.Append("""
-                <div id="module-filters" class="module-filters" hidden>
-                <div class="filter-fields">
-                <label for="module-query">Search module ID or title<input id="module-query" type="search" maxlength="160" autocomplete="off"></label>
-                <label for="module-status">Execution status<select id="module-status"><option value="">All statuses</option>
-                """);
-            foreach (var status in Enum.GetValues<RunStatus>())
-                page.Append("<option value=\"").Append(status).Append("\">").Append(status).Append("</option>");
-            page.Append("""
-                </select></label><button id="module-reset" type="button">Clear filters</button>
-                </div><p id="module-feedback" class="filter-feedback" role="status" aria-live="polite" aria-atomic="true"></p></div>
-                <ul class="module-index">
-                """);
-            for (int i = 0; i < report.Runs.Count; i++)
-            {
-                var run = report.Runs[i];
-                page.Append("<li data-status=\"").Append(run.Result.Status).Append("\"><a href=\"#")
-                    .Append(Anchor(i)).Append("\"><span class=\"module-label\"><span class=\"module-id\">")
-                    .Append(Bidi(run.Collector.Id)).Append("</span> <span class=\"module-name\">")
-                    .Append(Bidi(run.Collector.Name)).Append("</span></span>")
-                    .Append(Status(run.Result.Status)).Append("</a></li>");
-            }
-            page.Append("</ul>");
-        }
         page.Append("""
-            </nav><section aria-labelledby="module-heading"><h2 id="module-heading">Module details</h2>
+            <section class="module-workspace" aria-labelledby="module-heading"><div class="workspace-heading">
+            <h2 id="module-heading" tabindex="-1">Module details</h2><a class="screen-only all-modules" href="#module-heading">Show all modules</a></div>
             """);
         if (report.Runs.Count == 0)
             page.Append("<p>No observation detail is available.</p>");
@@ -594,7 +681,7 @@ public static class ReportWriter
                     page.Append("<option value=\"").Append(Html(valueStatus)).Append("\">").Append(Html(valueStatus)).Append("</option>");
                 page.Append("</select></label>");
                 if (run.Result.Observations.Count > EvidencePageSize)
-                    page.Append("<button type=\"button\" data-evidence-more>Show ").Append(Number(EvidencePageSize)).Append(" more</button>");
+                    page.Append("<button type=\"button\" data-evidence-prev>Previous page</button><button type=\"button\" data-evidence-next>Next page</button>");
                 page.Append("<button type=\"button\" data-evidence-reset>Reset evidence view</button>")
                     .Append("</div><p role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"></p></div>");
                 page.Append("<div class=\"table-scroll\" tabindex=\"0\" role=\"region\" aria-labelledby=\"")
@@ -630,7 +717,7 @@ public static class ReportWriter
             page.Append("</div></details>");
         }
         return page.Append("""
-            </section><p class="jump"><a href="#module-navigation">Back to module navigation</a></p></main>
+            </section><p class="jump"><a href="#module-navigation">Back to module navigation</a></p></main></div>
             <footer><div class="wrap">EMI offline report · Handle this bundle according to its classification.</div></footer>
             <script>
             """).Append(script).Append("</script></body></html>").ToString();

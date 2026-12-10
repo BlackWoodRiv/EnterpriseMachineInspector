@@ -7,6 +7,64 @@ using EMI.Reporting;
 
 internal static class ReportDashboardTests
 {
+    internal static ScanReport InventoryFixture(ScanReport value)
+    {
+        const long GiB = 1L << 30;
+        Observation O(string entity, string field, object? datum, string status = "Present") =>
+            new(entity, field, datum, "Synthetic inventory evidence", value.CompletedAtUtc, ValueStatus: status);
+        Collection Fixture(string id) => id switch
+        {
+            "03" => new(RunStatus.Partial, "Synthetic hardware", [
+                O("cpu:0", "modelName", "EMI Fixture CPU <synthetic>"),
+                O("cpu", "systemPhysicalCoreCount", 8),
+                O("cpu", "systemActiveLogicalProcessors", 16U),
+                O("memory", "installedPhysical", (ulong)(32 * GiB)),
+                O("memory", "usablePhysical", 31 * GiB),
+                O("memory", "availablePhysical", 17 * GiB)
+            ]),
+            "04" => new(RunStatus.Partial, "Synthetic storage", [
+                O("storage:driveLetters", "listedDriveLetterCount", 3),
+                O("storage:fixedDriveLetters", "fixedDriveLettersSampled", 2),
+                O("storage:driveLetter:C", "listedDriveLetter", "C:"), O("storage:driveLetter:C", "listedDriveType", "Fixed"),
+                O("storage:driveLetter:D", "listedDriveLetter", "D:"), O("storage:driveLetter:D", "listedDriveType", "Removable"),
+                O("storage:driveLetter:E", "listedDriveLetter", "E:"), O("storage:driveLetter:E", "listedDriveType", "Fixed"),
+                O(@"C:\", "fileSystem", "NTFS"), O(@"C:\", "capacity", 512 * GiB), O(@"C:\", "free", 128 * GiB),
+                O(@"C:\", "capacityEvidence", "Comparable"),
+                O(@"E:\", "capacity", 128 * GiB), O(@"E:\", "free", null, "NotAccessible"),
+                O(@"E:\", "capacityEvidence", "Incomplete")
+            ]),
+            "40" => new(RunStatus.AccessDenied, "Synthetic denied status for the report legend", []),
+            "19" => new(RunStatus.Partial, "Synthetic scoped data inventory", [
+                new("fileSystem.dataScope.1", "dataInventoryCoverage", "PartialCoverage",
+                    "Scoped non-Windows volume metadata", value.CompletedAtUtc, Classification: DataClassification.Restricted),
+                new("fileSystem.dataScope.1", "observedFileCount", 321,
+                    "Scoped non-Windows volume metadata", value.CompletedAtUtc, Classification: DataClassification.Restricted),
+                new("fileSystem.dataScope.1", "observedFolderCount", 27,
+                    "Scoped non-Windows volume metadata", value.CompletedAtUtc, Classification: DataClassification.Restricted)
+            ]),
+            "06" => new(RunStatus.Partial, "Synthetic network", [
+                O("network:coverage", "sampledAdapters", 1),
+                O("network:coverage", "sampledIpv4UnicastAddresses", 28),
+                O("network:coverage", "sampledIpv6UnicastAddresses", 1),
+                O("adapter:synthetic", "name", "Fixture Ethernet"),
+                O("adapter:synthetic", "interfaceType", "Ethernet"),
+                O("adapter:synthetic", "operationalStatus", "Up"),
+                O("adapter:synthetic", "linkSpeed", 1_000_000_000L),
+                O("adapter:synthetic", "ipv4DhcpEnabled", true),
+                O("adapter:synthetic/unicast/2001:db8::1", "address", "2001:db8::1"),
+                O("adapter:synthetic/unicast/2001:db8::1", "prefixLength", 64),
+                .. Enumerable.Range(1, 28).SelectMany(i => new[]
+                {
+                    O($"adapter:synthetic/unicast/192.0.2.{i}", "address", $"192.0.2.{i}"),
+                    O($"adapter:synthetic/unicast/192.0.2.{i}", "prefixLength", 24)
+                })
+            ]),
+            _ => throw new ArgumentOutOfRangeException(nameof(id))
+        };
+        return value with { Runs = value.Runs.Select(run => run.Collector.Id is "03" or "04" or "06" or "19" or "40"
+            ? run with { Result = Fixture(run.Collector.Id) } : run).ToArray() };
+    }
+
     internal static void Run(Action<bool, string> check)
     {
         var time = new DateTimeOffset(2026, 12, 9, 8, 15, 0, TimeSpan.FromHours(2));
@@ -88,8 +146,30 @@ internal static class ReportDashboardTests
                 html.Contains("<option value=\"NotAccessible\">NotAccessible</option>") &&
                 html.Contains("<tr data-value-status=\"NotAccessible\">") &&
                 html.Contains("<span class=\"value-unavailable\">Not recorded</span>") &&
-                !html.Contains("<button type=\"button\" data-evidence-more>"),
+                !html.Contains("<button type=\"button\" data-evidence-next>"),
                 "Dashboard: compact evidence has accessible local filters and explicit null/status without paging");
+            var inventory = Directory.CreateTempSubdirectory("emi-dashboard-inventory-");
+            try
+            {
+                var synthetic = InventoryFixture(report with { Runs = [
+                    Run("03", "Hardware", new(RunStatus.Partial, "Synthetic", [])),
+                    Run("04", "Storage", new(RunStatus.Partial, "Synthetic", [])),
+                    Run("06", "Network", new(RunStatus.Partial, "Synthetic", []))
+                ] });
+                ReportWriter.Write(synthetic, inventory);
+                string rendered = File.ReadAllText(Path.Combine(inventory.FullName, "index.html"));
+                check(rendered.Contains("EMI Fixture CPU &lt;synthetic&gt;") && rendered.Contains("32 GiB") &&
+                    rendered.Contains("512 GiB") && rendered.Contains("384 GiB") &&
+                    rendered.Contains("75% used") && rendered.Contains("192.0.2.28") &&
+                    rendered.Contains("2001:db8::1") && !rendered.Contains("EMI Fixture CPU <synthetic>") &&
+                    Regex.Matches(rendered, "Used capacity percent").Count == 1 &&
+                    rendered.Contains("Not comparable") && ReportValidator.Validate(inventory).Valid,
+                    "Dashboard: present typed measurements populate safe cards and grids; denied and list-only drives have no usage chart");
+            }
+            finally
+            {
+                inventory.Delete(true);
+            }
             var inference = new Observation("fixture", "inference.T15", "Hash-like envelope; not verified",
                 "Bounded configuration inference", time, Unit: "Data handling", ValueStatus: "HashLikeNotVerified",
                 EvidenceType: "Inferred", Classification: DataClassification.Restricted);
@@ -126,7 +206,8 @@ internal static class ReportDashboardTests
             }, data);
             string dataHtml = File.ReadAllText(Path.Combine(data.FullName, "index.html"));
             string dataPanel = dataHtml.Split("aria-labelledby=\"data-drive-heading\"")[1].Split("</section>")[0];
-            check(!html.Contains("id=\"data-drive-heading\"") && dataPanel.Contains("Coverage by selected data root") &&
+            check(html.Contains("No scoped file and folder results were recorded in this scan.") &&
+                html.Contains("class=\"data-root-link\" href=\"#data-drive-heading\"") && dataPanel.Contains("Coverage by selected data root") &&
                 dataPanel.Contains("Windows volume excluded") && dataPanel.Contains("Entry cap reached.") &&
                 dataPanel.Contains("20000") && dataPanel.Contains("Not recorded") &&
                 !dataPanel.Contains("PHONY_INVENTORY_CANARY") && ReportValidator.Validate(data).Valid,

@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-GLASS-DASHBOARD-01 | Jarvis | 2026-12-10 | src/EMI.Reporting/ReportWriter.cs, src/EMI.Reporting/Dashboard*.cs, tests/EMI.Tests/ReportDashboard*.cs, tests/EMI.Tests/Program.cs (fixture only), tests/ReportDashboardBrowserSmoke.cjs, tests/test_report_html_policy.py (native meter only), README.md, docs/report-experience-plan.md; shared: DEVELOPMENT-STATUS.md | Collectors, console, release and schemas may proceed. |
 
 
 
@@ -70,7 +69,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-GLASS-DASHBOARD-01 | In progress | Rebuild offline HTML as a glass dashboard with hardware, volume and network views, module navigation and paged search | Existing permitted evidence only; JSON and collector scope unchanged. |
+| REPORT-GLASS-DASHBOARD-01 | Verified (portable and Chromium) | Rebuild offline HTML as a glass dashboard with hardware, volume and network views, module navigation and paged search | Existing permitted evidence only; JSON and collector scope unchanged. |
 | APP-12-IIS-ROOT-EVIDENCE-02 | Verified (portable partial) | Associate already-observed scoped IIS marker counts with distinct approved Module 12 declarations | Criterion 12.2; distinguish observed zero, partial, denied, conflicting and unavailable evidence. No repeat folder read or inferred installation; H39 native acceptance still open. |
 | CONSOLE-UX-PROGRESS-01 | Verified (portable partial) | Add numbered profiles, terminal styling and real collection/report progress | Actual scanner counts, separate report-generation stage, explicit full-scan scope, NO_COLOR fallback; scripted output and report schema unchanged. |
 | DOC-W100-SNAPSHOT-01 | Verified | Reconcile Wave 100 delivery snapshot against the canonical rubric and current hosted evidence | Four exact accepted criteria and four hosted runs verified; planning baseline and all 100 tasks preserved. |
@@ -1749,3 +1748,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | DOC-W100-SNAPSHOT-01 | Reconcile 183/232 planning baseline with the 187/232 current checkpoint | Four exact job conclusions verified; queue intact; canonical rubric and 45 open criteria reconciled. No adoption of reserved APP-16K or new criterion credit. |
 | 2026-12-10 | CONSOLE-UX-PROGRESS-01 | Redesign interactive scan choice and show actual processing and report stages | Release clean, 2265 .NET assertions, colored/plain terminal and full-scan decline fixtures, CLI smoke and rubric passed. No native scan executed; 187/232 unchanged. |
 | 2026-12-10 | APP-12-IIS-ROOT-EVIDENCE-02 | Bridge existing authorized IIS folder metadata into Module 12 without another native read | Release clean, 2268 .NET assertions, console smoke and rubric passed. Only sanitized counts appear; shared-root markers cannot verify app identities. No new native run, 187/232 unchanged. |
+| 2026-12-10 | REPORT-GLASS-DASHBOARD-01 | Rebuild offline HTML with a module sidebar, focused Module 19 view, typed hardware/storage/network summaries, and searchable paged grids | Release, 2269 portable assertions and desktop/mobile Chromium with no-script, print, offline CSP and keyboard checks passed. No added collector, scope, or JSON changes; 187/232 unchanged. |
