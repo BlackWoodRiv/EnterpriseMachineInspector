@@ -19,6 +19,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 
+| C40-21B | Codex | 2026-12-10 | src/EMI.Application/Analysis/ScopedLocalEndpointCollector.cs and tests/EMI.Tests/Collectors/06/WindowsNetworkTests.cs; shared overlap DEVELOPMENT-STATUS.md. | Other paths may proceed. |
+
 
 
 
@@ -119,6 +121,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-09-W100-033B | Implemented (portable scanner integration; Windows gate open) | Integrate scoped supplied service origin and declarations | W100-033 / 09.9: standard expiry-bounded supplied origin and configuration under one approved service. W100-034 needs native evidence. |
 | WIN-09-W100-033 | Implemented (portable origin comparison; Windows gate open) | Compare independently supplied service-origin claims | W100-033 / 09.9: independent scoped catalog and publisher classifications; W100-034 native access-scope proof remains open. |
 | WIN-04-W100-021-023 | Implemented (portable scanner integration; Windows gates open) | Integrate opt-in supplied volume protection and storage activity | W100-021/023: opt-in supplied posture and activity under explicit volume scope; W100-022/024 still need native evidence. No replay, storage operations or native reads. |
+| C40-21B | In progress | Summarize supplied local TCP and UDP binding and ownership categories | C40-21 / 06.7; synthetic records only, under an independent endpoint scope. |
 | C40-21A | Implemented (portable scanner integration; Windows gate open) | Report explicitly scoped supplied proxy, VPN and remote access configuration categories | C40-21 / 06.8; synthetic read-only evidence only. |
 | C40-34A | Implemented (portable scanner integration; hardware gate open) | Report independent supplied TPM, BitLocker and VBS states | C40-34 / 22.3; injected synthetic flags only. |
 | C40-36A | Implemented (portable scanner integration; Windows gate open) | Integrate approved supplied driver metadata comparisons alongside independent package binding | C40-36 / 26.3 and 26.4; injected synthetic evidence only. |
