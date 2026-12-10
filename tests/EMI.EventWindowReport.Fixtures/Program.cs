@@ -48,6 +48,24 @@ Check(new[] { denied, unavailable, cancelled }.All(result =>
 Check(Read(Project(WindowsEventReadOutcome.InvalidRecord, start, sample), "acceptedRecordCount").Value is null,
     "Invalid source data does not become an accepted sample count.");
 
+var exhausted = Project(WindowsEventReadOutcome.SourceExhausted, null, sample);
+Check(exhausted.Status == RunStatus.Success && Read(exhausted, "acceptedRecordCount").Value is 1,
+    "The inclusive start is accepted across UTC offsets.");
+var outOfWindow = Project(WindowsEventReadOutcome.SourceExhausted, null,
+    sample with { Fields = sample.Fields with { Created = end } });
+foreach (var rejected in new[]
+{
+    outOfWindow,
+    Project(WindowsEventReadOutcome.SourceExhausted, null, sample with { Fields = sample.Fields with { Created = start.AddTicks(-1) } }),
+    Project(WindowsEventReadOutcome.SourceExhausted, null, sample with { Fields = sample.Fields with { Level = 6 } }),
+    Project(WindowsEventReadOutcome.SourceExhausted, null, sample with { Fields = sample.Fields with { RecordId = 0 } }),
+    Project(WindowsEventReadOutcome.RecordLimitReached),
+    Project(WindowsEventReadOutcome.RecordLimitReached, null, Enumerable.Repeat(sample, BoundedWindowsEventRead.MaxRecords + 1).ToArray())
+})
+    Check(rejected.Status == RunStatus.Partial && Read(rejected, "acceptedRecordCount").Value is null &&
+        Read(rejected, "evaluatedWindowEndExclusiveUtc").Value is null,
+        "An invalid supplied result cannot claim a count or evaluated UTC window.");
+
 var path = Directory.CreateTempSubdirectory("emi-eventwindow-report-");
 try
 {
@@ -69,6 +87,17 @@ try
         return !text.Contains(opaque, StringComparison.Ordinal) &&
             !text.Contains(privateRecord.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }), "The report package never receives scope IDs or raw record identities.");
+
+    var rejectedPath = path.CreateSubdirectory("rejected");
+    var rejectedReport = report with { Status = outOfWindow.Status,
+        Runs = [new(Guid.NewGuid(), new("18", "Event Log"), start, end, 0, outOfWindow)] };
+    ReportWriter.Write(rejectedReport, rejectedPath);
+    var rejectedSnapshot = ReportValidator.LoadSnapshot(rejectedPath);
+    var rejectedRows = rejectedSnapshot.Report?.Runs.SingleOrDefault()?.Result.Observations;
+    Check(rejectedSnapshot.Validation.Valid &&
+        rejectedRows?.Single(row => row.Field == "acceptedRecordCount") is { ValueStatus: "Unresolved" } &&
+        File.ReadAllText(Path.Combine(rejectedPath.FullName, "index.html")).Contains("Unresolved", StringComparison.Ordinal),
+        "The standard HTML and validated JSON preserve unresolved coverage for an exclusive-end record.");
 }
 finally { path.Delete(recursive: true); }
 Console.WriteLine($"Event window report fixture: {checks} checks passed.");
