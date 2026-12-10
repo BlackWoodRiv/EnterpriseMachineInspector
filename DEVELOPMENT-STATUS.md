@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| MOD03-DISK-COVERAGE-01 | Dot | 2026-12-10 | HardwareDriveEvidenceReport.cs and WindowsHardwareTests.cs; shared ledger only. Do not edit native collector or other hardware scopes. | Independent; 03.12 still requires representative hardware. |
 
 
 
