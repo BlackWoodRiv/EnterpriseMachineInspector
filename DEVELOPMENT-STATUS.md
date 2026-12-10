@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| IIS-11-SHARED-01 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ApprovedIisSharedConfigurationDeclaration.cs, ScopedIisConfigurationCollector.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs; shared: DEVELOPMENT-STATUS.md | Other modules and report UX can proceed; no ledger or workflows |
 
 
 
@@ -60,6 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| IIS-11-SHARED-01 | In progress | Classify approved inert IIS shared-configuration declarations independently of local directory and SNI evidence | Criterion 11.6; no installed configuration, file access, credentials, endpoints, or native workflow. |
 | IIS-11-ACCEPT-01 | Verified (criterion complete) | Verify installed IIS role and explicit versus inherited effective settings through the standard scanner | Criterion 11.3 / W100-039/040; [exact one-time Windows acceptance](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48522651028/job/149069122355) passed both scanner and cleanup markers. Only owned, unregistered alternate configuration. No live site, shared configuration, default scanner provider or full native claim. Never rerun. |
 | REPORT-MODULE-GRID | Implemented (hosted Chromium confirmation pending) | Add accessible per-module evidence search and status filtering to the offline HTML report | Preserve CSP, closed disclosures, keyboard, raw secret exclusions and unrestricted data access without JS or when printing. |
 | IIS-FOLDER-CONTEXT-01 | Implemented (portable verification) | Report IIS site and separately approved adjacent folder context from supplied normalized metadata | No drive sweep, file content, names, credentials, endpoints, or default provider. |
