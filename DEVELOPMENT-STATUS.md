@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| IIS-CONFIG-CONTENT-01 | Jarvis | 2026-12-10 | src/EMI.Infrastructure.Windows/{Security/WindowsDirectoryBoundary.IisContent.cs,Collectors/11/WindowsIisConfigContentReader.cs}, src/EMI.Console/{Program,ScopedIisFolderScan}.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs, tests/ConsoleMenuSmoke.py, docs/iis-config-source-workflow.md; shared DEVELOPMENT-STATUS.md | No ownership of APP-16K, FS-19G or Windows workflows. |
 | IIS-FOLDER-NATIVE-02 | Jarvis | 2026-12-10 | .github/workflows/iis-folder-metadata-approved-fixture.yml, tests/WindowsIisFolderMetadataFixture.ps1; shared DEVELOPMENT-STATUS.md | No collector, dependent scope or progress ledger edits. |
 
 
@@ -61,6 +62,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| IIS-CONFIG-CONTENT-01 | In progress | Add a separately authorized bounded check of non-sensitive Debug and logging settings in recognized config files | No credentials, connection strings, raw values, recursive content, runtime execution or change to approved metadata-only CI. |
 | IIS-FOLDER-NATIVE-02 | In progress | Verify the opt-in CLI scan on two disposable Windows directories | Exact one-time approval. Two empty synthetic files, metadata only, no installed IIS; cleanup in the same run. |
 | IIS-FOLDER-NATIVE-01 | Verified (portable partial) | Add opt-in bounded Windows scan of separately approved local IIS folders | Reader uses the existing fixed-volume, no-reparse boundary; metadata totals only. Manual roots only, no installed IIS discovery, file contents or live execution. Windows CLI acceptance not yet run. |
 | WIN-23-SOURCES-01 | Verified (portable partial) | Execute installed KB inventory and update history as independent read-only inputs | Criterion 23.2 / M10B-03; expected acquisition errors remain source-specific and the sibling sample survives. No live sources, Windows Update calls, or native acceptance. |
