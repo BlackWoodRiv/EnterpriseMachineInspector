@@ -394,6 +394,30 @@ public static partial class ReportWriter
             var match = rows.Where(row => row.Field == field).Take(2).ToArray();
             return match is [{ Value: int value }] && value >= 0 ? Number(value) : "Not recorded";
         }
+        static (string Label, string Files, string Folders)[] DataPurposeRules() =>
+        [
+            ("Configuration", "appsettings variants and recognized configuration extensions.", "A configuration, config or settings name prefix."),
+            ("Data", "Structured data or database extensions such as .json, .csv or .sqlite.", "A data or database name prefix."),
+            ("DiagnosticLog", "A .log or .etl extension.", "A log, logs or diagnostics name prefix."),
+            ("Backup", "A backup extension such as .bak or .backup.", "A backup or backups name prefix."),
+            ("Archive", "A recognized archive extension such as .zip, .7z or .tar.", "An archive or archives name prefix."),
+            ("Deployment", "A deployment manifest or binary/package extension such as .deps.json, .dll or .msi.", "A bin, publish, deploy or releases name prefix."),
+            ("Source", "A recognized source or project extension such as .cs, .csproj or .ts.", "A src or source name prefix."),
+            ("StaticAsset", "A web asset, image or font extension such as .css, .svg or .woff2.", "An assets, static, wwwroot or images name prefix."),
+            ("Test", "No file-extension rule assigns this category.", "A test, tests, spec or specs name prefix."),
+            ("Document", "A .txt, .md or .pdf extension.", "A docs or documentation name prefix."),
+            ("Unknown", "No known filename or extension rule matched.", "No known folder-name rule matched.")
+        ];
+
+        static string DataSelectionLabel(Observation[] rows, int selection)
+        {
+            var match = rows.Where(row => row.Field == "selectedDriveLetter").Take(2).ToArray();
+            string label = "Selection " + Number(selection);
+            return match is [{ ValueStatus: "Present", Value: string name }] &&
+                name is [var drive, ':'] && char.IsAsciiLetter(drive)
+                ? "Drive " + char.ToUpperInvariant(drive) + ": · " + label : label;
+        }
+
         static string DataCoverage(Observation[] rows)
         {
             var matching = rows.Where(row => row.Field == "dataInventoryCoverage").Take(2).ToArray();
@@ -548,13 +572,13 @@ public static partial class ReportWriter
             for (int i = 0; i < dataRuns.Length; i++)
             {
                 var (index, rows) = dataRuns[i];
-                page.Append("<tr><th scope=\"row\"><a href=\"#").Append(Anchor(index)).Append("\">Selection ")
-                    .Append(Number(i + 1)).Append("</a></th><td>").Append(Bidi(DataCoverage(rows))).Append("</td><td>")
+                page.Append("<tr><th scope=\"row\"><a href=\"#").Append(Anchor(index)).Append("\">")
+                    .Append(Bidi(DataSelectionLabel(rows, i + 1))).Append("</a></th><td>").Append(Bidi(DataCoverage(rows))).Append("</td><td>")
                     .Append(Bidi(ReadCount(rows, "examinedEntryCount"))).Append("</td><td>")
                     .Append(Bidi(ReadCount(rows, "observedFileCount"))).Append("</td><td>")
                     .Append(Bidi(ReadCount(rows, "observedFolderCount"))).Append("</td><td>");
                 if (rows.Any(row => row.Field == "entryLimitReached" && row.Value is true))
-                    page.Append("<strong>Entry cap reached.</strong> ");
+                    page.Append("<strong>Entry cap reached.</strong> Unvisited entries are not included. ");
                 if (rows.Any(row => row.Field == "examinedEntryCount"))
                 {
                     page.Append("Entry budget: ").Append(Bidi(ReadCount(rows, "entryBudget")))
@@ -568,6 +592,29 @@ public static partial class ReportWriter
                 page.Append("</td></tr>");
             }
             page.Append("</tbody></table></div>");
+            var categories = dataRuns.SelectMany((run, selection) => DataPurposeRules().SelectMany(rule =>
+                new[] { (Selection: DataSelectionLabel(run.Rows, selection + 1), Kind: "File", Purpose: rule.Label, Rule: rule.Files,
+                         Count: ReadCount(run.Rows, "inferredFile" + rule.Label + "Count")),
+                        (Selection: DataSelectionLabel(run.Rows, selection + 1), Kind: "Folder", Purpose: rule.Label, Rule: rule.Folders,
+                         Count: ReadCount(run.Rows, "inferredFolder" + rule.Label + "Count")) }))
+                .Where(item => item.Count != "Not recorded" && item.Count != "0").ToArray();
+            page.Append("""
+                <h3 id="data-purpose-heading">What was checked</h3>
+                <p class="eyeline">File-name and extension patterns or folder-name prefixes were checked in memory. Counts below are hints about purpose, not inspection of contents or proof of a file type. Protected locations and links are not followed.</p>
+                """);
+            if (categories.Length == 0)
+                page.Append("<p>No category counts were recorded for the selected roots.</p>");
+            else
+            {
+                OpenGrid(page, "data-purpose-grid", "Files and folders by inferred purpose",
+                    ["Selection", "Entry type", "Inferred purpose", "Count", "What was checked"]);
+                foreach (var item in categories)
+                    page.Append("<tr><td>").Append(Bidi(item.Selection)).Append("</td><td>").Append(Html(item.Kind))
+                        .Append("</td><td>").Append(Html(item.Purpose == "Unknown" ? "Unclassified" : item.Purpose))
+                        .Append("</td><td>").Append(Html(item.Count)).Append("</td><td>")
+                        .Append(Html(item.Rule)).Append("</td></tr>");
+                CloseGrid(page);
+            }
         }
         page.Append("</section>");
 
@@ -674,6 +721,8 @@ public static partial class ReportWriter
                 .Append("<p class=\"jump\"><a href=\"#module-navigation\">Back to module navigation</a></p>")
                 .Append("<p><strong>Coverage:</strong> ").Append(Bidi(run.Result.Coverage)).Append("</p><p class=\"meta\">Collector version: ")
                 .Append(Bidi(run.Collector.Version)).Append("</p>");
+            if (run.Collector.Id == "19" && dataRuns.Length > 0)
+                page.Append("<p><a href=\"#data-drive-heading\">Open the Files &amp; folders summary</a> for coverage, exclusions and how entries were categorized.</p>");
             if (run.Result.ErrorCode is { } error)
                 page.Append("<p class=\"meta\">Result code: ").Append(Bidi(error)).Append("</p>");
             if (run.Result.Observations.Count == 0)

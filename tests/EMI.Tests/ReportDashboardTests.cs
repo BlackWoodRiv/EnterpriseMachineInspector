@@ -204,7 +204,9 @@ internal static class ReportDashboardTests
                     DataRow(1, "dataInventoryCoverage", "PartialCoverage"), DataRow(1, "entryBudget", 20000),
                     DataRow(1, "depthBudget", 12), DataRow(1, "examinedEntryCount", 20000),
                     DataRow(1, "observedFileCount", 18000), DataRow(1, "observedFolderCount", 2000),
-                    DataRow(1, "entryLimitReached", true),
+                    DataRow(1, "entryLimitReached", true), DataRow(1, "inferredFileBackupCount", 3),
+                    DataRow(1, "selectedDriveLetter", "D:"), DataRow(2, "selectedDriveLetter", @"C:\PrivatePathCanary"),
+                    DataRow(1, "inferredFolderConfigurationCount", 2), DataRow(1, "inferredFileUnknownCount", 1),
                     DataRow(2, "dataInventoryCoverage", "WindowsVolumeExcluded"),
                     new("other", "dataInventoryCoverage", "PHONY_INVENTORY_CANARY", "Unrelated source", time)
                 ]))]
@@ -215,6 +217,12 @@ internal static class ReportDashboardTests
                 html.Contains("class=\"data-root-link\" href=\"#data-drive-heading\"") && dataPanel.Contains("Coverage by selected data root") &&
                 dataPanel.Contains("Windows volume excluded") && dataPanel.Contains("Entry cap reached.") &&
                 dataPanel.Contains("20000") && dataPanel.Contains("Not recorded") &&
+                dataPanel.Contains("Unvisited entries are not included.") &&
+                dataPanel.Contains("Drive D:") && !dataPanel.Contains("PrivatePathCanary") &&
+                dataPanel.Contains("Files and folders by inferred purpose") && dataPanel.Contains("Unclassified") &&
+                dataPanel.Contains("A backup extension such as .bak") &&
+                dataPanel.Contains("A configuration, config or settings name prefix.") &&
+                dataHtml.Contains("Open the Files &amp; folders summary") &&
                 !dataPanel.Contains("PHONY_INVENTORY_CANARY") && ReportValidator.Validate(data).Valid,
                 "Module 19 coverage appears independently without confusing an excluded volume with zero observed files.");
             ReportWriter.Write(report with { Runs = [] }, empty);

@@ -44,6 +44,8 @@ internal sealed class ScopedDataMetadataScan : ICollector
             var entity = FormattableString.Invariant($"fileSystem.dataScope.{i + 1}");
             var captured = time.GetUtcNow();
             Add("dataInventoryCoverage", coverage);
+            // The chosen drive letter labels the selection without exporting its folder path.
+            Add("selectedDriveLetter", roots[i][..2].ToUpperInvariant());
             if (summary is { } sample)
             {
                 Add("entryBudget", WindowsDataMetadataInventory.MaximumEntries, "entries");
