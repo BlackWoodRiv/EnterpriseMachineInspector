@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| APP-12-IIS-PLACEMENTS-01 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ApprovedIisConfigurationRoots.cs, src/EMI.Console/{Program,IisFolderHintSelection,ScopedIisApplicationDiscovery}.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs, tests/ConsoleMenuSmoke.py, docs/iis-config-source-workflow.md; shared DEVELOPMENT-STATUS.md | No writes to APP-16K, ledger, or workflows. |
 
 
 
@@ -69,6 +70,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| APP-12-IIS-PLACEMENTS-01 | In progress | Preserve distinct IIS application declarations sharing an approved root in module 12 | Criterion 12.2 dependent on native H39; no new native run, raw paths, or unsupported app claims. |
 | REPORT-INFERENCE-FILTER-02 | Verified (hosted Chromium) | Give both findings filters stable accessible names and exercise them by combobox role | [Exact hosted retest](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48534665438) passed; standard EMI CI and report review passed for the same source. |
 | DOC-CURRENT-EMI-01 | Verified | Reconcile README, project status, report guide, release evidence and CI audit | Verified exact CI on report label fix; generated rubric reproducible, 187/232 unchanged. |
 | REPORT-INFERENCE-FILTER-01 | Verified (portable partial) | Search and filter normalized findings by category and evidence status in offline HTML | No new evidence, JSON fields, network, or disclosure. All rows remain present without JS and in print. |
