@@ -27,7 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-GLASS-DASHBOARD-01 | Jarvis | 2026-12-10 | src/EMI.Reporting/ReportWriter.cs, src/EMI.Reporting/Dashboard*.cs, tests/EMI.Tests/ReportDashboard*.cs, tests/EMI.Tests/Program.cs (fixture only), tests/ReportDashboardBrowserSmoke.cjs, README.md, docs/report-experience-plan.md; shared: DEVELOPMENT-STATUS.md | Collectors, console, release and schemas may proceed. |
+| REPORT-GLASS-DASHBOARD-01 | Jarvis | 2026-12-10 | src/EMI.Reporting/ReportWriter.cs, src/EMI.Reporting/Dashboard*.cs, tests/EMI.Tests/ReportDashboard*.cs, tests/EMI.Tests/Program.cs (fixture only), tests/ReportDashboardBrowserSmoke.cjs, tests/test_report_html_policy.py (native meter only), README.md, docs/report-experience-plan.md; shared: DEVELOPMENT-STATUS.md | Collectors, console, release and schemas may proceed. |
 
 
 
