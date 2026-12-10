@@ -64,10 +64,14 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
             var supplemental = supplied.Supplemental;
             if (supplemental is null)
                 Add("supplemental", ApprovedOsSupplementalInventory.Project(approved.Scope, approved.SupplementalSources, [], asOf));
-            else if (supplemental.Snapshot != approved.Snapshot || supplemental.Samples is null ||
-                supplemental.Samples.Count > SourceCount * 2)
-                Add("supplemental", new(RunStatus.Partial, "The supplied supplemental snapshot or budget did not match.", [],
-                    "OsSupplementalScopeOrLimit"));
+            else if (supplemental.Snapshot != approved.Snapshot)
+                Add("supplemental", new(RunStatus.Partial, "The supplemental snapshot did not match the approval.", [],
+                    "OsSupplementalSnapshotMismatch"));
+            else if (supplemental.Samples is null)
+                Add("supplemental", new(RunStatus.Partial, "The supplemental snapshot did not supply a valid source collection.", [],
+                    "OsSupplementalInvalid"));
+            else if (supplemental.Samples.Count > SourceCount * 2)
+                Add("supplemental", new(RunStatus.Partial, "Too many supplemental sources.", [], "OsSupplementalLimit"));
             else
             {
                 var bounded = supplemental.Samples.Take(SourceCount * 2 + 1).ToArray();
@@ -79,7 +83,15 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
                         sample.ObservedAt >= approved.StartsAt && sample.ObservedAt <= asOf &&
                         approved.SupplementalSources.Contains(sample.Source)).ToArray();
                     var report = ApprovedOsSupplementalInventory.Project(approved.Scope, approved.SupplementalSources, permitted, asOf);
-                    Add("supplemental", bounded.Length != permitted.Length ? report with { Status = RunStatus.Partial } : report);
+                    int rejected = bounded.Length - permitted.Length;
+                    if (rejected > 0)
+                    {
+                        rows.Add(new("os.approvedCoverage", "rejectedSupplementalSampleCount", rejected,
+                            "Supplied operating-system source coverage", asOf, Unit: "count", EvidenceType: "Inferred",
+                            Classification: DataClassification.Restricted));
+                        report = report with { Status = RunStatus.Partial };
+                    }
+                    Add("supplemental", report);
                 }
             }
         }
@@ -121,6 +133,10 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
             rows.Add(new("os.approvedCoverage", group, report.Status.ToString(),
                 "Supplied operating-system source coverage", asOf, EvidenceType: "Inferred",
                 Classification: DataClassification.Restricted));
+            if (report.ErrorCode is { } reason)
+                rows.Add(new("os.approvedCoverage", group + "Reason", reason,
+                    "Supplied operating-system source coverage", asOf, EvidenceType: "Inferred",
+                    Classification: DataClassification.Restricted));
             rows.AddRange(report.Observations);
         }
     }
@@ -151,6 +167,8 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
             return Result("Ambiguous", "Unresolved");
         if (supplied.Licensing.Status == RunStatus.AccessDenied && matches.Length == 0)
             return Result("AccessDenied", "NotAccessible");
+        if (supplied.Licensing.Status == RunStatus.NotSupported && matches.Length == 0)
+            return Result("Unsupported", "NotSupported");
         if (supplied.Licensing.Status is not (RunStatus.Success or RunStatus.Partial))
             return Result("InvalidEvidence", "Unresolved");
         if (matches.Length == 0)
@@ -162,7 +180,8 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
         if (match.Value is null)
             return match.ValueStatus switch
             {
-                "NotAccessible" => Result("AccessDenied", "NotAccessible"),
+                "NotAccessible" => Result("AccessDenied", "NotAccessible", capturedAt: match.ObservedAtUtc),
+                "NotSupported" => Result("Unsupported", "NotSupported", capturedAt: match.ObservedAtUtc),
                 "NotCollected" => Result("NotCollected", "NotCollected"),
                 "Unresolved" => Result("Unavailable", "Unresolved"),
                 _ => Result("InvalidEvidence", "Unresolved")
@@ -224,8 +243,10 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
             _ => "Unresolved"
         };
         return new(observed ? RunStatus.Success : RunStatus.Partial, "Supplied scoped OS posture flag.", [
-            new(entity, "sourceCoverage", coverage, provenance, asOf, EvidenceType: "Inferred",
-                Classification: DataClassification.Restricted),
+            new(entity, "sourceCoverage", coverage, provenance,
+                coverage is "Observed" or "AccessDenied" or "Unsupported"
+                    ? supplied!.CapturedAt.ToUniversalTime() : asOf,
+                EvidenceType: "Inferred", Classification: DataClassification.Restricted),
             new(entity, field, observed ? supplied!.Reported : null, provenance,
                 observed ? supplied!.CapturedAt.ToUniversalTime() : asOf, ValueStatus: valueStatus,
                 Classification: DataClassification.Restricted)
@@ -247,10 +268,13 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
         var rows = source.Take(MaximumServicingRows + 1).ToArray();
         if (rows.Length > MaximumServicingRows)
             return Missing("OsServicingEvidenceLimit");
-        if (rows.Any(row => row is null || row.ObservedAtUtc < scope.StartsAt || row.ObservedAtUtc > asOf))
+        // Only these identity fields enter servicing assessment. Unrelated rows never reach the projector.
+        var identityRows = rows.Where(row => row is { Entity: "os", Field: "version" or "registryBuildNumber" or
+            "registryDeclaredInstallationFamily" or "DisplayVersion" or "EditionID" }).ToArray();
+        if (identityRows.Any(row => row.ObservedAtUtc < scope.StartsAt || row.ObservedAtUtc > asOf))
             return Missing("OsServicingOutsideCaptureWindow");
 
-        var frozen = evidence with { OperatingSystem = evidence.OperatingSystem with { Observations = Array.AsReadOnly(rows) } };
+        var frozen = evidence with { OperatingSystem = evidence.OperatingSystem with { Observations = Array.AsReadOnly(identityRows) } };
         return ApprovedWindowsServicingReport.Project(scope.Scope, frozen, DateOnly.FromDateTime(asOf.UtcDateTime));
 
         static Collection Missing(string code) =>

@@ -234,6 +234,7 @@ internal static class WindowsOsTests
         check(scan.Status == RunStatus.Partial && original && calls == 1 &&
             rows.Any(row => row is { Entity: "os.supplemental.OptionalFeature.WslFeature", Field: "observedValue", Value: "Disabled" }) &&
             rows.Any(row => row is { Field: "comparison", Value: "EnabledAndObservedAvailable" }) &&
+            rows.Any(row => row is { Field: "rejectedSupplementalSampleCount", Value: 1 }) &&
             rows.All(row => row.Value is not "8.0.456"),
             "A standard scan preserves the approved selection and never admits an unapproved source.");
 
@@ -259,6 +260,8 @@ internal static class WindowsOsTests
         var reportWithMissingSource = await independent.CollectAsync(default);
         check(reportWithMissingSource.Observations.Any(row => row is
                 { Entity: "os.approvedCoverage", Field: "supplemental", Value: "Partial" }) &&
+            reportWithMissingSource.Observations.Any(row => row is
+                { Entity: "os.approvedCoverage", Field: "supplementalReason", Value: "OsSupplementalSnapshotMismatch" }) &&
             reportWithMissingSource.Observations.Any(row => row is
                 { Field: "comparison", Value: "EnabledAndObservedAvailable" }),
             "An unmatched supplemental snapshot does not discard independent valid recovery evidence.");
@@ -420,6 +423,10 @@ internal static class WindowsOsTests
             (activation with { Snapshot = Guid.NewGuid() }, "ScopeMismatch"),
             (activation with { CapturedAt = now.AddTicks(-1) }, "OutsideCaptureWindow"),
             (activation with { Licensing = licensing with { Observations = [state, state] } }, "Ambiguous"),
+            (activation with { Licensing = licensing with { Status = RunStatus.NotSupported, Observations = [] } }, "Unsupported"),
+            (activation with { Licensing = licensing with { Status = RunStatus.NotSupported, Observations = [state] } }, "InvalidEvidence"),
+            (activation with { Licensing = licensing with { Observations = [state with
+                { Value = null, ValueStatus = "NotSupported" }] } }, "Unsupported"),
             (activation with { Licensing = licensing with { Observations = [state with
                 { Value = null, ValueStatus = "NotAccessible" }] } }, "AccessDenied"),
             (activation with { Licensing = licensing with { Observations = [state with
@@ -435,6 +442,24 @@ internal static class WindowsOsTests
                 "Rejected or unavailable activation evidence cannot erase servicing and device-join evidence.");
         }
         supplied = supplied with { Activation = activation };
+        supplied = supplied with { Servicing = servicing with { Evidence = evidence with { OperatingSystem = os with
+        {
+            Observations = [.. os.Observations, new("os", "unrelated", "SHOULD_NOT_APPEAR", "fixture", now.AddMinutes(-2))]
+        } } } };
+        var cleanServicing = await collector.CollectAsync(default);
+        check(cleanServicing.Observations.Any(row => row is
+                { Field: "publishedServicingState", Value: "WithinPublishedWindow" }) &&
+            cleanServicing.Observations.All(row => row.Value is not "SHOULD_NOT_APPEAR"),
+            "An irrelevant stale OS observation cannot erase valid allowlisted servicing identity or leak into a report.");
+        supplied = supplied with { Servicing = servicing with { Evidence = evidence with { OperatingSystem = os with
+        {
+            Observations = Enumerable.Repeat(os.Observations[0], 129).ToArray()
+        } } } };
+        var overBudgetServicing = await collector.CollectAsync(default);
+        check(overBudgetServicing.Observations.Any(row => row is
+                { Field: "servicingReason", Value: "OsServicingEvidenceLimit" }) &&
+            overBudgetServicing.Observations.Any(row => row is { Field: "reportedActivationState", Value: "Activated" }),
+            "The original servicing source limit is enforced before filtering without erasing independent activation.");
 
         foreach (var invalid in new SuppliedOsServicingSnapshot?[]
         {
@@ -493,6 +518,9 @@ internal static class WindowsOsTests
                   Value(item, "configuredEnabled") is true &&
                   item.Observations.All(row => !row.Entity.StartsWith("windowsUpdate.", StringComparison.Ordinal))),
             "An absent approval or foreign update snapshot cannot disclose update evidence or erase recovery.");
+        check(foreignSnapshot.Observations.Any(row => row is { Field: "updatesReason", Value: "OsUpdateSnapshotMismatch" }) &&
+            noUpdateApproval.Observations.All(row => row.Field != "updatesReason"),
+            "An explicitly rejected update snapshot is distinguishable from a source that was not selected.");
 
         var stalePolicy = await Create(approval, updates with { Policy = policy with { ObservedAt = start.AddTicks(-1) } })
             .CollectAsync(default);
@@ -520,6 +548,9 @@ internal static class WindowsOsTests
               Flag(result, "hypervisorPresentReported") is { Value: true, ValueStatus: "Present" } &&
               Flag(deniedBoot, "registryReportedSecureBootEnabled") is { Value: null, ValueStatus: "NotAccessible" } &&
               Flag(deniedBoot, "hypervisorPresentReported").Value is true &&
+              deniedBoot.Observations.Any(row => row is { Entity: "os.approvedSecurity",
+                  Field: "sourceCoverage", Value: "AccessDenied" } && row.ObservedAtUtc == start) &&
+              Flag(deniedBoot, "configuredEnabled").ObservedAtUtc == now &&
               Flag(foreignHypervisor, "registryReportedSecureBootEnabled").Value is false &&
               Flag(foreignHypervisor, "hypervisorPresentReported") is { Value: null, ValueStatus: "Unresolved" },
             "Reported flags, denial and scope mismatch preserve each independent stream.");
