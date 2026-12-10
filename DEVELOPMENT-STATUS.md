@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| CONSOLE-MENU-COMPACT-01 | Dot | 2026-12-10 | ConsoleMenu.cs, ConsoleTheme.cs, ConsoleMenuSmoke.py, README and shared ledger only. Preserve option numbers, Full consent, redirected CLI, and collectors. | Independent of native acceptance. |
 
 
 
@@ -76,6 +75,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | DATA-CONFIG-64-01 | Verified (portable partial) | Allow 64 explicitly selected folders and files consistently across menu, command, and report | Keep exact-file confirmation and nonrecursive scope. Allow 100 KiB only for confirmed project files; existing 32 KiB for other entry points. |
 | DATA-CONTENT-WORKSPACE-01 | Verified (portable partial) | Separate metadata and actual text checks at the Module 19 console entry point; present selected-file outcomes and criteria together | Same exact-file approval and limits. New reports show sanitized rule matches and skipped evidence. Native selected-file reads remain unverified. |
 | DATA-FULL-CONTENT-BATCH-01 | Verified (portable partial) | Accept a pasted path list under selected Full roots, derive parent folders and confirm each file before attaching normalized findings to the combined report | No file discovery or content outside explicit per-file consent; existing bounds and raw-path exclusions remain. Native combined acceptance is separate. |
+| CONSOLE-MENU-COMPACT-01 | Verified (portable) | Group the compact console by Scan and Tools; keep accent colors semantic | Same option numbers, Full consent, redirected CLI and NO_COLOR/TERM=dumb fallback. |
 | DATA-CONFIG-MULTIFOLDER-01 | Verified (portable partial) | Add menu option 8 and explicit file selection across up to eight folders | Exact immediate children only, at most eight files, read-only verified volume handles and normalized report results. |
 | DATA-INVENTORY-FAIR-01 | Verified (portable partial) | Add bounded per-folder fairness, prioritize configuration and text metadata, and show omissions | Keep the 20k root safety limit; attach normalized criteria for one explicit bounded text input to the same scan report. No automatic content discovery. |
 | REPORT-PRISM-NAV-02 | Verified (portable and Chromium) | Clarify Executive brief actions and add wider navigation, styled scrolling, and semantic offline icons | Preserve accessible names, mobile, print, offline CSP and recorded-evidence semantics. |
@@ -1782,3 +1782,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | DATA-CONTENT-WORKSPACE-01 | Route option 7 to an explicit drive/folder inventory or exact-file text check and render a per-file criteria grid | Release clean; 2285 portable assertions and interactive console smoke; synthetic JSON, CONFIG and TXT findings preserve the reason, skip and zero-match distinctions. No raw content, scope expansion, native acceptance or rubric change. |
 | 2026-12-10 | MOD03-DISK-COVERAGE-01 | Report observed physical/virtual and unclassified counts within the approved drive scope; preserve denied and unsupported classification independently of temperature | Release, 2287 portable assertions, console smoke and rubric passed. Synthetic mixed, unclassified, denied and conflicting evidence; 03.12 native acceptance stays open. |
 | 2026-12-10 | DATA-FULL-CONTENT-BATCH-01 | Combine opt-in drive inventory and individually approved text analysis in the interactive Full scan | Release, 2287 portable assertions, console smoke and rubric passed. Test covers quoted paths, root boundary, PDF rejection, declined file and consistent numbered report mapping. No new native reads verified or criterion credit. |
+| 2026-12-10 | CONSOLE-MENU-COMPACT-01 | Simplify the menu and submenus with a cyan title, green primary actions and yellow warnings | Release, 2287 portable assertions, 101 Python tests and interactive PTY checks in colored, NO_COLOR and TERM=dumb modes. No collector, consent or status change. |

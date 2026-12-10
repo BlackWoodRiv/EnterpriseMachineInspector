@@ -37,8 +37,11 @@ def test_menu(command, *, progress_eof=False):
         os.write(master, (value + "\n").encode())
 
     try:
-        expect("4. Module delivery progress")
-        expect("Select an option:")
+        home = expect("Select an option:")
+        assert "EMI | Enterprise Machine Inspector" in home and "4. Module delivery progress" in home
+        assert "\r\nScan\r\n" in home and "\r\nTools\r\n" in home
+        assert "1. Quick / Full scan" in home and "7. Files & folders" in home and "0. Exit" in home
+        assert max(map(len, home.splitlines())) <= 56 and "\x1b[" not in home
         if progress_eof:
             enter("4")
             expect("Module ID for evidence (blank to go back):")
@@ -89,7 +92,7 @@ def test_menu(command, *, progress_eof=False):
         enter("1")
         full_prompt = expect("Profile number (Enter for quick, 0 to cancel):")
         assert "Full scan" in full_prompt and "all 40 catalog modules" in full_prompt
-        assert "data roots you explicitly select and confirm" in full_prompt
+        assert "extra data scope requires consent" in full_prompt
         enter("2")
         expect("Full scan covers the catalog, not the entire disk")
         expect("Data drive or folder (blank to finish):")
@@ -342,9 +345,9 @@ def test_compare(command):
         assert failure["failedInput"] == "Current"
 
 
-def test_colored_menu(command):
+def test_colored_menu(command, *, term="xterm-256color"):
     master, terminal = pty.openpty()
-    env = {**os.environ, "TERM": "xterm-256color"}
+    env = {**os.environ, "TERM": term}
     env.pop("NO_COLOR", None)
     application = subprocess.Popen(command, stdin=terminal, stdout=terminal, stderr=terminal, env=env)
     os.close(terminal)
@@ -355,7 +358,15 @@ def test_colored_menu(command):
             remaining = deadline - time.monotonic()
             assert remaining > 0 and select.select([master], [], [], remaining)[0]
             captured.extend(os.read(master, 8192))
-        assert re.search(rb"\x1b\[[0-9;]*m", captured), "interactive menu should use terminal colors"
+        styles = re.findall(rb"\x1b\[([0-9;]*)m", captured)
+        if term == "dumb":
+            assert not styles, "minimal terminals must remain plain"
+        else:
+            assert any(value in styles for value in (b"32", b"92")), "primary action should be green"
+            assert any(value in styles for value in (b"36", b"96")), "title should be cyan"
+            assert not any(value in styles for value in (b"33", b"93")), "yellow is reserved for cautions"
+        plain = re.sub(rb"\x1b\[[0-9;]*m", b"", captured)
+        assert b"1. Quick / Full scan" in plain and b"8. Check selected text files" in plain
         os.write(master, b"0\n")
         assert application.wait(timeout=10) == 0
     finally:
@@ -372,6 +383,7 @@ def main():
     test_menu(command)
     test_menu(command, progress_eof=True)
     test_colored_menu(command)
+    test_colored_menu(command, term="dumb")
     test_compare(command)
     redirected = subprocess.run(command, input="", capture_output=True, text=True, timeout=10)
     assert redirected.returncode == 0 and "emi menu" in redirected.stdout and "Select an option:" not in redirected.stdout

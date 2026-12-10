@@ -9,29 +9,7 @@ internal static class ConsoleMenu
     {
         while (true)
         {
-            ConsoleTheme.WriteLine(ConsoleTheme.Decorated ? "╔════════════════════════════════════════════════════════╗" : "+--------------------------------------------------------+", ConsoleColor.Cyan);
-            ConsoleTheme.WriteLine("  EMI  |  Enterprise Machine Inspector", ConsoleColor.Cyan);
-            Console.WriteLine("  Local Windows inventory · Read-only collection · Offline reports");
-            ConsoleTheme.WriteLine(ConsoleTheme.Decorated ? "╚════════════════════════════════════════════════════════╝" : "+--------------------------------------------------------+", ConsoleColor.Cyan);
-            ConsoleTheme.WriteLine("  SCAN AND PREVIEW", ConsoleColor.Yellow);
-            Console.WriteLine("""
-                  1. Scan a profile            Choose from numbered profiles
-                  2. Scan selected modules     Preview and confirm a custom scope
-                  3. Preview a profile         Show the scope without scanning
-                """);
-            ConsoleTheme.WriteLine("  INSPECT", ConsoleColor.Yellow);
-            Console.WriteLine("""
-                  4. Module delivery progress  Show evidence across all 40 modules
-                  5. Check local permissions   Show current access and capabilities
-                  7. Files & folders           Choose inventory or text content checks
-                  8. Check selected text files  Choose project folders and confirm exact files
-                """);
-            ConsoleTheme.WriteLine("  SAVED REPORTS", ConsoleColor.Yellow);
-            Console.WriteLine("""
-                  6. Validate an existing report  Check the saved files and hashes
-                  0. Exit
-                """);
-            Console.Write("Select an option: ");
+            WriteHome();
             switch (Console.ReadLine()?.Trim())
             {
                 case null or "0":
@@ -68,16 +46,40 @@ internal static class ConsoleMenu
                     await ConfirmSelectedTextAsync(runCommand);
                     break;
                 default:
-                    Console.WriteLine("Choose a numbered option.");
+                    ConsoleTheme.WriteLine("Choose a numbered option.", ConsoleColor.Yellow);
                     break;
             }
         }
     }
 
+    private static void WriteHome()
+    {
+        Console.WriteLine();
+        ConsoleTheme.WriteLine("EMI | Enterprise Machine Inspector", ConsoleColor.Cyan);
+        Console.WriteLine("Read-only Windows inventory. Offline reports.\n");
+        Console.WriteLine("Scan");
+        ConsoleTheme.WriteLine("  1. Quick / Full scan", ConsoleColor.Green);
+        Console.WriteLine("""
+              2. Scan selected modules
+              3. Preview a profile
+              7. Files & folders
+              8. Check selected text files
+
+            Tools
+              4. Module delivery progress
+              5. Check local permissions
+              6. Validate a report
+
+              0. Exit
+            """);
+        Console.Write("Select an option: ");
+    }
+
     private static string? ReadProfile()
     {
         string[] profiles = ["quick", "full", .. Catalog.NamedProfiles.Where(profile => profile is not ("quick" or "full"))];
-        ConsoleTheme.WriteLine("SCAN PROFILES", ConsoleColor.Cyan);
+        Console.WriteLine();
+        ConsoleTheme.WriteLine("Scan profiles", ConsoleColor.Cyan);
         for (int i = 0; i < profiles.Length; i++)
         {
             string profile = profiles[i];
@@ -88,12 +90,11 @@ internal static class ConsoleMenu
                 "deep" => "Deep profile",
                 _ => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(profile) + " profile"
             };
-            ConsoleTheme.WriteLine(FormattableString.Invariant(
-                $"  {i + 1,2}. {title,-21} {Catalog.ForProfile(profile).Count,2} modules"),
-                profile == "full" ? ConsoleColor.Yellow : ConsoleColor.Cyan);
+            string row = FormattableString.Invariant($"  {i + 1,2}. {title,-17} {Catalog.ForProfile(profile).Count,2} modules");
+            if (profile is "quick" or "full") ConsoleTheme.WriteLine(row, ConsoleColor.Green);
+            else Console.WriteLine(row);
         }
-        Console.WriteLine("Full scan selects all 40 catalog modules. It runs available read-only collectors and labels unsupported or denied coverage.");
-        Console.WriteLine("Full can include the data roots you explicitly select and confirm. It does not enable network probes or extra permissions.");
+        Console.WriteLine("Full: all 40 catalog modules; extra data scope requires consent.");
         Console.Write("Profile number (Enter for quick, 0 to cancel): ");
         var input = Console.ReadLine()?.Trim();
         if (input is null or "0") return null;
@@ -124,10 +125,13 @@ internal static class ConsoleMenu
     {
         while (true)
         {
-            ConsoleTheme.WriteLine("FILES & FOLDERS · MODULE 19", ConsoleColor.Cyan);
-            Console.WriteLine("  1. Inventory a drive or folder   Counts and file types only; no contents");
-            Console.WriteLine("  2. Check text file contents      Enter project folders and confirm exact JSON, TXT or CONFIG files");
-            Console.WriteLine("  0. Back");
+            Console.WriteLine();
+            ConsoleTheme.WriteLine("Files & folders | Module 19", ConsoleColor.Cyan);
+            Console.WriteLine("""
+                  1. Inventory a drive or folder (metadata only)
+                  2. Check text file contents (explicit files only)
+                  0. Back
+                """);
             Console.Write("Inspection type: ");
             switch (Console.ReadLine()?.Trim())
             {
@@ -230,7 +234,7 @@ internal static class ConsoleMenu
         {
             Console.WriteLine("Local fixed-drive candidates (Windows system drive omitted):");
             for (int i = 0; i < candidates.Length; i++)
-                ConsoleTheme.WriteLine(FormattableString.Invariant($"  {i + 1}. {candidates[i]}"), ConsoleColor.Cyan);
+                Console.WriteLine(FormattableString.Invariant($"  {i + 1}. {candidates[i]}"));
             Console.WriteLine("Enter drive numbers separated by commas (e.g. 1,3), or type a full folder path.");
         }
         var selected = new List<string>();
