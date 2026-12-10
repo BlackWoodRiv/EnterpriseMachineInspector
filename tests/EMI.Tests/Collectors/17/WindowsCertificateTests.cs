@@ -27,7 +27,8 @@ internal static class WindowsCertificateTests
         var unrelated = Guid.NewGuid();
         var input = new SuppliedCertificateStoreSnapshot(approval.Scope, approval.Snapshot, now,
             [new(a, CertificateStoreCoverage.Complete, [shared]), new(b, CertificateStoreCoverage.Complete, [shared]),
-             new(denied, CertificateStoreCoverage.AccessDenied, []), new(excluded, CertificateStoreCoverage.Complete, [unrelated])]);
+             new(denied, CertificateStoreCoverage.AccessDenied, []), new(excluded, CertificateStoreCoverage.Complete, [unrelated]),
+             new(a, CertificateStoreCoverage.Complete, [shared, shared]) { CapturedAt = now.ToOffset(TimeSpan.FromHours(1)) }]);
         int reads = 0;
         ValueTask<SuppliedCertificateStoreSnapshot?> Supply(ApprovedCertificateStoreScope _, CancellationToken token)
         {
@@ -48,10 +49,12 @@ internal static class WindowsCertificateTests
               rows.Any(row => row is { Entity: "pki.reportMember.1", Field: "seenIn.WebHosting", Value: true }) &&
               rows.Any(row => row is { Entity: "pki.reportMember.1", Field: "seenIn.Intermediate", Value: true }) &&
               rows.Any(row => row is { Entity: "pki.store.TrustedPeople", Field: "storeCoverage", Value: "AccessDenied" }) &&
+              rows.Any(row => row is { Entity: "pki.store.WebHosting", Field: "identicalStoreRowsCollapsed", Value: 1 }) &&
+              rows.Any(row => row is { Entity: "pki.store.WebHosting", Field: "observedPublicCertificateCount", Value: 1 }) &&
               rows.Any(row => row is { Field: "excludedStoreRows", Value: 1 }) &&
               rows.All(row => !row.Entity.Contains("LocalMachineRoot", StringComparison.Ordinal) &&
                   !row.Field.Contains("LocalMachineRoot", StringComparison.Ordinal)),
-            "Two memberships share a report-local ordinal; denied and unapproved stores are not treated as readable empty ones.");
+            "Equivalent same-store rows collapse without losing either cross-store membership or admitting off-scope evidence.");
 
         var folder = Directory.CreateTempSubdirectory("emi-approved-cert-membership-");
         try
@@ -63,6 +66,9 @@ internal static class WindowsCertificateTests
             check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
                 html.Contains("pki.reportMember.1", StringComparison.Ordinal) &&
                 json.Contains("pki.reportMember.1", StringComparison.Ordinal) &&
+                html.Contains("identicalStoreRowsCollapsed", StringComparison.Ordinal) &&
+                json.Contains("identicalStoreRowsCollapsed", StringComparison.Ordinal) &&
+                html.Contains("No private-key access or trust conclusion", StringComparison.Ordinal) &&
                 new[] {approval.Scope, approval.Snapshot, shared, unrelated}.SelectMany(id => new[] {id.ToString(), id.ToString("N")})
                     .All(token => !html.Contains(token, StringComparison.OrdinalIgnoreCase) && !json.Contains(token, StringComparison.OrdinalIgnoreCase)),
                 "Standard restricted HTML/JSON retain memberships without raw cross-store or authorization references.");
@@ -73,12 +79,41 @@ internal static class WindowsCertificateTests
         input = original with { Snapshot = Guid.NewGuid() };
         check((await collector.CollectAsync(default)) is { ErrorCode: "CertificateStoreSnapshotMismatch", Observations.Count: 0 },
             "A foreign certificate snapshot cannot produce report values.");
-        input = original with { StoreEvidence = [new(a, CertificateStoreCoverage.Complete, Enumerable.Repeat(shared, 257).ToArray()),
-            new(b, CertificateStoreCoverage.Complete, [shared])] };
-        var bounded = await collector.CollectAsync(default);
-        check(bounded.Observations.Any(row => row is { Entity: "pki.store.WebHosting", Field: "storeCoverage", Value: "Invalid" }) &&
-            bounded.Observations.Any(row => row is { Field: "observedStoreCount", Value: 1 }),
-            "An over-budget store remains invalid, while valid independent memberships survive.");
+        var web = new CertificateStoreObservation(a, CertificateStoreCoverage.Complete, [shared]);
+        var intermediate = new CertificateStoreObservation(b, CertificateStoreCoverage.Complete, [shared]);
+        foreach (var conflicting in new[]
+        {
+            web with { OpaquePublicCertificateKeys = [unrelated] },
+            web with { Coverage = CertificateStoreCoverage.Partial },
+            web with { CapturedAt = now.AddTicks(-1) }
+        })
+        {
+            input = original with { StoreEvidence = [conflicting, intermediate, web] };
+            CheckWebLimited(await collector.CollectAsync(default), "Ambiguous");
+        }
+
+        // Raw entries consume the budget even when they repeat the same key.
+        var oversized = web with { OpaquePublicCertificateKeys = Enumerable.Repeat(shared, 257).ToArray() };
+        input = original with { StoreEvidence = [web, oversized, intermediate] };
+        CheckWebLimited(await collector.CollectAsync(default), "StoreKeyLimitExceeded");
+        input = original with { StoreEvidence = [web, web, intermediate, web] };
+        CheckWebLimited(await collector.CollectAsync(default), "StoreRowLimitExceeded");
+        input = original with { StoreEvidence =
+            [web with { OpaquePublicCertificateKeys = Enumerable.Repeat(shared, 256).ToArray() }, intermediate] };
+        check((await collector.CollectAsync(default)).Observations.Any(row =>
+                row is { Field: "observedMultipleStoreReferences", Value: 1 }),
+            "The exact per-row key ceiling accepts and deduplicates all supplied entries.");
+
+        void CheckWebLimited(Collection result, string state) =>
+            check(result is { Status: RunStatus.Partial, ErrorCode: null } &&
+                result.Observations.Any(row => row is { Entity: "pki.store.WebHosting", Field: "storeCoverage" } &&
+                    Equals(row.Value, state)) &&
+                result.Observations.Any(row => row is
+                    { Entity: "pki.store.WebHosting", Field: "observedPublicCertificateCount", Value: null }) &&
+                result.Observations.Any(row => row is { Field: "seenIn.Intermediate", Value: true }) &&
+                result.Observations.Any(row => row is { Field: "observedStoreCount", Value: 1 }) &&
+                result.Observations.All(row => row.Field != "seenIn.WebHosting"),
+                $"Only the affected store is unresolved for {state}; independent membership survives.");
 
         var freshAt = approval.StartsAt.ToOffset(TimeSpan.FromHours(1));
         foreach (DateTimeOffset outside in new[] { approval.StartsAt.AddTicks(-1), now.AddTicks(1), default })

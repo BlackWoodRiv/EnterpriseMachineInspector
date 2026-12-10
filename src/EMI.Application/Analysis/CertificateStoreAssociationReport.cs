@@ -14,11 +14,13 @@ public sealed record CertificateStoreObservation(ApprovedCertificateStore Store,
 /// <summary>Joins supplied opaque public-certificate references across explicitly approved logical stores.</summary>
 public static class CertificateStoreAssociationReport
 {
-    private const int MaximumKeysPerStore = 256;
+    private const int MaximumKeysPerRow = 256;
+    private const int MaximumRowsPerStore = 2;
     private static readonly ApprovedCertificateStore[] Stores = Enum.GetValues<ApprovedCertificateStore>();
 
     public static Collection Project(IReadOnlyCollection<ApprovedCertificateStore> approvedStores,
-        IReadOnlyList<CertificateStoreObservation> supplied, DateTimeOffset evidenceAt, DateTimeOffset? notBefore = null)
+        IReadOnlyList<CertificateStoreObservation> supplied, DateTimeOffset evidenceAt, DateTimeOffset? notBefore = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(approvedStores);
         ArgumentNullException.ThrowIfNull(supplied);
@@ -27,8 +29,10 @@ public static class CertificateStoreAssociationReport
         const string guidance = "Supplied public certificate store associations only. No private-key access or trust conclusion.";
         if (notBefore > evidenceAt)
             return new(RunStatus.Skipped, guidance, [], "InvalidCertificateStoreScope");
-        if (supplied.Count > Stores.Length * 2)
-            return new(RunStatus.Partial, guidance, [], "CertificateStoreScopeLimitExceeded");
+        int maximumBatchRows = Stores.Length * MaximumRowsPerStore;
+        Collection BatchLimitExceeded() => new(RunStatus.Partial, guidance, [], "CertificateStoreScopeLimitExceeded");
+        if (supplied.Count > maximumBatchRows)
+            return BatchLimitExceeded();
         var approved = approvedStores.ToHashSet();
         if (approved.Count == 0 || approved.Count != approvedStores.Count || approved.Any(store => !Enum.IsDefined(store)))
             return new(RunStatus.Skipped, guidance, [], "InvalidCertificateStoreScope");
@@ -37,39 +41,54 @@ public static class CertificateStoreAssociationReport
         const string summary = "pki.associations";
         var at = evidenceAt.ToUniversalTime();
         var rows = new List<Observation>();
-        var byStore = supplied.Where(row => row is not null && approved.Contains(row.Store)).ToLookup(row => row.Store);
+        var byStore = new Dictionary<ApprovedCertificateStore, List<CertificateStoreObservation>>();
+        int scanned = 0, outside = 0;
+        foreach (var row in supplied)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (++scanned > maximumBatchRows)
+                return BatchLimitExceeded();
+            if (row is null || !approved.Contains(row.Store))
+            {
+                outside++;
+                continue;
+            }
+
+            if (!byStore.TryGetValue(row.Store, out var group))
+                byStore.Add(row.Store, group = []);
+            group.Add(row);
+        }
+
         var associations = new Dictionary<Guid, List<ApprovedCertificateStore>>();
-        int outside = supplied.Count - byStore.Sum(group => group.Count());
         bool complete = outside == 0;
         foreach (var store in approved.Order())
         {
-            var candidates = byStore[store].Take(2).ToArray();
+            cancellationToken.ThrowIfCancellationRequested();
             string state;
             int? count = null;
-            if (candidates.Length == 0)
+            int identicalRowsCollapsed = 0;
+            if (!byStore.TryGetValue(store, out var candidates))
                 state = "NotCollected";
-            else if (candidates.Length > 1)
-                state = "Ambiguous";
+            else if (candidates.Count > MaximumRowsPerStore)
+                state = "StoreRowLimitExceeded";
             else
             {
-                var value = candidates[0];
-                var capturedAt = value.CapturedAt ?? evidenceAt;
-                if (capturedAt == default || capturedAt < notBefore || capturedAt > evidenceAt)
-                    state = "OutsideCaptureWindow";
-                else if (!Enum.IsDefined(value.Coverage) || value.OpaquePublicCertificateKeys is null ||
-                    value.OpaquePublicCertificateKeys.Count > MaximumKeysPerStore ||
-                    value.OpaquePublicCertificateKeys.Contains(Guid.Empty) ||
-                    (value.Coverage is CertificateStoreCoverage.AccessDenied or CertificateStoreCoverage.Unavailable &&
-                        value.OpaquePublicCertificateKeys.Count > 0))
-                    state = "Invalid";
+                var evidence = candidates.Select(ReadMembership).ToArray();
+                var first = evidence[0];
+                if (evidence.Any(item => item.State == "StoreKeyLimitExceeded"))
+                    state = "StoreKeyLimitExceeded";
+                else if (evidence.Length > 1 && (!first.Valid || !evidence[1].Valid ||
+                    first.CapturedAt != evidence[1].CapturedAt || first.State != evidence[1].State ||
+                    !first.Keys.SetEquals(evidence[1].Keys)))
+                    state = "Ambiguous";
                 else
                 {
-                    state = value.Coverage.ToString();
-                    if (value.Coverage is CertificateStoreCoverage.Complete or CertificateStoreCoverage.Partial)
+                    state = first.State;
+                    identicalRowsCollapsed = evidence.Length - 1;
+                    if (state is nameof(CertificateStoreCoverage.Complete) or nameof(CertificateStoreCoverage.Partial))
                     {
-                        var keys = value.OpaquePublicCertificateKeys.Distinct().ToArray();
-                        count = keys.Length;
-                        foreach (var key in keys)
+                        count = first.Keys.Count;
+                        foreach (var key in first.Keys)
                         {
                             if (!associations.TryGetValue(key, out var seen))
                                 associations.Add(key, seen = []);
@@ -83,6 +102,33 @@ public static class CertificateStoreAssociationReport
             string entity = "pki.store." + store;
             rows.Add(Field(entity, "storeCoverage", state));
             rows.Add(Field(entity, "observedPublicCertificateCount", count, "count"));
+            rows.Add(Field(entity, "identicalStoreRowsCollapsed", identicalRowsCollapsed, "count"));
+        }
+
+        (string State, bool Valid, DateTimeOffset CapturedAt, HashSet<Guid> Keys) ReadMembership(CertificateStoreObservation row)
+        {
+            var capturedAt = row.CapturedAt ?? evidenceAt;
+            if (capturedAt == default || capturedAt < notBefore || capturedAt > evidenceAt)
+                return ("OutsideCaptureWindow", false, capturedAt, []);
+            if (row.OpaquePublicCertificateKeys is not { } suppliedKeys)
+                return ("Invalid", false, capturedAt, []);
+            if (suppliedKeys.Count > MaximumKeysPerRow)
+                return ("StoreKeyLimitExceeded", false, capturedAt, []);
+
+            int keysRead = 0;
+            var keys = new HashSet<Guid>();
+            foreach (var key in suppliedKeys)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (++keysRead > MaximumKeysPerRow)
+                    return ("StoreKeyLimitExceeded", false, capturedAt, []);
+                keys.Add(key);
+            }
+
+            if (!Enum.IsDefined(row.Coverage) || keys.Contains(Guid.Empty) ||
+                (row.Coverage is CertificateStoreCoverage.AccessDenied or CertificateStoreCoverage.Unavailable && keys.Count > 0))
+                return ("Invalid", false, capturedAt, []);
+            return (row.Coverage.ToString(), true, capturedAt, keys);
         }
 
         foreach (var (key, memberships) in associations.OrderBy(pair => pair.Key))

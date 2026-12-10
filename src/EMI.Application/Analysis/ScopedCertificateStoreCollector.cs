@@ -15,7 +15,6 @@ public sealed class ScopedCertificateStoreCollector(ApprovedCertificateStoreScop
     TimeProvider clock) : ICollector
 {
     private static readonly int StoreCount = Enum.GetValues<ApprovedCertificateStore>().Length;
-    private const int MaximumKeysPerStore = 256;
     private const string KeyPrefix = "pki.publicReference.";
     private const string Coverage = "Approved supplied public certificate-store memberships only. No private-key access or trust conclusion.";
     private readonly ApprovedCertificateStoreScope? scope = Freeze(approval);
@@ -41,39 +40,16 @@ public sealed class ScopedCertificateStoreCollector(ApprovedCertificateStoreScop
         if (supplied.Scope != allowed.Scope || supplied.Snapshot != allowed.Snapshot ||
             supplied.CapturedAt < allowed.StartsAt || supplied.CapturedAt > now)
             return Reject("CertificateStoreSnapshotMismatch");
-        if (supplied.StoreEvidence is null || supplied.StoreEvidence.Count > StoreCount * 2)
+        if (supplied.StoreEvidence is null)
             return Reject("CertificateStoreScopeLimitExceeded");
-        var incoming = supplied.StoreEvidence.Take(StoreCount * 2 + 1).ToArray();
-        if (incoming.Length > StoreCount * 2)
-            return Reject("CertificateStoreScopeLimitExceeded");
-
-        var frozen = new List<CertificateStoreObservation>();
-        int excluded = 0;
-        foreach (var row in incoming)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (row is null || !allowed.Stores.Contains(row.Store))
-            {
-                excluded++;
-                continue;
-            }
-
-            var keys = row.OpaquePublicCertificateKeys;
-            // Keep an invalid row identifiable to the projector rather than treating it as an empty readable store.
-            IReadOnlyList<Guid> copy = keys is null || keys.Count > MaximumKeysPerStore ? [Guid.Empty] :
-                keys.Take(MaximumKeysPerStore + 1).ToArray();
-            frozen.Add(row with { OpaquePublicCertificateKeys = copy });
-        }
-
-        var projection = CertificateStoreAssociationReport.Project(allowed.Stores, frozen, supplied.CapturedAt, allowed.StartsAt);
+        var projection = CertificateStoreAssociationReport.Project(allowed.Stores, supplied.StoreEvidence,
+            supplied.CapturedAt, allowed.StartsAt, cancellationToken);
         var ordinals = new Dictionary<string, string>(StringComparer.Ordinal);
         var observations = projection.Observations.Select(Anonymize).ToArray();
         return new(RunStatus.Partial, Coverage, Array.AsReadOnly(observations), projection.ErrorCode);
 
         Observation Anonymize(Observation row)
         {
-            if (row is { Entity: "pki.associations", Field: "excludedStoreRows" })
-                return row with { Value = excluded };
             if (!row.Entity.StartsWith(KeyPrefix, StringComparison.Ordinal))
                 return row;
             if (!ordinals.TryGetValue(row.Entity, out var ordinal))
