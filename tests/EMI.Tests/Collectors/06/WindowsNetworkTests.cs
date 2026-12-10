@@ -1,3 +1,4 @@
+using EMI.Application;
 using EMI.Application.Analysis;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -14,6 +15,7 @@ internal static class WindowsNetworkTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedNetworkContext(check);
+        await CheckScopedNetworkConfigurationAsync(check);
         CheckPassiveRouteCoverage(check);
         var adapter = new Adapter("fixture", "Test Adapter", NetworkInterfaceType.Ethernet, OperationalStatus.Up,
             1_000_000_000, () =>
@@ -244,6 +246,77 @@ internal static class WindowsNetworkTests
         try { _ = PassiveRouteCoverage.Summarize(complete, [default4 with { PrefixLength = 33 }]); }
         catch (ArgumentException) { rejected = true; }
         check(rejected, "Out-of-family prefix lengths are rejected without inspecting any address");
+    }
+
+    private static async Task CheckScopedNetworkConfigurationAsync(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), foreign = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        const ApprovedNetworkConfigurationSource proxy = ApprovedNetworkConfigurationSource.Proxy;
+        const ApprovedNetworkConfigurationSource vpn = ApprovedNetworkConfigurationSource.VpnProfile;
+        const ApprovedNetworkConfigurationSource remote = ApprovedNetworkConfigurationSource.RemoteAccessPolicy;
+        var approval = new ApprovedNetworkConfigurationScope(scope, snapshot, now.AddMinutes(-1), now.AddMinutes(1),
+            proxy | vpn | remote);
+        var clock = new NetworkConfigurationFixtureClock(now);
+        var proxyClaim = new SuppliedNetworkConfigurationClaim(scope, snapshot, proxy, now,
+            NetworkConfigurationCoverage.Observed, SuppliedNetworkDeclaration.Declared);
+        var vpnClaim = new SuppliedNetworkConfigurationClaim(scope, snapshot, vpn, now, NetworkConfigurationCoverage.AccessDenied);
+        var remoteClaim = new SuppliedNetworkConfigurationClaim(scope, snapshot, remote, now, NetworkConfigurationCoverage.Unsupported);
+        var input = new SuppliedNetworkConfigurationInputs(proxyClaim, vpnClaim, remoteClaim);
+        int reads = 0;
+        ValueTask<SuppliedNetworkConfigurationInputs> Supply(ApprovedNetworkConfigurationScope _, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            reads++;
+            return ValueTask.FromResult(input);
+        }
+        check((await new ScopedNetworkConfigurationCollector(approval with { Sources = ApprovedNetworkConfigurationSource.None },
+            Supply, clock).CollectAsync(default)).Status == RunStatus.Skipped && reads == 0,
+            "An absent configuration approval cannot invoke the supplied provider.");
+        var selected = await new ScopedNetworkConfigurationCollector(approval with { Sources = proxy }, Supply, clock)
+            .CollectAsync(default);
+        check(selected.Observations is [{ Entity: "network.approvedConfiguration.Proxy", Value: "Declared" }],
+            "Evidence cannot expand approved network configuration categories.");
+
+        var collector = new ScopedNetworkConfigurationCollector(approval, Supply, clock);
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        static Observation Row(Collection report, ApprovedNetworkConfigurationSource source) =>
+            report.Observations.Single(item => item.Entity == "network.approvedConfiguration." + source);
+        var report = scan.Runs.Single().Result;
+        check(Row(report, proxy) is { Value: "Declared", ValueStatus: "Present" } &&
+              Row(report, vpn) is { Value: null, ValueStatus: "NotAccessible" } &&
+              Row(report, remote) is { Value: null, ValueStatus: "NotSupported" },
+            "A declared proxy, denied VPN and unsupported remote access evidence remain independent.");
+        input = new(proxyClaim with { Snapshot = foreign }, vpnClaim with
+            { Coverage = NetworkConfigurationCoverage.Observed, Declaration = SuppliedNetworkDeclaration.NotDeclared },
+            remoteClaim with { Declaration = SuppliedNetworkDeclaration.ExplicitlyDisabled });
+        var partial = await collector.CollectAsync(default);
+        check(Row(partial, proxy) is { Value: null, ValueStatus: "ScopeMismatch" } &&
+              Row(partial, remote) is { Value: null, ValueStatus: "InvalidEvidence" } &&
+              Row(partial, vpn) is { Value: "NotDeclared", ValueStatus: "Present" },
+            "Foreign or contradictory evidence cannot erase a separate explicit declaration outcome.");
+
+        var folder = Directory.CreateTempSubdirectory("emi-approved-network-configuration-");
+        try
+        {
+            ReportWriter.Write(scan, folder);
+            var bundle = ReportValidator.LoadSnapshot(folder);
+            string html = File.ReadAllText(Path.Combine(folder.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(folder.FullName, "summary.json"));
+            check(bundle is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                  html.Contains("network.approvedConfiguration.Proxy", StringComparison.Ordinal) &&
+                  json.Contains("NotAccessible", StringComparison.Ordinal) &&
+                  new[] {scope, snapshot, foreign}.All(id => !html.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase) &&
+                      !json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+                "Standard restricted HTML/JSON retain categories and statuses without exporting scope identifiers.");
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
+    private sealed class NetworkConfigurationFixtureClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     private static void CheckApprovedNetworkContext(Action<bool, string> check)
