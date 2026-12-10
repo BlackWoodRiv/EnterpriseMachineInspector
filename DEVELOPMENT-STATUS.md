@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| C40-26A | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedIisConfigurationCollector.cs, ApprovedIisTopologyFixture.cs and tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs. Shared: DEVELOPMENT-STATUS.md via head-checked update. | APP-16K and FS-19G untouched; other collectors, CI and release work independent. |
 
 
 
@@ -60,6 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| C40-26A | In progress | Integrate bounded inert IIS topology into module 11 scan output | W100-041 / 11.6: exact approved synthetic declaration scope only; never load native/shared configuration, read sites or contact endpoints. W100-042 native gate remains open. |
 | WIN-04W | Implemented (portable storage activity; native gate open) | Report bounded supplied storage counter windows alongside existing snapshot evidence | W100-023 / W70-14 portable preparation only: normalized synthetic counter intervals and pre-existing snapshot timestamps, independent bounded coverage. No workload, snapshot creation, native reads, paths, or rubric credit. |
 | WIN-04V | Implemented (portable storage posture; native scope open) | Separate supplied filesystem online and encryption posture evidence | W100-021 / W70-13 portable preparation only: normalized synthetic filesystem, online status and BitLocker conversion/protection categories; no platform access, key material, identifiers, configuration changes or rubric credit. |
 | WIN-04T | Verified (portable guard correction; no replay) | Fix the PowerShell runner-root guard without replaying the approved fixture | Use exact failed job 148744575977: PSIsContainer unavailable on DirectoryInfo.Parent before any VHD creation. Repair with typed directory ancestry and portable tests only; do not touch the one-shot workflow, dispatch, or rerun without fresh scope approval. |
