@@ -35,6 +35,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi plan [--profile NAME | --module ID ...]
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
       emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] [--iis-peer-parent LOCAL_DIRECTORY] [--iis-topology-stdin] --confirm-iis-metadata [--confirm-iis-config-content] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 19 --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--output EXISTING_LOCAL_DIRECTORY]
       emi validate --report DIRECTORY
       emi validate-workbook --export DIRECTORY
       emi review --report DIRECTORY [--format json|coverage-csv|coverage-text|coverage-ndjson]
@@ -164,6 +165,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool confirmIisMetadata = false;
     bool confirmIisContent = false;
     bool iisTopologyStdin = false;
+    var dataRoots = new List<string>();
+    bool confirmDataMetadata = false;
     for (int i = 1; i < args.Length; i++)
     {
         switch (args[i])
@@ -199,6 +202,18 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--confirm-iis-config-content" when command == "scan" && !confirmIisContent:
                 confirmIisContent = true;
                 break;
+            case "--data-root" when command == "scan" && i + 1 < args.Length:
+                if (dataRoots.Count >= WindowsDataMetadataInventory.MaximumRoots ||
+                    !WindowsDataMetadataInventory.TryNormalizeRoot(args[++i], out var dataRoot) ||
+                    dataRoots.Any(existing => existing.Equals(dataRoot, StringComparison.OrdinalIgnoreCase) ||
+                        existing.StartsWith(dataRoot.EndsWith('\\') ? dataRoot : dataRoot + "\\", StringComparison.OrdinalIgnoreCase) ||
+                        dataRoot.StartsWith(existing.EndsWith('\\') ? existing : existing + "\\", StringComparison.OrdinalIgnoreCase)))
+                    return InvalidArguments();
+                dataRoots.Add(dataRoot);
+                break;
+            case "--confirm-data-metadata" when command == "scan" && !confirmDataMetadata:
+                confirmDataMetadata = true;
+                break;
             case "--dry-run" when command == "scan" && !dryRun:
                 dryRun = true;
                 break;
@@ -221,6 +236,12 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                     WindowsIisFolderMetadataReader.IsDirectParent(parent.Path, app.Path))) ||
             (!dryRun && !confirmIisMetadata)))
         return InvalidArguments();
+    if (confirmDataMetadata && dataRoots.Count == 0 || dataRoots.Count > 0 &&
+        (modules is not ["19"] || profile is not null || iisFolders.Count > 0 || (!dryRun && !confirmDataMetadata)))
+        return InvalidArguments();
+    if (dataRoots.Count > 0 && !dryRun)
+        registry = new CollectorRegistry([new ScopedDataMetadataScan(dataRoots, TimeProvider.System)]);
+
     IisFolderHintSelection? iisHints = null;
     if (iisTopologyStdin)
     {
@@ -267,7 +288,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             return new
             {
                 descriptor.Id, descriptor.Name, descriptor.Version,
-                availability = registered is null && iisFolders.Count == 0 ? "NotSupported" : "Partial"
+                availability = registered is null && iisFolders.Count == 0 && dataRoots.Count == 0 ? "NotSupported" : "Partial"
             };
         });
         if (interactive)

@@ -114,7 +114,7 @@ public static class WindowsIisFolderMetadataReader
                 .Select(pair => new IisEntryPurposeCount(pair.Key, pair.Value.Files, pair.Value.Folders)).ToArray())
         };
     }
-    private static IisEntryPurpose GuessPurpose(string name, bool directory)
+    internal static IisEntryPurpose GuessPurpose(string name, bool directory)
     {
         if (directory)
         {

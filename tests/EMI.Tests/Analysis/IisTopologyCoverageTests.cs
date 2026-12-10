@@ -12,6 +12,7 @@ internal static class IisTopologyCoverageTests
     {
         CheckApprovedFixture(check);
         CheckNativeFolderMetadataContract(check);
+        CheckDataMetadataInventory(check);
         CheckSafeConfigurationContent(check);
         CheckApprovedConfigurationRoots(check).GetAwaiter().GetResult();
         CheckApprovedLocalConfiguration(check);
@@ -104,6 +105,55 @@ internal static class IisTopologyCoverageTests
             WindowsIisConfigContentReader.Read(metadataConsent, op, app, IisConfigContentKind.WebConfig, default)
             is { Coverage: "NotAuthorized" },
             "Folder metadata approval cannot open configuration content.");
+    }
+
+    private static void CheckDataMetadataInventory(Action<bool, string> check)
+    {
+        check(WindowsDataMetadataInventory.TryNormalizeRoot(@"d:\", out var drive) && drive == @"D:\" &&
+            WindowsDataMetadataInventory.TryNormalizeRoot(@"E:\Approved", out _) &&
+            new[] { @"\\host\share", @"D:\..\Outside", @"D:\Recovery\Sub", @"E:\$RECYCLE.BIN", @"D:\Windows" }
+                .All(value => !WindowsDataMetadataInventory.TryNormalizeRoot(value, out _)),
+            "Only authorized local data roots are lexically eligible; protected paths cannot be supplied directly.");
+        check(WindowsDirectoryBoundary.IsSameInventoryVolume(@"\Device\HarddiskVolume4", @"\device\harddiskvolume4") &&
+            WindowsDirectoryBoundary.IsSameInventoryVolume(null, @"\Device\HarddiskVolume4") &&
+            !WindowsDirectoryBoundary.IsSameInventoryVolume(@"\Device\HarddiskVolume4", @"\Device\HarddiskVolume5"),
+            "The Windows drive is denied by pinned device identity, including an alternate drive letter.");
+        var calls = new List<string>();
+        IEnumerable<WindowsDirectoryEntry> List(string path, int limit, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            calls.Add(path);
+            return path switch
+            {
+                "" => new WindowsDirectoryEntry[]
+                {
+                    new("APP_CANARY", FileAttributes.Directory), new("Recovery", FileAttributes.Directory),
+                    new("REPARSE_CANARY", FileAttributes.Directory | FileAttributes.ReparsePoint),
+                    new("private-canary.bak", 0), new("DENIED_CANARY", FileAttributes.Directory)
+                }.Take(limit),
+                "APP_CANARY" => new WindowsDirectoryEntry[] { new("file-canary.cs", 0) }.Take(limit),
+                "DENIED_CANARY" => throw new UnauthorizedAccessException("never exported"),
+                _ => throw new InvalidOperationException("Unexpected subtree access.")
+            };
+        }
+
+        var sample = WindowsDataMetadataInventory.Summarize(List, 4, 20);
+        check(calls.SequenceEqual(["", "APP_CANARY", "DENIED_CANARY"]) &&
+            sample is { Examined: 6, Files: 2, Folders: 2, ProtectedEntries: 1, UnreadableDirectories: 1,
+                SkippedReparsePoints: 1, RejectedNames: 0, CoverageLimited: true } &&
+            sample.PurposeCounts.Contains(new(IisEntryPurpose.Backup, 1, 0)) &&
+            sample.PurposeCounts.Contains(new(IisEntryPurpose.Source, 1, 0)) &&
+            !JsonSerializer.Serialize(sample).Contains("canary", StringComparison.OrdinalIgnoreCase),
+            "Only aggregate categories leave inventory; denied, protected and reparse entries reduce coverage independently.");
+        calls.Clear();
+        var limited = WindowsDataMetadataInventory.Summarize(List, 1, 2);
+        check(calls.SequenceEqual([""]) &&
+            limited is { Examined: 2, DepthLimitedDirectories: 1, EntryLimitReached: true, CoverageLimited: true },
+            "Limits are enforced before walking any additional directory and exposed as incomplete coverage.");
+        var op = Guid.NewGuid();
+        var denied = new ScanOperationConsent(op, [], TimeProvider.System);
+        check(WindowsDataMetadataInventory.Read(denied, op, @"D:\", default) is ("NotAuthorized", null),
+            "An absent approval cannot invoke a Windows volume check or open a directory.");
     }
 
     private static void CheckNativeFolderMetadataContract(Action<bool, string> check)

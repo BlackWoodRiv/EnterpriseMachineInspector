@@ -347,6 +347,17 @@ def main():
     assert narrowed_result.returncode == 0 and json.loads(narrowed_result.stdout)["selectedFolders"] == 2
     assert "Unused" not in narrowed_result.stdout and "Other" not in narrowed_result.stdout
 
+    data = ["scan", "--module", "19", "--data-root", "D:\\"]
+    data_plan = subprocess.run([*command, *data, "--dry-run"], capture_output=True, text=True, timeout=10)
+    assert data_plan.returncode == 0 and json.loads(data_plan.stdout)[0]["id"] == "19"
+    for tail in ([], ["--data-root", r"D:\Nested", "--dry-run"],
+                 ["--data-root", r"E:\Recovery", "--dry-run"]):
+        invalid_data = subprocess.run([*command, *data, *tail], capture_output=True, text=True, timeout=10)
+        assert invalid_data.returncode == 2, "Unconfirmed, overlapping, and protected paths must be rejected"
+    default_data = subprocess.run([*command, "scan", "--module", "19", "--dry-run"], capture_output=True,
+                                  text=True, timeout=10)
+    assert json.loads(default_data.stdout)[0]["availability"] == "NotSupported", "Default scans must not enable inventory"
+
     print("Interactive menu and delivery evidence, input validation, redirected CLI behavior, and snapshot comparison passed.")
 
 
