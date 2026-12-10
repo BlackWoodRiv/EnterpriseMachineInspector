@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| QA-SOFTWARE-JSON-01 | Jarvis | 2026-12-10 | tests/EMI.Tests/Collectors/08/WindowsSoftwareTests.cs and DEVELOPMENT-STATUS.md | No collector or schema changes. |
 
 
 
@@ -70,7 +69,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| QA-SOFTWARE-JSON-01 | In progress | Validate rejected inventory counts at their JSON value, not as substrings in random identifiers | Ordinary run 48543498850/job 149141432668 failed the broad substring check. |
+| QA-SOFTWARE-JSON-01 | Verified (portable partial) | Validate rejected inventory counts at their JSON value, not as substrings in random identifiers | Ordinary run 48543498850/job 149141432668 failed the broad substring check. |
 | DASHBOARD-WINDOWS-SMOKE-01 | Verified (portable partial) | Update Windows smoke's packaged report assertions to the redesigned dashboard | Ordinary run 48543145560/job 149140196554 expected obsolete navigation labels after a successful scan. |
 | DATA-FULL-PROGRESS-01 | Verified (portable partial) | Include explicitly approved Module 19 roots in the Full profile and show true entry/file/folder progress | No unapproved roots, content reads, native dispatch or new filesystem scope. |
 | REPORT-GLASS-DASHBOARD-01 | Verified (portable and Chromium) | Rebuild offline HTML as a glass dashboard with hardware, volume and network views, module navigation and paged search | Existing permitted evidence only; JSON and collector scope unchanged. |
@@ -1755,3 +1754,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | REPORT-GLASS-DASHBOARD-01 | Rebuild offline HTML with a module sidebar, focused Module 19 view, typed hardware/storage/network summaries, and searchable paged grids | Release, 2269 portable assertions and desktop/mobile Chromium with no-script, print, offline CSP and keyboard checks passed. No added collector, scope, or JSON changes; 187/232 unchanged. |
 | 2026-12-10 | DATA-FULL-PROGRESS-01 | Include confirmed data roots as Module 19 in one Full report and show bounded entry/file/folder progress | Release and 2271 portable assertions passed. No automatic root discovery, file contents, new native fixtures or changed rubric. Exact combined native Windows execution remains unverified. |
 | 2026-12-10 | DASHBOARD-WINDOWS-SMOKE-01 | Verify current offline report headings and sidebar hooks in the existing Windows package smoke | [Original job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48543145560/job/149140196554) completed scanning (native exit 0) and failed at two superseded HTML labels. Updated marker set matched the generated fixture. Exact ordinary hosted retest pending; no new native dispatch or runner scope. |
+| 2026-12-10 | QA-SOFTWARE-JSON-01 | Check exact serialized software observations and deliberately exercise a scan ID containing the same digits as a rejected count | [Original portable job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48543498850/job/149141432668) failed the broad substring check. Release clean and 2271 assertions passed with deterministic collision, null denied counts and explicit observed zero. No source or schema changes. |

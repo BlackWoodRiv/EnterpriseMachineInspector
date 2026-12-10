@@ -154,11 +154,20 @@ internal static class WindowsSoftwareTests
                     { Value: 0, ValueStatus: "Present", EvidenceType: "Observed" },
                 "Over-budget observations, contradictory counts and valid observed zero stay independent.");
 
-            var json = JsonSerializer.Serialize(scan, ReportWriter.Json);
-            check(json.Contains(expectedState, StringComparison.Ordinal) &&
-                json.Contains("observedInstalledPackageCount", StringComparison.Ordinal) &&
-                !json.Contains("EMI_CANARY", StringComparison.Ordinal) &&
-                !json.Contains("8193", StringComparison.Ordinal),
+            // The chosen scan ID deliberately contains the rejected count as a substring.
+            // Compare actual JSON values; unrelated scan/run IDs cannot satisfy or fail the check.
+            var fixtureId = Guid.Parse("00008193-0000-4000-8000-000000000001");
+            var json = JsonSerializer.Serialize(scan with { ScanId = fixtureId }, ReportWriter.Json);
+            using var document = JsonDocument.Parse(json);
+            var serialized = document.RootElement.GetProperty("runs")[0].GetProperty("result").GetProperty("observations");
+            JsonElement ReadValue(string entity, string field) => serialized.EnumerateArray().Single(row =>
+                row.GetProperty("entity").GetString() == entity && row.GetProperty("field").GetString() == field).GetProperty("value");
+            check(document.RootElement.GetProperty("scanId").GetGuid() == fixtureId &&
+                ReadValue(declaration, "evidenceCoverage").GetString() == expectedState &&
+                ReadValue("software.approvedInstalledPackages", "observedInstalledPackageCount").GetInt32() == 0 &&
+                ReadValue("software.approvedFeatures", "enabledFeatureCount").ValueKind == JsonValueKind.Null &&
+                ReadValue("software.approvedPortableMarkers", "portableMarkerCount").ValueKind == JsonValueKind.Null &&
+                !json.Contains("EMI_CANARY", StringComparison.Ordinal),
                 "The standard JSON projection retains coverage without publishing rejected counts or raw declarations.");
         }
 
