@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| M10B-02 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedTaskFolderCollector.cs, ScopedTaskFolderDiscovery.cs, tests/EMI.ScopedTaskFolder.Fixtures/Program.cs and DEVELOPMENT-STATUS.md. | Synthetic probes only, no native task access or activation, untouched APP-16K and FS-19G. |
 
 
 
@@ -61,7 +62,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | M10B-01 | Verified (criterion complete) | Discover and classify two scoped synthetic configuration markers through the scanner; prove attributable, ambiguous and foreign outcomes | Criterion 13.3 / W100-047/048; [one-time Windows acceptance](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48508842493/job/149021578311) emitted the success marker after cleanup. Enumerated only the owned temporary root, using only two empty files and name/size/time, never contents or other paths. No default discovery provider, no rerun or full native module claim. |
-| M10B-02 | Queued (external gate) | Task Scheduler folder coverage: Demonstrate bounded traversal of owned folders and independent hidden, denied and empty outcomes without reading task objects. | Criterion 20.2. Requires a newly scoped disposable Windows setup; old empty-folder run was consumed. |
+| M10B-02 | In progress (bounded product traversal) | Task Scheduler folder coverage: Demonstrate bounded traversal of owned folders and independent hidden, denied and empty outcomes without reading task objects. | Criterion 20.2. Requires a newly scoped disposable Windows setup; old empty-folder run was consumed. |
 | M10B-03 | Queued (external gate) | Windows Update installed inventory versus history: Verify two independent read-only sources, with history unavailable while installed evidence survives, without checking for or installing updates. | Criterion 23.2. A separately defined disposable Windows fixture, not default runner inventory. |
 | M10B-04 | Queued (external gate) | Certificate store membership: Verify membership across explicitly owned public-only stores and independent denied and unsupported statuses. No trust conclusion. | Criterion 17.8. Requires an approved temporary store fixture; no installed stores or private keys. |
 | M10B-05 | Queued (external gate) | Windows service origin: Verify independently observed catalog membership, publisher status and permission outcomes; unknown is not third-party. | Criterion 09.9. Requires approved disposable read-only Windows service fixture; no start, stop or service change. |
