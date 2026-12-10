@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| DATA-METADATA-INVENTORY-01 | Jarvis | 2026-12-10 | src/EMI.Infrastructure.Windows/{Security/WindowsDirectoryBoundary.DataInventory.cs,Collectors/19/WindowsDataMetadataInventory.cs,Collectors/11/WindowsIisFolderMetadataReader.cs}, src/EMI.Console/{Program,ScopedDataMetadataScan}.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs, tests/ConsoleMenuSmoke.py, docs/data-volume-metadata-inventory.md; shared DEVELOPMENT-STATUS.md | Existing FS-19G traversal code, APP-16K, ledger, and workflows untouched. |
 
 
 
@@ -60,6 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DATA-METADATA-INVENTORY-01 | In progress | Add opt-in bounded recursive counts for selected fixed non-Windows data roots | No file contents, physical-volume aliases of Windows excluded, no reparse links or raw identities. No native run authorized. |
 | IIS-PEER-CONTEXT-01 | Verified (portable partial) | Classify approved immediate entries and show coarse purpose counts for same-parent folders | Parent must be independently approved and a direct parent of an included app. No drive root, recursion, reparse traversal, raw names, contents or Windows execution of the new path. |
 | IIS-FOLDER-HINTS-01 | Verified (portable partial) | Connect supplied inert IIS topology to exact CLI-approved application roots | Only confirmed operator paths can enter the scanner; report counts only. No installed IIS queries, real execution or criterion credit. |
 | IIS-CONFIG-CONTENT-02 | Verified (scoped Windows) | Verify bounded Debug and default-log-level extraction on disposable Windows | [Exact Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48528228111/job/149088515483) accepted both scoped declarations, verified output and same-run cleanup. No real IIS, default discovery or credit change. |
