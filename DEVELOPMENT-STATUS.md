@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REPORT-INFERENCE-BASIS-01 | Jarvis | 2026-12-10 | src/EMI.Infrastructure.Windows/Collectors/11/ConfigurationInference.cs, src/EMI.Console/ScopedIisFolderScan.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs, docs/config-inference-rules.md; coordinated overlap with ReportWriter.cs and ConsoleMenuSmoke.py in DATA-INVENTORY-SECTION-01; shared DEVELOPMENT-STATUS.md | No new file readers or storage/secret disclosure; no ledger or workflows. |
 | DATA-INVENTORY-SECTION-01 | Jarvis | 2026-12-10 | src/EMI.Console/{ConsoleMenu,ModuleProgressMenu,ScopedDataMetadataScan}.cs, src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/ConsoleMenuSmoke.py, docs/data-volume-metadata-inventory.md, README.md; shared DEVELOPMENT-STATUS.md | No new traversal, Windows scope, release ledger or workflows. |
 
 
@@ -70,6 +71,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-INFERENCE-BASIS-01 | In progress | Explain source format, fixed matched signal and inference limits next to each HTML finding | Only catalog-defined basis and normalized states; no raw lines or values, unchanged canonical JSON schema. |
 | DATA-INVENTORY-SECTION-01 | In progress | Expose existing bounded non-Windows inventory as an independent menu option and HTML section within Module 19 | Preserve existing volume/consent guards, depth/entry budgets, aggregate-only output. |
 | APP-12-IIS-PLACEMENTS-01 | Verified (portable partial) | Publish normalized declared IIS application placements as Module 12 in the combined report | Criterion 12.2: shared approved root retains distinct app declarations; equivalent duplicates and unsupported, foreign or conflicting declarations do not add coverage. Native H39 remains open. |
 | REPORT-INFERENCE-FILTER-02 | Verified (hosted Chromium) | Give both findings filters stable accessible names and exercise them by combobox role | [Exact hosted retest](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48534665438) passed; standard EMI CI and report review passed for the same source. |
