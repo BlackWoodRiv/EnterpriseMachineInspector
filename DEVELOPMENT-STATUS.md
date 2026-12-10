@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| IIS-11-ACCEPT-02 | Jarvis | 2026-12-10 | tests/EMI.IisSharedTopology.WindowsFixture/, tests/WindowsIisSharedTopologyFixture.ps1, .github/workflows/iis-shared-topology-approved-fixture.yml; shared DEVELOPMENT-STATUS.md, module 11 ledger and fixed ledger tests, generated project status, docs/module-acceptance-wave-10.md | Other modules may proceed; coordinate shared ledger/status. |
 
 
 
@@ -60,6 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| IIS-11-ACCEPT-02 | In progress | Verify bounded IIS shared-declaration, virtual-directory and SNI evidence on temporary Windows | Criterion 11.6 / M10B-07; exact one-time owner-approved GitHub-hosted CI, two inert files, no live sites, destination or network. |
 | IIS-11-SHARED-01 | Verified (portable partial) | Report the declared shared-configuration flag separately from virtual-directory conflicts, SNI and effective observations | Criterion 11.6; 13 new scanner/report checks passed. Inert supplied XML only; no destination inspection, credentials, network or installed configuration. Native acceptance remains open. |
 | IIS-11-ACCEPT-01 | Verified (criterion complete) | Verify installed IIS role and explicit versus inherited effective settings through the standard scanner | Criterion 11.3 / W100-039/040; [exact one-time Windows acceptance](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48522651028/job/149069122355) passed both scanner and cleanup markers. Only owned, unregistered alternate configuration. No live site, shared configuration, default scanner provider or full native claim. Never rerun. |
 | REPORT-MODULE-GRID | Implemented (hosted Chromium confirmation pending) | Add accessible per-module evidence search and status filtering to the offline HTML report | Preserve CSP, closed disclosures, keyboard, raw secret exclusions and unrestricted data access without JS or when printing. |
