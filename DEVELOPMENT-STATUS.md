@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REPORT-MODULE-GRID | Jarvis | 2026-12-10 | tests/ReportDashboardBrowserSmoke.cjs for exact Chromium header selector and DEVELOPMENT-STATUS.md. | IIS acceptance fixture independent. |
 | IIS-11-ACCEPT-01 | Jarvis | 2026-12-10 | tests/EMI.IisEffectiveScope.WindowsFixture, tests/WindowsIisEffectiveScopeFixture.ps1 and shared DEVELOPMENT-STATUS.md. | No native execution, active sites, network, shared config, or existing workflow modifications. |
 
 
