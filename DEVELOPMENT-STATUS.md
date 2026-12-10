@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| IIS-11-ACCEPT-01 | Jarvis | 2026-12-10 | tests/EMI.IisEffectiveScope.WindowsFixture, tests/WindowsIisEffectiveScopeFixture.ps1 and shared DEVELOPMENT-STATUS.md. | No native execution, active sites, network, shared config, or existing workflow modifications. |
 
 
 
@@ -60,6 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| IIS-11-ACCEPT-01 | In progress | Prepare scanner-backed acceptance for installed IIS role and explicit versus inherited effective settings | Criterion 11.3. No new native workflow until one-time credential-free isolated Windows CI approval. |
 | REPORT-MODULE-GRID | Implemented (hosted Chromium confirmation pending) | Add accessible per-module evidence search and status filtering to the offline HTML report | Preserve CSP, closed disclosures, keyboard, raw secret exclusions and unrestricted data access without JS or when printing. |
 | IIS-FOLDER-CONTEXT-01 | Implemented (portable verification) | Report IIS site and separately approved adjacent folder context from supplied normalized metadata | No drive sweep, file content, names, credentials, endpoints, or default provider. |
 | APP-13-CREDENTIAL-AUDIT | Implemented (portable verification) | Summarize separately approved normalized credential-handling classifications with no values | In-memory synthetic claims and metadata only; no config file reading, credential extraction, hashing or credential values. |
