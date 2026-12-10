@@ -1,3 +1,5 @@
+using EMI.Reporting;
+using EMI.Application.Analysis;
 using EMI.Application;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
@@ -6,8 +8,92 @@ using Context = EMI.Infrastructure.Windows.Collectors.WindowsExecutionContextCol
 
 internal static class WindowsContextTests
 {
+    private static async Task CheckScopedExecutionContextAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 10, 4, 0, 0, TimeSpan.Zero);
+        var scope = new ApprovedExecutionContextScope(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            now.AddMinutes(-1), now.AddMinutes(1));
+        var clock = new ExecutionContextFixtureClock(now);
+        const SuppliedExecutionContextCoverage observed = SuppliedExecutionContextCoverage.Observed;
+        var session = new SuppliedExecutionContextField<SuppliedExecutionSession>(scope.Scope,
+            scope.Snapshot, scope.ExecutionInstance, now, observed, SuppliedExecutionSession.ServiceSession);
+        var image = new SuppliedExecutionContextField<SuppliedExecutionArchitecture>(scope.Scope,
+            scope.Snapshot, scope.ExecutionInstance, now, observed, SuppliedExecutionArchitecture.X86);
+        var operatingSystem = image with { Value = SuppliedExecutionArchitecture.X64 };
+        var inputs = new SuppliedExecutionContextInputs(session, image, operatingSystem);
+        int reads = 0;
+        ValueTask<SuppliedExecutionContextInputs> Supply(ApprovedExecutionContextScope _, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            reads++;
+            return ValueTask.FromResult(inputs);
+        }
+        check((await new ScopedExecutionContextCollector(scope with { ExecutionInstance = Guid.Empty }, Supply, clock)
+            .CollectAsync(default)).Status == RunStatus.Skipped && reads == 0,
+            "An absent opaque execution instance cannot authorize the supplied provider.");
+
+        var collector = new ScopedExecutionContextCollector(scope, Supply, clock);
+        var all = await collector.CollectAsync(default);
+        check(all.Observations.Any(row => row is { Field: "sessionCategory", Value: "ServiceSession" }) &&
+            all.Observations.Any(row => row is { Field: "processArchitecture", Value: "X86" }) &&
+            all.Observations.Any(row => row is { Field: "osArchitecture", Value: "X64" }) && all.Observations.Count == 3,
+            "Independent process and OS architectures are retained without inferring emulation or elevation.");
+
+        foreach (var (sample, expected) in new (SuppliedExecutionContextField<SuppliedExecutionSession>?, string)[]
+        {
+            (null, "NotCollected"),
+            (session with { Value = null, Coverage = SuppliedExecutionContextCoverage.AccessDenied }, "NotAccessible"),
+            (session with { Value = null, Coverage = SuppliedExecutionContextCoverage.Unsupported }, "NotSupported"),
+            (session with { Snapshot = Guid.NewGuid() }, "ScopeMismatch"),
+            (session with { ExecutionInstance = Guid.NewGuid() }, "ScopeMismatch"),
+            (session with { CapturedAt = now.AddTicks(1) }, "OutsideCaptureWindow"),
+            (session with { Value = (SuppliedExecutionSession)99 }, "InvalidEvidence")
+        })
+        {
+            inputs = new(sample, image, operatingSystem);
+            var report = await collector.CollectAsync(default);
+            check(report.Observations.Any(row => row is { Field: "osArchitecture", Value: "X64" }) &&
+                report.Observations.Any(row => row.Field == "sessionCategory" && row.Value is null && row.ValueStatus == expected),
+                "Unavailable or mismatched session evidence does not erase independently supplied architecture.");
+        }
+
+        inputs = new(session, image, operatingSystem);
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var folder = Directory.CreateTempSubdirectory("emi-approved-execution-context-");
+        try
+        {
+            ReportWriter.Write(scan, folder);
+            var report = ReportValidator.LoadSnapshot(folder);
+            string html = File.ReadAllText(Path.Combine(folder.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(folder.FullName, "summary.json"));
+            check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("ServiceSession", StringComparison.Ordinal) && json.Contains("ServiceSession", StringComparison.Ordinal) &&
+                new[] {scope.Scope, scope.Snapshot, scope.ExecutionInstance}.All(token =>
+                    !html.Contains(token.ToString(), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(token.ToString(), StringComparison.OrdinalIgnoreCase)),
+                "Standard HTML/JSON summarize the restricted context without control identifiers.");
+        }
+        finally { folder.Delete(recursive: true); }
+
+        var late = new ScopedExecutionContextCollector(scope, (request, token) =>
+        {
+            clock.Utc = scope.ExpiresAt;
+            return Supply(request, token);
+        }, clock);
+        check((await late.CollectAsync(default)) is { ErrorCode: "ExecutionContextWindowClosed", Observations.Count: 0 },
+            "An expired in-flight execution response cannot be exported.");
+    }
+
+    private sealed class ExecutionContextFixtureClock(DateTimeOffset utc) : TimeProvider
+    {
+        public DateTimeOffset Utc { get; set; } = utc;
+        public override DateTimeOffset GetUtcNow() => Utc;
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        await CheckScopedExecutionContextAsync(check);
         var time = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
 
         async Task<Dictionary<string, Observation>> Read(Context fixture)
