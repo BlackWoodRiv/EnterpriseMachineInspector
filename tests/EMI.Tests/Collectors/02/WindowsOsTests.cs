@@ -16,6 +16,7 @@ internal static class WindowsOsTests
         CheckScopedSupplementalInventory(check);
         CheckApprovedRecoveryEvidence(check);
         await CheckScopedOsCollectorAsync(check);
+        await CheckSuppliedDeviceJoinAsync(check);
         var installTime = now.AddDays(-30);
         var runtime = new WindowsOsCollector.RuntimeSnapshot(new Version(10, 0, 26100), Architecture.X64,
             345_678, now, 2);
@@ -267,6 +268,81 @@ internal static class WindowsOsTests
         }, clock);
         check((await late.CollectAsync(default)) is { ErrorCode: "OsEvidenceWindowClosed", Observations.Count: 0 },
             "Expiration during collection rejects the supplied evidence before export.");
+    }
+
+    private static async Task CheckSuppliedDeviceJoinAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        var scope = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        var from = now.AddHours(-1);
+        var signal = new SuppliedDeviceJoinFlag(scope, snapshot, now, DeviceJoinCoverage.Observed, true);
+        Collection Project(SuppliedDeviceJoinFlag? domain, SuppliedDeviceJoinFlag? cloud) =>
+            ApprovedDeviceJoinReport.Project(scope, snapshot, from, now, domain, cloud);
+        static Observation Read(Collection result, string field) => result.Observations.Single(row => row.Field == field);
+
+        foreach (var (domain, cloud, expected) in new (bool, bool, string)[]
+        {
+            (true, true, "DomainAndCloudDeviceJoined"), (true, false, "DomainJoinedOnly"),
+            (false, true, "CloudDeviceJoinedOnly"), (false, false, "NeitherReportedJoin")
+        })
+        {
+            var result = Project(signal with { Joined = domain }, signal with { Joined = cloud });
+            check(result.Status == RunStatus.Success && Read(result, "joinClassification").Value is string kind &&
+                kind == expected, "Two comparable supplied observations preserve all four join states.");
+        }
+
+        foreach (var (cloud, coverage) in new (SuppliedDeviceJoinFlag?, string)[]
+        {
+            (null, "NotCollected"),
+            (signal with { Joined = null, Coverage = DeviceJoinCoverage.AccessDenied }, "NotAccessible"),
+            (signal with { Joined = null, Coverage = DeviceJoinCoverage.Unsupported }, "NotSupported"),
+            (signal with { Coverage = DeviceJoinCoverage.AccessDenied }, "Unresolved"),
+            (signal with { Snapshot = Guid.NewGuid() }, "ScopeMismatch"),
+            (signal with { CapturedAt = now.AddSeconds(1) }, "OutsideCaptureWindow")
+        })
+        {
+            var result = Project(signal, cloud);
+            check(result.Status == RunStatus.Partial && Read(result, "domainJoined").Value is true &&
+                Read(result, "cloudDeviceJoined").Value is null && Read(result, "cloudDeviceJoined").ValueStatus == coverage &&
+                Read(result, "joinClassification").Value is null, "Unavailable join evidence does not erase the other flag or imply a negative.");
+        }
+        check(Read(Project(signal, signal with { CapturedAt = now.AddMinutes(-11) }), "comparisonCoverage")
+            .Value is "OutsideComparisonWindow", "Observations past the skew budget are retained but not combined.");
+
+        var approval = new ApprovedSuppliedOsScope(scope, snapshot, from, now.AddMinutes(1), [], false, true);
+        var clock = new OsFixtureClock(now);
+        int invoked = 0;
+        ValueTask<SuppliedOsScanInputs> Supply(ApprovedSuppliedOsScope _, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            invoked++;
+            return ValueTask.FromResult(new SuppliedOsScanInputs(DomainJoin: signal, CloudDeviceJoin: signal));
+        }
+        var excluded = new ScopedOsEvidenceCollector(approval with { IncludeDeviceJoin = false }, Supply, clock);
+        check((await excluded.CollectAsync(default)).Status == RunStatus.Skipped && invoked == 0,
+            "No device-join provider is called without explicit approval.");
+        var recoveryOnly = new ScopedOsEvidenceCollector(approval with { IncludeDeviceJoin = false, IncludeRecovery = true }, Supply, clock);
+        check((await recoveryOnly.CollectAsync(default)).Observations.All(row => row.Entity != "os.approvedDeviceJoin"),
+            "Approval for recovery does not include supplied join values.");
+        var collector = new ScopedOsEvidenceCollector(approval, Supply, clock);
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var folder = Directory.CreateTempSubdirectory("emi-approved-join-");
+        try
+        {
+            ReportWriter.Write(scan, folder);
+            var report = ReportValidator.LoadSnapshot(folder);
+            string html = File.ReadAllText(Path.Combine(folder.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(folder.FullName, "summary.json"));
+            check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("DomainAndCloudDeviceJoined", StringComparison.Ordinal) &&
+                json.Contains("DomainAndCloudDeviceJoined", StringComparison.Ordinal) &&
+                new[] {scope.ToString(), snapshot.ToString()}.All(token =>
+                    !html.Contains(token, StringComparison.OrdinalIgnoreCase) && !json.Contains(token, StringComparison.OrdinalIgnoreCase)),
+                "Standard validated restricted HTML/JSON hold the classification, not the scope or snapshot identifier.");
+        }
+        finally { folder.Delete(recursive: true); }
     }
 
     private sealed class OsFixtureClock(DateTimeOffset now) : TimeProvider
