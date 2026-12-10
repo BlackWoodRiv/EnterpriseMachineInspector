@@ -27,7 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| DATA-INVENTORY-FAIR-01 | Jarvis | 2026-12-10 | src/EMI.Infrastructure.Windows/Collectors/19/WindowsDataMetadataInventory.cs (candidate selection only; no protected subtree policy overlap with FS-19G), src/EMI.Console/{ScopedDataMetadataScan,ConsoleScanDisplay}.cs, src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/{Analysis/IisTopologyCoverageTests,ReportDashboardTests}.cs; shared: DEVELOPMENT-STATUS.md | No file content reads, native workflow, consent or root/depth budget changes. |
+| DATA-INVENTORY-FAIR-01 | Jarvis | 2026-12-10 | src/EMI.Infrastructure.Windows/Collectors/19/WindowsDataMetadataInventory.cs (candidate selection only; no protected subtree policy overlap with FS-19G), src/EMI.Console/{ScopedDataMetadataScan,ConsoleScanDisplay,Program}.cs, src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/{Analysis/IisTopologyCoverageTests,ReportDashboardTests}.cs, tests/ConsoleMenuSmoke.py, README.md; shared: DEVELOPMENT-STATUS.md | No file content reads, native workflow, consent or root/depth budget changes. |
 
 
 
@@ -70,7 +70,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DATA-INVENTORY-FAIR-01 | In progress | Add bounded per-folder fairness, prioritize configuration and text metadata, and show omissions | Keep the 20k root safety limit and explicit single-file inspect-config workflow. |
+| DATA-INVENTORY-FAIR-01 | In progress | Add bounded per-folder fairness, prioritize configuration and text metadata, and show omissions | Keep the 20k root safety limit; attach normalized criteria for one explicit bounded text input to the same scan report. No automatic content discovery. |
 | REPORT-PRISM-NAV-02 | Verified (portable and Chromium) | Clarify Executive brief actions and add wider navigation, styled scrolling, and semantic offline icons | Preserve accessible names, mobile, print, offline CSP and recorded-evidence semantics. |
 | DATA-INVENTORY-OUTCOME-01 | Verified (portable partial) | Label selected drive letters, explain bounded coverage and show file/folder categories with their matching rules | User sample confirmed the existing 20,000-entry cap, not a failed start. No raw paths, file contents, or broader scan. |
 | DATA-DRIVE-PICKER-01 | Verified (portable partial) | Offer numbered local fixed-drive candidates in both interactive file inventory paths | Enumeration lists roots only; keep manual paths, explicit confirmation and existing runtime volume checks. |
