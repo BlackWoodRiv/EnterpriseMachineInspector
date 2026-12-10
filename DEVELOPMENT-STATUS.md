@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REPORT-GLASS-DASHBOARD-01 | Jarvis | 2026-12-10 | src/EMI.Reporting/ReportWriter.cs, src/EMI.Reporting/Dashboard*.cs, tests/EMI.Tests/ReportDashboard*.cs, tests/ReportDashboardBrowserSmoke.cjs, README.md, docs/report-experience-plan.md; shared: DEVELOPMENT-STATUS.md | Collectors, console, release and schemas may proceed. |
 
 
 
@@ -69,6 +70,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-GLASS-DASHBOARD-01 | In progress | Rebuild offline HTML as a glass dashboard with hardware, volume and network views, module navigation and paged search | Existing permitted evidence only; JSON and collector scope unchanged. |
 | APP-12-IIS-ROOT-EVIDENCE-02 | Verified (portable partial) | Associate already-observed scoped IIS marker counts with distinct approved Module 12 declarations | Criterion 12.2; distinguish observed zero, partial, denied, conflicting and unavailable evidence. No repeat folder read or inferred installation; H39 native acceptance still open. |
 | CONSOLE-UX-PROGRESS-01 | Verified (portable partial) | Add numbered profiles, terminal styling and real collection/report progress | Actual scanner counts, separate report-generation stage, explicit full-scan scope, NO_COLOR fallback; scripted output and report schema unchanged. |
 | DOC-W100-SNAPSHOT-01 | Verified | Reconcile Wave 100 delivery snapshot against the canonical rubric and current hosted evidence | Four exact accepted criteria and four hosted runs verified; planning baseline and all 100 tasks preserved. |
