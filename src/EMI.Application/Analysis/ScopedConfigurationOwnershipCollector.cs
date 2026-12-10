@@ -4,12 +4,16 @@ using EMI.Domain;
 namespace EMI.Application.Analysis;
 
 public sealed record ApprovedConfigurationOwnershipScope(Guid Scope, Guid Snapshot, DateTimeOffset StartsAt,
-    DateTimeOffset ExpiresAt, IReadOnlyList<Guid> ApprovedRoots);
+    DateTimeOffset ExpiresAt, IReadOnlyList<Guid> ApprovedRoots)
+{
+    public bool IncludeCredentialHandlingEvidence { get; init; }
+}
 public sealed record SuppliedConfigurationOwnershipSnapshot(Guid Scope, Guid Snapshot, DateTimeOffset CapturedAt,
     IReadOnlyList<TypedConfigurationSourceClaim> Claims)
 {
     public IReadOnlyList<SuppliedConfigurationRootCoverage>? RootEvidence { get; init; }
     public IReadOnlyList<SuppliedConfigurationSourceMarker>? SourceMarkers { get; init; }
+    public IReadOnlyList<SuppliedCredentialHandlingClaim>? CredentialHandling { get; init; }
 }
 
 public enum ConfigurationRootEvidenceState
@@ -138,6 +142,9 @@ public sealed class ScopedConfigurationOwnershipCollector(ApprovedConfigurationO
             }
         }
         AddRootCoverage(supplied.RootEvidence, allowed, supplied.CapturedAt, claims, rows, cancellationToken);
+        if (allowed.IncludeCredentialHandlingEvidence)
+            rows.AddRange(ApprovedCredentialHandlingReport.Project(allowed, claims, supplied.CapturedAt,
+                supplied.CredentialHandling, cancellationToken));
         return new(RunStatus.Partial, Summary, rows.AsReadOnly(), projection.ErrorCode);
     }
 

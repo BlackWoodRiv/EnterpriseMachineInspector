@@ -13,3 +13,7 @@
 - Portable fixtures use inert data, prove exact root and snapshot matching, and fail if a foreign, remote, ambiguous or traversal-like candidate is adopted.
 - A future end-to-end Windows acceptance requires separate explicit approval for both the IIS declaration source and owned metadata fixture. No live scan, file-content reads, endpoint access, automatic recursion or general-purpose drive walk is authorized by this plan.
 - Track DRIVE-ALL-01, IIS-CONFIG-ROOT-01 and APP-13-MARKERS-02 in [the development queue](../DEVELOPMENT-STATUS.md#parallel-implementation-queue). This does not close 12.2, 16.4 or advance the 232-criterion rubric on its own.
+
+## Credential-handling audit (opt-in)
+
+Report only separately supplied classifications for connection strings, user names and passwords. The adapter accepts enum categories and approved opaque source references, not values or raw configuration. A value's apparent format does not confirm hashing; a hash is reported as confirmed by supplied evidence only when a reviewed storage contract explicitly attests to it. Plaintext, encryption, external secret references, no inline credential, missing evidence and contradictions are distinct. A literal connection string does not by itself establish that it embeds a password. No file or database is opened, no credential is extracted, and no secret or hash is exported.

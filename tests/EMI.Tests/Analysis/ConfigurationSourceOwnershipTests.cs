@@ -9,6 +9,7 @@ internal static class ConfigurationSourceOwnershipTests
     internal static void Run(Action<bool, string> check)
     {
         CheckScopedOwnershipAsync(check).GetAwaiter().GetResult();
+        CheckCredentialHandlingAsync(check).GetAwaiter().GetResult();
         CheckScopedDiscoveryAsync(check).GetAwaiter().GetResult();
         Guid rootA = new(1, 0, 0, new byte[8]), rootB = new(2, 0, 0, new byte[8]),
              outsider = new(3, 0, 0, new byte[8]), first = new(4, 0, 0, new byte[8]),
@@ -298,6 +299,98 @@ internal static class ConfigurationSourceOwnershipTests
         try { await cancelled.CollectAsync(cts.Token); }
         catch (OperationCanceledException) { didCancel = true; }
         check(didCancel, "Discovery honors cancellation before processing or moving to the next root.");
+    }
+
+    private static async Task CheckCredentialHandlingAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 10, 5, 0, 0, TimeSpan.Zero);
+        var clock = new OwnershipFixtureClock(now);
+        var root = Guid.NewGuid();
+        var unknown = Guid.NewGuid();
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var third = Guid.NewGuid();
+        var owner = Guid.NewGuid();
+        var approval = new ApprovedConfigurationOwnershipScope(Guid.NewGuid(), Guid.NewGuid(),
+            now.AddMinutes(-1), now.AddMinutes(1), [root]);
+        SuppliedCredentialHandlingClaim[] claims =
+        [
+            new(root, first, CredentialFieldCategory.Password, CredentialStorageCategory.Hash,
+                CredentialEvidenceBasis.ReviewedStorageContract, now),
+            new(root, second, CredentialFieldCategory.Password, CredentialStorageCategory.Hash,
+                CredentialEvidenceBasis.FormatOnly, now),
+            new(root, first, CredentialFieldCategory.ConnectionString, CredentialStorageCategory.SecretReference,
+                CredentialEvidenceBasis.ApprovedSourceDeclaration, now),
+            new(root, second, CredentialFieldCategory.ConnectionString, CredentialStorageCategory.NoInlineCredential,
+                CredentialEvidenceBasis.ReviewedStorageContract, now),
+            new(root, first, CredentialFieldCategory.UserName, CredentialStorageCategory.Plaintext,
+                CredentialEvidenceBasis.ApprovedSourceDeclaration, now),
+            new(root, first, CredentialFieldCategory.UserName, CredentialStorageCategory.Plaintext,
+                CredentialEvidenceBasis.ApprovedSourceDeclaration, now),
+            new(root, second, CredentialFieldCategory.UserName, CredentialStorageCategory.Encrypted,
+                CredentialEvidenceBasis.Unknown, now),
+            new(root, third, CredentialFieldCategory.Password, CredentialStorageCategory.Hash,
+                CredentialEvidenceBasis.ReviewedStorageContract, now),
+            new(root, third, CredentialFieldCategory.Password, CredentialStorageCategory.Plaintext,
+                CredentialEvidenceBasis.ApprovedSourceDeclaration, now),
+            new(root, unknown, CredentialFieldCategory.Password, CredentialStorageCategory.Plaintext,
+                CredentialEvidenceBasis.ApprovedSourceDeclaration, now),
+            new(root, first, CredentialFieldCategory.ConnectionString, CredentialStorageCategory.Plaintext,
+                CredentialEvidenceBasis.ApprovedSourceDeclaration, now.AddTicks(1))
+        ];
+
+        var input = new SuppliedConfigurationOwnershipSnapshot(approval.Scope, approval.Snapshot, now,
+            [new(new(root, first, owner), ConfigurationSourceFamily.DotNet),
+             new(new(root, second, owner), ConfigurationSourceFamily.Hosting),
+             new(new(root, third, null), ConfigurationSourceFamily.DotNet)])
+        {
+            CredentialHandling = claims
+        };
+        async Task<ScanReport> Scan(bool include, SuppliedConfigurationOwnershipSnapshot supplied)
+        {
+            var collector = new ScopedConfigurationOwnershipCollector(
+                approval with { IncludeCredentialHandlingEvidence = include },
+                (_, _) => ValueTask.FromResult<SuppliedConfigurationOwnershipSnapshot?>(supplied), clock);
+            return await new Scanner(new CollectorRegistry([collector]), clock)
+                .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        }
+
+        static bool Has(ScanReport report, string field, object value) => report.Runs.Single().Result.Observations
+            .Any(row => row.Field == field && Equals(row.Value, value));
+        var notApproved = await Scan(false, input);
+        check(notApproved.Runs.Single().Result.Observations.All(row =>
+            !row.Entity.StartsWith("configuration.credentialHandling", StringComparison.Ordinal)),
+            "A supplied handling classification cannot opt itself in.");
+        var report = await Scan(true, input);
+        check(Has(report, "HashConfirmedBySuppliedContractCount", 1) && Has(report, "HashNotConfirmedCount", 1) &&
+            Has(report, "SecretReferenceReportedCount", 1) && Has(report, "NoInlineCredentialReportedCount", 1),
+            "Only reviewed contract metadata confirms a hash; shape alone and an external reference are different.");
+        check(Has(report, "PlaintextReportedCount", 1) && Has(report, "UnknownCount", 1) &&
+            Has(report, "ConflictingEvidenceCount", 1) && Has(report, "rejectedClaimCount", 2) &&
+            !Has(report, "EncryptedReportedCount", 1),
+            "Equivalent handling claims collapse and conflicting, unknown, foreign or future claims are not promoted.");
+        var missing = await Scan(true, input with { CredentialHandling = null });
+        var oversize = await Scan(true, input with { CredentialHandling = Enumerable.Repeat(claims[0], 257).ToArray() });
+        check(Has(missing, "evidenceCoverage", "NotCollected") && Has(oversize, "evidenceCoverage", "OutsideSourceBudget") &&
+            Has(oversize, "sourceFamily", "DotNet") && !Has(oversize, "HashConfirmedBySuppliedContractCount", 1),
+            "Missing or oversized classifications do not imply absence and cannot erase independent source evidence.");
+
+        var destination = Directory.CreateTempSubdirectory("emi-handling-classifications-");
+        try
+        {
+            ReportWriter.Write(report, destination);
+            check(ReportValidator.LoadSnapshot(destination).Validation.Valid &&
+                new[] { "index.html", "summary.json" }.All(file =>
+                {
+                    var serialized = File.ReadAllText(Path.Combine(destination.FullName, file));
+                    return serialized.Contains("HashNotConfirmedCount", StringComparison.Ordinal) &&
+                        !serialized.Contains("Password=", StringComparison.OrdinalIgnoreCase) &&
+                        new[] { root, first, second, third, unknown, owner }.All(id =>
+                            !serialized.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                            !serialized.Contains(id.ToString("N"), StringComparison.OrdinalIgnoreCase));
+                }), "Standard offline bundles expose classification counts, never account or source values and IDs.");
+        }
+        finally { destination.Delete(recursive: true); }
     }
 
     private sealed class OwnershipFixtureClock(DateTimeOffset utc) : TimeProvider
