@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-10 UTC** at [f52b19fc](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/f52b19fc8b1b7555d5b83614f9179024f80d7f12).
+Evidence snapshot: **2026-12-10 UTC** at [5f993c31](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/5f993c31aeb669be1ac77e08196a3b19387b71bb).
 
-**Implementation coverage: 186/232 criteria (80.2%).**
+**Implementation coverage: 187/232 criteria (80.6%).**
 Modules: 16 complete, 24 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
@@ -34,7 +34,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 08 | [Installed software](#module-08) | 5/7 (71%) | Partial | Portable fixtures |
 | 09 | [Windows services](#module-09) | 8/9 (88%) | Partial | Scoped Windows |
 | 10 | [Processes and performance](#module-10) | 6/8 (75%) | Partial | Scoped Windows |
-| 11 | [IIS infrastructure](#module-11) | 5/7 (71%) | Partial | Scoped Windows |
+| 11 | [IIS infrastructure](#module-11) | 6/7 (85%) | Partial | Scoped Windows |
 | 12 | [Application discovery](#module-12) | 4/5 (80%) | Partial | Portable fixtures |
 | 13 | [Application configuration](#module-13) | 6/6 (100%) | Complete | Scoped Windows |
 | 14 | [Databases](#module-14) | 5/7 (71%) | Partial | Portable fixtures |
@@ -202,7 +202,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (IIS-11-ACCEPT-01): Inventory installed IIS server and effective configuration using authorized read-only access.
 - Delivered (MOD-H02B): Inventory sites, applications, virtual directories, and their paths and binding provenance within permission scope.
 - Delivered (MOD-H03C): Report configured pools, worker relationships, recycling and runtime state separately.
-- Open: Verify shared configuration, independent virtual directories and SNI bindings on disposable IIS fixtures.
+- Delivered (IIS-11-ACCEPT-02): Verify shared configuration, independent virtual directories and SNI bindings on disposable IIS fixtures.
 - Open: Correlate authorized logging and runtime evidence without activating IIS or contacting endpoints.
 
 ### Module 12
