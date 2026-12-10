@@ -194,6 +194,7 @@ ConfigurationPresencePrecedenceTests.Run(Check);
 ScopedConfigurationParsingTests.Run(Check);
 ConfigurationSourceOwnershipTests.Run(Check);
 await ScopedFileIdentityTests.RunAsync(Check);
+await ScopedFileHashTests.RunAsync(Check);
 DatabaseProviderCoverageTests.Run(Check);
 EventRetentionWindowTests.Run(Check);
 AclEntryEvidenceTests.Run(Check);
