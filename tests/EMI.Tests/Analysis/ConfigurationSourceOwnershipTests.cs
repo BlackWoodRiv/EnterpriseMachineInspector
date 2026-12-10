@@ -162,7 +162,7 @@ internal static class ConfigurationSourceOwnershipTests
         {
             SourceMarkers =
             [
-                new(new(root, Guid.NewGuid(), owner), "APPSETTINGS.JSON", now),
+                new(new(root, Guid.NewGuid(), owner), "APPSETTINGS.Production.JSON", now),
                 new(new(root, Guid.NewGuid(), null), "application.properties", now),
                 new(new(root, sharedMarker, owner), "web.config", now),
                 new(new(root, sharedMarker, rival), "web.config", now),
