@@ -10,6 +10,7 @@ internal static class WindowsHardwareTests
     {
         CheckHardwareComponents(check);
         CheckSuppliedDriveEvidence(check);
+        CheckSuppliedDisplayEvidence(check);
         var collector = new WindowsHardwareCollector(() => true, () => (4096UL, 0UL), (path, name) => name switch
         {
             "SystemManufacturer" => "Test Manufacturer",
@@ -196,6 +197,58 @@ internal static class WindowsHardwareTests
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "03") is WindowsHardwareCollector,
             "Module 03 registers an independent platform-guarded collector");
     }
+    private static void CheckSuppliedDisplayEvidence(Action<bool, string> check)
+    {
+        var scope = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        var adapter = Guid.NewGuid();
+        var first = new ApprovedDisplayPair(adapter, Guid.NewGuid());
+        var second = new ApprovedDisplayPair(adapter, Guid.NewGuid());
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        const SuppliedGraphicsCoverage observed = SuppliedGraphicsCoverage.Observed;
+        var memory = new SuppliedGraphicsMemory(scope, snapshot, adapter, now, observed, 0);
+        var mode = new SuppliedDisplayMode(scope, snapshot, first, now, observed, 1920, 1080, 59940);
+        var inactive = new SuppliedDisplayMode(scope, snapshot, second, now, SuppliedGraphicsCoverage.Unsupported);
+        Collection Project(SuppliedGraphicsMemory[] gpu, SuppliedDisplayMode[] display) =>
+            HardwareDisplayEvidenceReport.Project(scope, snapshot, now, [first, second], gpu, display);
+        static Observation Get(Collection report, string entity, string field) =>
+            report.Observations.Single(row => row.Entity == entity && row.Field == field);
+        const string graphics = "hardware.approvedGraphics:1";
+        const string display1 = "hardware.approvedDisplay:1";
+        const string display2 = "hardware.approvedDisplay:2";
+
+        var full = Project([memory], [inactive, mode, mode]);
+        check(full.Status == RunStatus.Success && Get(full, graphics, "dedicatedMemoryBytes") is
+            { Value: 0UL, ValueStatus: "Present" } &&
+            Get(full, display1, "modeRefreshMilliHertz") is { Value: 59940u, Unit: "mHz" } &&
+            Get(full, display2, "modeWidth") is { Value: null, ValueStatus: "NotSupported" } &&
+            Get(full, display2, "approvedAdapterOrdinal") is { Value: 1, EvidenceType: "Configured" },
+            "One supplied GPU has independent display evidence and a zero dedicated-memory reading stays real.");
+
+        var partial = Project([memory with { Coverage = SuppliedGraphicsCoverage.AccessDenied, DedicatedBytes = null }],
+            [mode with { RefreshMilliHertz = null }, inactive with { Snapshot = Guid.NewGuid() }]);
+        check(partial.Status == RunStatus.Partial &&
+            Get(partial, graphics, "dedicatedMemoryBytes").ValueStatus == "NotAccessible" &&
+            Get(partial, display1, "modeWidth").Value is 1920u &&
+            Get(partial, display1, "modeRefreshMilliHertz").ValueStatus == "Missing" &&
+            Get(partial, display2, "modeWidth").ValueStatus == "NotCollected",
+            "A denied memory sample, missing refresh rate and cross-snapshot display remain separate.");
+        var invalid = Project([memory with { CapturedAt = now.AddSeconds(1) }],
+            [mode, mode with { Width = 1280 }, inactive with { Coverage = observed, Width = 0, Height = 1080 }]);
+        check(invalid.Status == RunStatus.Partial &&
+            Get(invalid, graphics, "dedicatedMemoryBytes").ValueStatus == "Unresolved" &&
+            Get(invalid, display1, "modeWidth").ValueStatus == "Unresolved" &&
+            Get(invalid, display2, "modeWidth").ValueStatus == "Unresolved",
+            "Future captures, conflicting modes and invalid dimensions cannot appear as observed.");
+        var budget = Project(Enumerable.Repeat(memory, 129).ToArray(), [mode, inactive]);
+        var withoutScope = HardwareDisplayEvidenceReport.Project(scope, snapshot, now, [first, first], [memory], [mode]);
+        string text = System.Text.Json.JsonSerializer.Serialize(full);
+        check(budget.Status == RunStatus.Partial && Get(budget, display1, "modeWidth").Value is 1920u &&
+            withoutScope.Status == RunStatus.Skipped && new[] {scope, snapshot, adapter, first.Display, second.Display}.All(id =>
+                !text.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+            "Budget loss preserves the independent display source and opaque identities stay out of output.");
+    }
+
     private static void CheckSuppliedDriveEvidence(Action<bool, string> check)
     {
         var scope = Guid.NewGuid();
