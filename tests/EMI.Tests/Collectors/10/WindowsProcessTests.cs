@@ -1,3 +1,4 @@
+using EMI.Application;
 using EMI.Reporting;
 using EMI.Application.Analysis;
 using System.Text.Json;
@@ -9,8 +10,86 @@ using Snapshot = EMI.Infrastructure.Windows.Collectors.WindowsProcessCollector.P
 
 internal static class WindowsProcessTests
 {
+    private static async Task CheckScopedProcessIdentityAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 10, 4, 0, 0, TimeSpan.Zero);
+        var scope = new ApprovedProcessIdentityScope(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            now.AddMinutes(-1), now.AddMinutes(1));
+        var clock = new ProcessIdentityFixtureClock(now);
+        const ProcessIdentityCoverage observed = ProcessIdentityCoverage.Observed;
+        var architecture = new SuppliedProcessIdentityFact<SuppliedProcessImageArchitecture>(scope.Scope,
+            scope.Snapshot, scope.ProcessInstance, now, observed, SuppliedProcessImageArchitecture.Arm64);
+        var owner = new SuppliedProcessIdentityFact<SuppliedProcessOwnerClass>(scope.Scope,
+            scope.Snapshot, scope.ProcessInstance, now, observed, SuppliedProcessOwnerClass.ServiceAccount);
+        var inputs = new SuppliedProcessIdentityInputs(architecture, owner);
+        int reads = 0;
+        ValueTask<SuppliedProcessIdentityInputs> Supply(ApprovedProcessIdentityScope _, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            reads++;
+            return ValueTask.FromResult(inputs);
+        }
+        check((await new ScopedProcessIdentityCollector(scope with { ExpiresAt = now }, Supply, clock)
+            .CollectAsync(default)).Status == RunStatus.Skipped && reads == 0,
+            "An expired process identity scope cannot invoke a provider.");
+
+        var collector = new ScopedProcessIdentityCollector(scope, Supply, clock);
+        foreach (var (sample, expected) in new (SuppliedProcessIdentityFact<SuppliedProcessOwnerClass>?, string)[]
+        {
+            (null, "NotCollected"),
+            (owner with { Value = null, Coverage = ProcessIdentityCoverage.AccessDenied }, "NotAccessible"),
+            (owner with { Value = null, Coverage = ProcessIdentityCoverage.Unsupported }, "NotSupported"),
+            (owner with { ProcessInstance = Guid.NewGuid() }, "ScopeMismatch"),
+            (owner with { Snapshot = Guid.NewGuid() }, "ScopeMismatch"),
+            (owner with { CapturedAt = now.AddTicks(1) }, "OutsideCaptureWindow"),
+            (owner with { Value = (SuppliedProcessOwnerClass)99 }, "InvalidEvidence")
+        })
+        {
+            inputs = new(architecture, sample);
+            var report = await collector.CollectAsync(default);
+            check(report.Observations.Any(row => row is { Field: "imageArchitecture", Value: "Arm64" }) &&
+                report.Observations.Any(row => row.Field == "ownerClass" && row.Value is null && row.ValueStatus == expected),
+                "Missing, unobtainable, foreign-instance and invalid ownership facts do not override image architecture.");
+        }
+
+        inputs = new(architecture with { Coverage = ProcessIdentityCoverage.AccessDenied, Value = null }, owner);
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var folder = Directory.CreateTempSubdirectory("emi-approved-process-identity-");
+        try
+        {
+            ReportWriter.Write(scan, folder);
+            var report = ReportValidator.LoadSnapshot(folder);
+            string html = File.ReadAllText(Path.Combine(folder.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(folder.FullName, "summary.json"));
+            check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("ServiceAccount", StringComparison.Ordinal) && json.Contains("ServiceAccount", StringComparison.Ordinal) &&
+                html.Contains("NotAccessible", StringComparison.Ordinal) &&
+                new[] {scope.Scope, scope.Snapshot, scope.ProcessInstance}.All(token =>
+                    !html.Contains(token.ToString(), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(token.ToString(), StringComparison.OrdinalIgnoreCase)),
+                "Restricted HTML/JSON show an owner category despite denied image data without exposing any identity references.");
+        }
+        finally { folder.Delete(recursive: true); }
+
+        var late = new ScopedProcessIdentityCollector(scope, (request, token) =>
+        {
+            clock.Utc = scope.ExpiresAt;
+            return Supply(request, token);
+        }, clock);
+        check((await late.CollectAsync(default)) is { ErrorCode: "ProcessIdentityWindowClosed", Observations.Count: 0 },
+            "An expired in-flight process identity response cannot be exported.");
+    }
+
+    private sealed class ProcessIdentityFixtureClock(DateTimeOffset utc) : TimeProvider
+    {
+        public DateTimeOffset Utc { get; set; } = utc;
+        public override DateTimeOffset GetUtcNow() => Utc;
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        await CheckScopedProcessIdentityAsync(check);
         CheckApprovedCounterWindow(check);
         var observed = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
         var started = observed.AddMinutes(-2);
