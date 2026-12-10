@@ -330,6 +330,37 @@ public static class ReportWriter
         // emitted below instead of allowing any inline CSS. Nothing in the style block is dynamic.
         var css = DashboardStyles.Replace("\r\n", "\n", StringComparison.Ordinal);
         var script = DashboardScript.Replace("\r\n", "\n", StringComparison.Ordinal);
+        var dataRuns = report.Runs.Select((run, index) => (run, index))
+            .Where(item => item.run.Collector.Id == "19")
+            .SelectMany(item => item.run.Result.Observations
+                .Where(row => row.Source == "Scoped non-Windows volume metadata" &&
+                    row.Entity.StartsWith("fileSystem.dataScope.", StringComparison.Ordinal) &&
+                    row.Classification == DataClassification.Restricted)
+                .GroupBy(row => row.Entity)
+                .Where(group => group.Any(row => row.Field == "dataInventoryCoverage"))
+                .Select(group => (Index: item.index, Rows: group.ToArray())))
+            .ToArray();
+        static string ReadCount(Observation[] rows, string field)
+        {
+            var match = rows.Where(row => row.Field == field).Take(2).ToArray();
+            return match is [{ Value: int value }] && value >= 0 ? Number(value) : "Not recorded";
+        }
+        static string DataCoverage(Observation[] rows)
+        {
+            var matching = rows.Where(row => row.Field == "dataInventoryCoverage").Take(2).ToArray();
+            return matching is [{ Value: string state }] ? state switch
+            {
+                "CompletedWithinScope" => "Completed within scope",
+                "PartialCoverage" => "Partial coverage",
+                "WindowsVolumeExcluded" => "Windows volume excluded",
+                "UnverifiedOrUnavailableVolume" => "Volume unverified or unavailable",
+                "AccessDenied" => "Access denied",
+                "Unsupported" => "Unsupported",
+                "NotAuthorized" => "Not authorized",
+                _ => "Not recorded"
+            } : "Not recorded";
+        }
+
         string cssHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(css)));
         string scriptHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(script)));
         var page = new StringBuilder("""
@@ -352,6 +383,10 @@ public static class ReportWriter
             <nav class="panel section-index screen-only" aria-label="Report sections"><ul>
             <li><a href="#overview-heading">Scan overview</a></li>
             <li><a href="#execution-coverage" aria-describedby="execution-coverage-scope">Execution coverage</a></li>
+            """);
+        if (dataRuns.Length > 0)
+            page.Append("<li><a href=\"#data-drive-heading\" aria-describedby=\"data-drive-scope\">Data drive inspection</a></li>");
+        page.Append("""
             <li><a href="#findings-heading" aria-describedby="findings-availability-note">Findings availability</a></li>
             <li><a href="#module-navigation">Jump to a module</a></li>
             </ul></nav>
@@ -370,6 +405,43 @@ public static class ReportWriter
         foreach (var status in Enum.GetValues<RunStatus>())
             page.Append("<div><dt>").Append(status).Append("</dt><dd>")
                 .Append(Number(counts.GetValueOrDefault(status))).Append("</dd></div>");
+        page.Append("</dl></section>");
+        if (dataRuns.Length > 0)
+        {
+            page.Append("""
+                <section class="panel" aria-labelledby="data-drive-heading">
+                <h2 id="data-drive-heading" tabindex="-1" aria-describedby="data-drive-scope">Data drive inspection</h2>
+                <p id="data-drive-scope">Module 19, selected data roots only. Windows volumes are excluded. File contents and raw paths are not included. Unrecorded counts do not mean zero.</p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="Data drive coverage">
+                <table><caption>Coverage by selected data root</caption><thead><tr>
+                <th scope="col">Selection</th><th scope="col">Coverage</th><th scope="col">Entries examined</th>
+                <th scope="col">Files</th><th scope="col">Folders</th><th scope="col">Limits and gaps</th></tr></thead><tbody>
+                """);
+            for (int i = 0; i < dataRuns.Length; i++)
+            {
+                var (index, rows) = dataRuns[i];
+                page.Append("<tr><th scope=\"row\"><a href=\"#").Append(Anchor(index)).Append("\">Selection ")
+                    .Append(Number(i + 1)).Append("</a></th><td>").Append(Bidi(DataCoverage(rows))).Append("</td><td>")
+                    .Append(Bidi(ReadCount(rows, "examinedEntryCount"))).Append("</td><td>")
+                    .Append(Bidi(ReadCount(rows, "observedFileCount"))).Append("</td><td>")
+                    .Append(Bidi(ReadCount(rows, "observedFolderCount"))).Append("</td><td>");
+                if (rows.Any(row => row.Field == "entryLimitReached" && row.Value is true))
+                    page.Append("<strong>Entry cap reached.</strong> ");
+                if (rows.Any(row => row.Field == "examinedEntryCount"))
+                {
+                    page.Append("Entry budget: ").Append(Bidi(ReadCount(rows, "entryBudget")))
+                        .Append("; depth budget: ").Append(Bidi(ReadCount(rows, "depthBudget")))
+                        .Append("; depth-limited: ").Append(Bidi(ReadCount(rows, "depthLimitedDirectoryCount")))
+                        .Append("; unreadable: ").Append(Bidi(ReadCount(rows, "unreadableDirectoryCount")))
+                        .Append("; skipped links: ").Append(Bidi(ReadCount(rows, "skippedReparseEntryCount")))
+                        .Append("; protected: ").Append(Bidi(ReadCount(rows, "protectedEntryCount"))).Append('.');
+                }
+                else page.Append("No inventory counts were recorded.");
+                page.Append("</td></tr>");
+            }
+            page.Append("</tbody></table></div></section>");
+        }
+
         static string InferenceOutcomeLabel(string outcome) => outcome switch
         {
             "SignalObserved" => "Matching declaration",
@@ -384,13 +456,19 @@ public static class ReportWriter
             "ExternalDeclaration" => "External declaration, not read",
             _ => "Unverified"
         };
+        var inferenceBasis = report.Runs.SelectMany(run => run.Result.Observations)
+            .Where(item => item.Source == "Bounded configuration inference" &&
+                item.Field.StartsWith("inferenceBasis.", StringComparison.Ordinal) &&
+                item.EvidenceType == "Inferred" && item.Classification == DataClassification.Restricted &&
+                item.Value is string)
+            .ToLookup(item => (item.Entity, Rule: item.Field["inferenceBasis.".Length..]),
+                item => (string)item.Value!);
         var inference = report.Runs.SelectMany(run => run.Result.Observations)
             .Where(item => item.Source == "Bounded configuration inference" &&
                 item.Field.StartsWith("inference.", StringComparison.Ordinal) &&
                 item.EvidenceType == "Inferred" && item.Classification == DataClassification.Restricted)
             .ToArray();
         page.Append("""
-            </dl></section>
             <section class="panel" aria-labelledby="findings-heading">
             <h2 id="findings-heading" tabindex="-1" aria-describedby="findings-availability-note">Findings availability</h2>
             """);
@@ -425,16 +503,20 @@ public static class ReportWriter
                 <div class="table-scroll" tabindex="0" role="region" aria-label="Configuration inference findings">
                 <table id="finding-table"><caption>Configuration inference findings</caption><thead><tr>
                 <th scope="col">Category</th><th scope="col">Input</th><th scope="col">Rule</th>
-                <th scope="col">Finding</th><th scope="col">Evidence status</th></tr></thead><tbody>
+                <th scope="col">Finding</th><th scope="col">Evidence status</th><th scope="col">How it was inferred</th></tr></thead><tbody>
                 """);
             foreach (var item in inference.OrderBy(item => item.Unit, StringComparer.Ordinal).ThenBy(item => item.Field, StringComparer.Ordinal))
+            {
+                var basis = inferenceBasis[(item.Entity, item.Field["inference.".Length..])].Distinct(StringComparer.Ordinal).Take(2).ToArray();
                 page.Append("<tr data-finding-category=\"").Append(Html(item.Unit ?? "Other"))
                     .Append("\" data-finding-evidence=\"").Append(Html(item.ValueStatus)).Append("\"><td>")
                     .Append(Bidi(item.Unit ?? "Other")).Append("</td><td>")
                     .Append(Bidi(item.Entity)).Append("</td><td>").Append(Bidi(item.Field["inference.".Length..]))
                     .Append("</td><td>").Append(Bidi(Convert.ToString(item.Value, CultureInfo.InvariantCulture) ?? ""))
                     .Append("</td><td><span class=\"badge\">")
-                    .Append(Bidi(InferenceOutcomeLabel(item.ValueStatus))).Append("</span></td></tr>");
+                    .Append(Bidi(InferenceOutcomeLabel(item.ValueStatus))).Append("</span></td><td>")
+                    .Append(Bidi(basis is [var recorded] ? recorded : "Basis not recorded")).Append("</td></tr>");
+            }
             page.Append("</tbody></table></div>");
         }
         page.Append("""

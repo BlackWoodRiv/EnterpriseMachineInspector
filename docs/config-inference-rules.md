@@ -58,3 +58,5 @@ The HTML groups matching signals by category and distinguishes declared, ambiguo
 | T15 | Data handling | Recognized hash-envelope prefix | Hash-like envelope; neither hashing nor protection is verified |
 
 The HTML findings panel has its own search (including rule ID and normalized status), category and evidence-status filters, a live count, and keyboard reset. Filters affect only the screen: print and the no-JavaScript view retain all findings.
+
+The HTML table's **How it was inferred** column records the input format, the catalog-defined property/element path or text marker class, and the check that matched. Evidence states and explanations identify what was not verified (including actual secret storage); they never reproduce source values, lines, or excerpts. Older reports without a recorded basis display that explicitly.

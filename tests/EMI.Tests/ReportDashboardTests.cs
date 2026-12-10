@@ -33,6 +33,7 @@ internal static class ReportDashboardTests
         var directory = Directory.CreateTempSubdirectory("emi-dashboard-");
         var empty = Directory.CreateTempSubdirectory("emi-dashboard-empty-");
         var findings = Directory.CreateTempSubdirectory("emi-dashboard-findings-");
+        var data = Directory.CreateTempSubdirectory("emi-dashboard-data-");
         try
         {
             ReportWriter.Write(report, directory);
@@ -93,17 +94,43 @@ internal static class ReportDashboardTests
                 "Bounded configuration inference", time, Unit: "Data handling", ValueStatus: "HashLikeNotVerified",
                 EvidenceType: "Inferred", Classification: DataClassification.Restricted);
             var unverifiedInput = inference with { Unit = "Fixture <script>", ValueStatus = "x<bad>" };
+            var basis = inference with { Field = "inferenceBasis.T15", Value = "Text rule: matched a <synthetic> envelope shape.",
+                ValueStatus = "Present", Unit = null };
             ReportWriter.Write(report with { Runs = [Run("13", "Inference", new(RunStatus.Partial, "Fixture",
-                [inference, unverifiedInput]))] }, findings);
+                [inference, unverifiedInput, basis]))] }, findings);
             string findingsHtml = File.ReadAllText(Path.Combine(findings.FullName, "index.html"));
             check(!html.Contains("id=\"finding-filters\"", StringComparison.Ordinal) &&
                 findingsHtml.Contains("id=\"finding-filters\" class=\"evidence-controls screen-only\" hidden") &&
                 findingsHtml.Contains("id=\"finding-count\" class=\"filter-feedback\" role=\"status\" aria-live=\"polite\"") &&
                 findingsHtml.Contains("data-finding-category=\"Data handling\" data-finding-evidence=\"HashLikeNotVerified\"") &&
                 findingsHtml.Contains("Fixture &lt;script&gt;") && findingsHtml.Contains("x&lt;bad&gt;") &&
+                findingsHtml.Contains("How it was inferred") &&
+                findingsHtml.Contains("matched a &lt;synthetic&gt; envelope shape") &&
                 !findingsHtml.Contains("Fixture <script>") && !findingsHtml.Contains("x<bad>") &&
                 ReportValidator.Validate(findings).Valid,
                 "Finding controls are conditional, announced, escaped and remain outside the canonical report schema.");
+            Observation DataRow(int index, string field, object value) => new(
+                $"fileSystem.dataScope.{index}", field, value, "Scoped non-Windows volume metadata", time,
+                Classification: DataClassification.Restricted);
+            ReportWriter.Write(report with
+            {
+                Runs = [Run("19", "File system", new(RunStatus.Partial, "Synthetic approved scopes",
+                [
+                    DataRow(1, "dataInventoryCoverage", "PartialCoverage"), DataRow(1, "entryBudget", 20000),
+                    DataRow(1, "depthBudget", 12), DataRow(1, "examinedEntryCount", 20000),
+                    DataRow(1, "observedFileCount", 18000), DataRow(1, "observedFolderCount", 2000),
+                    DataRow(1, "entryLimitReached", true),
+                    DataRow(2, "dataInventoryCoverage", "WindowsVolumeExcluded"),
+                    new("other", "dataInventoryCoverage", "PHONY_INVENTORY_CANARY", "Unrelated source", time)
+                ]))]
+            }, data);
+            string dataHtml = File.ReadAllText(Path.Combine(data.FullName, "index.html"));
+            string dataPanel = dataHtml.Split("aria-labelledby=\"data-drive-heading\"")[1].Split("</section>")[0];
+            check(!html.Contains("id=\"data-drive-heading\"") && dataPanel.Contains("Coverage by selected data root") &&
+                dataPanel.Contains("Windows volume excluded") && dataPanel.Contains("Entry cap reached.") &&
+                dataPanel.Contains("20000") && dataPanel.Contains("Not recorded") &&
+                !dataPanel.Contains("PHONY_INVENTORY_CANARY") && ReportValidator.Validate(data).Valid,
+                "Module 19 coverage appears independently without confusing an excluded volume with zero observed files.");
             ReportWriter.Write(report with { Runs = [] }, empty);
             string emptyHtml = File.ReadAllText(Path.Combine(empty.FullName, "index.html"));
             check(emptyHtml.Contains("Classification: Internal") && emptyHtml.Contains("No module results were recorded.") &&
@@ -115,6 +142,7 @@ internal static class ReportDashboardTests
             directory.Delete(recursive: true);
             empty.Delete(recursive: true);
             findings.Delete(recursive: true);
+            data.Delete(recursive: true);
         }
 
         CollectorRun Run(string id, string name, Collection collection) =>

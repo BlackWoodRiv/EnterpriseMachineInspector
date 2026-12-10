@@ -8,7 +8,10 @@ namespace EMI.Infrastructure.Windows.Collectors;
 
 public enum InferenceInput { Json, Xml, Text }
 public sealed record InferenceCriterion(string Id, InferenceInput Format, string Category, string Signal, string Description);
-public sealed record InferenceFinding(string Id, string Category, string Outcome, string Description);
+public sealed record InferenceFinding(string Id, string Category, string Outcome, string Description)
+{
+    public string Basis { get; init; } = string.Empty;
+}
 public sealed record InferenceResult(string Coverage, InferenceInput Format, int CriteriaAvailable, IReadOnlyList<InferenceFinding> Findings);
 
 /// <summary>Bounded format-aware categorization. Evaluates fixed signals and never emits extracted values.</summary>
@@ -175,8 +178,39 @@ public static class ConfigurationInference
         void Add(Rule rule, string? outcome)
         {
             if (outcome is not null)
-                findings.Add(new(rule.Criterion.Id, rule.Criterion.Category, outcome, rule.Criterion.Description));
+                findings.Add(new(rule.Criterion.Id, rule.Criterion.Category, outcome, rule.Criterion.Description)
+                { Basis = Explain(rule, outcome) });
         }
+    }
+
+    private static string Explain(Rule rule, string outcome)
+    {
+        string method = outcome switch
+        {
+            "AmbiguousDeclaration" => "Repeated or conflicting declarations; no value is established.",
+            "ExternalDeclaration" => "A redirect was declared; the target was not opened.",
+            "PotentiallySensitiveLabel" => "Matched a key label only; its value was not collected.",
+            "HashLikeNotVerified" => "Matched a recognized prefix and shape, not a cryptographic verification.",
+            _ when rule.Condition == "mode" => "Matched a recognized storage-mode declaration; actual storage was not verified.",
+            _ when rule.Criterion.Format == InferenceInput.Text => "Matched a bounded line-shape rule, not the content's identity.",
+            _ => rule.Condition switch
+            {
+                "verbose" => "Matched a recognized verbose logging level.",
+                "formatter" => "Matched a recognized console formatter.",
+                "hosting" => "Matched a recognized hosting model.",
+                "ssl" => "Matched the declared TLS flag; no network check was performed.",
+                "true" => "Matched an explicit enabled declaration.",
+                "off" => "Matched an explicit disabled declaration.",
+                "detailed" => "Matched the detailed-errors declaration.",
+                "largeBody" or "largeKb" => "The declared size exceeds 64 MiB after accounting for the setting's units.",
+                "largeHeaders" => "The declared header size exceeds 64 KiB.",
+                "positive" => "Matched a positive numeric limit declaration.",
+                "wildcard" => "Matched the wildcard declaration; reachability was not tested.",
+                "element" or "object" or "present" => "Matched the presence or structure only, not the values inside.",
+                _ => "Matched an allowlisted declaration; effective behavior was not verified."
+            }
+        };
+        return $"{rule.Criterion.Format} · {rule.Criterion.Signal}: {method}";
     }
 
     private static string? JsonRule(JsonElement state, Rule rule)

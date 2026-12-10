@@ -106,9 +106,14 @@ internal sealed class ScopedIisFolderScan : ICollector
         yield return new(sourceLabel, "configurationInferenceCoverage", result.Coverage, "Bounded configuration inference",
             captured, EvidenceType: "Observed", Classification: DataClassification.Restricted);
         foreach (var finding in result.Findings)
+        {
             yield return new(sourceLabel, "inference." + finding.Id, finding.Description, "Bounded configuration inference",
                 captured, ValueStatus: finding.Outcome, EvidenceType: "Inferred", Confidence: "Unverified",
                 Classification: DataClassification.Restricted, Unit: finding.Category);
+            if (finding.Basis.Length > 0)
+                yield return new(sourceLabel, "inferenceBasis." + finding.Id, finding.Basis, "Bounded configuration inference",
+                    captured, EvidenceType: "Inferred", Classification: DataClassification.Restricted);
+        }
     }
 
 }

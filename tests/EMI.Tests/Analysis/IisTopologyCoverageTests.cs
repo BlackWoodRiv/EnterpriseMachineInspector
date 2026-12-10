@@ -94,6 +94,9 @@ internal static class IisTopologyCoverageTests
         check(all.Any(finding => finding is { Id: "J20", Outcome: "DeclaredHashedUnverified" }) &&
             all.Any(finding => finding is { Id: "T14", Outcome: "DeclaredPlaintextUnverified" }) &&
             all.Any(finding => finding is { Id: "T15", Outcome: "HashLikeNotVerified" }) &&
+            all.All(finding => finding.Basis.Length > 0) &&
+            all.Any(finding => finding is { Id: "T15" } && finding.Basis.Contains("not a cryptographic verification")) &&
+            all.Any(finding => finding is { Id: "J20" } && finding.Basis.Contains("actual storage was not verified")) &&
             !JsonSerializer.Serialize(all).Contains("NONOUTPUT_CANARY", StringComparison.Ordinal),
             "Sensitive markers, explicit storage declarations and hash-like structures never export their inputs or claim verification.");
         check(Infer(InferenceInput.Text, "credential_storage=hashed\ncredential_storage=plaintext").Findings.Any(finding =>

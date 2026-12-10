@@ -39,6 +39,8 @@ internal sealed class ScopedDataMetadataScan : ICollector
             Add("dataInventoryCoverage", coverage);
             if (summary is { } sample)
             {
+                Add("entryBudget", WindowsDataMetadataInventory.MaximumEntries, "entries");
+                Add("depthBudget", WindowsDataMetadataInventory.MaximumDepth, "levels");
                 Add("examinedEntryCount", sample.Examined, "count");
                 Add("observedFileCount", sample.Files, "count");
                 Add("observedFolderCount", sample.Folders, "count");

@@ -56,6 +56,8 @@ internal static class ModuleProgressMenu
                 $"Delivery: {progress.Percent}% ({progress.DeliveredCriteria}/{progress.TotalCriteria} criteria)"));
             Console.WriteLine($"Implementation state: {State(progress.State)}");
             Console.WriteLine($"Windows validation: {Validation(progress.Validation)}");
+            if (id == "19")
+                Console.WriteLine("Opt-in data drive inspection: use menu option 7 (metadata only; Windows volume excluded).");
             Console.WriteLine("Verified criteria");
             if (progress.DeliveredCriteria == 0)
                 Console.WriteLine("  (None recorded.)");

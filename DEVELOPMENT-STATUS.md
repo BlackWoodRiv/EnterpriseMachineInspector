@@ -27,8 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-INFERENCE-BASIS-01 | Jarvis | 2026-12-10 | src/EMI.Infrastructure.Windows/Collectors/11/ConfigurationInference.cs, src/EMI.Console/ScopedIisFolderScan.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs, docs/config-inference-rules.md; coordinated overlap with ReportWriter.cs and ConsoleMenuSmoke.py in DATA-INVENTORY-SECTION-01; shared DEVELOPMENT-STATUS.md | No new file readers or storage/secret disclosure; no ledger or workflows. |
-| DATA-INVENTORY-SECTION-01 | Jarvis | 2026-12-10 | src/EMI.Console/{ConsoleMenu,ModuleProgressMenu,ScopedDataMetadataScan}.cs, src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/ConsoleMenuSmoke.py, docs/data-volume-metadata-inventory.md, README.md; shared DEVELOPMENT-STATUS.md | No new traversal, Windows scope, release ledger or workflows. |
 
 
 
@@ -71,8 +69,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-INFERENCE-BASIS-01 | In progress | Explain source format, fixed matched signal and inference limits next to each HTML finding | Only catalog-defined basis and normalized states; no raw lines or values, unchanged canonical JSON schema. |
-| DATA-INVENTORY-SECTION-01 | In progress | Expose existing bounded non-Windows inventory as an independent menu option and HTML section within Module 19 | Preserve existing volume/consent guards, depth/entry budgets, aggregate-only output. |
+| REPORT-INFERENCE-BASIS-01 | Verified (portable partial) | Explain the input format, rule signal and method beside every matched configuration finding | Fixed catalog evidence only, no raw source values, no new file reads, and no schema or rubric change. |
+| DATA-INVENTORY-SECTION-01 | Verified (portable partial) | Add menu option 7 and an independent drive coverage section within Module 19 | Existing 20,000-entry/12-level limits and Windows exclusion remain. Report shows coverage gaps without raw paths or contents. |
 | APP-12-IIS-PLACEMENTS-01 | Verified (portable partial) | Publish normalized declared IIS application placements as Module 12 in the combined report | Criterion 12.2: shared approved root retains distinct app declarations; equivalent duplicates and unsupported, foreign or conflicting declarations do not add coverage. Native H39 remains open. |
 | REPORT-INFERENCE-FILTER-02 | Verified (hosted Chromium) | Give both findings filters stable accessible names and exercise them by combobox role | [Exact hosted retest](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48534665438) passed; standard EMI CI and report review passed for the same source. |
 | DOC-CURRENT-EMI-01 | Verified | Reconcile README, project status, report guide, release evidence and CI audit | Verified exact CI on report label fix; generated rubric reproducible, 187/232 unchanged. |
@@ -1741,3 +1739,5 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | REPORT-INFERENCE-FILTER-02 | Repair findings filter accessible naming and Chromium locator | Reproduced the exact test failure from workflow logs; corrected markup and semantic selectors. Release clean, 2261 .NET assertions, HTML policy and browser script syntax passed; hosted retest pending. |
 | 2026-12-10 | DOC-CURRENT-EMI-01 | Refresh canonical development documentation and report verification | Generated status and 45-open-criteria reconciliation passed. Links and exact CI evidence checked, including the [Chromium retest](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48534665438). No release or criterion credit change. |
 | 2026-12-10 | APP-12-IIS-PLACEMENTS-01 | Add scoped Application Discovery reporting for distinct IIS declarations on shared roots | Release clean, 2263 .NET assertions, CLI paired dry-run and rubric passed. No raw identifiers, file-content reads or installed/runtime claim. 12.2 awaits H39; 11.7 awaits APP-16K/16.4; 187/232 unchanged. |
+| 2026-12-10 | DATA-INVENTORY-SECTION-01 | Expose the bounded existing inventory in the menu and offline HTML | Release clean, 2264 .NET assertions, menu decline/preview, HTML policy and rubric passed. No new native read. |
+| 2026-12-10 | REPORT-INFERENCE-BASIS-01 | Add the per-finding input and decision basis to the HTML | Tests preserve all 50 rules, separate hash shape from verified storage, and escape all presentation. Canonical JSON schema and 187/232 unchanged. |

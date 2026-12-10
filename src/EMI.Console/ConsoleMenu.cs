@@ -1,4 +1,5 @@
 using EMI.Application;
+using EMI.Infrastructure.Windows.Collectors;
 
 internal static class ConsoleMenu
 {
@@ -21,6 +22,9 @@ internal static class ConsoleMenu
                   INSPECT
                   4. Module delivery progress  Show evidence across all 40 modules
                   5. Check local permissions   Show current access and capabilities
+
+                  DATA INVENTORY
+                  7. Inspect a data drive   Module 19; explicit metadata-only scope
 
                   SAVED REPORTS
                   6. Validate an existing report  Check the saved files and hashes
@@ -55,6 +59,9 @@ internal static class ConsoleMenu
                     Console.Write("Report directory (blank to cancel): ");
                     if (Console.ReadLine()?.Trim() is { Length: > 0 } reportPath)
                         await runCommand(["validate", "--report", reportPath], true);
+                    break;
+                case "7":
+                    await ConfirmDataInventoryAsync(runCommand);
                     break;
                 default:
                     Console.WriteLine("Choose a numbered option.");
@@ -94,6 +101,34 @@ internal static class ConsoleMenu
         }
 
         return ids.SelectMany(id => new[] { "--module", id }).ToArray();
+    }
+
+    private static async Task ConfirmDataInventoryAsync(Func<string[], bool, Task<int>> runCommand)
+    {
+        Console.WriteLine(FormattableString.Invariant(
+            $"Module 19 - Data drive inspection: {WindowsDataMetadataInventory.MaximumEntries:N0} entries and {WindowsDataMetadataInventory.MaximumDepth} levels at most per selected root."));
+        Console.WriteLine("Windows volume, links and protected folders are excluded. File contents are never opened.");
+        var selection = new List<string> { "--module", "19" };
+        for (int i = 0; i < WindowsDataMetadataInventory.MaximumRoots; i++)
+        {
+            Console.Write("Data drive or folder (blank to finish): ");
+            string? path = Console.ReadLine()?.Trim();
+            if (path is null) return;
+            if (path.Length == 0) break;
+            selection.Add("--data-root");
+            selection.Add(path);
+        }
+        if (selection.Count == 2 || await runCommand(["scan", .. selection, "--dry-run"], true) != 0)
+            return;
+        Console.Write("Start metadata-only inspection of these data roots? [y/N]: ");
+        if (!string.Equals(Console.ReadLine()?.Trim(), "y", StringComparison.OrdinalIgnoreCase))
+            return;
+        Console.Write("Existing output directory (Enter for the default): ");
+        string? output = Console.ReadLine()?.Trim();
+        if (output is null) return;
+        await runCommand(output.Length == 0
+            ? ["scan", .. selection, "--confirm-data-metadata"]
+            : ["scan", .. selection, "--confirm-data-metadata", "--output", output], true);
     }
 
     private static async Task ConfirmAndScanAsync(Func<string[], bool, Task<int>> runCommand, string[] selection)

@@ -29,7 +29,7 @@ dotnet run --project tests/EMI.Tests -c Release --no-build
 dotnet publish src/EMI.Console -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:DebugType=none -o artifacts/win-x64
 ```
 
-Open an interactive terminal in the published directory. Run `.\emi.exe` or `.\emi.exe menu` to preview a scan, select modules, check permissions, or validate an existing report. Menu option **4** shows per-module delivery progress. Use the scriptable commands below when running unattended.
+Open an interactive terminal in the published directory. Run `.\emi.exe` or `.\emi.exe menu` to preview a scan, select modules, check permissions, or validate an existing report. Menu option **4** shows per-module delivery progress. Option **7** runs the explicitly scoped [data-drive metadata inspection](docs/data-volume-metadata-inventory.md) for Module 19. Use the scriptable commands below when running unattended.
 
 ```powershell
 .\emi.exe version --json
