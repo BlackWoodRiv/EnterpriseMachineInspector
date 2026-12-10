@@ -19,6 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 
+| WIN-20-W100-068B | Jarvis | 2026-12-10 | .github/workflows/task-folders-approved-fixture.yml, tests/WindowsApprovedTaskFolders.ps1 and tests/test_approved_task_folders_preflight.py; shared DEVELOPMENT-STATUS.md uses non-forced head-checked update. | Other modules and workflows may proceed. |
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
