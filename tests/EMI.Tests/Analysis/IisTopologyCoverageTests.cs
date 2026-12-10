@@ -673,6 +673,57 @@ internal static class IisTopologyCoverageTests
         }
         finally { settingFolder.Delete(recursive: true); }
 
+        var appRoot = Guid.NewGuid();
+        var neighbor = Guid.NewGuid();
+        var foreignFolder = Guid.NewGuid();
+        ApprovedIisFolderContext[] approvedFolders =
+            [new(appRoot, IisFolderRelation.ApplicationRoot), new(neighbor, IisFolderRelation.SeparatelyApprovedNeighbor)];
+        var folderContext = new SuppliedIisFolderContextSnapshot(approval.Scope, approval.Snapshot, approval.ServerReference,
+            [new(appRoot, at, IisFolderEvidenceCoverage.Observed,
+                IisFolderIndicators.Deployment | IisFolderIndicators.Backup | IisFolderIndicators.Json |
+                IisFolderIndicators.DeclaredConnection | IisFolderIndicators.PlaintextCredentialReported |
+                IisFolderIndicators.DebugLoggingReported),
+             new(neighbor, at, IisFolderEvidenceCoverage.AccessDenied),
+             new(foreignFolder, at, IisFolderEvidenceCoverage.Observed, IisFolderIndicators.Log)]);
+        var contextCollector = new ScopedIisConfigurationCollector(approval with { ApprovedFolderContext = approvedFolders },
+            (_, _) => ValueTask.FromResult(inputs with { FolderContext = folderContext }), clock);
+        approvedFolders[0] = new(foreignFolder, IisFolderRelation.ApplicationRoot);
+        var contextScan = await new Scanner(new CollectorRegistry([contextCollector]), clock)
+            .ScanAsync("fixture", "custom", [contextCollector.Descriptor], default);
+        var contextRows = contextScan.Runs.Single().Result.Observations;
+        check(contextRows.Any(row => row is { Field: "inferredFolderPurpose", Value: "MixedIndicators" }) &&
+            contextRows.Any(row => row.Field == "securityFindingBackupInAppRoot") &&
+            contextRows.Any(row => row.Field == "securityFindingCredentialHandling") &&
+            contextRows.Any(row => row.Field == "developmentFindingDebugLogging") &&
+            contextRows.Any(row => row.Field == "developmentFindingMixedPurpose") &&
+            contextRows.Any(row => row is { Field: "excludedFolderClaimCount", Value: 1 }) &&
+            contextRows.All(row => row.Field != "indicatorLog"),
+            "Independent security and development findings use only frozen approved folder metadata and exclude foreign roots.");
+        check(contextRows.Any(row => row is { Entity: "iis.approvedFolderContext.2", Field: "evidenceCoverage", Value: "AccessDenied" }) &&
+            contextRows.Any(row => row is { Entity: "iis.approvedFolderContext.2", Field: "securityAssessment", Value: "NotAssessed" }) &&
+            contextRows.Any(row => row is { Entity: "iis.approvedFolderContext.1", Field: "securityAssessment", Value: "IndicatorsOnlyNotASecurityVerdict" }),
+            "Access denial or normalized signals must not result in a security verdict.");
+        var unapprovedContext = new ScopedIisConfigurationCollector(approval, (_, _) =>
+            ValueTask.FromResult(inputs with { FolderContext = folderContext }), clock);
+        check((await unapprovedContext.CollectAsync(default)).Observations.All(row =>
+            !row.Entity.StartsWith("iis.approvedFolderContext", StringComparison.Ordinal)),
+            "A supplied snapshot cannot approve its own folder context.");
+        var contextFolder = Directory.CreateTempSubdirectory("emi-approved-folder-context-");
+        try
+        {
+            ReportWriter.Write(contextScan, contextFolder);
+            check(ReportValidator.LoadSnapshot(contextFolder).Validation.Valid &&
+                new[] { "index.html", "summary.json" }.All(file =>
+                {
+                    var contents = File.ReadAllText(Path.Combine(contextFolder.FullName, file));
+                    return contents.Contains("securityFindingBackupInAppRoot", StringComparison.Ordinal) &&
+                        new[] { appRoot, neighbor, foreignFolder }.All(id =>
+                            !contents.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                            !contents.Contains(id.ToString("N"), StringComparison.OrdinalIgnoreCase));
+                }), "Standard offline reports keep action-oriented finding classifications but no folder IDs.");
+        }
+        finally { contextFolder.Delete(recursive: true); }
+
         var expiresDuringRead = new ScopedIisConfigurationCollector(approval, (_, _) =>
         {
             clock.Now = approval.ExpiresAt;

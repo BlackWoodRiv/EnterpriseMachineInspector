@@ -6,6 +6,7 @@ namespace EMI.Application.Analysis;
 public readonly record struct IisConfigurationCollectionScope(Guid Scope, Guid Snapshot, Guid ServerReference, DateTimeOffset ExpiresAt)
 {
     public DateTimeOffset? StartsAt { get; init; }
+    public IReadOnlyList<ApprovedIisFolderContext>? ApprovedFolderContext { get; init; }
 }
 /// <summary>Inert caller-supplied local topology XML. Never a path or a request to load IIS configuration.</summary>
 public readonly record struct SuppliedIisInertTopology(string? Xml);
@@ -18,6 +19,7 @@ public readonly record struct SuppliedIisConfigurationInputs(
     public SuppliedIisObservation<SuppliedIisInertTopology>? LocalTopology { get; init; }
     public SuppliedIisObservation<SuppliedIisAutoStartDeclaration>? AutoStartDeclaration { get; init; }
     public SuppliedIisObservation<SuppliedIisAutoStartRead>? EffectiveAutoStart { get; init; }
+    public SuppliedIisFolderContextSnapshot? FolderContext { get; init; }
 }
 
 /// <summary>Adapts an explicitly supplied normalized provider to the standard scanner.
@@ -31,6 +33,9 @@ public sealed class ScopedIisConfigurationCollector(
         provider ?? throw new ArgumentNullException(nameof(provider));
     private readonly TimeProvider time = clock ?? throw new ArgumentNullException(nameof(clock));
 
+    private readonly IReadOnlyList<ApprovedIisFolderContext>? approvedFolders =
+        ApprovedIisFolderContextReport.Freeze(approval.ApprovedFolderContext);
+
     public CollectorDescriptor Descriptor { get; } = new("11", "IIS");
 
     public async Task<Collection> CollectAsync(CancellationToken cancellationToken)
@@ -42,7 +47,7 @@ public sealed class ScopedIisConfigurationCollector(
             return new(RunStatus.Skipped, "An active explicit scope is required for supplied IIS configuration evidence.", [],
                 "IisConfigurationScopeNotApproved");
 
-        var supplied = await read(approval, cancellationToken).ConfigureAwait(false);
+        var supplied = await read(approval with { ApprovedFolderContext = approvedFolders }, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         var completed = time.GetUtcNow();
         if (completed < started || approval.ExpiresAt <= completed)
@@ -62,6 +67,13 @@ public sealed class ScopedIisConfigurationCollector(
                 configuration.Coverage + " " + settings.Coverage,
                 configuration.Observations.Concat(settings.Observations).ToArray(),
                 configuration.ErrorCode);
+        }
+        if (approval.ApprovedFolderContext is not null)
+        {
+            var context = ApprovedIisFolderContextReport.Project(approval, approvedFolders, supplied.FolderContext,
+                completed, cancellationToken);
+            configuration = new(RunStatus.Partial, configuration.Coverage + " " + context.Coverage,
+                configuration.Observations.Concat(context.Observations).ToArray(), configuration.ErrorCode);
         }
         if (supplied.LocalTopology is not { } topology)
             return configuration;

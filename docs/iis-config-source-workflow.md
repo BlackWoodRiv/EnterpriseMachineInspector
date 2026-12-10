@@ -17,3 +17,10 @@
 ## Credential-handling audit (opt-in)
 
 Report only separately supplied classifications for connection strings, user names and passwords. The adapter accepts enum categories and approved opaque source references, not values or raw configuration. A value's apparent format does not confirm hashing; a hash is reported as confirmed by supplied evidence only when a reviewed storage contract explicitly attests to it. Plaintext, encryption, external secret references, no inline credential, missing evidence and contradictions are distinct. A literal connection string does not by itself establish that it embeds a password. No file or database is opened, no credential is extracted, and no secret or hash is exported.
+
+## Site surroundings and security/development findings
+
+- Keep application roots and separately approved neighboring folders distinct. No drive-wide recursion, junction following, device paths, or access to outside directories follows from a site association. A native provider would require separate authorization; the shipped path accepts normalized in-memory evidence only.
+- Record approved file-family indicators (JSON, XML configuration and text) independently of a filename. Deployment, backup and logging indicators suggest a folder purpose; mixed or missing hints stay mixed or unknown. Neither a name nor an extension demonstrates a backup, a deployed runtime, or a reachable site.
+- Configuration findings may summarize supplied indicators for declared connections and server references and credential handling without host names, addresses, user names, passwords, connection strings or file contents. The adapter does not extract those values.
+- Keep security and software-development observations separate. A backup indicator inside an application root warrants checking web exposure and moving backups; a supplied plaintext classification warrants review of secret storage; debug logging and mixed folder roles warrant deployment review. Access denial is "not assessed." Even when signals are available, do not report the site as safe or internet-exposed without separate evidence.
