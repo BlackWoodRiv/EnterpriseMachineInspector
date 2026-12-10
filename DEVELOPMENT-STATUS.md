@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| DOC-CURRENT-EMI-01 | Jarvis | 2026-12-10 | README.md, docs/{project-status,report-review,ci-workflow-audit,release-verification}.md; shared DEVELOPMENT-STATUS.md | No collector, evidence ledger, or workflow edits. |
 
 
 
@@ -60,6 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DOC-CURRENT-EMI-01 | In progress | Reconcile current capabilities and CI, scoped Windows proof and remaining gates | Documentation only; no criterion credit or release-readiness change. |
 | REPORT-INFERENCE-FILTER-01 | Verified (portable partial) | Search and filter normalized findings by category and evidence status in offline HTML | No new evidence, JSON fields, network, or disclosure. All rows remain present without JS and in print. |
 | CONFIG-RULES-50 | Verified (portable partial) | Evaluate 50 bounded JSON, XML and text criteria and group normalized findings in offline HTML | 20 JSON, 15 XML, 15 TXT; configuration claims, possible sensitive labels and hash-like structures are not verification. No source values, broad traversal or new native content execution. |
 | DATA-METADATA-INVENTORY-02 | Verified (scoped Windows) | Verify Windows-volume exclusion and non-Windows metadata scan on one temporary virtual disk | [Exact job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48531411185/job/149099489998) passed, two empty files and no existing disk changes; virtual disk detached/deleted. One-shot approval consumed. |
