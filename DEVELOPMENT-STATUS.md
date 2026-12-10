@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| IIS-FOLDER-HINTS-01 | Jarvis | 2026-12-10 | src/EMI.Console/{Program,ScopedIisFolderScan,IisFolderHintSelection}.cs, tests/ConsoleMenuSmoke.py, docs/iis-config-source-workflow.md; shared DEVELOPMENT-STATUS.md | No collector, APP-16K, ledger or workflow changes. |
 
 
 
@@ -60,6 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| IIS-FOLDER-HINTS-01 | In progress | Allow caller-supplied inert IIS declarations to select from exact approved CLI roots before real folder metadata scanning | No installed IIS or shared configuration, no permission inherited from XML, no real runtime execution. |
 | IIS-CONFIG-CONTENT-02 | Verified (scoped Windows) | Verify bounded Debug and default-log-level extraction on disposable Windows | [Exact Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48528228111/job/149088515483) accepted both scoped declarations, verified output and same-run cleanup. No real IIS, default discovery or credit change. |
 | IIS-CONFIG-CONTENT-01 | Verified (portable partial) | Add separately authorized bounded Debug and default-log-level checks in web.config and appsettings.json | Recognized settings only; no raw values, credentials, connection strings, arbitrary filenames, endpoints, or new Windows content run. |
 | IIS-FOLDER-NATIVE-02 | Verified (scoped Windows) | Verify the opt-in CLI metadata scan on two disposable Windows directories | [Exact Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48527543042/job/149086129976) passed metadata-only CLI, independent counts, report integrity and cleanup. No contents opened; one-time approval consumed. |
