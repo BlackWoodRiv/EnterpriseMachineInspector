@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| CONSOLE-UX-PROGRESS-01 | Jarvis | 2026-12-10 | src/EMI.Console/{Program,ConsoleMenu,ConsoleScanDisplay}.cs, src/EMI.Application/Scanner.cs, tests/EMI.Tests/Program.cs, tests/ConsoleMenuSmoke.py, README.md; shared DEVELOPMENT-STATUS.md | Preserve scripts, cursor safety, collector boundaries and ledger. |
 
 
 
@@ -69,6 +70,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| CONSOLE-UX-PROGRESS-01 | In progress | Add numbered profile choices, full-scan scope explanation, terminal colors and actual collection/report progress | Interactive only, plain fallback; no hidden scope expansion or report schema changes. |
 | DOC-W100-SNAPSHOT-01 | Verified | Reconcile Wave 100 delivery snapshot against the canonical rubric and current hosted evidence | Four exact accepted criteria and four hosted runs verified; planning baseline and all 100 tasks preserved. |
 | REPORT-INFERENCE-BASIS-01 | Verified (portable partial) | Explain the input format, rule signal and method beside every matched configuration finding | Fixed catalog evidence only, no raw source values, no new file reads, and no schema or rubric change. |
 | DATA-INVENTORY-SECTION-01 | Verified (portable partial) | Add menu option 7 and an independent drive coverage section within Module 19 | Existing 20,000-entry/12-level limits and Windows exclusion remain. Report shows coverage gaps without raw paths or contents. |
