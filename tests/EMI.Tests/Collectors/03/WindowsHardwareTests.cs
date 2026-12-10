@@ -1,3 +1,5 @@
+using EMI.Application;
+using EMI.Reporting;
 using EMI.Application.Analysis;
 using System.Buffers.Binary;
 using EMI.Domain;
@@ -12,6 +14,7 @@ internal static class WindowsHardwareTests
         CheckSuppliedDriveEvidence(check);
         CheckSuppliedDisplayEvidence(check);
         CheckSuppliedBatteryEvidence(check);
+        await CheckScopedHardwareAsync(check);
         var collector = new WindowsHardwareCollector(() => true, () => (4096UL, 0UL), (path, name) => name switch
         {
             "SystemManufacturer" => "Test Manufacturer",
@@ -198,6 +201,87 @@ internal static class WindowsHardwareTests
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "03") is WindowsHardwareCollector,
             "Module 03 registers an independent platform-guarded collector");
     }
+    private static async Task CheckScopedHardwareAsync(Action<bool, string> check)
+    {
+        var scopeId = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        var display = new ApprovedDisplayPair(Guid.NewGuid(), Guid.NewGuid());
+        var battery = Guid.NewGuid();
+        var drive = Guid.NewGuid();
+        var foreign = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        var clock = new HardwareFixtureTime(now);
+        var batteryIds = new[] { battery };
+        var approval = new ApprovedSuppliedHardwareScope(scopeId, snapshot, now.AddMinutes(-1), now.AddMinutes(1),
+            [display], batteryIds, [drive]);
+        var inputs = new SuppliedHardwareScanInputs(
+            [new(scopeId, snapshot, display.Adapter, now, SuppliedGraphicsCoverage.Observed, 0)],
+            [new(scopeId, snapshot, display, now, SuppliedGraphicsCoverage.Observed, 1920, 1080, 59940)],
+            [new(foreign, snapshot, battery, now, SuppliedBatteryField.PowerState, SuppliedBatteryCoverage.Observed,
+                Power: SuppliedBatteryPowerState.Charging)],
+            [new(scopeId, drive, now, SuppliedHardwareDriveKind.Virtual)],
+            [new(scopeId, drive, now, DriveTemperatureCoverage.Unsupported)]);
+        int calls = 0;
+        bool original = false;
+        ValueTask<SuppliedHardwareScanInputs> Supply(ApprovedSuppliedHardwareScope grant, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            calls++;
+            original = grant.Scope == scopeId && grant.Batteries.SequenceEqual([battery]);
+            return ValueTask.FromResult(inputs);
+        }
+
+        var blank = new ScopedHardwareEvidenceCollector(approval with { Snapshot = Guid.Empty }, Supply, clock);
+        var expired = new ScopedHardwareEvidenceCollector(approval with { ExpiresAt = now }, Supply, clock);
+        check((await blank.CollectAsync(default)).Status == RunStatus.Skipped &&
+              (await expired.CollectAsync(default)).Status == RunStatus.Skipped && calls == 0,
+            "An invalid or expired approval cannot invoke a supplied hardware provider.");
+
+        var valid = new ScopedHardwareEvidenceCollector(approval, Supply, clock);
+        batteryIds[0] = foreign;
+        var scan = await new Scanner(new CollectorRegistry([valid]), clock)
+            .ScanAsync("fixture-machine", "custom", [valid.Descriptor], default);
+        var all = scan.Runs.Single().Result.Observations;
+        check(scan.Status == RunStatus.Partial && calls == 1 && original &&
+            all.Any(row => row is { Field: "dedicatedMemoryBytes", Value: 0UL }) &&
+            all.Any(row => row is { Field: "driveKind", Value: "Virtual" }) &&
+            all.Any(row => row is { Entity: "hardware.approvedCoverage", Field: "battery", Value: "Partial" }) &&
+            all.Any(row => row is { Field: "powerState", ValueStatus: "NotCollected" }) &&
+            all.All(row => row.Value is not "Charging"),
+            "A standard scan preserves independent sources, original scoped IDs and missing coverage.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-scoped-hardware-");
+        try
+        {
+            ReportWriter.Write(scan, directory);
+            var report = ReportValidator.LoadSnapshot(directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(directory.FullName, "summary.json"));
+            check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("dedicatedMemoryBytes", StringComparison.Ordinal) &&
+                html.Contains("temperatureCelsius", StringComparison.Ordinal) &&
+                new[] { scopeId, snapshot, display.Adapter, display.Display, battery, drive, foreign }.All(id =>
+                    !html.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+                "Validated HTML and JSON combine scoped sources without revealing internal identifiers.");
+        }
+        finally { directory.Delete(recursive: true); }
+
+        var late = new ScopedHardwareEvidenceCollector(approval, (_, _) =>
+        {
+            clock.Now = approval.ExpiresAt;
+            return ValueTask.FromResult(inputs);
+        }, clock);
+        check((await late.CollectAsync(default)) is { ErrorCode: "HardwareEvidenceWindowClosed", Observations.Count: 0 },
+            "Expiry after provider invocation drops all supplied observations before reporting.");
+    }
+
+    private sealed class HardwareFixtureTime(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
     private static void CheckSuppliedBatteryEvidence(Action<bool, string> check)
     {
         var scope = Guid.NewGuid();
