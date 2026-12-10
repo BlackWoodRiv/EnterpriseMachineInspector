@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| C40-02B | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedConfigurationOwnershipCollector.cs and ConfigurationSourceMarkerEvidence.cs, tests/EMI.Tests/Analysis/ConfigurationSourceOwnershipTests.cs; shared DEVELOPMENT-STATUS.md with checked HEAD. | APP-16K and FS-19G untouched. |
 
 
 
@@ -60,6 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| C40-02B | In progress | Classify configuration source families from explicitly supplied filename markers in scoped module 13 scans | W100-047 / 13.3. In-memory synthetic metadata only. No path traversal, file or OS reads, new Windows job, or criterion credit. |
 | WIN-13-W100-048 | Verified (one-shot Windows fixture; criterion open) | Verify module 13 scoped ownership without reading configuration contents | [Exact Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48503937442/job/149004896674) passed and both files and their root were removed. The Windows fixture uses approved known paths with supplied attribution and does not establish product source discovery or native ambiguous ownership. 13.3 remains open, never rerun this workflow. |
 | C40-26B | Implemented (portable topology isolation; Windows gate open) | Preserve independent declared virtual directories and SNI when an individual binding row is unsupported | W100-041 / 11.6: inert synthetic XML only; redirection, excessive input and ambiguous structure still fail closed. No native access or criterion credit. |
 | C40-26A | Implemented (portable scanner integration; Windows gate open) | Integrate bounded inert IIS topology into module 11 scan output | W100-041 / 11.6: exact approved synthetic declaration scope only; never load native/shared configuration, read sites or contact endpoints. W100-042 native gate remains open. |
