@@ -409,12 +409,12 @@ public static class ReportWriter
                 </dl><div id="finding-filters" class="evidence-controls screen-only" hidden role="group" aria-labelledby="findings-heading">
                 <div class="filter-fields findings-filter-fields">
                 <label for="finding-query">Search findings<input id="finding-query" type="search" maxlength="160" autocomplete="off" aria-controls="finding-table"></label>
-                <label for="finding-category">Category<select id="finding-category" aria-controls="finding-table"><option value="">All categories</option>
+                <label for="finding-category">Category<select id="finding-category" aria-label="Finding category" aria-controls="finding-table"><option value="">All categories</option>
                 """);
             foreach (var category in inference.Select(item => item.Unit ?? "Other").Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
                 page.Append("<option value=\"").Append(Html(category)).Append("\">").Append(Html(category)).Append("</option>");
             page.Append("""
-                </select></label><label for="finding-evidence">Evidence status<select id="finding-evidence" aria-controls="finding-table"><option value="">All evidence statuses</option>
+                </select></label><label for="finding-evidence">Evidence status<select id="finding-evidence" aria-label="Finding evidence status" aria-controls="finding-table"><option value="">All evidence statuses</option>
                 """);
             foreach (var evidenceStatus in inference.Select(item => item.ValueStatus).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
                 page.Append("<option value=\"").Append(Html(evidenceStatus)).Append("\">")

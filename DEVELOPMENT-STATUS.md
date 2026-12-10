@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-INFERENCE-FILTER-02 | Jarvis | 2026-12-10 | src/EMI.Reporting/ReportWriter.cs, tests/ReportDashboardBrowserSmoke.cjs; shared DEVELOPMENT-STATUS.md | Docs refresh and other modules may proceed. |
 | DOC-CURRENT-EMI-01 | Jarvis | 2026-12-10 | README.md, docs/{project-status,report-review,ci-workflow-audit,release-verification}.md; shared DEVELOPMENT-STATUS.md | No collector, evidence ledger, or workflow edits. |
 
 
@@ -62,7 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-INFERENCE-FILTER-02 | In progress | Repair category and evidence filter accessible labels and browser selectors | Chromium job 149108082141 timed out resolving the category label; exact retest needed. |
+| REPORT-INFERENCE-FILTER-02 | Verified (portable partial) | Give both findings filters stable accessible names and exercise them by combobox role | Static HTML and portable fixtures passed; hosted Chromium retest pending. |
 | DOC-CURRENT-EMI-01 | In progress | Reconcile current capabilities and CI, scoped Windows proof and remaining gates | Documentation only; no criterion credit or release-readiness change. |
 | REPORT-INFERENCE-FILTER-01 | Verified (portable partial) | Search and filter normalized findings by category and evidence status in offline HTML | No new evidence, JSON fields, network, or disclosure. All rows remain present without JS and in print. |
 | CONFIG-RULES-50 | Verified (portable partial) | Evaluate 50 bounded JSON, XML and text criteria and group normalized findings in offline HTML | 20 JSON, 15 XML, 15 TXT; configuration claims, possible sensitive labels and hash-like structures are not verification. No source values, broad traversal or new native content execution. |
@@ -1726,3 +1725,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | DATA-METADATA-INVENTORY-02 | Verify active CLI metadata inventory on a disposable non-Windows volume | [Exact Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48531411185/job/149099489998); correct file categories, unchanged input files, valid bundled report, Windows volume excluded and cleanup passed. No rubric change. |
 | 2026-12-10 | CONFIG-RULES-50 | Publish the inference catalog, explicit input command, IIS integration and grouped HTML findings | Release clean, 2260 .NET assertions including positive fixtures for all 50 rules, 99 Python checks, console smoke and rubric passed. Rule signals are opt-in and sanitized; 187/232 unchanged. |
 | 2026-12-10 | REPORT-INFERENCE-FILTER-01 | Add accessible independent finding filters and live counts | Release clean, 2261 .NET assertions, HTML policy and browser fixture coverage. No schema or rubric change; 187/232 unchanged. |
+| 2026-12-10 | REPORT-INFERENCE-FILTER-02 | Repair findings filter accessible naming and Chromium locator | Reproduced the exact test failure from workflow logs; corrected markup and semantic selectors. Release clean, 2261 .NET assertions, HTML policy and browser script syntax passed; hosted retest pending. |

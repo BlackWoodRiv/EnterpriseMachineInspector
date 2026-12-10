@@ -334,8 +334,8 @@ async function verifyReportSections(page, javaScriptEnabled) {
         assert.equal(await findings.locator("#finding-table tbody > tr:visible").count(), 3, "no-script keeps every finding");
     } else {
         const input = findings.getByRole("searchbox", { name: "Search findings" });
-        const category = findings.getByLabel("Category", { exact: true });
-        const evidence = findings.getByLabel("Evidence status", { exact: true });
+        const category = findings.getByRole("combobox", { name: "Finding category", exact: true });
+        const evidence = findings.getByRole("combobox", { name: "Finding evidence status", exact: true });
         const count = findings.getByRole("status");
         const visible = findings.locator("#finding-table tbody > tr:visible");
         await filters.waitFor({ state: "visible" });
