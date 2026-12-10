@@ -19,6 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 
+| PLAN-40-CLOSURE | Jarvis | 2026-12-10 | docs/module-closure-wave-40.md and README.md; shared overlap DEVELOPMENT-STATUS.md. | Other implementation and acceptance paths may proceed. |
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -110,6 +111,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-09-W100-033B | Implemented (portable scanner integration; Windows gate open) | Integrate scoped supplied service origin and declarations | W100-033 / 09.9: standard expiry-bounded supplied origin and configuration under one approved service. W100-034 needs native evidence. |
 | WIN-09-W100-033 | Implemented (portable origin comparison; Windows gate open) | Compare independently supplied service-origin claims | W100-033 / 09.9: independent scoped catalog and publisher classifications; W100-034 native access-scope proof remains open. |
 | WIN-04-W100-021-023 | Implemented (portable scanner integration; Windows gates open) | Integrate opt-in supplied volume protection and storage activity | W100-021/023: opt-in supplied posture and activity under explicit volume scope; W100-022/024 still need native evidence. No replay, storage operations or native reads. |
+| PLAN-40-CLOSURE | In progress | Build the 40-task module closure queue | Scope is documentation and evidence reconciliation only; changes no criterion or owner. |
 | WIN-26-W100-077 | Implemented (portable scanner integration; hardware gate open) | Integrate approved supplied device classes and driver associations | W100-077 / 26.2: frozen approved pair set, expiring scope, source budgets and independent unavailable, stale or denied evidence. W100-078 representative hardware gate stays open; no device identifiers exported. |
 | FS-19-W100-065 | Implemented (portable scanner integration; Windows gate open) | Gate and report supplied hash stability without touching file contents | W100-065 / 19.7: independent opt-in, per-file byte cap, scope, ordered before/after state and matching or differing supplied digest outcomes; exports no digest. W100-066 native verification and bounded parsers remain open. |
 | FS-19-W100-063 | Implemented (portable scanner integration; Windows gate open) | Report approved supplied file identity and ACL shape independently | W100-063 / 19.6: bounded pair, restricted report; no native access or effective-rights inference. Native W100-064 remains open. |
