@@ -254,15 +254,40 @@ internal static class ReportDashboardTests
                     EMI.Infrastructure.Windows.Collectors.ConfigurationInference.CheckExplicitFile(
                         EMI.Infrastructure.Windows.Collectors.InferenceInput.Json, new byte[maximum + 1]).Coverage == "LimitExceeded",
                     "Only explicit file analysis accepts 100 KiB; the default and over-limit checks remain bounded.");
-                var checks = Enumerable.Range(1, ExplicitTextSelectionLimits.MaximumFiles)
-                    .Select(i => new Observation($"selectedDataText.{i}", "configurationInferenceCoverage",
-                        i == ExplicitTextSelectionLimits.MaximumFiles ? "FileSizeLimitExceeded" : "Evaluated",
-                        "Bounded configuration inference", time, Classification: DataClassification.Restricted)).ToArray();
+                Observation[] checks =
+                [
+                    .. ScopedIisFolderScan.InferenceObservations(
+                        EMI.Infrastructure.Windows.Collectors.ConfigurationInference.CheckExplicitFile(
+                            EMI.Infrastructure.Windows.Collectors.InferenceInput.Json, """{"DetailedErrors":true}"""u8.ToArray()),
+                        "selectedDataText.1", time),
+                    .. ScopedIisFolderScan.InferenceObservations(
+                        EMI.Infrastructure.Windows.Collectors.ConfigurationInference.CheckExplicitFile(
+                            EMI.Infrastructure.Windows.Collectors.InferenceInput.Xml,
+                            """<configuration><system.web><compilation debug="true"/></system.web></configuration>"""u8.ToArray()),
+                        "selectedDataText.2", time),
+                    .. ScopedIisFolderScan.InferenceObservations(
+                        EMI.Infrastructure.Windows.Collectors.ConfigurationInference.CheckExplicitFile(
+                            EMI.Infrastructure.Windows.Collectors.InferenceInput.Text, "password=SYNTHETIC_TEXT_GRID_CANARY"u8.ToArray()),
+                        "selectedDataText.3", time),
+                    .. Enumerable.Range(4, ExplicitTextSelectionLimits.MaximumFiles - 3)
+                        .Select(i => new Observation($"selectedDataText.{i}", "configurationInferenceCoverage",
+                            i == ExplicitTextSelectionLimits.MaximumFiles ? "FileSizeLimitExceeded" : i == 4 ? "AccessDenied" : "Evaluated",
+                            "Bounded configuration inference", time, Classification: DataClassification.Restricted))
+                ];
                 var batch = report with { Runs = [Run("19", "File system", new(RunStatus.Partial, "Explicit text files", checks))] };
                 ReportWriter.Write(batch, many);
                 string rendered = File.ReadAllText(Path.Combine(many.FullName, "index.html"));
-                check(rendered.Contains("Selected file 64") && rendered.Contains("File exceeded the size limit; content was not evaluated"),
-                    "The report keeps the final selected-file result and explains file size limits.");
+                string grid = rendered.Split("id=\"selected-file-coverage\"")[1].Split("</table>")[0];
+                check(grid.Contains("Selected file 64") && grid.Contains("File exceeded the size limit; content was not evaluated") &&
+                    grid.Contains("Access denied; content was not evaluated") && grid.Contains("No results available") &&
+                    grid.Contains("Content checked") && grid.Contains("No criterion matched"),
+                    "Selected-file grid distinguishes evaluated zero matches from skipped files through the last input.");
+                check(grid.Contains("Text content checks by selected file") && grid.Contains("Detailed errors explicitly enabled") &&
+                    grid.Contains("ASP.NET compilation debug enabled") && grid.Contains("Potentially sensitive key label") &&
+                    grid.Contains("J12") && grid.Contains("X01") && grid.Contains("T13") &&
+                    grid.Contains("How it was inferred") && !grid.Contains("Basis not recorded") &&
+                    !rendered.Contains("SYNTHETIC_TEXT_GRID_CANARY") && ReportValidator.Validate(many).Valid,
+                    "Module 19 renders actual JSON, CONFIG and TXT rule results and reasons without input values.");
             }
             finally
             {

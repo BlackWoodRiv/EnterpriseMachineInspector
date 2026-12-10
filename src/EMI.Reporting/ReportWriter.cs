@@ -441,6 +441,13 @@ public static partial class ReportWriter
                 .Select(item => (Observation: item, ModuleIndex: index)))
             .ToArray();
 
+        var inferenceBasis = report.Runs.SelectMany(run => run.Result.Observations)
+            .Where(item => item.Source == "Bounded configuration inference" &&
+                item.Field.StartsWith("inferenceBasis.", StringComparison.Ordinal) &&
+                item.EvidenceType == "Inferred" && item.Classification == DataClassification.Restricted &&
+                item.Value is string)
+            .ToLookup(item => (item.Entity, Rule: item.Field["inferenceBasis.".Length..]),
+                item => (string)item.Value!);
         string cssHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(css)));
         string scriptHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(script)));
         var page = new StringBuilder("""
@@ -574,7 +581,7 @@ public static partial class ReportWriter
             <h2 id="data-drive-heading" tabindex="-1" aria-describedby="data-drive-scope">
             """).Append(ReportIcon("folder")).Append("""
             Files &amp; folders</h2>
-            <p class="eyeline" id="data-drive-scope">Selected data roots only. Windows volumes are excluded. File contents and raw paths are not included. Unrecorded counts do not mean zero.</p>
+            <p class="eyeline" id="data-drive-scope">Inventory counts cover only selected non-Windows roots. Text results are shown only for explicitly confirmed inputs; raw text and paths are never displayed here. Unrecorded counts do not mean zero.</p>
             """);
         var suppliedDataChecks = report.Runs.Where(run => run.Collector.Id == "19").SelectMany(run => run.Result.Observations)
             .Where(item => item.Entity == "suppliedDataConfiguration" && item.Source == "Bounded configuration inference" &&
@@ -589,15 +596,59 @@ public static partial class ReportWriter
                     item.Source == "Bounded configuration inference" && item.Classification == DataClassification.Restricted &&
                     item.Field == "configurationInferenceCoverage").Take(ExplicitTextSelectionLimits.MaximumFiles).ToArray();
             if (selectedChecks.Length == 0)
-                page.Append("<p><strong>File content:</strong> Not assessed by the drive scan. Only metadata was checked.</p>");
+                page.Append("<p><strong>File content:</strong> Not assessed by the drive scan. Only metadata was checked when roots were selected. To include criterion results in a new report, choose 7. Files &amp; folders, then 2. Check text file contents.</p>");
             else
             {
-                page.Append("<p><strong>Confirmed file content:</strong> Only individually approved files were eligible for reading. <a href=\"#findings-heading\">See criterion results</a>.</p>");
-                OpenGrid(page, "selected-file-coverage", "Selected text file outcomes", ["File", "Result"]);
-                for (int i = 0; i < selectedChecks.Length; i++)
-                    page.Append("<tr><td>Selected file ").Append(Number(i + 1)).Append("</td><td>")
-                        .Append(Bidi(selectedChecks[i].Value is "FileSizeLimitExceeded" ? "File exceeded the size limit; content was not evaluated"
-                            : selectedChecks[i].Value as string ?? "Not recorded")).Append("</td></tr>");
+                var selectedFindings = inference.Where(item => report.Runs[item.ModuleIndex].Collector.Id == "19")
+                    .Select(item => item.Observation).ToLookup(item => item.Entity, StringComparer.Ordinal);
+                page.Append("<p><strong>Confirmed file content:</strong> Results from the selected inputs are listed below. No match is not a security clearance.</p>");
+                OpenGrid(page, "selected-file-coverage", "Text content checks by selected file",
+                    ["File", "Content assessment", "Criterion", "Result", "How it was inferred"]);
+                foreach (var check in selectedChecks)
+                {
+                    if (!int.TryParse(check.Entity.AsSpan("selectedDataText.".Length), NumberStyles.None,
+                            CultureInfo.InvariantCulture, out int number) ||
+                        number < 1 || number > ExplicitTextSelectionLimits.MaximumFiles)
+                        continue;
+                    string outcome = check.Value switch
+                    {
+                        "Evaluated" => "Content checked",
+                        "FileSizeLimitExceeded" => "File exceeded the size limit; content was not evaluated",
+                        "AccessDenied" => "Access denied; content was not evaluated",
+                        "UnavailableOrExcluded" => "File unavailable or excluded; content was not evaluated",
+                        "WindowsVolumeExcluded" => "Windows volume excluded; content was not evaluated",
+                        "UnsupportedFormat" => "Unsupported format; content was not evaluated",
+                        "Malformed" => "Input could not be parsed; no criteria evaluated",
+                        "InvalidEncoding" => "Text encoding not supported; no criteria evaluated",
+                        "Empty" => "File empty; no criteria evaluated",
+                        "LimitExceeded" => "Analysis limit reached; no criteria evaluated",
+                        "UnsupportedShape" or "UnsupportedInput" => "Input structure not supported; no criteria evaluated",
+                        "ExternalDeclaration" => "External declaration not followed; no criteria evaluated",
+                        "Unsupported" => "Content reading not supported on this platform",
+                        "ScopeRejected" => "File outside the approved scope; content was not evaluated",
+                        "SourceChanged" => "File changed during the check; content was not evaluated",
+                        _ => "Content assessment incomplete"
+                    };
+                    var found = selectedFindings[check.Entity].OrderBy(row => row.Field, StringComparer.Ordinal).ToArray();
+                    if (found.Length == 0)
+                    {
+                        page.Append("<tr><td>Selected file ").Append(Number(number)).Append("</td><td>")
+                            .Append(Bidi(outcome)).Append("</td><td>Not applicable</td><td>")
+                            .Append(check.Value is "Evaluated" ? "No criterion matched" : "No results available")
+                            .Append("</td><td>Not applicable</td></tr>");
+                        continue;
+                    }
+                    foreach (var row in found)
+                    {
+                        string rule = row.Field["inference.".Length..];
+                        var basis = inferenceBasis[(row.Entity, rule)].Distinct(StringComparer.Ordinal).Take(2).ToArray();
+                        page.Append("<tr><td>Selected file ").Append(Number(number)).Append("</td><td>")
+                            .Append(Bidi(outcome)).Append("</td><td>").Append(Bidi(rule)).Append("</td><td>")
+                            .Append(Bidi(Convert.ToString(row.Value, CultureInfo.InvariantCulture) ?? ""))
+                            .Append(" · ").Append(Bidi(InferenceOutcomeLabel(row.ValueStatus))).Append("</td><td>")
+                            .Append(Bidi(basis is [var recorded] ? recorded : "Basis not recorded")).Append("</td></tr>");
+                    }
+                }
                 CloseGrid(page);
             }
         }
@@ -688,13 +739,6 @@ public static partial class ReportWriter
             "ExternalDeclaration" => "External declaration, not read",
             _ => "Unverified"
         };
-        var inferenceBasis = report.Runs.SelectMany(run => run.Result.Observations)
-            .Where(item => item.Source == "Bounded configuration inference" &&
-                item.Field.StartsWith("inferenceBasis.", StringComparison.Ordinal) &&
-                item.EvidenceType == "Inferred" && item.Classification == DataClassification.Restricted &&
-                item.Value is string)
-            .ToLookup(item => (item.Entity, Rule: item.Field["inferenceBasis.".Length..]),
-                item => (string)item.Value!);
         page.Append("""
             <section class="panel" aria-labelledby="findings-heading">
             <h2 id="findings-heading" tabindex="-1" aria-describedby="findings-availability-note">

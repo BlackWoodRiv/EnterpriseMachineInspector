@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| DATA-CONTENT-WORKSPACE-01 | Dot | 2026-12-10 13:32 | ConsoleMenu.cs, ReportWriter.cs, related smoke/fixture tests and README. Overlap risk: Module 19 console/dashboard ownership only; do not touch FS-19G, collectors, rules, or safety gates. | Independent of native acceptance. |
 
 
 
@@ -73,6 +72,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD03-TPM-CAPABILITIES-01 | Verified (portable partial) | Separate supplied readiness and reported specification family, with independent denied and missing evidence | Criterion 03.11 slice; no physical TPM operation or acceptance claim. |
 | MOD14-FILE-EVIDENCE-01 | Verified (portable partial) | Add an independent opt-in channel for normalized database-file metadata | Criterion 14.4 slice; no raw identifiers, file paths or live engine/IO. Native acceptance remains separate. |
 | DATA-CONFIG-64-01 | Verified (portable partial) | Allow 64 explicitly selected folders and files consistently across menu, command, and report | Keep exact-file confirmation and nonrecursive scope. Allow 100 KiB only for confirmed project files; existing 32 KiB for other entry points. |
+| DATA-CONTENT-WORKSPACE-01 | Verified (portable partial) | Separate metadata and actual text checks at the Module 19 console entry point; present selected-file outcomes and criteria together | Same exact-file approval and limits. New reports show sanitized rule matches and skipped evidence. Native selected-file reads remain unverified. |
 | DATA-CONFIG-MULTIFOLDER-01 | Verified (portable partial) | Add menu option 8 and explicit file selection across up to eight folders | Exact immediate children only, at most eight files, read-only verified volume handles and normalized report results. |
 | DATA-INVENTORY-FAIR-01 | Verified (portable partial) | Add bounded per-folder fairness, prioritize configuration and text metadata, and show omissions | Keep the 20k root safety limit; attach normalized criteria for one explicit bounded text input to the same scan report. No automatic content discovery. |
 | REPORT-PRISM-NAV-02 | Verified (portable and Chromium) | Clarify Executive brief actions and add wider navigation, styled scrolling, and semantic offline icons | Preserve accessible names, mobile, print, offline CSP and recorded-evidence semantics. |
@@ -1776,3 +1776,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | DATA-CONFIG-64-01 | Raise individually confirmed batch limits to 64 folders, 64 files, and 100 KiB per file | Release and 2279 portable assertions passed; tests cover 64/65 inputs, exact size boundaries, and all report rows. Default IIS and stdin remain 32 KiB. No recursive reading, no raw content in reports, no new native scope. |
 | 2026-12-10 | MOD14-FILE-EVIDENCE-01 | Project independent, explicitly approved database-file role and aggregate size/coverage evidence | 42 focused fixtures passed, including bad scope, denied, deduplication, conflicts, budget and private identifier exclusion. No files opened or database engines queried; 14.4 native acceptance remains open. |
 | 2026-12-10 | MOD03-TPM-CAPABILITIES-01 | Project separately approved TPM readiness and specification family | Release and 2284 general assertions passed, including scoped missing, denied, unsupported and conflicting evidence. No hardware query or key access; 03.11 representative acceptance stays open. Project rubric unchanged. |
+| 2026-12-10 | DATA-CONTENT-WORKSPACE-01 | Route option 7 to an explicit drive/folder inventory or exact-file text check and render a per-file criteria grid | Release clean; 2285 portable assertions and interactive console smoke; synthetic JSON, CONFIG and TXT findings preserve the reason, skip and zero-match distinctions. No raw content, scope expansion, native acceptance or rubric change. |

@@ -23,7 +23,7 @@ internal static class ConsoleMenu
             Console.WriteLine("""
                   4. Module delivery progress  Show evidence across all 40 modules
                   5. Check local permissions   Show current access and capabilities
-                  7. Inspect a data drive      Module 19; explicit metadata-only scope
+                  7. Files & folders           Choose inventory or text content checks
                   8. Check selected text files  Choose project folders and confirm exact files
                 """);
             ConsoleTheme.WriteLine("  SAVED REPORTS", ConsoleColor.Yellow);
@@ -62,7 +62,7 @@ internal static class ConsoleMenu
                         await runCommand(["validate", "--report", reportPath], true);
                     break;
                 case "7":
-                    await ConfirmDataInventoryAsync(runCommand);
+                    await InspectFilesAndFoldersAsync(runCommand);
                     break;
                 case "8":
                     await ConfirmSelectedTextAsync(runCommand);
@@ -118,6 +118,32 @@ internal static class ConsoleMenu
         }
 
         return ids.SelectMany(id => new[] { "--module", id }).ToArray();
+    }
+
+    private static async Task InspectFilesAndFoldersAsync(Func<string[], bool, Task<int>> runCommand)
+    {
+        while (true)
+        {
+            ConsoleTheme.WriteLine("FILES & FOLDERS · MODULE 19", ConsoleColor.Cyan);
+            Console.WriteLine("  1. Inventory a drive or folder   Counts and file types only; no contents");
+            Console.WriteLine("  2. Check text file contents      Enter project folders and confirm exact JSON, TXT or CONFIG files");
+            Console.WriteLine("  0. Back");
+            Console.Write("Inspection type: ");
+            switch (Console.ReadLine()?.Trim())
+            {
+                case "1":
+                    await ConfirmDataInventoryAsync(runCommand);
+                    return;
+                case "2":
+                    await ConfirmSelectedTextAsync(runCommand);
+                    return;
+                case null or "" or "0":
+                    return;
+                default:
+                    Console.WriteLine("Choose 1 for inventory, 2 for content checks, or 0 to go back.");
+                    break;
+            }
+        }
     }
 
     private static async Task ConfirmDataInventoryAsync(Func<string[], bool, Task<int>> runCommand)
@@ -178,7 +204,11 @@ internal static class ConsoleMenu
             selection.Add("--data-config-file");
             selection.Add(path);
         }
-        if (files.Count == 0) return;
+        if (files.Count == 0)
+        {
+            Console.WriteLine("No files selected. No contents were checked.");
+            return;
+        }
         selection.Add("--confirm-data-config-files");
         if (await runCommand(["scan", .. selection, "--dry-run"], true) != 0) return;
 
