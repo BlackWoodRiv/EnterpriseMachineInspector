@@ -102,7 +102,7 @@ public static class ModuleProgressCriteria01To20
                 new("Inventory installed IIS server and effective configuration using authorized read-only access.", "IIS-11-ACCEPT-01"),
                 new("Inventory sites, applications, virtual directories, and their paths and binding provenance within permission scope.", "MOD-H02B"),
                 new("Report configured pools, worker relationships, recycling and runtime state separately.", "MOD-H03C"),
-                new("Verify shared configuration, independent virtual directories and SNI bindings on disposable IIS fixtures."),
+                new("Verify shared configuration, independent virtual directories and SNI bindings on disposable IIS fixtures.", "IIS-11-ACCEPT-02"),
                 new("Correlate authorized logging and runtime evidence without activating IIS or contacting endpoints.")),
             new("12", ModulePlatformValidation.PortableFixtures,
                 new("Infer bounded application hosting hints from normalized signals without claiming discovery.", "APP-12A"),
