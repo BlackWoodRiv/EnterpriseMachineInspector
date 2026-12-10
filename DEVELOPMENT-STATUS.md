@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| C40-25A | Codex | 2026-12-10 | src/EMI.Application/Analysis/ScopedIisConfigurationCollector.cs, src/EMI.Application/Analysis/ApprovedIisConfigurationReport.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs; shared overlap DEVELOPMENT-STATUS.md. | Other paths may proceed, including APP-16K and FS-19G ownership. |
 
 
 
@@ -121,6 +122,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-09-W100-033B | Implemented (portable scanner integration; Windows gate open) | Integrate scoped supplied service origin and declarations | W100-033 / 09.9: standard expiry-bounded supplied origin and configuration under one approved service. W100-034 needs native evidence. |
 | WIN-09-W100-033 | Implemented (portable origin comparison; Windows gate open) | Compare independently supplied service-origin claims | W100-033 / 09.9: independent scoped catalog and publisher classifications; W100-034 native access-scope proof remains open. |
 | WIN-04-W100-021-023 | Implemented (portable scanner integration; Windows gates open) | Integrate opt-in supplied volume protection and storage activity | W100-021/023: opt-in supplied posture and activity under explicit volume scope; W100-022/024 still need native evidence. No replay, storage operations or native reads. |
+| C40-25A | In progress | Enforce the supplied IIS capture window independently for role, declaration and effective configuration | C40-25 / 11.3; synthetic records only. |
 | C40-35A | Implemented (portable scanner integration; hardware gate open) | Keep PnP class and association source limits independent | C40-35 / 26.2; synthetic supplied evidence only. |
 | C40-32A | Implemented (portable scanner integration; Windows gate open) | Report bounded parser outcomes independently of supplied hashes | C40-32 / 19.7; in-memory synthetic fixtures only. |
 | C40-21B | Implemented (portable scanner integration; Windows gate open) | Summarize supplied local TCP and UDP binding and ownership categories | C40-21 / 06.7; synthetic records only, under an independent endpoint scope. |
