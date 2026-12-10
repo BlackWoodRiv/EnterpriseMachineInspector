@@ -22,6 +22,24 @@ public sealed class ScopedTaskFolderCollector(ApprovedTaskFolderScope? approval,
 
     public CollectorDescriptor Descriptor { get; } = new("20", "Scheduled tasks");
 
+    /// <summary>Traverses explicitly adopted folder relationships with an injected metadata-only provider.</summary>
+    public static ScopedTaskFolderCollector ForDiscovery(ApprovedTaskFolderScope? approval,
+        IReadOnlyList<ApprovedTaskFolderEdge> approvedEdges,
+        Func<TaskFolderDiscoveryRequest, CancellationToken, ValueTask<SuppliedTaskFolderDiscovery?>> probe,
+        TimeProvider clock)
+    {
+        ArgumentNullException.ThrowIfNull(approvedEdges);
+        ArgumentNullException.ThrowIfNull(probe);
+        ArgumentNullException.ThrowIfNull(clock);
+        if (approvedEdges.Count >= ScopedTaskFolderDiscovery.MaximumFolders)
+            return new(null, (_, _) => ValueTask.FromResult<SuppliedTaskFolderSnapshot?>(null), clock);
+        var edges = approvedEdges.Take(ScopedTaskFolderDiscovery.MaximumFolders).ToArray();
+        if (edges.Length != approvedEdges.Count)
+            return new(null, (_, _) => ValueTask.FromResult<SuppliedTaskFolderSnapshot?>(null), clock);
+        return new(approval,
+            (allowed, token) => ScopedTaskFolderDiscovery.DiscoverAsync(allowed, edges, probe, clock, token), clock);
+    }
+
     public async Task<Collection> CollectAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
