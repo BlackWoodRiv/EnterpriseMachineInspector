@@ -90,16 +90,25 @@ public sealed class WindowsSecurityPostureCollector : ICollector
         var validLimit = suppliedLimit is { } limit && limit > TimeSpan.Zero ? suppliedLimit : null;
         Add("signatureFreshnessMaximumAge", validLimit?.TotalHours,
             validLimit.HasValue ? "Present" : suppliedLimit.HasValue ? "Unresolved" : "NotCollected", "hours", "Configured");
+        bool hasProviderFields = provider.Enabled.HasValue || provider.EngineVersion is not null ||
+            provider.SignaturePublishedAt.HasValue;
+        var (coverage, valueStatus) = provider.Coverage switch
+        {
+            ProviderCoverage.Observed when observed => ("Observed", "Present"),
+            ProviderCoverage.AccessDenied when !hasProviderFields => ("AccessDenied", "NotAccessible"),
+            ProviderCoverage.Unsupported when !hasProviderFields => ("Unsupported", "NotSupported"),
+            ProviderCoverage.Unavailable when !hasProviderFields => ("Unavailable", "Unresolved"),
+            _ => ("InvalidEvidence", "Unresolved")
+        };
+        Add("providerEvidenceCoverage", coverage, "Present", evidenceType: "Inferred");
         if (!observed)
         {
-            string status = provider is { Coverage: ProviderCoverage.AccessDenied, Enabled: null,
-                EngineVersion: null, SignaturePublishedAt: null } ? "NotAccessible" : "Unresolved";
-            Add("providerFamily", null, status);
-            Add("providerReportedEnabled", null, status);
-            Add("providerEngineVersion", null, status);
-            Add("providerSignaturePublishedAtUtc", null, status);
-            Add("providerSignatureAgeAtCapture", null, status, "hours");
-            Add("providerSignatureFreshnessAtCapture", null, status);
+            Add("providerFamily", null, valueStatus);
+            Add("providerReportedEnabled", null, valueStatus);
+            Add("providerEngineVersion", null, valueStatus);
+            Add("providerSignaturePublishedAtUtc", null, valueStatus);
+            Add("providerSignatureAgeAtCapture", null, valueStatus, "hours");
+            Add("providerSignatureFreshnessAtCapture", null, valueStatus);
             return;
         }
         Add("providerFamily", provider.Family.ToString(), "Present");
@@ -122,7 +131,7 @@ public sealed class WindowsSecurityPostureCollector : ICollector
             output.Add(new(entity, field, value, source, at, unit, status, evidenceType, Classification: DataClassification.Restricted));
     }
 
-    internal enum ProviderCoverage { Unavailable, AccessDenied, Observed }
+    internal enum ProviderCoverage { Unavailable, AccessDenied, Observed, Unsupported }
     internal enum ProviderFamily { Defender, OtherSupported }
     internal sealed record ProviderEvidence(ProviderFamily Family, ProviderCoverage Coverage, DateTimeOffset CapturedAt,
         bool? Enabled = null, Version? EngineVersion = null, DateTimeOffset? SignaturePublishedAt = null,
