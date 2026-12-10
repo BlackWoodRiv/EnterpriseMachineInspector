@@ -297,6 +297,13 @@ def main():
                            capture_output=True, text=True, timeout=10)
     assert drive.returncode == 2
 
+    content_only = subprocess.run([*command, *iis, "--confirm-iis-config-content"], capture_output=True,
+                                  text=True, timeout=10)
+    assert content_only.returncode == 2, "Content confirmation cannot replace metadata confirmation"
+    config_plan = subprocess.run([*command, *iis, "--confirm-iis-metadata", "--confirm-iis-config-content", "--dry-run"],
+                                 capture_output=True, text=True, timeout=10)
+    assert config_plan.returncode == 0 and "EMI_TEST_" not in config_plan.stdout
+
     print("Interactive menu and delivery evidence, input validation, redirected CLI behavior, and snapshot comparison passed.")
 
 

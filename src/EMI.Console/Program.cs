@@ -34,7 +34,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi modules [--profile NAME]
       emi plan [--profile NAME | --module ID ...]
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
-      emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] --confirm-iis-metadata [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] --confirm-iis-metadata [--confirm-iis-config-content] [--output EXISTING_LOCAL_DIRECTORY]
       emi validate --report DIRECTORY
       emi validate-workbook --export DIRECTORY
       emi review --report DIRECTORY [--format json|coverage-csv|coverage-text|coverage-ndjson]
@@ -162,6 +162,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     var modules = new List<string>();
     var iisFolders = new List<IisMetadataFolder>();
     bool confirmIisMetadata = false;
+    bool confirmIisContent = false;
     for (int i = 1; i < args.Length; i++)
     {
         switch (args[i])
@@ -187,6 +188,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--confirm-iis-metadata" when command == "scan" && !confirmIisMetadata:
                 confirmIisMetadata = true;
                 break;
+            case "--confirm-iis-config-content" when command == "scan" && !confirmIisContent:
+                confirmIisContent = true;
+                break;
             case "--dry-run" when command == "scan" && !dryRun:
                 dryRun = true;
                 break;
@@ -199,13 +203,14 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         modules.Any(id => !Catalog.All.Any(module => module.Id == id)))
         return InvalidArguments();
 
-    if (confirmIisMetadata && iisFolders.Count == 0 ||
+    if (confirmIisContent && (!confirmIisMetadata || iisFolders.Count == 0) ||
+        confirmIisMetadata && iisFolders.Count == 0 ||
         iisFolders.Count > 0 && (modules is not ["11"] || profile is not null ||
             !iisFolders.Any(folder => folder.Role == IisMetadataFolderRole.ApplicationRoot) ||
             (!dryRun && !confirmIisMetadata)))
         return InvalidArguments();
     if (iisFolders.Count > 0 && !dryRun)
-        registry = new CollectorRegistry([new ScopedIisFolderScan(iisFolders, TimeProvider.System)]);
+        registry = new CollectorRegistry([new ScopedIisFolderScan(iisFolders, confirmIisContent, TimeProvider.System)]);
 
     var selectedProfile = profile ?? (modules.Count > 0 ? "custom" : command == "modules" ? "full" : "quick");
     var plan = selectedProfile == "custom"

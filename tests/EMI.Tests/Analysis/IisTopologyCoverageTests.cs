@@ -12,6 +12,7 @@ internal static class IisTopologyCoverageTests
     {
         CheckApprovedFixture(check);
         CheckNativeFolderMetadataContract(check);
+        CheckSafeConfigurationContent(check);
         CheckApprovedConfigurationRoots(check).GetAwaiter().GetResult();
         CheckApprovedLocalConfiguration(check);
         CheckApprovedLogCorrelation(check);
@@ -54,6 +55,55 @@ internal static class IisTopologyCoverageTests
                 Enumerable.Repeat(pool, IisTopologyCoverage.MaximumPools + 1).ToArray(), [])
                 is { LimitExceeded: true, Sites: 0, Pools: 0 },
             "IIS topology: excessive inputs never yield partial totals");
+    }
+
+    private static void CheckSafeConfigurationContent(Action<bool, string> check)
+    {
+        IisSafeConfigFinding Json(string value) => WindowsIisConfigContentReader.Check(
+            IisConfigContentKind.AppSettings, System.Text.Encoding.UTF8.GetBytes(value));
+        IisSafeConfigFinding Xml(string value) => WindowsIisConfigContentReader.Check(
+            IisConfigContentKind.WebConfig, System.Text.Encoding.UTF8.GetBytes(value));
+
+        var log = Json("""
+            {"ConnectionStrings":{"Ignore":"SYNTHETIC_IGNORED_CANARY"},
+             "Logging":{"LogLevel":{"Default":"Warning","Ignored":"SYNTHETIC_IGNORED_CANARY"}}}
+            """);
+        var debug = Xml("""
+            <configuration><appSettings><add key="Ignored" value="SYNTHETIC_IGNORED_CANARY"/></appSettings>
+              <system.web><compilation debug="true"/></system.web></configuration>
+            """);
+        check(log is { Coverage: "Declared", Logging: IisDeclaredLogLevel.Warning, Debug: null } &&
+            debug is { Coverage: "Declared", Debug: true, Logging: null } &&
+            !JsonSerializer.Serialize(new[] { log, debug }).Contains("SYNTHETIC_IGNORED_CANARY", StringComparison.Ordinal),
+            "Only recognized logging and debug declarations are retained; unrelated input is never emitted.");
+        check(Xml("""<configuration><system.web><compilation debug="false"/></system.web></configuration>""")
+            is { Coverage: "Declared", Debug: false } &&
+            Xml("""<configuration/>""") is { Coverage: "NotDeclared", Debug: null },
+            "Explicit Debug=false is distinguishable from missing evidence.");
+        check(Json("""{"Logging":{"LogLevel":{"Default":"Debug","default":"Trace"}}}""").Coverage == "Ambiguous" &&
+            Json("""{"Logging":{"LogLevel":{"Default":"NOT_A_LEVEL"}}}""").Coverage == "InvalidDeclaration" &&
+            Json("""{"Logging":{"Other":{"Default":"Debug"}}}""").Coverage == "NotDeclared",
+            "A duplicate, invalid category or similarly named setting cannot claim a logging level.");
+        check(Xml("""<configuration><system.web configSource="other.config"/></configuration>""").Coverage == "ExternalDeclaration" &&
+            Xml("""<!DOCTYPE configuration SYSTEM "file:///never-read"><configuration/>""").Coverage == "Malformed" &&
+            Xml("""<configuration><system.web><compilation debug="true"/><compilation debug="false"/></system.web></configuration>""")
+               .Coverage == "Ambiguous",
+            "External/duplicate declarations fail safely without resolving a path or DTD.");
+        check(WindowsIisConfigContentReader.Check(IisConfigContentKind.WebConfig,
+                new byte[WindowsIisConfigContentReader.MaximumBytes + 1]).Coverage == "LimitExceeded" &&
+            Json("{").Coverage == "Malformed" && Json("").Coverage == "Empty",
+            "Oversize, malformed and empty inputs remain distinct.");
+        var op = Guid.NewGuid();
+        var app = new IisMetadataFolder(@"C:\Sites\Portal", IisMetadataFolderRole.ApplicationRoot);
+        var request = WindowsIisConfigContentReader.Request(op, app, IisConfigContentKind.WebConfig);
+        var metadata = WindowsIisFolderMetadataReader.Request(op, app);
+        var now = TimeProvider.System.GetUtcNow();
+        var metadataConsent = new ScanOperationConsent(op,
+            [new(Guid.NewGuid(), metadata.Scope, metadata.Budget, now, now.AddMinutes(1))], TimeProvider.System);
+        check(request.Scope.Operation == ScopedOperation.FileContent && request.Budget.Unit == OperationBudgetUnit.Bytes &&
+            WindowsIisConfigContentReader.Read(metadataConsent, op, app, IisConfigContentKind.WebConfig, default)
+            is { Coverage: "NotAuthorized" },
+            "Folder metadata approval cannot open configuration content.");
     }
 
     private static void CheckNativeFolderMetadataContract(Action<bool, string> check)

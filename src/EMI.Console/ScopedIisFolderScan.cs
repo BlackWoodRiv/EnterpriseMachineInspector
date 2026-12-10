@@ -9,19 +9,23 @@ internal sealed class ScopedIisFolderScan : ICollector
     private readonly IisMetadataFolder[] folders;
     private readonly ScanOperationConsent consent;
     private readonly TimeProvider time;
+    private readonly bool includeContent;
 
-    public ScopedIisFolderScan(IEnumerable<IisMetadataFolder> approved, TimeProvider time)
+    public ScopedIisFolderScan(IEnumerable<IisMetadataFolder> approved, bool includeContent, TimeProvider time)
     {
         this.time = time;
+        this.includeContent = includeContent;
         folders = approved.ToArray();
         if (folders.Length is < 1 or > WindowsIisFolderMetadataReader.MaximumFolders)
             throw new ArgumentException("An exact bounded list of folders is required.");
         var now = time.GetUtcNow();
-        consent = new ScanOperationConsent(operation, folders.Select(folder =>
-        {
-            var request = WindowsIisFolderMetadataReader.Request(operation, folder);
-            return new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, now, now.AddMinutes(1));
-        }), time);
+        var requests = folders.Select(folder => WindowsIisFolderMetadataReader.Request(operation, folder)).ToList();
+        if (includeContent)
+            foreach (var folder in folders.Where(folder => folder.Role == IisMetadataFolderRole.ApplicationRoot))
+                foreach (var kind in Enum.GetValues<IisConfigContentKind>())
+                    requests.Add(WindowsIisConfigContentReader.Request(operation, folder, kind));
+        consent = new ScanOperationConsent(operation, requests.Select(request =>
+            new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, now, now.AddMinutes(1))), time);
     }
 
     public CollectorDescriptor Descriptor { get; } = new("11", "IIS infrastructure");
@@ -49,12 +53,26 @@ internal sealed class ScopedIisFolderScan : ICollector
                 Add("skippedReparseEntryCount", sample.ReparseEntriesSkipped, "count");
             }
 
-            void Add(string field, object value, string? unit = null) =>
-                rows.Add(new(entity, field, value, "Scoped immediate Windows directory metadata", captured,
-                    Unit: unit, Classification: DataClassification.Restricted));
+            if (includeContent && folder.Role == IisMetadataFolderRole.ApplicationRoot && summary is not null)
+            {
+                var xml = WindowsIisConfigContentReader.Read(consent, operation, folder, IisConfigContentKind.WebConfig,
+                    cancellationToken);
+                var json = WindowsIisConfigContentReader.Read(consent, operation, folder, IisConfigContentKind.AppSettings,
+                    cancellationToken);
+                Add("webConfigDebugCoverage", xml.Coverage, inspected: true);
+                Add("appSettingsLoggingCoverage", json.Coverage, inspected: true);
+                if (xml.Debug is { } debug) Add("declaredCompilationDebug", debug, inspected: true);
+                if (json.Logging is { } logging) Add("declaredDefaultLogLevel", logging.ToString(), inspected: true);
+            }
+
+            void Add(string field, object value, string? unit = null, bool inspected = false) =>
+                rows.Add(new(entity, field, value, inspected ? "Scoped non-sensitive configuration setting" : "Scoped immediate Windows directory metadata", captured,
+                    Unit: unit, EvidenceType: inspected ? "Configured" : "Observed", Classification: DataClassification.Restricted));
         }
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Approved folders, immediate metadata only; inferred file categories do not prove content, runtime, or exposure.",
+            includeContent
+                ? "Approved folder metadata and bounded Debug/log-level declarations only; no raw values, credentials or runtime verification."
+                : "Approved folders, immediate metadata only; inferred file categories do not prove content, runtime, or exposure.",
             rows.AsReadOnly()));
     }
 }
