@@ -11,6 +11,7 @@ internal static class WindowsHardwareTests
         CheckHardwareComponents(check);
         CheckSuppliedDriveEvidence(check);
         CheckSuppliedDisplayEvidence(check);
+        CheckSuppliedBatteryEvidence(check);
         var collector = new WindowsHardwareCollector(() => true, () => (4096UL, 0UL), (path, name) => name switch
         {
             "SystemManufacturer" => "Test Manufacturer",
@@ -197,6 +198,58 @@ internal static class WindowsHardwareTests
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "03") is WindowsHardwareCollector,
             "Module 03 registers an independent platform-guarded collector");
     }
+    private static void CheckSuppliedBatteryEvidence(Action<bool, string> check)
+    {
+        var scope = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        var battery = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        const SuppliedBatteryCoverage observed = SuppliedBatteryCoverage.Observed;
+        var full = new SuppliedBatterySample(scope, snapshot, battery, now, SuppliedBatteryField.FullChargeCapacity, observed, 40000);
+        var design = full with { Field = SuppliedBatteryField.DesignCapacity, EnergyMilliwattHours = 50000 };
+        var remaining = full with { Field = SuppliedBatteryField.RemainingCapacity, EnergyMilliwattHours = 0 };
+        var power = full with { Field = SuppliedBatteryField.PowerState, EnergyMilliwattHours = null,
+            Power = SuppliedBatteryPowerState.Discharging };
+        Collection Project(params SuppliedBatterySample[] rows) =>
+            HardwareBatteryEvidenceReport.Project(scope, snapshot, now, [battery], rows);
+        static Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var valid = Project(design, full, remaining, power, remaining);
+        check(valid.Status == RunStatus.Success &&
+            Get(valid, "remainingCapacity") is { Value: 0UL, Unit: "mWh", ValueStatus: "Present" } &&
+            Get(valid, "designCapacity").Value is 50000UL &&
+            Get(valid, "powerState").Value is "Discharging" &&
+            Get(valid, "chargePercent") is { Value: 0m, EvidenceType: "Inferred" },
+            "A measured empty battery has zero remaining energy and zero charge, not missing coverage.");
+        var denied = Project(design, full with { Coverage = SuppliedBatteryCoverage.AccessDenied, EnergyMilliwattHours = null },
+            remaining, power with { Snapshot = Guid.NewGuid() });
+        check(denied.Status == RunStatus.Partial &&
+            Get(denied, "fullChargeCapacity").ValueStatus == "NotAccessible" &&
+            Get(denied, "remainingCapacity").Value is 0UL &&
+            Get(denied, "powerState").ValueStatus == "NotCollected" &&
+            Get(denied, "chargePercent") is { Value: null, ValueStatus: "NotComparable" },
+            "Denied capacity and cross-snapshot power state cannot contaminate independent remaining energy or produce a percentage.");
+
+        var incompatible = Project(design, full, remaining with { EnergyMilliwattHours = 50000 }, power);
+        var stale = Project(design, full, remaining with { CapturedAt = now.AddMinutes(-6) }, power);
+        var conflicting = Project(design, full, design with { EnergyMilliwattHours = 42000 }, remaining, power);
+        check(Get(incompatible, "chargePercent") is { Value: null, ValueStatus: "Unresolved" } &&
+            Get(stale, "chargePercent").ValueStatus == "Unresolved" &&
+            Get(conflicting, "designCapacity").ValueStatus == "Unresolved" &&
+            Get(conflicting, "chargePercent").Value is 0m,
+            "Incompatible ratios or times leave charge unresolved; unrelated design conflict cannot suppress matched remaining and full energy.");
+
+        var unsupported = Project(design, full, remaining, power with
+            { Coverage = SuppliedBatteryCoverage.Unsupported, Power = null });
+        var oversize = Project(Enumerable.Repeat(full, 129).ToArray());
+        var invalid = HardwareBatteryEvidenceReport.Project(scope, snapshot, now, [battery, battery], [full]);
+        string text = System.Text.Json.JsonSerializer.Serialize(valid);
+        check(Get(unsupported, "powerState") is { Value: null, ValueStatus: "NotSupported" } &&
+            oversize.ErrorCode == "BatteryEvidenceLimit" && invalid.Status == RunStatus.Skipped &&
+            new[] {scope, snapshot, battery}.All(id => !text.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+            "Unsupported power state stays distinct and scope or resource failures never expose identities.");
+    }
+
     private static void CheckSuppliedDisplayEvidence(Action<bool, string> check)
     {
         var scope = Guid.NewGuid();
