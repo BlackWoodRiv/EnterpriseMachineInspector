@@ -1,0 +1,241 @@
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Xml;
+
+namespace EMI.Infrastructure.Windows.Collectors;
+
+public enum InferenceInput { Json, Xml, Text }
+public sealed record InferenceCriterion(string Id, InferenceInput Format, string Category, string Signal, string Description);
+public sealed record InferenceFinding(string Id, string Category, string Outcome, string Description);
+public sealed record InferenceResult(string Coverage, InferenceInput Format, int CriteriaAvailable, IReadOnlyList<InferenceFinding> Findings);
+
+/// <summary>Bounded format-aware categorization. Evaluates fixed signals and never emits extracted values.</summary>
+public static class ConfigurationInference
+{
+    public const int MaximumBytes = 32 * 1024;
+    private const int MaximumLines = 2048;
+
+    private sealed record Rule(InferenceCriterion Criterion, string Condition);
+    private static Rule J(int n, string category, string signal, string condition, string description) =>
+        Make('J', n, InferenceInput.Json, category, signal, condition, description);
+    private static Rule X(int n, string category, string signal, string condition, string description) =>
+        Make('X', n, InferenceInput.Xml, category, signal, condition, description);
+    private static Rule T(int n, string category, string signal, string pattern, string description) =>
+        Make('T', n, InferenceInput.Text, category, signal, pattern, description);
+    private static Rule Make(char id, int n, InferenceInput format, string category, string signal, string condition, string description) =>
+        new(new(FormattableString.Invariant($"{id}{n:00}"), format, category, signal, description), condition);
+
+    private static readonly Rule[] Rules =
+    [
+        J(1, "Diagnostics", "Logging/LogLevel/Default", "verbose", "Verbose default logging declared"),
+        J(2, "Diagnostics", "Logging/LogLevel/Microsoft", "verbose", "Verbose Microsoft logging declared"),
+        J(3, "Diagnostics", "Logging/LogLevel/Microsoft.AspNetCore", "verbose", "Verbose ASP.NET Core logging declared"),
+        J(4, "Diagnostics", "Logging/LogLevel/System", "verbose", "Verbose system logging declared"),
+        J(5, "Diagnostics", "Serilog/MinimumLevel/Default", "verbose", "Verbose Serilog logging declared"),
+        J(6, "Diagnostics", "Logging/Console/FormatterName", "formatter", "Recognized console log format declared"),
+        J(7, "Configuration", "Kestrel/AddServerHeader", "true", "Kestrel server header explicitly enabled"),
+        J(8, "Configuration", "Kestrel/AllowSynchronousIO", "true", "Synchronous Kestrel I/O explicitly enabled"),
+        J(9, "Configuration", "Kestrel/Limits/MaxRequestBodySize", "largeBody", "Request-body limit above 64 MiB declared"),
+        J(10, "Configuration", "Kestrel/Limits/MaxRequestHeadersTotalSize", "largeHeaders", "Request-header limit above 64 KiB declared"),
+        J(11, "Configuration", "Kestrel/Limits/MaxConcurrentConnections", "positive", "Positive concurrent connection limit declared"),
+        J(12, "Configuration", "DetailedErrors", "true", "Detailed errors explicitly enabled"),
+        J(13, "Configuration", "Swagger/Enabled", "true", "Swagger explicitly enabled"),
+        J(14, "Configuration", "AllowedHosts", "wildcard", "Unrestricted host setting declared"),
+        J(15, "Diagnostics", "HealthChecks/Enabled", "true", "Health checks explicitly enabled"),
+        J(16, "Diagnostics", "Metrics/Enabled", "true", "Metrics explicitly enabled"),
+        J(17, "Diagnostics", "OpenTelemetry/Enabled", "true", "OpenTelemetry explicitly enabled"),
+        J(18, "Configuration", "FeatureManagement", "object", "Feature-management section declared"),
+        J(19, "Data handling", "ConnectionStrings", "object", "Potentially sensitive connection section declared; no values inspected"),
+        J(20, "Data handling", "Security/CredentialStorage", "mode", "Credential storage mode claimed by configuration, not verified"),
+
+        X(1, "Diagnostics", "system.web/compilation@debug", "true", "ASP.NET compilation debug enabled"),
+        X(2, "Configuration", "system.web/compilation@targetFramework", "present", "ASP.NET target framework declaration present"),
+        X(3, "Configuration", "system.web/customErrors@mode", "off", "Custom errors explicitly disabled"),
+        X(4, "Configuration", "system.webServer/httpErrors@errorMode", "detailed", "Detailed IIS HTTP errors declared"),
+        X(5, "Diagnostics", "system.webServer/httpLogging@dontLog", "true", "IIS HTTP logging explicitly disabled"),
+        X(6, "Configuration", "system.webServer/directoryBrowse@enabled", "true", "Directory browsing explicitly enabled"),
+        X(7, "Configuration", "system.webServer/security/access@sslFlags", "ssl", "TLS requirement explicitly declared"),
+        X(8, "Configuration", "system.web/httpRuntime@maxRequestLength", "largeKb", "ASP.NET request limit above 64 MiB declared"),
+        X(9, "Configuration", "system.webServer/security/requestFiltering/requestLimits@maxAllowedContentLength", "largeBody", "IIS request limit above 64 MiB declared"),
+        X(10, "Configuration", "system.webServer/security/requestFiltering@allowDoubleEscaping", "true", "Double escaping explicitly allowed by configuration"),
+        X(11, "Diagnostics", "system.webServer/aspNetCore@stdoutLogEnabled", "true", "ASP.NET Core stdout logging enabled"),
+        X(12, "Configuration", "system.webServer/aspNetCore@hostingModel", "hosting", "Recognized ASP.NET Core hosting model declared"),
+        X(13, "Diagnostics", "system.web/trace@enabled", "true", "ASP.NET trace explicitly enabled"),
+        X(14, "Configuration", "system.webServer/security/authentication/anonymousAuthentication@enabled", "true", "Anonymous authentication explicitly enabled"),
+        X(15, "Data handling", "connectionStrings", "element", "Potentially sensitive connection section declared; no values inspected"),
+
+        T(1, "Format hints", "W3C fields header", @"^#Fields:[ \t]+\S", "W3C-style fields header"),
+        T(2, "Format hints", "W3C software or version header", @"^#(Software|Version):[ \t]+\S", "W3C-style metadata header"),
+        T(3, "Format hints", "Common HTTP log line shape", @"^\S+[ \t]+\S+[ \t]+\S+[ \t]+\[[^\]\r\n]{4,80}\][ \t]+""[^""\r\n]{1,512}""[ \t]+[1-5][0-9]{2}", "Common HTTP log structure"),
+        T(4, "Diagnostics", "ISO-style timestamp line", @"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}", "Timestamped line present"),
+        T(5, "Diagnostics", "Severity label prefix", @"^\[?(trace|debug|info|information|warn|warning|error|fatal|critical)\]?(?:[ \t:]|$)", "Diagnostic severity marker"),
+        T(6, "Diagnostics", "Stack frame shape", @"^[ \t]+at[ \t]+[A-Za-z_][\w.]{1,120}\(", "Stack-frame-like line"),
+        T(7, "Diagnostics", ".NET exception type shape", @"^(System|Microsoft)\.[\w.]{1,100}Exception:", ".NET exception-like line"),
+        T(8, "Format hints", "INI section shape", @"^\[[A-Za-z][A-Za-z0-9_. -]{0,80}\][ \t]*$", "INI-style section header"),
+        T(9, "Format hints", "Key assignment shape", @"^[A-Za-z_][A-Za-z0-9_.-]{0,80}[ \t]*=", "Key/value assignment structure, values not retained"),
+        T(10, "Format hints", "Technical CSV header", @"^(timestamp|date),(level|severity),(message|event)[ \t]*$", "Diagnostic CSV header"),
+        T(11, "Format hints", "Technical TSV header", @"^(timestamp|date)\t(level|severity)\t(message|event)[ \t]*$", "Diagnostic TSV header"),
+        T(12, "Diagnostics", "HTTP response line shape", @"^HTTP/(1\.0|1\.1|2|3)[ \t]+[1-5][0-9]{2}(?:[ \t]|$)", "HTTP status-line structure"),
+        T(13, "Data handling", "Sensitive key-like assignment", @"^[ \t]*(password|passwd|secret|api[_-]?key|token|connection[_-]?string)[ \t]*[:=]", "Potentially sensitive key label; does not prove a plaintext value"),
+        T(14, "Data handling", "Explicit credential_storage declaration", "mode", "Credential storage mode claimed by text, not verified"),
+        T(15, "Data handling", "Recognized hash-envelope prefix", @"^[ \t]*\$(argon2id|argon2i|2a|2b|2y)\$[^\r\n]{12,512}$", "Hash-like envelope; neither hashing nor protection is verified")
+    ];
+
+    public static IReadOnlyList<InferenceCriterion> Catalog { get; } =
+        Array.AsReadOnly(Rules.Select(rule => rule.Criterion).ToArray());
+
+    public static InferenceResult Check(InferenceInput format, ReadOnlyMemory<byte> bytes)
+    {
+        if (!Enum.IsDefined(format)) throw new ArgumentOutOfRangeException(nameof(format));
+        var rules = Rules.Where(rule => rule.Criterion.Format == format).ToArray();
+        InferenceResult Result(string coverage, IReadOnlyList<InferenceFinding>? items = null) =>
+            new(coverage, format, rules.Length, items ?? []);
+        if (bytes.Length > MaximumBytes) return Result("LimitExceeded");
+        if (bytes.IsEmpty) return Result("Empty");
+        if (bytes.Span.StartsWith(new byte[] { 0xEF, 0xBB, 0xBF })) bytes = bytes[3..];
+        var findings = new List<InferenceFinding>();
+        try
+        {
+            switch (format)
+            {
+                case InferenceInput.Json:
+                    using (var document = JsonDocument.Parse(bytes, new JsonDocumentOptions
+                    { MaxDepth = 16, AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }))
+                    {
+                        if (document.RootElement.ValueKind != JsonValueKind.Object) return Result("UnsupportedShape");
+                        foreach (var rule in rules)
+                            Add(rule, JsonRule(document.RootElement, rule));
+                    }
+                    break;
+                case InferenceInput.Xml:
+                    if (!MemoryMarshal.TryGetArray(bytes, out var segment) || segment.Array is null)
+                        return Result("UnsupportedInput");
+                    using (var input = new MemoryStream(segment.Array, segment.Offset, segment.Count, writable: false))
+                    using (var xml = XmlReader.Create(input, new XmlReaderSettings
+                    { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = MaximumBytes }))
+                    {
+                        if (xml.MoveToContent() != XmlNodeType.Element || xml.Name != "configuration" || xml.NamespaceURI.Length != 0)
+                            return Result("UnsupportedShape");
+                        if (xml.GetAttribute("configSource") is not null) return Result("ExternalDeclaration");
+                        var names = new string[17];
+                        var external = new bool[17];
+                        var matches = new Dictionary<Rule, (int Count, string? Outcome)>();
+                        while (xml.Read())
+                        {
+                            if (xml.Depth >= names.Length) return Result("LimitExceeded");
+                            if (xml.NodeType != XmlNodeType.Element || xml.Depth == 0) continue;
+                            names[xml.Depth] = xml.NamespaceURI.Length == 0 ? xml.Name : string.Empty;
+                            external[xml.Depth] = external[xml.Depth - 1] || xml.GetAttribute("configSource") is not null;
+                            string path = string.Join('/', names, 1, xml.Depth);
+                            foreach (var rule in rules)
+                            {
+                                int at = rule.Criterion.Signal.IndexOf('@');
+                                string target = at < 0 ? rule.Criterion.Signal : rule.Criterion.Signal[..at];
+                                if (!path.Equals(target, StringComparison.Ordinal)) continue;
+                                var (count, _) = matches.GetValueOrDefault(rule);
+                                string? outcome = external[xml.Depth] ? "ExternalDeclaration" :
+                                    at < 0 ? "SignalObserved" : Evaluate(xml.GetAttribute(rule.Criterion.Signal[(at + 1)..]), rule.Condition);
+                                matches[rule] = (count + 1, outcome);
+                            }
+                        }
+                        foreach (var rule in rules)
+                            if (matches.TryGetValue(rule, out var match))
+                                Add(rule, match.Count == 1 ? match.Outcome : "AmbiguousDeclaration");
+                    }
+                    break;
+                case InferenceInput.Text:
+                    string[] lines = new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes.Span).Split('\n');
+                    if (lines.Length > MaximumLines) return Result("LimitExceeded");
+                    foreach (var rule in rules)
+                    {
+                        if (rule.Condition == "mode")
+                        {
+                            var declarations = lines.Select(line => line.Trim())
+                                .Where(line => line.StartsWith("credential_storage=", StringComparison.OrdinalIgnoreCase))
+                                .Select(line => Evaluate(line["credential_storage=".Length..], "mode"))
+                                .OfType<string>().Distinct().Take(2).ToArray();
+                            Add(rule, declarations.Length switch { 0 => null, 1 => declarations[0], _ => "AmbiguousDeclaration" });
+                        }
+                        else if (lines.Any(line => Regex.IsMatch(line.TrimEnd('\r'), rule.Condition,
+                            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50))))
+                            Add(rule, rule.Criterion.Id == "T15" ? "HashLikeNotVerified" :
+                                rule.Criterion.Id == "T13" ? "PotentiallySensitiveLabel" : "InferredFromStructure");
+                    }
+                    break;
+            }
+        }
+        catch (JsonException) { return Result("Malformed"); }
+        catch (XmlException) { return Result("Malformed"); }
+        catch (DecoderFallbackException) { return Result("InvalidEncoding"); }
+        catch (RegexMatchTimeoutException) { return Result("LimitExceeded"); }
+        return Result("Evaluated", findings.AsReadOnly());
+
+        void Add(Rule rule, string? outcome)
+        {
+            if (outcome is not null)
+                findings.Add(new(rule.Criterion.Id, rule.Criterion.Category, outcome, rule.Criterion.Description));
+        }
+    }
+
+    private static string? JsonRule(JsonElement state, Rule rule)
+    {
+        foreach (string key in rule.Criterion.Signal.Split('/'))
+        {
+            if (state.ValueKind != JsonValueKind.Object) return null;
+            JsonElement next = default;
+            foreach (var property in state.EnumerateObject())
+            {
+                if (!property.Name.Equals(key, StringComparison.OrdinalIgnoreCase)) continue;
+                if (next.ValueKind != JsonValueKind.Undefined) return "AmbiguousDeclaration";
+                next = property.Value;
+            }
+            if (next.ValueKind == JsonValueKind.Undefined) return null;
+            state = next;
+        }
+        return rule.Condition switch
+        {
+            "object" => state.ValueKind == JsonValueKind.Object ? "SignalObserved" : null,
+            "true" => state.ValueKind == JsonValueKind.True ? "SignalObserved" : null,
+            "largeBody" or "largeHeaders" or "positive" => state.ValueKind == JsonValueKind.Number && state.TryGetInt64(out long n) && TestNumber(n, rule.Condition)
+                ? "SignalObserved" : null,
+            _ => state.ValueKind == JsonValueKind.String ? Evaluate(state.GetString(), rule.Condition) : null
+        };
+    }
+
+    private static string? Evaluate(string? value, string condition)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        string normalized = value.Trim().ToLowerInvariant();
+        if (condition == "mode")
+            return normalized switch
+            {
+                "plaintext" => "DeclaredPlaintextUnverified",
+                "hashed" => "DeclaredHashedUnverified",
+                "encrypted" => "DeclaredEncryptedUnverified",
+                "external" or "externalreference" => "DeclaredExternalReferenceUnverified",
+                _ => null
+            };
+        bool match = condition switch
+        {
+            "verbose" => normalized is "trace" or "verbose" or "debug",
+            "formatter" => normalized is "json" or "simple" or "systemd",
+            "hosting" => normalized is "inprocess" or "outofprocess",
+            "ssl" => normalized.Split(',').Any(flag => flag.Trim() == "ssl"),
+            "present" => true,
+            "wildcard" => normalized == "*",
+            "largeBody" or "largeKb" => long.TryParse(normalized, System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out long n) && TestNumber(n, condition),
+            _ => normalized == condition
+        };
+        return match ? "SignalObserved" : null;
+    }
+
+    private static bool TestNumber(long n, string condition) => n > (condition switch
+    {
+        "largeBody" => 64 * 1024 * 1024,
+        "largeHeaders" or "largeKb" => 64 * 1024,
+        _ => 0
+    });
+}

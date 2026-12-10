@@ -84,6 +84,10 @@ internal sealed class ScopedIisFolderScan : ICollector
                 Add("appSettingsLoggingCoverage", json.Coverage, inspected: true);
                 if (xml.Debug is { } debug) Add("declaredCompilationDebug", debug, inspected: true);
                 if (json.Logging is { } logging) Add("declaredDefaultLogLevel", logging.ToString(), inspected: true);
+                if (xml.Inference is { } xmlInference)
+                    rows.AddRange(InferenceObservations(xmlInference, entity + ".webConfig", captured));
+                if (json.Inference is { } jsonInference)
+                    rows.AddRange(InferenceObservations(jsonInference, entity + ".appSettings", captured));
             }
 
             void Add(string field, object value, string? unit = null, bool inspected = false, bool inferred = false) =>
@@ -96,4 +100,15 @@ internal sealed class ScopedIisFolderScan : ICollector
                 : "Approved folders, immediate metadata only; inferred file categories do not prove content, runtime, or exposure.",
             rows.AsReadOnly()));
     }
+    internal static IEnumerable<Observation> InferenceObservations(InferenceResult result, string sourceLabel,
+        DateTimeOffset captured)
+    {
+        yield return new(sourceLabel, "configurationInferenceCoverage", result.Coverage, "Bounded configuration inference",
+            captured, EvidenceType: "Observed", Classification: DataClassification.Restricted);
+        foreach (var finding in result.Findings)
+            yield return new(sourceLabel, "inference." + finding.Id, finding.Description, "Bounded configuration inference",
+                captured, ValueStatus: finding.Outcome, EvidenceType: "Inferred", Confidence: "Unverified",
+                Classification: DataClassification.Restricted, Unit: finding.Category);
+    }
+
 }

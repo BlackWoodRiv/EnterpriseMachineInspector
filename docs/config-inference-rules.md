@@ -1,0 +1,58 @@
+# Configuration inference: 50 bounded criteria
+
+Use a **single explicitly selected** JSON, XML, or UTF-8 text file. On Windows, pipe it into `emi inspect-config --format json|xml|text --output EXISTING_LOCAL_DIRECTORY` to produce the offline HTML and JSON bundle. Omit `--output` for JSON on stdout or use `emi inspect-config --list-rules` to list the catalog. For example, `Get-Content -Raw -Encoding utf8 -LiteralPath .\selected.txt | emi inspect-config --format text --output .`. The usual IIS report also uses the applicable rules for the two separately approved configuration files when content inspection is explicitly enabled.
+
+The HTML groups matching signals by category and distinguishes declared, ambiguous, inferred, and unverified evidence. These matches do not establish active settings, actual exposure, storage security, or compliance; no match is not a safety verdict. An apparent hash envelope is not proof of hashing, a sensitive-looking key is not proof of a plaintext value, and a storage-mode declaration is unverified. No raw text, secret values, hashes, addresses, or connection strings are exported. No external XML file is resolved; there is no recursive content scan. The input budget is 32 KiB and there is a separate text-line cap.
+
+| ID | Category | Signal | Match meaning |
+| --- | --- | --- | --- |
+| J01 | Diagnostics | Logging/LogLevel/Default | Verbose default logging declared |
+| J02 | Diagnostics | Logging/LogLevel/Microsoft | Verbose Microsoft logging declared |
+| J03 | Diagnostics | Logging/LogLevel/Microsoft.AspNetCore | Verbose ASP.NET Core logging declared |
+| J04 | Diagnostics | Logging/LogLevel/System | Verbose system logging declared |
+| J05 | Diagnostics | Serilog/MinimumLevel/Default | Verbose Serilog logging declared |
+| J06 | Diagnostics | Logging/Console/FormatterName | Recognized console log format declared |
+| J07 | Configuration | Kestrel/AddServerHeader | Kestrel server header explicitly enabled |
+| J08 | Configuration | Kestrel/AllowSynchronousIO | Synchronous Kestrel I/O explicitly enabled |
+| J09 | Configuration | Kestrel/Limits/MaxRequestBodySize | Request-body limit above 64 MiB declared |
+| J10 | Configuration | Kestrel/Limits/MaxRequestHeadersTotalSize | Request-header limit above 64 KiB declared |
+| J11 | Configuration | Kestrel/Limits/MaxConcurrentConnections | Positive concurrent connection limit declared |
+| J12 | Configuration | DetailedErrors | Detailed errors explicitly enabled |
+| J13 | Configuration | Swagger/Enabled | Swagger explicitly enabled |
+| J14 | Configuration | AllowedHosts | Unrestricted host setting declared |
+| J15 | Diagnostics | HealthChecks/Enabled | Health checks explicitly enabled |
+| J16 | Diagnostics | Metrics/Enabled | Metrics explicitly enabled |
+| J17 | Diagnostics | OpenTelemetry/Enabled | OpenTelemetry explicitly enabled |
+| J18 | Configuration | FeatureManagement | Feature-management section declared |
+| J19 | Data handling | ConnectionStrings | Potentially sensitive connection section declared; no values inspected |
+| J20 | Data handling | Security/CredentialStorage | Credential storage mode claimed by configuration, not verified |
+| X01 | Diagnostics | system.web/compilation@debug | ASP.NET compilation debug enabled |
+| X02 | Configuration | system.web/compilation@targetFramework | ASP.NET target framework declaration present |
+| X03 | Configuration | system.web/customErrors@mode | Custom errors explicitly disabled |
+| X04 | Configuration | system.webServer/httpErrors@errorMode | Detailed IIS HTTP errors declared |
+| X05 | Diagnostics | system.webServer/httpLogging@dontLog | IIS HTTP logging explicitly disabled |
+| X06 | Configuration | system.webServer/directoryBrowse@enabled | Directory browsing explicitly enabled |
+| X07 | Configuration | system.webServer/security/access@sslFlags | TLS requirement explicitly declared |
+| X08 | Configuration | system.web/httpRuntime@maxRequestLength | ASP.NET request limit above 64 MiB declared |
+| X09 | Configuration | system.webServer/security/requestFiltering/requestLimits@maxAllowedContentLength | IIS request limit above 64 MiB declared |
+| X10 | Configuration | system.webServer/security/requestFiltering@allowDoubleEscaping | Double escaping explicitly allowed by configuration |
+| X11 | Diagnostics | system.webServer/aspNetCore@stdoutLogEnabled | ASP.NET Core stdout logging enabled |
+| X12 | Configuration | system.webServer/aspNetCore@hostingModel | Recognized ASP.NET Core hosting model declared |
+| X13 | Diagnostics | system.web/trace@enabled | ASP.NET trace explicitly enabled |
+| X14 | Configuration | system.webServer/security/authentication/anonymousAuthentication@enabled | Anonymous authentication explicitly enabled |
+| X15 | Data handling | connectionStrings | Potentially sensitive connection section declared; no values inspected |
+| T01 | Format hints | W3C fields header | W3C-style fields header |
+| T02 | Format hints | W3C software or version header | W3C-style metadata header |
+| T03 | Format hints | Common HTTP log line shape | Common HTTP log structure |
+| T04 | Diagnostics | ISO-style timestamp line | Timestamped line present |
+| T05 | Diagnostics | Severity label prefix | Diagnostic severity marker |
+| T06 | Diagnostics | Stack frame shape | Stack-frame-like line |
+| T07 | Diagnostics | .NET exception type shape | .NET exception-like line |
+| T08 | Format hints | INI section shape | INI-style section header |
+| T09 | Format hints | Key assignment shape | Key/value assignment structure, values not retained |
+| T10 | Format hints | Technical CSV header | Diagnostic CSV header |
+| T11 | Format hints | Technical TSV header | Diagnostic TSV header |
+| T12 | Diagnostics | HTTP response line shape | HTTP status-line structure |
+| T13 | Data handling | Sensitive key-like assignment | Potentially sensitive key label; does not prove a plaintext value |
+| T14 | Data handling | Explicit credential_storage declaration | Credential storage mode claimed by text, not verified |
+| T15 | Data handling | Recognized hash-envelope prefix | Hash-like envelope; neither hashing nor protection is verified |

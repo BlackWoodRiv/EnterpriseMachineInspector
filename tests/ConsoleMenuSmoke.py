@@ -358,6 +358,16 @@ def main():
                                   text=True, timeout=10)
     assert json.loads(default_data.stdout)[0]["availability"] == "NotSupported", "Default scans must not enable inventory"
 
+    rules = subprocess.check_output([*command, "inspect-config", "--list-rules"], text=True, timeout=10)
+    assert len({rule["id"] for rule in json.loads(rules)}) == 50
+    inference = subprocess.run([*command, "inspect-config", "--format", "text"],
+                               input="password=CLI_PRIVATE_CANARY\ncredential_storage=encrypted\n",
+                               capture_output=True, text=True, timeout=10)
+    assert inference.returncode == 0 and "CLI_PRIVATE_CANARY" not in inference.stdout
+    assert {row["outcome"] for row in json.loads(inference.stdout)["findings"]} >= {
+        "PotentiallySensitiveLabel", "DeclaredEncryptedUnverified"
+    }
+
     print("Interactive menu and delivery evidence, input validation, redirected CLI behavior, and snapshot comparison passed.")
 
 

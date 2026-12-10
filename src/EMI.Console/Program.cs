@@ -36,6 +36,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
       emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] [--iis-peer-parent LOCAL_DIRECTORY] [--iis-topology-stdin] --confirm-iis-metadata [--confirm-iis-config-content] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 19 --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--output EXISTING_LOCAL_DIRECTORY]
+      emi inspect-config --format json|xml|text [--output EXISTING_LOCAL_DIRECTORY]
+      emi inspect-config --list-rules
       emi validate --report DIRECTORY
       emi validate-workbook --export DIRECTORY
       emi review --report DIRECTORY [--format json|coverage-csv|coverage-text|coverage-ndjson]
@@ -116,6 +118,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
 
     if (args[0] == "compare")
         return CompareReports(args);
+
+    if (args[0] == "inspect-config")
+        return await InspectConfigurationAsync(args);
 
     string command = args[0];
     var registry = new CollectorRegistry(WindowsInventory.CreateCollectors());
@@ -344,6 +349,70 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     {
         Console.CancelKeyPress -= handler;
     }
+}
+
+static async Task<int> InspectConfigurationAsync(string[] args)
+{
+    if (args is ["inspect-config", "--list-rules"])
+    {
+        Console.WriteLine(JsonSerializer.Serialize(ConfigurationInference.Catalog, ReportWriter.Json));
+        return 0;
+    }
+    if (args.Length is not (3 or 5) || args[1] != "--format" ||
+        args.Length == 5 && (args[3] != "--output" || string.IsNullOrWhiteSpace(args[4])) ||
+        !Console.IsInputRedirected)
+        return InvalidArguments();
+    InferenceInput? format = args[2] switch
+    {
+        "json" => InferenceInput.Json,
+        "xml" => InferenceInput.Xml,
+        "text" => InferenceInput.Text,
+        _ => null
+    };
+    if (format is null) return InvalidArguments();
+    if (args.Length == 5 && !OperatingSystem.IsWindows()) return UnsupportedPlatform();
+    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+    var buffer = new byte[ConfigurationInference.MaximumBytes + 1];
+    try
+    {
+        using var input = Console.OpenStandardInput();
+        int received = 0;
+        while (received < buffer.Length)
+        {
+            int read = await input.ReadAsync(buffer.AsMemory(received), deadline.Token);
+            if (read == 0) break;
+            received += read;
+        }
+        var result = ConfigurationInference.Check(format.Value, buffer.AsMemory(0, received));
+        if (args.Length == 3)
+            Console.WriteLine(JsonSerializer.Serialize(result, ReportWriter.Json));
+        else if (OperatingSystem.IsWindows())
+        {
+            var now = DateTimeOffset.UtcNow;
+            var status = result.Coverage == "Evaluated" ? RunStatus.Success : RunStatus.Partial;
+            var collection = new Collection(status,
+                "Explicitly supplied configuration or text; matches are not effective settings, safety verdicts or proof of storage.",
+                ScopedIisFolderScan.InferenceObservations(result, "suppliedConfiguration", now).ToArray());
+            var report = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "supplied-input", "config-inference",
+                now, now, status, [new(Guid.NewGuid(), new("13", "Application configuration"), now, now, 0, collection)]);
+            var folder = CreatePrivateDirectory(ValidateOutputParent(args[4]), report.ScanId);
+            ReportWriter.Write(report, folder);
+            Console.WriteLine(JsonSerializer.Serialize(new { report.ScanId, report.Status, output = folder.FullName }, ReportWriter.Json));
+        }
+        return result.Coverage == "Evaluated" ? 0 : 1;
+    }
+    catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+    {
+        Console.Error.WriteLine("Configuration input deadline exceeded.");
+        return 2;
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+        System.Security.SecurityException or NotSupportedException)
+    {
+        Console.Error.WriteLine("Configuration input or private report output is unavailable.");
+        return 4;
+    }
+    finally { CryptographicOperations.ZeroMemory(buffer); }
 }
 
 static int ValidateWorkbook(string path)

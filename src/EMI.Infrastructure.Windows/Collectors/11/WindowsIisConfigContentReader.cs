@@ -9,7 +9,10 @@ namespace EMI.Infrastructure.Windows.Collectors;
 
 public enum IisConfigContentKind { WebConfig, AppSettings }
 public enum IisDeclaredLogLevel { Trace, Debug, Information, Warning, Error, Critical, None }
-public readonly record struct IisSafeConfigFinding(string Coverage, bool? Debug = null, IisDeclaredLogLevel? Logging = null);
+public readonly record struct IisSafeConfigFinding(string Coverage, bool? Debug = null, IisDeclaredLogLevel? Logging = null)
+{
+    public InferenceResult? Inference { get; init; }
+}
 
 /// <summary>Reads separately approved bounded configuration files and emits only recognized setting categories.</summary>
 public static class WindowsIisConfigContentReader
@@ -57,7 +60,11 @@ public static class WindowsIisConfigContentReader
                 token.ThrowIfCancellationRequested();
                 if (WindowsDirectoryBoundary.ScopedIisConfigLength(handle) != length)
                     return new("UnavailableOrUnsafeFile");
-                return Check(kind, buffer);
+                return Check(kind, buffer) with
+                {
+                    Inference = ConfigurationInference.Check(
+                        kind == IisConfigContentKind.WebConfig ? InferenceInput.Xml : InferenceInput.Json, buffer)
+                };
             }
             finally { CryptographicOperations.ZeroMemory(buffer); }
         }

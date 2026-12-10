@@ -14,6 +14,7 @@ internal static class IisTopologyCoverageTests
         CheckNativeFolderMetadataContract(check);
         CheckDataMetadataInventory(check);
         CheckSafeConfigurationContent(check);
+        CheckConfigurationInferenceRules(check);
         CheckApprovedConfigurationRoots(check).GetAwaiter().GetResult();
         CheckApprovedLocalConfiguration(check);
         CheckApprovedLogCorrelation(check);
@@ -56,6 +57,81 @@ internal static class IisTopologyCoverageTests
                 Enumerable.Repeat(pool, IisTopologyCoverage.MaximumPools + 1).ToArray(), [])
                 is { LimitExceeded: true, Sites: 0, Pools: 0 },
             "IIS topology: excessive inputs never yield partial totals");
+    }
+
+    private static void CheckConfigurationInferenceRules(Action<bool, string> check)
+    {
+        InferenceResult Infer(InferenceInput type, string s) =>
+            ConfigurationInference.Check(type, System.Text.Encoding.UTF8.GetBytes(s));
+        var json = Infer(InferenceInput.Json, """
+            {"Logging":{"LogLevel":{"Default":"Debug","Microsoft":"Trace","Microsoft.AspNetCore":"Debug","System":"Trace"},"Console":{"FormatterName":"json"}},
+            "Serilog":{"MinimumLevel":{"Default":"Verbose"}},
+            "Kestrel":{"AddServerHeader":true,"AllowSynchronousIO":true,"Limits":{"MaxRequestBodySize":90000000,"MaxRequestHeadersTotalSize":100000,"MaxConcurrentConnections":20}},
+            "DetailedErrors":true,"Swagger":{"Enabled":true},"AllowedHosts":"*",
+            "HealthChecks":{"Enabled":true},"Metrics":{"Enabled":true},"OpenTelemetry":{"Enabled":true},
+            "FeatureManagement":{},"ConnectionStrings":{"local":"NONOUTPUT_CANARY"},"Security":{"CredentialStorage":"hashed"}}
+            """);
+        var xml = Infer(InferenceInput.Xml, """
+            <configuration><connectionStrings/><system.web><compilation debug="true" targetFramework="4.8"/>
+            <customErrors mode="Off"/><httpRuntime maxRequestLength="80000"/><trace enabled="true"/></system.web>
+            <system.webServer><httpErrors errorMode="Detailed"/><httpLogging dontLog="true"/>
+            <directoryBrowse enabled="true"/><security><access sslFlags="Ssl"/><requestFiltering allowDoubleEscaping="true">
+            <requestLimits maxAllowedContentLength="90000000"/></requestFiltering>
+            <authentication><anonymousAuthentication enabled="true"/></authentication></security>
+            <aspNetCore stdoutLogEnabled="true" hostingModel="inprocess"/></system.webServer></configuration>
+            """);
+        var text = Infer(InferenceInput.Text, string.Join('\n', new[]
+        {
+            "#Fields: date time", "#Version: 1.0", "local - - [01/Jan/2026] \"GET / HTTP/1.1\" 200",
+            "2026-01-01T10:00:00", "INFO hello", "    at T.Method(", "System.InvalidOperationException: demo",
+            "[section]", "status=ok", "date,level,message", "date	severity	event", "HTTP/1.1 200 OK",
+            "password=NONOUTPUT_CANARY", "credential_storage=plaintext", "$2b$NONOUTPUT_CANARY_LONG"
+        }));
+        var all = new[] { json, xml, text }.SelectMany(result => result.Findings).ToArray();
+        check(ConfigurationInference.Catalog.Count == 50 && all.Select(finding => finding.Id).Distinct().Count() == 50 &&
+            new[] { json, xml, text }.Select(result => result.Findings.Count).SequenceEqual([20, 15, 15]),
+            "Every one of the 50 catalogued inference criteria responds to a representative positive fixture.");
+        check(all.Any(finding => finding is { Id: "J20", Outcome: "DeclaredHashedUnverified" }) &&
+            all.Any(finding => finding is { Id: "T14", Outcome: "DeclaredPlaintextUnverified" }) &&
+            all.Any(finding => finding is { Id: "T15", Outcome: "HashLikeNotVerified" }) &&
+            !JsonSerializer.Serialize(all).Contains("NONOUTPUT_CANARY", StringComparison.Ordinal),
+            "Sensitive markers, explicit storage declarations and hash-like structures never export their inputs or claim verification.");
+        check(Infer(InferenceInput.Text, "credential_storage=hashed\ncredential_storage=plaintext").Findings.Any(finding =>
+                finding is { Id: "T14", Outcome: "AmbiguousDeclaration" }) &&
+            Infer(InferenceInput.Json, """{"Kestrel":{"Limits":{"MaxRequestBodySize":"not a number"}}}""").Findings.Count == 0 &&
+            Infer(InferenceInput.Json, """{"Security":{"CredentialStorage":"hashed","credentialStorage":"plaintext"}}""").Findings.Any(finding =>
+                finding is { Id: "J20", Outcome: "AmbiguousDeclaration" }),
+            "Wrong types and contradictory storage claims are not treated as safe or confirmed.");
+        check(Infer(InferenceInput.Xml, """<!DOCTYPE configuration SYSTEM "file:///never-read"><configuration/>""")
+                is { Coverage: "Malformed", Findings.Count: 0 } &&
+            ConfigurationInference.Check(InferenceInput.Text, new byte[ConfigurationInference.MaximumBytes + 1])
+                is { Coverage: "LimitExceeded", Findings.Count: 0 } &&
+            Infer(InferenceInput.Xml, """<configuration configSource="other.config"/>""")
+                is { Coverage: "ExternalDeclaration", Findings.Count: 0 },
+            "Oversize and external XML input cannot produce inferred findings or follow other sources.");
+
+        var now = DateTimeOffset.UtcNow;
+        var rows = all.TakeLast(3).Select(finding => new Observation("fixture", "inference." + finding.Id,
+            finding.Description, "Bounded configuration inference", now, Unit: finding.Category, ValueStatus: finding.Outcome,
+            EvidenceType: "Inferred", Confidence: "Unverified", Classification: DataClassification.Restricted)).ToArray();
+        var result = new Collection(RunStatus.Success, "Synthetic bounded inference", rows);
+        var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, result.Status,
+            [new(Guid.NewGuid(), new("13", "Application configuration"), now, now, 0, result)]);
+        var directory = Directory.CreateTempSubdirectory("emi-inference-report-fixture-");
+        try
+        {
+            ReportWriter.Write(scan, directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string jsonOutput = File.ReadAllText(Path.Combine(directory.FullName, "summary.json"));
+            check(ReportValidator.LoadSnapshot(directory).Validation.Valid &&
+                html.Contains("<caption>Configuration inference findings</caption>", StringComparison.Ordinal) &&
+                html.Contains("HashLikeNotVerified", StringComparison.Ordinal) &&
+                html.Contains("Data handling", StringComparison.Ordinal) &&
+                jsonOutput.Contains("DeclaredPlaintextUnverified", StringComparison.Ordinal) &&
+                !(html + jsonOutput).Contains("NONOUTPUT_CANARY", StringComparison.Ordinal),
+                "The offline HTML groups normalized evidence statuses without leaking input; JSON stays in its existing schema.");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 
     private static void CheckSafeConfigurationContent(Action<bool, string> check)

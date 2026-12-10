@@ -18,8 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| CONFIG-RULES-50 | Jarvis | 2026-12-10 | src/EMI.Infrastructure.Windows/Collectors/11/{ConfigurationInference,WindowsIisConfigContentReader}.cs, src/EMI.Console/{Program,ScopedIisFolderScan}.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs, tests/ConsoleMenuSmoke.py, docs/config-inference-rules.md, src/EMI.Reporting/ReportWriter.cs; shared DEVELOPMENT-STATUS.md | No log-source ownership, native CI, or ledger edits. |
-| DATA-METADATA-INVENTORY-02 | Jarvis | 2026-12-10 | .github/workflows/data-volume-metadata-approved-fixture.yml, tests/WindowsDataVolumeMetadataFixture.ps1; shared DEVELOPMENT-STATUS.md and docs/data-volume-metadata-inventory.md | Exact accepted one-shot on a new temporary VHD. |
 
 
 
@@ -62,8 +60,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| CONFIG-RULES-50 | In progress | Evaluate 50 defined non-sensitive XML, JSON and text inference rules | Explicit supplied input or separately approved application files. No whole-drive content, raw output, credentials or sensitive values. |
-| DATA-METADATA-INVENTORY-02 | In progress | Verify Windows-volume exclusion and non-Windows metadata scan on one temporary virtual disk | Exact owner approval: one new VHD, two empty files, no other disk changes, same-run cleanup. |
+| CONFIG-RULES-50 | Verified (portable partial) | Evaluate 50 bounded JSON, XML and text criteria and group normalized findings in offline HTML | 20 JSON, 15 XML, 15 TXT; configuration claims, possible sensitive labels and hash-like structures are not verification. No source values, broad traversal or new native content execution. |
+| DATA-METADATA-INVENTORY-02 | Verified (scoped Windows) | Verify Windows-volume exclusion and non-Windows metadata scan on one temporary virtual disk | [Exact job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48531411185/job/149099489998) passed, two empty files and no existing disk changes; virtual disk detached/deleted. One-shot approval consumed. |
 | DATA-METADATA-INVENTORY-01 | Verified (portable partial) | Add opt-in bounded recursive counts on selected fixed non-Windows data roots | Native path pins the checked volume; no Windows-volume access, reparse traversal, protected subtrees, raw paths or contents. No native run; acceptance open. |
 | IIS-PEER-CONTEXT-01 | Verified (portable partial) | Classify approved immediate entries and show coarse purpose counts for same-parent folders | Parent must be independently approved and a direct parent of an included app. No drive root, recursion, reparse traversal, raw names, contents or Windows execution of the new path. |
 | IIS-FOLDER-HINTS-01 | Verified (portable partial) | Connect supplied inert IIS topology to exact CLI-approved application roots | Only confirmed operator paths can enter the scanner; report counts only. No installed IIS queries, real execution or criterion credit. |
@@ -1720,3 +1718,5 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | IIS-FOLDER-HINTS-01 | Add bounded stdin IIS declarations and fail-closed approved-root selection to the CLI | Release clean, 2248 .NET assertions, actual CLI dry-run for matched, foreign, ambiguous and malformed/oversize input, console smoke and rubric passed. Installed IIS root discovery remains open; 187/232 unchanged. |
 | 2026-12-10 | IIS-PEER-CONTEXT-01 | Add opt-in IIS same-parent directory categories and per-file metadata purpose counts | Release clean, 2250 .NET assertions, console dry-run and rubric passed. Foreign ancestors and drive roots rejected; XML requires a matched approved application. 187/232 unchanged. |
 | 2026-12-10 | DATA-METADATA-INVENTORY-01 | Add explicit non-Windows data-root aggregate inventory for Module 19 | Release clean, 2255 .NET assertions, CLI dry-run/rejection smoke and rubric passed. Depth and item budgets, reparse/protected/denied evidence, direct volume identity gating. Native Windows acceptance remains open and 187/232 unchanged. |
+| 2026-12-10 | DATA-METADATA-INVENTORY-02 | Verify active CLI metadata inventory on a disposable non-Windows volume | [Exact Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48531411185/job/149099489998); correct file categories, unchanged input files, valid bundled report, Windows volume excluded and cleanup passed. No rubric change. |
+| 2026-12-10 | CONFIG-RULES-50 | Publish the inference catalog, explicit input command, IIS integration and grouped HTML findings | Release clean, 2260 .NET assertions including positive fixtures for all 50 rules, 99 Python checks, console smoke and rubric passed. Rule signals are opt-in and sanitized; 187/232 unchanged. |

@@ -329,11 +329,56 @@ public static class ReportWriter
         foreach (var status in Enum.GetValues<RunStatus>())
             page.Append("<div><dt>").Append(status).Append("</dt><dd>")
                 .Append(Number(counts.GetValueOrDefault(status))).Append("</dd></div>");
+        static string InferenceOutcomeLabel(string outcome) => outcome switch
+        {
+            "SignalObserved" => "Matching declaration",
+            "InferredFromStructure" => "Structure inferred",
+            "PotentiallySensitiveLabel" => "Potentially sensitive label",
+            "HashLikeNotVerified" => "Hash-like, not verified",
+            "DeclaredPlaintextUnverified" => "Plaintext declared, not verified",
+            "DeclaredHashedUnverified" => "Hashing declared, not verified",
+            "DeclaredEncryptedUnverified" => "Encryption declared, not verified",
+            "DeclaredExternalReferenceUnverified" => "External reference declared, not verified",
+            "AmbiguousDeclaration" => "Ambiguous declaration",
+            "ExternalDeclaration" => "External declaration, not read",
+            _ => "Unverified"
+        };
+        var inference = report.Runs.SelectMany(run => run.Result.Observations)
+            .Where(item => item.Source == "Bounded configuration inference" &&
+                item.Field.StartsWith("inference.", StringComparison.Ordinal) &&
+                item.EvidenceType == "Inferred" && item.Classification == DataClassification.Restricted)
+            .ToArray();
         page.Append("""
             </dl></section>
             <section class="panel" aria-labelledby="findings-heading">
             <h2 id="findings-heading" tabindex="-1" aria-describedby="findings-availability-note">Findings availability</h2>
-            <p id="findings-availability-note">This inventory report does not evaluate findings, severity, or compliance.</p>
+            """);
+        if (inference.Length == 0)
+            page.Append("<p id=\"findings-availability-note\">This inventory report does not evaluate findings, severity, or compliance.</p>");
+        else
+        {
+            page.Append("""
+                <p id="findings-availability-note">Configuration and text inference matches are grouped below. They are declarations or structural hints, not proof of effective settings, secret contents, or protection.</p>
+                <dl class="stats">
+                """);
+            foreach (var group in inference.GroupBy(item => item.Unit ?? "Other").OrderBy(group => group.Key, StringComparer.Ordinal))
+                page.Append("<div><dt>").Append(Bidi(group.Key)).Append("</dt><dd>")
+                    .Append(Number(group.Count())).Append("</dd></div>");
+            page.Append("""
+                </dl><div class="table-scroll" tabindex="0" role="region" aria-label="Configuration inference findings">
+                <table><caption>Configuration inference findings</caption><thead><tr>
+                <th scope="col">Category</th><th scope="col">Input</th><th scope="col">Rule</th>
+                <th scope="col">Finding</th><th scope="col">Evidence status</th></tr></thead><tbody>
+                """);
+            foreach (var item in inference.OrderBy(item => item.Unit, StringComparer.Ordinal).ThenBy(item => item.Field, StringComparer.Ordinal))
+                page.Append("<tr><td>").Append(Bidi(item.Unit ?? "Other")).Append("</td><td>")
+                    .Append(Bidi(item.Entity)).Append("</td><td>").Append(Bidi(item.Field["inference.".Length..]))
+                    .Append("</td><td>").Append(Bidi(Convert.ToString(item.Value, CultureInfo.InvariantCulture) ?? ""))
+                    .Append("</td><td><span class=\"badge\" title=\"").Append(Html(item.ValueStatus)).Append("\">")
+                    .Append(Bidi(InferenceOutcomeLabel(item.ValueStatus))).Append("</span></td></tr>");
+            page.Append("</tbody></table></div>");
+        }
+        page.Append("""
             <p class="eyeline">Execution statuses describe what the scan could observe. Missing, denied and unsupported evidence do not imply a healthy system.</p>
             </section>
             <nav id="module-navigation" class="panel jump module-navigator" aria-labelledby="navigation-heading" tabindex="-1">
