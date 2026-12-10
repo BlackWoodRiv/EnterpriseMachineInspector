@@ -5,7 +5,11 @@ namespace EMI.Application.Analysis;
 public enum ApprovedCertificateStore { LocalMachinePersonal, LocalMachineRoot, Intermediate, WebHosting, TrustedPeople }
 public enum CertificateStoreCoverage { Complete, Partial, AccessDenied, Unavailable }
 public sealed record CertificateStoreObservation(ApprovedCertificateStore Store, CertificateStoreCoverage Coverage,
-    IReadOnlyList<Guid> OpaquePublicCertificateKeys);
+    IReadOnlyList<Guid> OpaquePublicCertificateKeys)
+{
+    /// <summary>Optional source timestamp. Batches without one inherit their supplied snapshot timestamp.</summary>
+    public DateTimeOffset? CapturedAt { get; init; }
+}
 
 /// <summary>Joins supplied opaque public-certificate references across explicitly approved logical stores.</summary>
 public static class CertificateStoreAssociationReport
@@ -14,13 +18,15 @@ public static class CertificateStoreAssociationReport
     private static readonly ApprovedCertificateStore[] Stores = Enum.GetValues<ApprovedCertificateStore>();
 
     public static Collection Project(IReadOnlyCollection<ApprovedCertificateStore> approvedStores,
-        IReadOnlyList<CertificateStoreObservation> supplied, DateTimeOffset evidenceAt)
+        IReadOnlyList<CertificateStoreObservation> supplied, DateTimeOffset evidenceAt, DateTimeOffset? notBefore = null)
     {
         ArgumentNullException.ThrowIfNull(approvedStores);
         ArgumentNullException.ThrowIfNull(supplied);
         if (evidenceAt == default)
             throw new ArgumentOutOfRangeException(nameof(evidenceAt));
         const string guidance = "Supplied public certificate store associations only. No private-key access or trust conclusion.";
+        if (notBefore > evidenceAt)
+            return new(RunStatus.Skipped, guidance, [], "InvalidCertificateStoreScope");
         if (supplied.Count > Stores.Length * 2)
             return new(RunStatus.Partial, guidance, [], "CertificateStoreScopeLimitExceeded");
         var approved = approvedStores.ToHashSet();
@@ -47,7 +53,10 @@ public static class CertificateStoreAssociationReport
             else
             {
                 var value = candidates[0];
-                if (!Enum.IsDefined(value.Coverage) || value.OpaquePublicCertificateKeys is null ||
+                var capturedAt = value.CapturedAt ?? evidenceAt;
+                if (capturedAt == default || capturedAt < notBefore || capturedAt > evidenceAt)
+                    state = "OutsideCaptureWindow";
+                else if (!Enum.IsDefined(value.Coverage) || value.OpaquePublicCertificateKeys is null ||
                     value.OpaquePublicCertificateKeys.Count > MaximumKeysPerStore ||
                     value.OpaquePublicCertificateKeys.Contains(Guid.Empty) ||
                     (value.Coverage is CertificateStoreCoverage.AccessDenied or CertificateStoreCoverage.Unavailable &&

@@ -80,6 +80,33 @@ internal static class WindowsCertificateTests
             bounded.Observations.Any(row => row is { Field: "observedStoreCount", Value: 1 }),
             "An over-budget store remains invalid, while valid independent memberships survive.");
 
+        var freshAt = approval.StartsAt.ToOffset(TimeSpan.FromHours(1));
+        foreach (DateTimeOffset outside in new[] { approval.StartsAt.AddTicks(-1), now.AddTicks(1), default })
+        {
+            input = original with { StoreEvidence = [
+                new(a, CertificateStoreCoverage.Complete, [shared]) { CapturedAt = outside },
+                new(b, CertificateStoreCoverage.Complete, [shared]) { CapturedAt = freshAt },
+                new(denied, CertificateStoreCoverage.AccessDenied, [])
+            ] };
+            var localized = await collector.CollectAsync(default);
+            check(localized.Observations.Any(row => row is
+                    { Entity: "pki.store.WebHosting", Field: "storeCoverage", Value: "OutsideCaptureWindow" }) &&
+                localized.Observations.Any(row => row is
+                    { Entity: "pki.store.WebHosting", Field: "observedPublicCertificateCount", Value: null }) &&
+                localized.Observations.Any(row => row is { Field: "seenIn.Intermediate", Value: true }) &&
+                localized.Observations.Any(row => row is { Field: "observedMultipleStoreReferences", Value: 0 }) &&
+                localized.Observations.All(row => row.Field != "seenIn.WebHosting"),
+                "Early, future and default capture times are not counted as empty or as cross-store matches.");
+        }
+
+        input = original with { StoreEvidence = [
+            new(a, CertificateStoreCoverage.Complete, [shared]) { CapturedAt = freshAt },
+            new(b, CertificateStoreCoverage.Complete, [shared]) { CapturedAt = now }
+        ] };
+        var accepted = await collector.CollectAsync(default);
+        check(accepted.Observations.Any(row => row is { Field: "observedMultipleStoreReferences", Value: 1 }),
+            "The inclusive scope-start and snapshot time accept precise UTC-equivalent observations.");
+
         var late = new ScopedCertificateStoreCollector(approval with { Stores = [a, b] }, (request, token) =>
         {
             clock.Utc = approval.ExpiresAt;

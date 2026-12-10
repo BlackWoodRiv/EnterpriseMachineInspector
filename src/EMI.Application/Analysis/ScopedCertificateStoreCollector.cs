@@ -65,7 +65,7 @@ public sealed class ScopedCertificateStoreCollector(ApprovedCertificateStoreScop
             frozen.Add(row with { OpaquePublicCertificateKeys = copy });
         }
 
-        var projection = CertificateStoreAssociationReport.Project(allowed.Stores, frozen, supplied.CapturedAt);
+        var projection = CertificateStoreAssociationReport.Project(allowed.Stores, frozen, supplied.CapturedAt, allowed.StartsAt);
         var ordinals = new Dictionary<string, string>(StringComparer.Ordinal);
         var observations = projection.Observations.Select(Anonymize).ToArray();
         return new(RunStatus.Partial, Coverage, Array.AsReadOnly(observations), projection.ErrorCode);
