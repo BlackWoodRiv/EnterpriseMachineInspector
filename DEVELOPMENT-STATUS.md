@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REPORT-MODULE-GRID | Jarvis | 2026-12-10 | src/EMI.Reporting/ReportWriter.cs, tests/ReportDashboardBrowserSmoke.cjs, tests/test_report_html_policy.py and report plan docs. | Independent of scoped IIS folder evidence; shared DEVELOPMENT-STATUS.md centrally coordinated. |
 | IIS-FOLDER-CONTEXT-01 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ApprovedIisFolderContextReport.cs, ScopedIisConfigurationCollector.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs, docs/iis-config-source-workflow.md and DEVELOPMENT-STATUS.md. | No APP-16K or FS-19G ownership changes; synthetic only. |
 
 
@@ -61,6 +62,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-MODULE-GRID | In progress | Add accessible per-module evidence search and status filtering to the offline HTML report | Preserve CSP, closed disclosures, keyboard, raw secret exclusions and unrestricted data access without JS or when printing. |
 | IIS-FOLDER-CONTEXT-01 | In progress | Report IIS site and separately approved adjacent folder context from supplied normalized metadata | No drive sweep, file content, names, credentials, endpoints, or default provider. |
 | APP-13-CREDENTIAL-AUDIT | Implemented (portable verification) | Summarize separately approved normalized credential-handling classifications with no values | In-memory synthetic claims and metadata only; no config file reading, credential extraction, hashing or credential values. |
 | DRIVE-ALL-01 | Implemented (portable verification) | Report all known mapped drive letters and types without walking files or touching non-fixed roots | 04.6 related, detection only; fixed-drive metrics unchanged. [Delivery](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c8da210e37ee190b267f52fdd8c413e640858315). |
