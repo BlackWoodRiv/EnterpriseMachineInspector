@@ -59,7 +59,10 @@ async function verifyFragment(page, expected, description, { focus = false } = {
 }
 
 async function verifyNavigation(page, width) {
-    await page.keyboard.press("Tab");
+    if (await page.getByRole("button", { name: "Report navigation" }).isVisible()) {
+        await page.getByRole("button", { name: "Report navigation" }).focus();
+        await page.keyboard.press("Shift+Tab");
+    } else await page.keyboard.press("Tab");
     assert.equal(await page.locator(":focus").getAttribute("class"), "skip-link", "skip link is first in keyboard order");
     await page.keyboard.press("Enter");
     await verifyFragment(page, "#report-main", "keyboard skip reaches and focuses overview", { focus: true });
@@ -520,6 +523,19 @@ async function testContext(browser, fixture, width, javaScriptEnabled) {
             "all module disclosures start closed on the initial render");
         await verifyLayout(page, width);
         let count;
+        if (javaScriptEnabled && width <= 832) {
+            const menu = page.getByRole("button", { name: "Report navigation" });
+            await menu.waitFor();
+            assert.equal(await menu.getAttribute("aria-expanded"), "false", "narrow reports start with navigation collapsed");
+            assert.equal(await page.locator("#report-sidebar").isVisible(), false);
+            await menu.click();
+            assert.equal(await menu.getAttribute("aria-expanded"), "true");
+            assert.equal(await page.locator("#report-sidebar").isVisible(), true);
+            await menu.click();
+            assert.equal(await page.locator("#report-sidebar").isVisible(), false);
+            await menu.click();
+            await page.keyboard.press("Home");
+        }
         if (javaScriptEnabled) {
             await page.locator(ids.filters).waitFor({ state: "visible" });
             await verifyNavigation(page, width);

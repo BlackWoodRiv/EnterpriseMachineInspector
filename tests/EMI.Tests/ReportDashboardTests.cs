@@ -100,8 +100,8 @@ internal static class ReportDashboardTests
                 html.Contains("<dt>Recorded modules</dt><dd>4</dd>") &&
                 html.Contains("<dt>Success</dt><dd>1</dd>") &&
                 html.Contains("<dt>Partial</dt><dd>1</dd>") &&
-                html.Contains("<dt>AccessDenied</dt><dd>1</dd>") &&
-                html.Contains("<dt>NotSupported</dt><dd>1</dd>") &&
+                html.Contains("<dt>Denied</dt><dd>1</dd>") &&
+                html.Contains("<dt>Unsupported</dt><dd>1</dd>") &&
                 html.Contains("<dt>Failed</dt><dd>0</dd>"), "Dashboard: canonical classification and status counts");
             check(html.Contains("class=\"skip-link\" href=\"#report-main\"") &&
                 html.Contains("<main id=\"report-main\"") && html.Contains("aria-labelledby=\"navigation-heading\"") &&

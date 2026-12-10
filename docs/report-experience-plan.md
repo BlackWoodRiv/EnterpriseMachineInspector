@@ -33,6 +33,12 @@ infer desktop acceptance from OOXML parsing or browser print.
 
 ## Offline dashboard redesign
 
+The visual language is inspired by the translucent reporting workspace in
+[Insoftex’s dark dashboard](https://dribbble.com/shots/27523416-Dark-Glassmorphism-Reports-Dashboard-UI)
+and the soft layers of [Miguel Ángel Avila’s design](https://dribbble.com/shots/26136889-Glassmorphism-Dashboard).
+EMI renders its own blue-and-jade surfaces, compact navigation and split overview; it does not load their assets or link to them from generated reports.
+A small-screen navigation button leaves the overview in view by default. Without JavaScript, the sidebar and evidence remain reachable.
+
 - The sidebar puts recorded modules and the scoped **Files & folders** view in one place. A selection focuses the center workspace; module disclosures remain closed until opened. The overview, inventory, and findings remain directly reachable.
 - Inventory cards and grids consume only the current report's present Module 03, 04, and 06 observations. Drive capacity is per drive letter, not per physical disk. The usage meter is omitted when evidence is unavailable or not comparable. Recorded IPs are local configuration, not reachability evidence.
 - Module 19 retains selected non-Windows roots only, metadata counts, coverage caps and exclusions. Nothing here increases collector scope or rescans the system. Without scope evidence, the section says so explicitly.

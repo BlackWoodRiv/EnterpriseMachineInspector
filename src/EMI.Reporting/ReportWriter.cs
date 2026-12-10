@@ -185,8 +185,11 @@ public static partial class ReportWriter
               label: normalize(label.textContent), status: item.dataset.status
             };
           });
+          let activeModule;
           function showSelectedModule() {
-            const selected = modules.find(module => module.item.querySelector("a").hash === location.hash);
+            const selected = location.hash === "#module-navigation" ? activeModule :
+              modules.find(module => module.item.querySelector("a").hash === location.hash);
+            activeModule = selected;
             document.getElementById("report-main").classList.toggle("show-module", Boolean(selected));
             for (const module of modules) {
               module.detail.classList.toggle("inactive-module", Boolean(selected) && module !== selected);
@@ -194,8 +197,8 @@ public static partial class ReportWriter
               if (module === selected) link.setAttribute("aria-current", "location");
               else link.removeAttribute("aria-current");
             }
-            if (selected) {
-              selected.detail.classList.remove("filter-excluded");
+            if (selected) selected.detail.classList.remove("filter-excluded");
+            if (selected && location.hash !== "#module-navigation") {
               // The target may have been display:none when the browser attempted fragment navigation.
               requestAnimationFrame(() => {
                 const target = selected.detail.querySelector("summary");
@@ -419,13 +422,15 @@ public static partial class ReportWriter
             .Append(css).Append("""
             </style></head><body>
             <a class="skip-link" href="#report-main">Skip to report overview</a>
-            <header class="hero"><div class="wrap"><p class="eyebrow">EMI · Offline inventory</p>
-            <h1>Enterprise Machine Inspector</h1>
-            <p>Machine inventory, execution coverage and traceable evidence.</p>
-            <p class="classification">
+            <div class="wrap dashboard-layout">
+            <header class="hero"><div><p class="eyebrow">Offline report · Scan workspace</p>
+            <h1>Enterprise Machine Inspector</h1></div>
+            <div class="hero-actions"><p class="classification">
             """).Append("Classification: ").Append(Html(classification)).Append("""
-            </p></div></header>
-            <div class="wrap dashboard-layout"><aside class="report-sidebar">
+            </p><button id="dashboard-menu" class="dashboard-menu screen-only" type="button" aria-controls="report-sidebar" aria-expanded="true" hidden>Report navigation</button></div></header>
+            <aside class="report-sidebar" id="report-sidebar">
+            <a class="dashboard-brand" href="#overview-heading"><span class="glass-mark" aria-hidden="true">EMI</span>
+            <span>Machine Inspector<small>Inventory workspace</small></span></a>
             <nav class="panel section-index screen-only" aria-label="Report sections"><ul>
             <li><a href="#overview-heading">Scan overview</a></li>
             <li><a href="#machine-overview">Machine inventory</a></li>
@@ -473,8 +478,9 @@ public static partial class ReportWriter
         }
         page.Append("""
             </nav></aside><main id="report-main" tabindex="-1"><div class="overview-panels">
-            <section class="panel" aria-labelledby="overview-heading">
-            <p class="section-kicker">Report summary</p><h2 id="overview-heading" tabindex="-1">Scan overview</h2><dl class="kv"><div><dt>Scan status</dt><dd>
+            <section class="panel overview-lead" aria-labelledby="overview-heading">
+            <p class="section-kicker">Report summary</p><h2 id="overview-heading" tabindex="-1">Scan overview</h2>
+            <p class="eyeline">Review this machine snapshot and see what the scan could verify.</p><dl class="kv"><div><dt>Scan status</dt><dd>
             """).Append(Status(report.Status)).Append("</dd></div><div><dt>Profile</dt><dd>")
             .Append(Bidi(report.Profile)).Append("</dd></div><div><dt>Completed (UTC)</dt><dd><time datetime=\"")
             .Append(Utc(report.CompletedAtUtc)).Append("\">")
@@ -487,7 +493,7 @@ public static partial class ReportWriter
             """);
         AppendInventoryOverview(page, report);
         page.Append("""
-            <section class="panel" aria-labelledby="execution-coverage">
+            <section class="panel overview-coverage" aria-labelledby="execution-coverage">
             <p class="section-kicker">Scope &amp; limitations</p>
             <h2 id="execution-coverage" tabindex="-1" aria-describedby="execution-coverage-scope">Execution coverage</h2>
             <p class="eyeline" id="execution-coverage-scope">Counts describe recorded execution. Modules absent from this report are not counted. Missing, denied, or unsupported evidence is not a finding.</p>
@@ -497,8 +503,11 @@ public static partial class ReportWriter
         var counts = report.Runs.CountBy(run => run.Result.Status).ToDictionary();
         page.Append("<div><dt>Recorded modules</dt><dd>").Append(Number(report.Runs.Count)).Append("</dd></div>");
         foreach (var status in Enum.GetValues<RunStatus>())
-            page.Append("<div><dt>").Append(status).Append("</dt><dd>")
+        {
+            string label = status switch { RunStatus.NotSupported => "Unsupported", RunStatus.AccessDenied => "Denied", _ => status.ToString() };
+            page.Append("<div><dt>").Append(label).Append("</dt><dd>")
                 .Append(Number(counts.GetValueOrDefault(status))).Append("</dd></div>");
+        }
         page.Append("</dl>");
         if (report.Runs.Count > 0)
         {
