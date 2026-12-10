@@ -24,6 +24,11 @@ jobs:
           "$RUNNER_TEMP/emi-schema/bin/python" -m pip install -r tests/schema-requirements.txt
           "$RUNNER_TEMP/emi-schema/bin/python" tests/ReportSchemaSmoke.py "$RUNNER_TEMP/emi-summary.json"
       - run: python3 tests/ConsoleMenuSmoke.py dotnet src/EMI.Console/bin/Release/net10.0/emi.dll
+      - name: Verify scoped synthetic inventory adapters
+        run: |
+          dotnet run --project tests/EMI.ScopedDatabase.Fixtures -c Release
+          dotnet run --project tests/EMI.ScopedVirtualization.Fixtures -c Release
+          dotnet run --project tests/EMI.ScopedContainer.Fixtures -c Release
 
   windows-smoke:
     runs-on: windows-2022
