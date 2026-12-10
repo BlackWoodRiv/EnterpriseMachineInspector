@@ -4,6 +4,9 @@ using EMI.Domain;
 
 namespace EMI.Application;
 
+/// <summary>Processed includes completed, failed, unsupported, or cancelled module results.</summary>
+public readonly record struct ScanProgress(int Processed, int Total, string? ActiveModule);
+
 public sealed class Scanner
 {
     private readonly CollectorRegistry registry;
@@ -21,12 +24,13 @@ public sealed class Scanner
 
     public async Task<ScanReport> ScanAsync(
         string machineId, string profile, IReadOnlyList<CollectorDescriptor> plan,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, Action<ScanProgress>? progress = null)
     {
         var started = clock.GetUtcNow();
         var runs = new List<CollectorRun>();
         foreach (var descriptor in plan)
         {
+            progress?.Invoke(new(runs.Count, plan.Count, descriptor.Name));
             var runStarted = clock.GetUtcNow();
             var timer = Stopwatch.StartNew();
             var collector = registry.Find(descriptor.Id);
@@ -35,6 +39,7 @@ public sealed class Scanner
                 timer.Elapsed.TotalMilliseconds, result));
         }
 
+        progress?.Invoke(new(runs.Count, plan.Count, null));
         var status = cancellationToken.IsCancellationRequested || runs.Any(run => run.Result.Status == RunStatus.Cancelled)
             ? RunStatus.Cancelled
             : runs.All(run => run.Result.Status == RunStatus.Success) ? RunStatus.Success : RunStatus.Partial;

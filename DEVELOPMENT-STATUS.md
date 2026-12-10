@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| CONSOLE-UX-PROGRESS-01 | Jarvis | 2026-12-10 | src/EMI.Console/{Program,ConsoleMenu,ConsoleScanDisplay}.cs, src/EMI.Application/Scanner.cs, tests/EMI.Tests/Program.cs, tests/ConsoleMenuSmoke.py, README.md; shared DEVELOPMENT-STATUS.md | Preserve scripts, cursor safety, collector boundaries and ledger. |
 
 
 
@@ -70,7 +69,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| CONSOLE-UX-PROGRESS-01 | In progress | Add numbered profile choices, full-scan scope explanation, terminal colors and actual collection/report progress | Interactive only, plain fallback; no hidden scope expansion or report schema changes. |
+| CONSOLE-UX-PROGRESS-01 | Verified (portable partial) | Add numbered profiles, terminal styling and real collection/report progress | Actual scanner counts, separate report-generation stage, explicit full-scan scope, NO_COLOR fallback; scripted output and report schema unchanged. |
 | DOC-W100-SNAPSHOT-01 | Verified | Reconcile Wave 100 delivery snapshot against the canonical rubric and current hosted evidence | Four exact accepted criteria and four hosted runs verified; planning baseline and all 100 tasks preserved. |
 | REPORT-INFERENCE-BASIS-01 | Verified (portable partial) | Explain the input format, rule signal and method beside every matched configuration finding | Fixed catalog evidence only, no raw source values, no new file reads, and no schema or rubric change. |
 | DATA-INVENTORY-SECTION-01 | Verified (portable partial) | Add menu option 7 and an independent drive coverage section within Module 19 | Existing 20,000-entry/12-level limits and Windows exclusion remain. Report shows coverage gaps without raw paths or contents. |
@@ -1745,3 +1744,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | DATA-INVENTORY-SECTION-01 | Expose the bounded existing inventory in the menu and offline HTML | Release clean, 2264 .NET assertions, menu decline/preview, HTML policy and rubric passed. No new native read. |
 | 2026-12-10 | REPORT-INFERENCE-BASIS-01 | Add the per-finding input and decision basis to the HTML | Tests preserve all 50 rules, separate hash shape from verified storage, and escape all presentation. Canonical JSON schema and 187/232 unchanged. |
 | 2026-12-10 | DOC-W100-SNAPSHOT-01 | Reconcile 183/232 planning baseline with the 187/232 current checkpoint | Four exact job conclusions verified; queue intact; canonical rubric and 45 open criteria reconciled. No adoption of reserved APP-16K or new criterion credit. |
+| 2026-12-10 | CONSOLE-UX-PROGRESS-01 | Redesign interactive scan choice and show actual processing and report stages | Release clean, 2265 .NET assertions, colored/plain terminal and full-scan decline fixtures, CLI smoke and rubric passed. No native scan executed; 187/232 unchanged. |

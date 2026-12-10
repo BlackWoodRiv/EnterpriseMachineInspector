@@ -330,13 +330,22 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     {
         var parent = ValidateOutputParent(output ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         var scanner = new Scanner(registry, TimeProvider.System);
-        var report = await scanner.ScanAsync(MachineId(), selectedProfile, plan, cancellation.Token);
-        var destination = CreatePrivateDirectory(parent, report.ScanId);
-        ReportWriter.Write(report, destination);
+        ScanReport report;
+        DirectoryInfo destination;
+        await using (var display = interactive ? new ConsoleScanDisplay() : null)
+        {
+            display?.SetStage("Collecting local inventory...");
+            report = await scanner.ScanAsync(MachineId(), selectedProfile, plan, cancellation.Token,
+                display is null ? null : display.CollectionProgress);
+            display?.SetStage("Generating HTML and JSON report, manifest and checksums...");
+            destination = CreatePrivateDirectory(parent, report.ScanId);
+            ReportWriter.Write(report, destination);
+        }
         if (interactive)
         {
-            Console.WriteLine($"Scan status: {report.Status}");
-            Console.WriteLine($"Report: {destination.FullName}");
+            ConsoleTheme.WriteLine($"Scan status: {report.Status}",
+                report.Status == RunStatus.Success ? ConsoleColor.Green : ConsoleColor.Yellow);
+            ConsoleTheme.WriteLine($"Report ready: {destination.FullName}", ConsoleColor.Cyan);
         }
         else
         {

@@ -55,6 +55,15 @@ Check(report.Runs[1].Result is { Status: RunStatus.Failed, ErrorCode: "Collector
 Check(report.Runs[2].Result.Status == RunStatus.AccessDenied, "Read denial classified");
 Check(report.Runs.Skip(3).All(run => run.Result.Status == RunStatus.NotSupported), "Pending coverage explicit");
 
+var progressEvents = new List<ScanProgress>();
+var progressPlan = descriptors.Take(2).ToArray();
+var progressFixture = await scanner.ScanAsync("fixture", "custom", progressPlan, default, progressEvents.Add);
+Check(progressEvents.SequenceEqual([
+        new ScanProgress(0, 2, progressPlan[0].Name),
+        new ScanProgress(1, 2, progressPlan[1].Name),
+        new ScanProgress(2, 2, null)
+    ]) && progressFixture.Runs[1].Result.Status == RunStatus.Failed,
+    "Scan progress reports actual processed results, including unsuccessful collectors, without claiming success.");
 var complete = await scanner.ScanAsync("fixture", "custom", [success.Descriptor], default);
 Check(complete.Status == RunStatus.Success, "Successful plan reports Success");
 var cancelled = await scanner.ScanAsync("fixture", "quick", descriptors, new CancellationToken(true));

@@ -1,3 +1,4 @@
+using System.Globalization;
 using EMI.Application;
 using EMI.Infrastructure.Windows.Collectors;
 
@@ -7,26 +8,24 @@ internal static class ConsoleMenu
     {
         while (true)
         {
+            ConsoleTheme.WriteLine(ConsoleTheme.Decorated ? "╔════════════════════════════════════════════════════════╗" : "+--------------------------------------------------------+", ConsoleColor.Cyan);
+            ConsoleTheme.WriteLine("  EMI  |  Enterprise Machine Inspector", ConsoleColor.Cyan);
+            Console.WriteLine("  Local Windows inventory · Read-only collection · Offline reports");
+            ConsoleTheme.WriteLine(ConsoleTheme.Decorated ? "╚════════════════════════════════════════════════════════╝" : "+--------------------------------------------------------+", ConsoleColor.Cyan);
+            ConsoleTheme.WriteLine("  SCAN AND PREVIEW", ConsoleColor.Yellow);
             Console.WriteLine("""
-
-                +--------------------------------------------------------+
-                | EMI | Enterprise Machine Inspector                     |
-                | Read-only local Windows inventory and report review    |
-                +--------------------------------------------------------+
-
-                  SCAN AND PREVIEW
-                  1. Scan a profile          Preview and confirm a preset scope
-                  2. Scan selected modules   Preview and confirm a custom scope
-                  3. Preview a profile       Show the scope without scanning
-
-                  INSPECT
+                  1. Scan a profile            Choose from numbered profiles
+                  2. Scan selected modules     Preview and confirm a custom scope
+                  3. Preview a profile         Show the scope without scanning
+                """);
+            ConsoleTheme.WriteLine("  INSPECT", ConsoleColor.Yellow);
+            Console.WriteLine("""
                   4. Module delivery progress  Show evidence across all 40 modules
                   5. Check local permissions   Show current access and capabilities
-
-                  DATA INVENTORY
-                  7. Inspect a data drive   Module 19; explicit metadata-only scope
-
-                  SAVED REPORTS
+                  7. Inspect a data drive      Module 19; explicit metadata-only scope
+                """);
+            ConsoleTheme.WriteLine("  SAVED REPORTS", ConsoleColor.Yellow);
+            Console.WriteLine("""
                   6. Validate an existing report  Check the saved files and hashes
                   0. Exit
                 """);
@@ -72,19 +71,32 @@ internal static class ConsoleMenu
 
     private static string? ReadProfile()
     {
-        Console.WriteLine(string.Join(", ", Catalog.NamedProfiles));
-        Console.Write("Profile (Enter for quick): ");
-        var input = Console.ReadLine();
-        if (input is null)
-            return null;
-
-        string profile = input.Trim().ToLowerInvariant();
-        if (profile.Length == 0)
-            return "quick";
-        if (Catalog.IsNamedProfile(profile))
-            return profile;
-
-        Console.WriteLine("Unknown profile.");
+        string[] profiles = ["quick", "full", .. Catalog.NamedProfiles.Where(profile => profile is not ("quick" or "full"))];
+        ConsoleTheme.WriteLine("SCAN PROFILES", ConsoleColor.Cyan);
+        for (int i = 0; i < profiles.Length; i++)
+        {
+            string profile = profiles[i];
+            string title = profile switch
+            {
+                "quick" => "Quick inventory",
+                "full" => "Full scan",
+                "deep" => "Deep profile",
+                _ => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(profile) + " profile"
+            };
+            ConsoleTheme.WriteLine(FormattableString.Invariant(
+                $"  {i + 1,2}. {title,-21} {Catalog.ForProfile(profile).Count,2} modules"),
+                profile == "full" ? ConsoleColor.Yellow : ConsoleColor.Cyan);
+        }
+        Console.WriteLine("Full scan selects all 40 catalog modules. It runs available read-only collectors and labels unsupported or denied coverage.");
+        Console.WriteLine("Full does not enable special file or drive scans, network probes, or extra permissions.");
+        Console.Write("Profile number (Enter for quick, 0 to cancel): ");
+        var input = Console.ReadLine()?.Trim();
+        if (input is null or "0") return null;
+        if (input.Length == 0) return "quick";
+        if (int.TryParse(input, NumberStyles.None, CultureInfo.InvariantCulture, out int index) &&
+            index > 0 && index <= profiles.Length)
+            return profiles[index - 1];
+        Console.WriteLine("Choose the number shown beside a profile.");
         return null;
     }
 
@@ -136,6 +148,8 @@ internal static class ConsoleMenu
         if (await runCommand(["plan", .. selection], true) != 0)
             return;
 
+        if (selection is ["--profile", "full"])
+            ConsoleTheme.WriteLine("Full scan covers the catalog, not the entire disk or every system capability.", ConsoleColor.Yellow);
         Console.Write("Start this local read-only scan? [y/N]: ");
         if (!string.Equals(Console.ReadLine()?.Trim(), "y", StringComparison.OrdinalIgnoreCase))
             return;
