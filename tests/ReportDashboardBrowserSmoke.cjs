@@ -396,7 +396,7 @@ async function verifyMixedDirection(page, width) {
     assert.equal(await value.evaluate(node => getComputedStyle(node).direction), "rtl",
         "the value adopts its own direction without changing English table headers");
     const table = detail.getByRole("table", { name: "Recorded observations" });
-    assert.equal(await table.getByRole("columnheader", { name: "Value" }).evaluate(node =>
+    assert.equal(await table.getByRole("columnheader", { name: "Value", exact: true }).evaluate(node =>
         getComputedStyle(node).direction), "ltr");
     await verifyLayout(page, width, true);
     await detail.locator("summary").click();
