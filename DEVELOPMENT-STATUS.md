@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REPORT-EXECUTIVE-EVIDENCE-01 | Jarvis | 2026-12-10 | src/EMI.Reporting/{DashboardExecutiveBrief,DashboardGlass,ReportWriter}.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/ReportDashboardBrowserSmoke.cjs, docs/report-experience-plan.md; shared: DEVELOPMENT-STATUS.md | No collector, schema, CI workflow or scope changes. |
 
 
 
@@ -69,6 +70,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-EXECUTIVE-EVIDENCE-01 | In progress | Add Acunetix-inspired executive brief and stable links from normalized findings to module evidence | No inferred severity, compliance, unrestricted scans or raw source values. |
 | REPORT-PRISM-WORKSPACE-01 | Verified (portable and Chromium) | Rebuild visual workspace with deep blue/jade translucent panels, split overview, and narrow-screen navigation | Preserve offline/print/keyboard/table search and existing Windows smoke hooks. |
 | QA-SOFTWARE-JSON-01 | Verified (portable partial) | Validate rejected inventory counts at their JSON value, not as substrings in random identifiers | Ordinary run 48543498850/job 149141432668 failed the broad substring check. |
 | DASHBOARD-WINDOWS-SMOKE-01 | Verified (portable partial) | Update Windows smoke's packaged report assertions to the redesigned dashboard | Ordinary run 48543145560/job 149140196554 expected obsolete navigation labels after a successful scan. |
