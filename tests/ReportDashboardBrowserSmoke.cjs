@@ -49,11 +49,20 @@ async function verifyLayout(page, width, evidenceOpen = false) {
             "open mobile evidence can scroll locally");
 }
 
+async function verifyFragment(page, expected, description, { focus = false } = {}) {
+    // A keyboard activation can return before the browser commits a same-document navigation.
+    await page.waitForFunction(({ hash, checkFocus }) => location.hash === hash &&
+        (!checkFocus || document.activeElement?.id === hash.slice(1)),
+        { hash: expected, checkFocus: focus }, { timeout: 5000 }).catch(error => {
+        throw new Error(description, { cause: error });
+    });
+}
+
 async function verifyNavigation(page, width) {
     await page.keyboard.press("Tab");
     assert.equal(await page.locator(":focus").getAttribute("class"), "skip-link", "skip link is first in keyboard order");
     await page.keyboard.press("Enter");
-    assert.equal(new URL(page.url()).hash, "#report-main", "keyboard skip reaches overview");
+    await verifyFragment(page, "#report-main", "keyboard skip reaches and focuses overview", { focus: true });
 
     assert.equal(await page.locator(ids.detail + "[open]").count(), 0, "all disclosures start closed");
     const link = page.locator(ids.navigation + " a").first();
@@ -64,8 +73,7 @@ async function verifyNavigation(page, width) {
     const body = detail.locator(".module-body");
 
     await link.click();
-    assert.equal(new URL(page.url()).hash, target, "navigation reaches module disclosure");
-    await page.waitForFunction(hash => document.activeElement?.id === hash.slice(1), target, { timeout: 5000 });
+    await verifyFragment(page, target, "navigation reaches the focused module disclosure", { focus: true });
     assert.equal(await detail.getAttribute("open"), null, "jump must not open the target");
     assert.equal(await body.isVisible(), false, "evidence remains hidden after the jump");
 
@@ -80,14 +88,13 @@ async function verifyNavigation(page, width) {
         "table retains its native caption and role");
     await verifyLayout(page, width, true);
     await body.getByRole("link", { name: "Back to module navigation" }).click();
-    assert.equal(new URL(page.url()).hash, "#module-navigation", "back link reaches the navigation panel");
+    await verifyFragment(page, "#module-navigation", "back link reaches the navigation panel");
 
     await summary.click();
     assert.equal(await detail.getAttribute("open"), null, "native disclosure can close again");
     await link.focus();
     await page.keyboard.press("Enter");
-    assert.equal(new URL(page.url()).hash, target, "keyboard activates the same jump target");
-    await page.waitForFunction(hash => document.activeElement?.id === hash.slice(1), target, { timeout: 5000 });
+    await verifyFragment(page, target, "keyboard activates the same focused jump target", { focus: true });
     assert.equal(await detail.getAttribute("open"), null, "keyboard jump also leaves evidence closed");
     await page.keyboard.press("Enter");
     assert.equal(await detail.getAttribute("open"), "", "a second, explicit Enter opens the focused summary");
