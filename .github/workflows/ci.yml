@@ -29,6 +29,7 @@ jobs:
           dotnet run --project tests/EMI.ScopedDatabase.Fixtures -c Release
           dotnet run --project tests/EMI.ScopedVirtualization.Fixtures -c Release
           dotnet run --project tests/EMI.ScopedContainer.Fixtures -c Release
+          dotnet run --project tests/EMI.ScopedSecurity.Fixtures -c Release
 
   windows-smoke:
     runs-on: windows-2022
