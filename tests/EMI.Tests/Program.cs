@@ -193,6 +193,7 @@ ScanBudgetPolicyTests.Run(Check);
 ConfigurationPresencePrecedenceTests.Run(Check);
 ScopedConfigurationParsingTests.Run(Check);
 ConfigurationSourceOwnershipTests.Run(Check);
+await ScopedFileIdentityTests.RunAsync(Check);
 DatabaseProviderCoverageTests.Run(Check);
 EventRetentionWindowTests.Run(Check);
 AclEntryEvidenceTests.Run(Check);
