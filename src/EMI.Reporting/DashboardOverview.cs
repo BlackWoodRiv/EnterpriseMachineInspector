@@ -48,7 +48,12 @@ public static partial class ReportWriter
                 " <strong>" + value + "% used</strong>";
         }
         void Metric(string title, string value, string note) => page.Append("<div class=\"metric\"><dt>")
-            .Append(title).Append("</dt><dd>").Append(Bidi(value)).Append("<span class=\"meta\">")
+            .Append(ReportIcon(title switch
+            {
+                "Processor model" or "CPU model" or "Installed RAM" => "chip",
+                "Drive letters observed" => "drive",
+                _ => "network"
+            })).Append(title).Append("</dt><dd>").Append(Bidi(value)).Append("<span class=\"meta\">")
             .Append(Encode(note)).Append("</span></dd></div>");
         void Row(params string[] values)
         {
@@ -64,7 +69,7 @@ public static partial class ReportWriter
         long? usable = Integral(Field(hardware["memory"], "usablePhysical"));
         long? available = Integral(Field(hardware["memory"], "availablePhysical"));
         page.Append("<section class=\"panel inventory-overview\" aria-labelledby=\"machine-overview\">" +
-            "<p class=\"section-kicker\">Inventory · at a glance</p><h2 id=\"machine-overview\" tabindex=\"-1\">Machine inventory</h2>" +
+            "<p class=\"section-kicker\">Inventory · at a glance</p><h2 id=\"machine-overview\" tabindex=\"-1\">" + ReportIcon("chip") + "Machine inventory</h2>" +
             "<p class=\"eyeline\">From the current scan only. An unavailable measurement is not a zero.</p><dl class=\"inventory-metrics\">");
         Metric("CPU model", Text(Field(hardware["cpu:0"], "modelName")), "Cores: " +
             Count(Integral(Field(hardware["cpu"], "systemPhysicalCoreCount"))) + " · Logical: " +
@@ -78,7 +83,7 @@ public static partial class ReportWriter
         page.Append("</dl></section>");
 
         page.Append("<section class=\"panel\" aria-labelledby=\"storage-overview\"><p class=\"section-kicker\">Inventory · storage</p>" +
-            "<h2 id=\"storage-overview\" tabindex=\"-1\">Drive capacity</h2>" +
+            "<h2 id=\"storage-overview\" tabindex=\"-1\">" + ReportIcon("drive") + "Drive capacity</h2>" +
             "<p class=\"eyeline\">Drive letters are not physical disk counts. Usage is shown only when capacity and free space are comparable.</p>");
         var volumes = storage.Where(group => DriveRoot(group.Key) &&
                 group.Any(row => row.Field is "capacity" or "free" or "driveRootReady"))
@@ -110,7 +115,7 @@ public static partial class ReportWriter
             CloseGrid(page);
         }
         page.Append("</section><section class=\"panel\" aria-labelledby=\"network-overview\"><p class=\"section-kicker\">Inventory · networking</p>" +
-            "<h2 id=\"network-overview\" tabindex=\"-1\">Network interfaces &amp; IP</h2>" +
+            "<h2 id=\"network-overview\" tabindex=\"-1\">" + ReportIcon("network") + "Network interfaces &amp; IP</h2>" +
             "<p class=\"eyeline\">Local configuration recorded by the scan; link state is not a reachability test. No live lookup.</p>");
         var adapters = network.Where(group => group.Key.StartsWith("adapter:", StringComparison.Ordinal) &&
                 group.Any(row => row.Field is "name" or "interfaceType" or "operationalStatus"))
@@ -118,39 +123,44 @@ public static partial class ReportWriter
         if (adapters.Count == 0) page.Append("<p>No interface detail was recorded.</p>");
         else
         {
-            OpenGrid(page, "adapter-summary", "Network interfaces", ["Interface", "Type", "Link state", "Reported speed", "IPv4 DHCP"]);
-            foreach (var adapter in adapters.Values)
-            {
-                long? speed = Integral(Field(adapter, "linkSpeed"));
-                Row(Text(Field(adapter, "name")), Text(Field(adapter, "interfaceType")),
-                    Text(Field(adapter, "operationalStatus")), speed is > 0 ?
-                        (speed.Value / 1e6).ToString("0.###", CultureInfo.InvariantCulture) + " Mbps" : "Not recorded",
-                    Field(adapter, "ipv4DhcpEnabled") is bool dhcp ? (dhcp ? "Enabled" : "Disabled") : "Not recorded");
-            }
-            CloseGrid(page);
-
-            bool opened = false;
+            var addresses = new Dictionary<string, List<(string Role, string Family, string Address, long? Prefix)>>(StringComparer.Ordinal);
             foreach (var rows in network)
             {
                 if (Field(rows, "address") is not string address || !IPAddress.TryParse(address, out var ip) || ip.ToString() != address)
                     continue;
-                // Recover the recorded role from the collector's entity contract, but do not expose the adapter ID.
+                // Validate the association using the internal adapter key; do not copy it into the table.
                 int split = rows.Key.LastIndexOf('/');
                 if (split < 0 || !rows.Key.AsSpan(split + 1).SequenceEqual(address)) continue;
                 int roleStart = split > 0 ? rows.Key.LastIndexOf('/', split - 1) : -1;
-                if (roleStart < 0 || !adapters.TryGetValue(rows.Key[..roleStart], out var adapter)) continue;
+                if (roleStart < 0) continue;
+                var key = rows.Key[..roleStart];
+                if (!adapters.ContainsKey(key)) continue;
                 string family = ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? "IPv4" : "IPv6";
                 long? prefix = Integral(Field(rows, "prefixLength"));
                 if (prefix > (family == "IPv4" ? 32 : 128)) prefix = null;
-                if (!opened)
-                {
-                    OpenGrid(page, "address-summary", "Recorded IP addresses", ["Interface", "Role", "Family", "Address", "Prefix length"]);
-                    opened = true;
-                }
-                Row(Text(Field(adapter, "name")), rows.Key[(roleStart + 1)..split], family, address, Count(prefix));
+                if (!addresses.TryGetValue(key, out var records))
+                    addresses.Add(key, records = []);
+                records.Add((rows.Key[(roleStart + 1)..split], family, address, prefix));
             }
-            if (opened) CloseGrid(page);
-            else page.Append("<p>No IP address details were recorded.</p>");
+
+            OpenGrid(page, "adapter-summary", "Network interfaces and addresses",
+                ["Interface", "Address", "Prefix", "Family", "Role", "Type", "Link state", "Reported speed", "IPv4 DHCP"]);
+            foreach (var (key, adapter) in adapters)
+            {
+                long? speed = Integral(Field(adapter, "linkSpeed"));
+                string name = Text(Field(adapter, "name")), type = Text(Field(adapter, "interfaceType"));
+                string link = Text(Field(adapter, "operationalStatus"));
+                string rate = speed is > 0 ? (speed.Value / 1e6).ToString("0.###", CultureInfo.InvariantCulture) + " Mbps" : "Not recorded";
+                string dhcp = Field(adapter, "ipv4DhcpEnabled") is bool enabled
+                    ? (enabled ? "Enabled" : "Disabled") : "Not recorded";
+                if (addresses.TryGetValue(key, out var records))
+                {
+                    foreach (var (role, family, address, prefix) in records)
+                        Row(name, address, Count(prefix), family, role, type, link, rate, dhcp);
+                }
+                else Row(name, "No address recorded", "—", "—", "—", type, link, rate, dhcp);
+            }
+            CloseGrid(page);
         }
         page.Append("</section>");
     }

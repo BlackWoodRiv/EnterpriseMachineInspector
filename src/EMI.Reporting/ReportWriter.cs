@@ -463,22 +463,32 @@ public static partial class ReportWriter
             <a class="dashboard-brand" href="#overview-heading"><span class="glass-mark" aria-hidden="true">EMI</span>
             <span>Machine Inspector<small>Inventory workspace</small></span></a>
             <nav class="panel section-index screen-only" aria-label="Report sections"><ul>
-            <li><a href="#overview-heading">Scan overview</a></li>
-            <li><a href="#executive-brief">Executive brief</a></li>
-            <li><a href="#machine-overview">Machine inventory</a></li>
-            <li><a href="#storage-overview">Drive capacity</a></li>
-            <li><a href="#network-overview">Network &amp; IP</a></li>
-            <li><a href="#execution-coverage" aria-describedby="execution-coverage-scope">Execution coverage</a></li>
             """);
+        foreach (var (anchor, label, icon, description) in new (string, string, string, string?)[]
+        {
+            ("overview-heading", "Scan overview", "overview", null),
+            ("executive-brief", "Executive brief", "brief", null),
+            ("machine-overview", "Machine inventory", "chip", null),
+            ("storage-overview", "Drive capacity", "drive", null),
+            ("network-overview", "Network & IP", "network", null),
+            ("execution-coverage", "Execution coverage", "coverage", "execution-coverage-scope"),
+            ("findings-heading", "Findings availability", "search", "findings-availability-note")
+        })
+        {
+            page.Append("<li><a href=\"#").Append(anchor).Append('"');
+            if (description is not null) page.Append(" aria-describedby=\"").Append(description).Append('"');
+            page.Append('>').Append(Html(label)).Append(ReportIcon(icon)).Append("</a></li>");
+        }
         page.Append("""
-            <li><a href="#findings-heading" aria-describedby="findings-availability-note">Findings availability</a></li>
             </ul></nav>
-            """);
-        page.Append("""
             <nav id="module-navigation" class="panel jump module-navigator" aria-labelledby="navigation-heading" tabindex="-1">
-            <h2 id="navigation-heading">Modules</h2>
+            <h2 id="navigation-heading">
+            """).Append(ReportIcon("layers")).Append("""
+            Modules</h2>
             <p class="eyeline">Choose a module to show its details in the report.</p>
-            <a class="data-root-link" href="#data-drive-heading" aria-describedby="data-drive-scope"><span class="module-id">19</span> Files &amp; folders</a>
+            <a class="data-root-link" href="#data-drive-heading" aria-describedby="data-drive-scope">
+            """).Append(ReportIcon("folder")).Append("""
+            <span class="module-id">19</span> Files &amp; folders</a>
             """);
         if (report.Runs.Count == 0)
             page.Append("<p>No module results were recorded.</p>");
@@ -501,7 +511,8 @@ public static partial class ReportWriter
             {
                 var run = report.Runs[i];
                 page.Append("<li data-status=\"").Append(run.Result.Status).Append("\"><a href=\"#")
-                    .Append(Anchor(i)).Append("\"><span class=\"module-label\"><span class=\"module-id\">")
+                    .Append(Anchor(i)).Append("\"><span class=\"module-label\">").Append(ModuleIcon(run.Collector.Id))
+                    .Append("<span class=\"module-id\">")
                     .Append(Bidi(run.Collector.Id)).Append("</span> <span class=\"module-name\">")
                     .Append(Bidi(run.Collector.Name)).Append("</span></span>")
                     .Append(Status(run.Result.Status)).Append("</a></li>");
@@ -511,7 +522,9 @@ public static partial class ReportWriter
         page.Append("""
             </nav></aside><main id="report-main" tabindex="-1"><div class="overview-panels">
             <section class="panel overview-lead" aria-labelledby="overview-heading">
-            <p class="section-kicker">Report summary</p><h2 id="overview-heading" tabindex="-1">Scan overview</h2>
+            <p class="section-kicker">Report summary</p><h2 id="overview-heading" tabindex="-1">
+            """).Append(ReportIcon("overview")).Append("""
+            Scan overview</h2>
             <p class="eyeline">Review this machine snapshot and see what the scan could verify.</p><dl class="kv"><div><dt>Scan status</dt><dd>
             """).Append(Status(report.Status)).Append("</dd></div><div><dt>Profile</dt><dd>")
             .Append(Bidi(report.Profile)).Append("</dd></div><div><dt>Completed (UTC)</dt><dd><time datetime=\"")
@@ -528,7 +541,9 @@ public static partial class ReportWriter
         page.Append("""
             <section class="panel overview-coverage" aria-labelledby="execution-coverage">
             <p class="section-kicker">Scope &amp; limitations</p>
-            <h2 id="execution-coverage" tabindex="-1" aria-describedby="execution-coverage-scope">Execution coverage</h2>
+            <h2 id="execution-coverage" tabindex="-1" aria-describedby="execution-coverage-scope">
+            """).Append(ReportIcon("coverage")).Append("""
+            Execution coverage</h2>
             <p class="eyeline" id="execution-coverage-scope">Counts describe recorded execution. Modules absent from this report are not counted. Missing, denied, or unsupported evidence is not a finding.</p>
             <dl class="stats">
             """);
@@ -556,7 +571,9 @@ public static partial class ReportWriter
         page.Append("""
             <section class="panel data-root-panel" aria-labelledby="data-drive-heading">
             <p class="section-kicker">Module 19 · Data inventory</p>
-            <h2 id="data-drive-heading" tabindex="-1" aria-describedby="data-drive-scope">Files &amp; folders</h2>
+            <h2 id="data-drive-heading" tabindex="-1" aria-describedby="data-drive-scope">
+            """).Append(ReportIcon("folder")).Append("""
+            Files &amp; folders</h2>
             <p class="eyeline" id="data-drive-scope">Selected data roots only. Windows volumes are excluded. File contents and raw paths are not included. Unrecorded counts do not mean zero.</p>
             """);
         if (dataRuns.Length == 0)
@@ -641,7 +658,9 @@ public static partial class ReportWriter
                 item => (string)item.Value!);
         page.Append("""
             <section class="panel" aria-labelledby="findings-heading">
-            <h2 id="findings-heading" tabindex="-1" aria-describedby="findings-availability-note">Findings availability</h2>
+            <h2 id="findings-heading" tabindex="-1" aria-describedby="findings-availability-note">
+            """).Append(ReportIcon("search")).Append("""
+            Findings availability</h2>
             """);
         if (inference.Length == 0)
             page.Append("<p id=\"findings-availability-note\">This inventory report does not evaluate findings, severity, or compliance.</p>");
@@ -705,7 +724,9 @@ public static partial class ReportWriter
             """);
         page.Append("""
             <section class="module-workspace" aria-labelledby="module-heading"><div class="workspace-heading">
-            <h2 id="module-heading" tabindex="-1">Module details</h2><a class="screen-only all-modules" href="#module-heading">Show all modules</a></div>
+            <h2 id="module-heading" tabindex="-1">
+            """).Append(ReportIcon("layers")).Append("""
+            Module details</h2><a class="screen-only all-modules" href="#module-heading">Show all modules</a></div>
             """);
         if (report.Runs.Count == 0)
             page.Append("<p>No observation detail is available.</p>");
@@ -716,11 +737,26 @@ public static partial class ReportWriter
         {
             var run = report.Runs[i];
             page.Append("<details class=\"module\"><summary id=\"").Append(Anchor(i)).Append("\" tabindex=\"0\">")
-                .Append(Bidi(run.Collector.Id)).Append(" · ").Append(Bidi(run.Collector.Name))
+                .Append(ModuleIcon(run.Collector.Id)).Append(Bidi(run.Collector.Id)).Append(" · ").Append(Bidi(run.Collector.Name))
                 .Append(Status(run.Result.Status)).Append("</summary><div class=\"module-body\">")
                 .Append("<p class=\"jump\"><a href=\"#module-navigation\">Back to module navigation</a></p>")
                 .Append("<p><strong>Coverage:</strong> ").Append(Bidi(run.Result.Coverage)).Append("</p><p class=\"meta\">Collector version: ")
                 .Append(Bidi(run.Collector.Version)).Append("</p>");
+            string? coverageMeaning = run.Result.Status switch
+            {
+                RunStatus.NotSupported when run.Result.Coverage == "Collector is pending in the roadmap." =>
+                    "Not implemented in this build. The module was not run; this does not mean the feature is absent.",
+                RunStatus.NotSupported =>
+                    "This collection method was unavailable. The reason is shown above when recorded; absence was not established.",
+                RunStatus.AccessDenied =>
+                    "Access was denied. The unavailable data was not assessed; it may still be present.",
+                RunStatus.Skipped => "This module was skipped; no conclusion about presence or absence was made.",
+                RunStatus.Success when run.Result.Observations.Count == 0 =>
+                    "The module completed without reporting observations; that alone does not establish absence.",
+                _ => null
+            };
+            if (coverageMeaning is not null)
+                page.Append("<p class=\"eyeline\"><strong>What this means:</strong> ").Append(Html(coverageMeaning)).Append("</p>");
             if (run.Collector.Id == "19" && dataRuns.Length > 0)
                 page.Append("<p><a href=\"#data-drive-heading\">Open the Files &amp; folders summary</a> for coverage, exclusions and how entries were categorized.</p>");
             if (run.Result.ErrorCode is { } error)

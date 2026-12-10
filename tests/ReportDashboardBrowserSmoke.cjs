@@ -462,25 +462,29 @@ async function verifyMachineInventory(page, javaScriptEnabled) {
     const storage = page.getByRole("table", { name: "Drive inventory" });
     assert.match(await storage.getByRole("row").nth(1).innerText(), /512 GiB\s+384 GiB\s+128 GiB\s+75% used/);
     assert.equal(await storage.getByRole("meter").count(), 1, "incomplete and list-only drives have no usage meter");
-    const address = page.getByRole("table", { name: "Recorded IP addresses" });
-    assert.equal(await address.locator("tbody tr").count(), 29);
+    const address = page.getByRole("table", { name: "Network interfaces and addresses" });
+    assert.equal(await address.locator("tbody tr").count(), 30);
     const visible = address.locator("tbody tr:visible");
     if (javaScriptEnabled) {
         const network = page.getByRole("region", { name: "Network interfaces & IP" });
-        await network.getByRole("searchbox", { name: "Search recorded IP addresses" }).waitFor();
+        await network.getByRole("searchbox", { name: "Search network interfaces and addresses" }).waitFor();
         assert.equal(await visible.count(), 25);
         await network.locator(".evidence-controls").last().getByRole("button", { name: "Next page" }).click();
-        assert.equal(await visible.count(), 4);
-        const search = network.getByRole("searchbox", { name: "Search recorded IP addresses" });
+        assert.equal(await visible.count(), 5);
+        const search = network.getByRole("searchbox", { name: "Search network interfaces and addresses" });
         await search.fill("Fixture 192.0.2.28");
         assert.equal(await visible.count(), 1, "multi-term search reaches matching rows across all pages");
-        assert.match(await visible.first().innerText(), /192[.]0[.]2[.]28/);
+        assert.match(await visible.first().innerText(), /192[.]0[.]2[.]28.*Ethernet.*Up/s,
+            "the address is joined with its own interface metadata");
+        await search.fill("Fixture disconnected");
+        assert.equal(await visible.count(), 1);
+        assert.match(await visible.first().innerText(), /No address recorded/);
         await page.emulateMedia({ media: "print" });
-        assert.equal(await visible.count(), 29, "print includes all address rows");
+        assert.equal(await visible.count(), 30, "print includes all address rows");
         await page.emulateMedia({ media: "screen" });
         await network.locator(".evidence-controls").last().getByRole("button", { name: "Clear search" }).click();
     } else {
-        assert.equal(await visible.count(), 29, "all rows remain accessible without JavaScript");
+        assert.equal(await visible.count(), 30, "all rows remain accessible without JavaScript");
     }
 }
 
@@ -532,6 +536,11 @@ async function testContext(browser, fixture, width, javaScriptEnabled) {
         assert.equal(await page.locator(ids.detail + "[open]").count(), 0,
             "all module disclosures start closed on the initial render");
         await verifyLayout(page, width);
+        const icons = page.locator(".module-index .report-icon");
+        assert.equal(await icons.count(), await page.locator(ids.navigation).count(), "each module has a local icon");
+        assert.equal(await page.locator(".section-index .report-icon").count(),
+            await page.locator(".section-index a").count(), "each report section link has an icon");
+        assert.equal(await icons.first().getAttribute("aria-hidden"), "true");
         let count;
         if (javaScriptEnabled && width <= 832) {
             const menu = page.getByRole("button", { name: "Report navigation" });

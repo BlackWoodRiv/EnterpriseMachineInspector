@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-PRISM-NAV-02 | Jarvis | 2026-12-10 | src/EMI.Reporting/{DashboardExecutiveBrief,DashboardGlass,DashboardIcons,DashboardOverview,ReportWriter}.cs, tests/EMI.Tests/{ReportDashboardTests,ReportDashboardFilterTests}.cs, tests/ReportDashboardBrowserSmoke.cjs, tests/test_report_html_policy.py; shared: DEVELOPMENT-STATUS.md | No collector, schema, external asset or native scope changes. |
 
 
 
@@ -70,7 +69,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-PRISM-NAV-02 | In progress | Clarify Executive brief actions and add wider navigation, styled scrolling, and semantic offline icons | Preserve accessible names, mobile, print, offline CSP and recorded-evidence semantics. |
+| REPORT-PRISM-NAV-02 | Verified (portable and Chromium) | Clarify Executive brief actions and add wider navigation, styled scrolling, and semantic offline icons | Preserve accessible names, mobile, print, offline CSP and recorded-evidence semantics. |
 | DATA-INVENTORY-OUTCOME-01 | Verified (portable partial) | Label selected drive letters, explain bounded coverage and show file/folder categories with their matching rules | User sample confirmed the existing 20,000-entry cap, not a failed start. No raw paths, file contents, or broader scan. |
 | DATA-DRIVE-PICKER-01 | Verified (portable partial) | Offer numbered local fixed-drive candidates in both interactive file inventory paths | Enumeration lists roots only; keep manual paths, explicit confirmation and existing runtime volume checks. |
 | REPORT-EXECUTIVE-EVIDENCE-01 | Verified (portable and Chromium) | Add Acunetix-inspired executive brief and stable links from normalized findings to module evidence | No inferred severity, compliance, unrestricted scans or raw source values. |
@@ -1765,3 +1764,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | REPORT-EXECUTIVE-EVIDENCE-01 | Add an Acunetix-inspired executive brief and stable links from normalized findings to the containing module | Release, 2271 portable assertions and desktop/mobile Chromium passed. Coverage gaps and rule matches are not risk scores; no extra collection or JSON changes. Follow-on evidence detail and verified baseline views are in the report plan. |
 | 2026-12-10 | DATA-DRIVE-PICKER-01 | Offer numbered local fixed-drive candidates in both interactive inventory paths and accept comma-separated selections | Release, 2275 portable assertions and interactive console smoke passed. Manual paths, confirmation, runtime exclusion of the Windows volume, and four-root budget unchanged. Real Windows candidate enumeration is not independently verified. |
 | 2026-12-10 | DATA-INVENTORY-OUTCOME-01 | Name the selected drive letter and show a searchable, rule-explained file/folder inventory summary | Release, 2275 portable assertions and offline report policy passed. Screenshot confirmed a completed bounded walk at the existing cap. No collector scope or file content change. |
+| 2026-12-10 | REPORT-PRISM-NAV-02 | Clarify scan outcomes, widen and style the report rail, add local icons, and combine interface and IP facts in one grid | Release, 2275 portable assertions, static offline SVG policy and desktop/mobile Chromium passed. Rows without addresses remain visible and coverage statuses do not imply absence. No collector, schema or native scope change. |

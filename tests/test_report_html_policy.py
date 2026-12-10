@@ -46,11 +46,24 @@ class PolicyParser(HTMLParser):
         self.raw_tag = None
         self.raw_chunks = []
         self.text = []
+        self.icon_depth = 0
 
     def handle_starttag(self, tag, attributes):
-        require(tag in SAFE_TAGS, "Unexpected or active markup element")
         attrs = dict(attributes)
         require(len(attrs) == len(attributes), "Duplicate markup attribute")
+        if tag == "svg":
+            require(self.policy and self.icon_depth == 0 and attrs == {
+                "class": "report-icon", "viewbox": "0 0 24 24", "aria-hidden": "true", "focusable": "false"
+            }, "Only static decorative report icons are allowed")
+            self.icon_depth = 1
+            return
+        if tag == "path":
+            require(self.icon_depth == 1 and set(attrs) == {"d"} and
+                    re.fullmatch(r"[Mm][MmLlHhVvCcSsQqTtAaZz0-9., +\-]{1,400}", attrs.get("d") or ""),
+                    "Only local SVG path geometry is allowed")
+            self.icon_depth = 2
+            return
+        require(not self.icon_depth and tag in SAFE_TAGS, "Unexpected or active markup element")
         require(all(name in SAFE_ATTRIBUTES or name.startswith(("aria-", "data-")) or
                     (tag == "meter" and name in ("min", "max") and re.fullmatch(r"[0-9]+", attrs[name] or ""))
                     for name in attrs),
@@ -74,9 +87,15 @@ class PolicyParser(HTMLParser):
 
     def handle_startendtag(self, tag, attrs):
         self.handle_starttag(tag, attrs)
+        if tag in ("svg", "path"):
+            self.handle_endtag(tag)
         require(tag not in ("head", "style", "script"), "Unexpected self-closing policy markup")
 
     def handle_endtag(self, tag):
+        if tag in ("svg", "path"):
+            require(self.icon_depth == (2 if tag == "path" else 1), "Unpaired icon markup")
+            self.icon_depth -= 1
+            return
         if tag == "head":
             self.head = False
         if tag in ("style", "script"):
@@ -103,7 +122,7 @@ def verify_html_policy(raw_html, expected_text=None):
     parser = PolicyParser()
     parser.feed(html)
     parser.close()
-    require(parser.policy is not None and set(parser.inline) == {"style", "script"} and not parser.raw_tag,
+    require(parser.policy is not None and not parser.icon_depth and set(parser.inline) == {"style", "script"} and not parser.raw_tag,
             "Missing CSP or inline script and style")
     directives = {}
     for part in parser.policy.split(";"):
@@ -147,6 +166,16 @@ def make_fixture(css="body{color:black}\n", script="document.title = 'fixture';\
 class ReportHtmlPolicyTests(unittest.TestCase):
     def test_exact_hashes_and_escaped_visible_text(self):
         verify_html_policy(make_fixture(), SENTINEL)
+
+    def test_decorative_icons_do_not_allow_active_markup(self):
+        svg = '<svg class="report-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+        verify_html_policy(make_fixture(body=svg + '<path d="M3 3h7v7H3z"></path></svg>'))
+        for body in (svg + '<use href="#external"></use></svg>',
+                     svg + '<path d="M3 3" onload="bad()"></path></svg>',
+                     svg + '<path d="url(http://example.invalid/x)"></path></svg>',
+                     '<path d="M3 3"></path>'):
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                verify_html_policy(make_fixture(body=body))
 
     def test_native_meter_accepts_numeric_bounds_without_active_attributes(self):
         verify_html_policy(make_fixture(body='<meter min="0" max="100" value="75" aria-label="Used"></meter>'))

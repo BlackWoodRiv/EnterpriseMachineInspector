@@ -43,11 +43,13 @@ internal static class ReportDashboardTests
                     "Scoped non-Windows volume metadata", value.CompletedAtUtc, Classification: DataClassification.Restricted)
             ]),
             "06" => new(RunStatus.Partial, "Synthetic network", [
-                O("network:coverage", "sampledAdapters", 1),
+                O("network:coverage", "sampledAdapters", 2),
                 O("network:coverage", "sampledIpv4UnicastAddresses", 28),
                 O("network:coverage", "sampledIpv6UnicastAddresses", 1),
                 O("adapter:synthetic", "name", "Fixture Ethernet"),
                 O("adapter:synthetic", "interfaceType", "Ethernet"),
+                O("adapter:no-address", "name", "Fixture disconnected"),
+                O("adapter:no-address", "operationalStatus", "Down"),
                 O("adapter:synthetic", "operationalStatus", "Up"),
                 O("adapter:synthetic", "linkSpeed", 1_000_000_000L),
                 O("adapter:synthetic", "ipv4DhcpEnabled", true),
@@ -120,8 +122,11 @@ internal static class ReportDashboardTests
                 Regex.Matches(html, "id=\"findings-availability-note\"").Count == 1 &&
                 html.Contains("This inventory report does not evaluate findings, severity, or compliance.") &&
                 html.Contains("id=\"executive-brief\"") &&
-                html.Contains("3 of 4 recorded module runs did not report success.") &&
-                html.Contains("No configuration signals were recorded in this report."),
+                html.Contains("1 complete · 1 partial · 2 without a successful or partial result") &&
+                html.Contains("What should I review next?") &&
+                html.Contains("Access was denied. The unavailable data was not assessed") &&
+                html.Contains("This collection method was unavailable.") && html.Contains("class=\"report-icon\" viewBox=\"0 0 24 24\"") &&
+                html.Contains("No configuration rule matches were recorded."),
                 "Dashboard: findings availability is separate from execution coverage and makes no health claim");
             check(html.Contains("<bdi dir=\"auto\">") && html.Contains("Example ") &&
                 html.Contains("&lt;script&gt;") && !html.Contains(hostile),

@@ -3,6 +3,8 @@ namespace EMI.Reporting;
 public static partial class ReportWriter
 {
     private const string DashboardGlassStyles = """
+        .report-icon{display:inline-block;width:1em;height:1em;flex:none;vertical-align:-.1em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+        h2>.report-icon,summary>.report-icon,dt>.report-icon,.data-root-link>.report-icon{margin-inline-end:.42em}
         @media screen {
           :root{color-scheme:dark;--background:#07101e;--text:#eef6ff;--muted:#aec5d8;--accent:#a9f3da;--line:#355369;--surface:#102535}
           body{
@@ -16,7 +18,7 @@ public static partial class ReportWriter
           a{color:var(--accent)}
           :is(a,button,input,select,summary,.table-scroll):focus-visible{outline:2px solid #85f9d1;outline-offset:3px}
           .dashboard-layout{
-            display:grid;grid-template-columns:16.5rem minmax(0,1fr);grid-template-areas:"rail top" "rail content";align-items:start;
+            display:grid;grid-template-columns:clamp(18rem,24vw,22rem) minmax(0,1fr);grid-template-areas:"rail top" "rail content";align-items:start;
             grid-template-rows:auto 1fr;width:min(calc(100% - 3rem),100rem);max-width:100rem;gap:1rem 1.2rem;padding-block:1.35rem 2rem;
           }
           .report-sidebar{grid-area:rail;position:sticky;top:1.1rem;max-height:calc(100dvh - 2.2rem);overflow:auto;
@@ -24,6 +26,14 @@ public static partial class ReportWriter
             background:rgba(8,27,42,.73);backdrop-filter:blur(12px);
             box-shadow:inset 0 1px 0 #ffffff17,0 1rem 2.5rem #0005;
           }
+          .report-sidebar,.module-index,.table-scroll{scrollbar-color:#4e8d92 #101f30;scrollbar-width:thin}
+          .report-sidebar,.module-index{scrollbar-gutter:stable;overscroll-behavior:contain}
+          :is(.report-sidebar,.module-index,.table-scroll)::-webkit-scrollbar{width:9px;height:9px}
+          :is(.report-sidebar,.module-index,.table-scroll)::-webkit-scrollbar-track{background:#101f30;border-radius:99px}
+          :is(.report-sidebar,.module-index,.table-scroll)::-webkit-scrollbar-thumb{background:#4e8d92;border:2px solid #101f30;border-radius:99px}
+          :is(.report-sidebar,.module-index,.table-scroll)::-webkit-scrollbar-thumb:hover{background:#7bd3bf}
+          .report-sidebar .report-icon,.workspace-heading .report-icon,.inventory-metrics dt .report-icon,
+          .overview-panels h2 .report-icon,.brief-step .report-icon,.module summary>.report-icon{color:#8fddc8}
           .dashboard-layout main{grid-area:content;padding:0;min-width:0}
           .dashboard-brand{display:flex;align-items:center;gap:.7rem;padding:.1rem .2rem .95rem;text-decoration:none}
           .glass-mark{display:grid;place-items:center;flex:none;width:2.4rem;height:2.4rem;border-radius:.85rem;
@@ -53,6 +63,10 @@ public static partial class ReportWriter
           .brief-card{border:1px solid #536e88;background:#112c3e;border-radius:.9rem;padding:.7rem .8rem}
           .brief-card h3{margin:0 0 .25rem;font-size:.95rem;color:#edfaff}
           .brief-card p{margin:.25rem 0;color:#c5ddec;font-size:.82rem}
+          .brief-card .brief-step{display:flex;align-items:center;gap:.45rem;color:#a8e8d7;letter-spacing:.07em;
+            text-transform:uppercase;font-weight:720;font-size:.67rem;margin:0 0 .4rem}
+          .brief-step .report-icon{width:1.25rem;height:1.25rem}
+          .brief-card strong{display:block;color:#f2fbff;margin:.34rem 0}
           .brief-card a{font-size:.77rem;font-weight:720}
           .overview-panels .panel,.module{min-width:0;margin:0;padding:clamp(.85rem,2vw,1.22rem);border-radius:1.4rem;border:1px solid #557995;
             background:rgba(12,35,54,.67);
@@ -85,7 +99,7 @@ public static partial class ReportWriter
           .inventory-metrics dd .meta{margin-top:.22rem;font-size:.74rem;font-weight:500;line-height:1.4}
           .report-sidebar .panel{border:0;border-radius:0;padding:0;background:transparent;margin:0}
           .report-sidebar .section-index ul{display:grid;grid-template-columns:1fr;gap:.12rem;padding-bottom:.8rem}
-          .section-index li a{display:block;font-size:.85rem;text-decoration:none;border:1px solid transparent;
+          .section-index li a{display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-end;gap:.55rem;font-size:.85rem;text-decoration:none;border:1px solid transparent;
             border-radius:.58rem;padding:.38rem .55rem;color:#dcebf7;font-weight:620}
           .section-index li a:hover,.section-index a[aria-current]{background:#193c52;border-color:#527f97;color:#c7ffe9}
           .module-navigator{padding-top:.78rem!important;border-top:1px solid #5b7d91!important}
@@ -106,10 +120,12 @@ public static partial class ReportWriter
           .filter-feedback,.evidence-controls p{font-size:.74rem;color:#bed3e3}
           .filter-feedback[data-empty="true"],.evidence-controls p[data-empty="true"]{color:#ffe0a2}
           .module-navigator .module-index{grid-template-columns:1fr;gap:.28rem;max-height:26rem;overflow:auto;padding:.22rem}
-          .module-navigator .module-index a{min-height:34px;grid-template-columns:minmax(0,1fr);gap:.26rem;
+          .module-navigator .module-index a{min-height:38px;grid-template-columns:minmax(0,1fr) auto;gap:.26rem;
             padding:.37rem .5rem;background:#112d3e;color:#eef7ff;border-color:#42667d;border-radius:.58rem}
           .module-navigator .module-index a:hover,.module-navigator .module-index a[aria-current]{background:#18494e;border-color:#63bca7}
-          .module-navigator .module-index .badge{justify-self:start;margin-inline-start:1.72rem}
+          .module-navigator .module-index .badge{justify-self:end;margin-inline-start:0}
+          .module-label .report-icon{width:1rem;height:1rem;margin-top:.02rem}
+          .module-navigator .module-index .module-label{align-items:center}
           .module-id{background:#25475f;color:#e3f2ff;font-size:.68rem}
           .module-name{font-size:.8rem}
           .badge{background:#25465c;border-color:#6b8da5;color:#e3f0fa;font-size:.72rem}
@@ -126,6 +142,9 @@ public static partial class ReportWriter
           th{background:#152f43;border-color:#4b6a80;color:#e0f0fb}
           tbody tr:nth-child(even){background:#142c3d}
           tbody tr:hover{background:#1b394b}
+          #adapter-summary{min-width:57rem}
+          #adapter-summary :is(th,td):nth-child(2){width:23%}
+          #adapter-summary :is(th,td):nth-child(3){width:7%}
           .show-module .overview-panels,.inactive-module{display:none!important}
           .show-data-root .overview-panels > :not(.data-root-panel),.show-data-root .module-workspace{display:none!important}
           .show-module .workspace-heading{margin-top:.1rem}
