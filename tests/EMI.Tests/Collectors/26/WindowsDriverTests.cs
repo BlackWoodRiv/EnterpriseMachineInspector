@@ -1,3 +1,4 @@
+using EMI.Application;
 using EMI.Domain;
 using EMI.Application.Analysis;
 using EMI.Reporting;
@@ -12,10 +13,110 @@ using SignedMetadata = EMI.Infrastructure.Windows.Collectors.WindowsDriverCollec
 
 internal static class WindowsDriverTests
 {
+    private static async Task CheckScopedSignatureAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 10, 4, 0, 0, TimeSpan.Zero);
+        var scope = new ApprovedDriverSignatureScope(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            now.AddHours(-1), now.AddMinutes(1));
+        var clock = new DriverFixtureClock(now);
+        const DriverSignatureSourceCoverage observed = DriverSignatureSourceCoverage.Observed;
+        var declaration = new SuppliedDriverSignatureFact<bool>(scope.Scope, scope.Snapshot, scope.Driver, now, observed, true);
+        var binding = new SuppliedDriverSignatureFact<SuppliedSignatureBinding>(scope.Scope, scope.Snapshot, scope.Driver,
+            now, observed, SuppliedSignatureBinding.MatchesPackage);
+        var supplied = new SuppliedDriverSignatureInputs(declaration, binding);
+        int reads = 0;
+        ValueTask<SuppliedDriverSignatureInputs> Supply(ApprovedDriverSignatureScope _, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            reads++;
+            return ValueTask.FromResult(supplied);
+        }
+        var invalid = new ScopedDriverSignatureCollector(scope with { Driver = Guid.Empty }, Supply, clock);
+        check((await invalid.CollectAsync(default)).Status == RunStatus.Skipped && reads == 0,
+            "A missing explicit driver scope cannot invoke a provider.");
+
+        var collector = new ScopedDriverSignatureCollector(scope, Supply, clock);
+        foreach (var (declared, assessed, expected) in new (bool, SuppliedSignatureBinding, string)[]
+        {
+            (true, SuppliedSignatureBinding.MatchesPackage, "DeclaredAndBindingMatches"),
+            (true, SuppliedSignatureBinding.DoesNotMatchPackage, "DeclaredButBindingDoesNotMatch"),
+            (true, SuppliedSignatureBinding.NoSignatureFound, "DeclaredButNoSignatureFound"),
+            (false, SuppliedSignatureBinding.MatchesPackage, "NotDeclaredButSignatureFound"),
+            (false, SuppliedSignatureBinding.DoesNotMatchPackage, "NotDeclaredButSignatureFound"),
+            (false, SuppliedSignatureBinding.NoSignatureFound, "NotDeclaredAndNoSignatureFound")
+        })
+        {
+            supplied = new(declaration with { Value = declared }, binding with { Value = assessed });
+            var result = await collector.CollectAsync(default);
+            check(result.Status == RunStatus.Partial && result.Observations.Any(row =>
+                row.Field == "declarationBindingComparison" && Equals(row.Value, expected)) &&
+                result.Observations.Any(row => row.Field == "suppliedBindingAssessment" && Equals(row.Value, assessed.ToString())),
+                "The assessed outcome and independent declaration remain distinct; no result proves driver trust.");
+        }
+
+        foreach (var (sample, expected) in new (SuppliedDriverSignatureFact<SuppliedSignatureBinding>?, string)[]
+        {
+            (null, "NotCollected"),
+            (binding with { Coverage = DriverSignatureSourceCoverage.AccessDenied, Value = null }, "NotAccessible"),
+            (binding with { Coverage = DriverSignatureSourceCoverage.Unsupported, Value = null }, "NotSupported"),
+            (binding with { Driver = Guid.NewGuid() }, "ScopeMismatch"),
+            (binding with { CapturedAt = now.AddTicks(1) }, "OutsideCaptureWindow"),
+            (binding with { Value = (SuppliedSignatureBinding)99 }, "InvalidEvidence")
+        })
+        {
+            supplied = new(declaration, sample);
+            var result = await collector.CollectAsync(default);
+            check(result.Observations.Any(row => row is { Field: "signatureDeclared", Value: true }) &&
+                  result.Observations.Any(row => row.Field == "suppliedBindingAssessment" && row.Value is null && row.ValueStatus == expected) &&
+                  result.Observations.Any(row => row is { Field: "declarationBindingComparison", Value: "NotComparable" }),
+                "An unusable binding assessment never removes the declaration or implies an unsigned driver.");
+        }
+
+        supplied = new(declaration, binding with { CapturedAt = now.AddMinutes(-11) });
+        check((await collector.CollectAsync(default)).Observations.Any(row => row is
+            { Field: "declarationBindingComparison", Value: "OutsideComparisonWindow" }),
+            "The snapshot alone does not permit combining observations outside the skew window.");
+
+        supplied = new(declaration, binding with { Value = SuppliedSignatureBinding.DoesNotMatchPackage });
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var folder = Directory.CreateTempSubdirectory("emi-approved-driver-signature-");
+        try
+        {
+            ReportWriter.Write(scan, folder);
+            var report = ReportValidator.LoadSnapshot(folder);
+            string html = File.ReadAllText(Path.Combine(folder.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(folder.FullName, "summary.json"));
+            check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("DeclaredButBindingDoesNotMatch", StringComparison.Ordinal) &&
+                json.Contains("DeclaredButBindingDoesNotMatch", StringComparison.Ordinal) &&
+                new[] {scope.Scope, scope.Snapshot, scope.Driver}.All(token =>
+                    !html.Contains(token.ToString(), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(token.ToString(), StringComparison.OrdinalIgnoreCase)),
+                "Standard restricted HTML/JSON summarize the assessment and exclude all scope and driver identifiers.");
+        }
+        finally { folder.Delete(recursive: true); }
+
+        var late = new ScopedDriverSignatureCollector(scope, (request, ct) =>
+        {
+            clock.Utc = scope.ExpiresAt;
+            return Supply(request, ct);
+        }, clock);
+        check((await late.CollectAsync(default)) is { ErrorCode: "DriverSignatureWindowClosed", Observations.Count: 0 },
+            "An expiration during evidence delivery prevents exporting the observations.");
+    }
+
+    private sealed class DriverFixtureClock(DateTimeOffset utc) : TimeProvider
+    {
+        public DateTimeOffset Utc { get; set; } = utc;
+        public override DateTimeOffset GetUtcNow() => Utc;
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedDeviceReport(check);
         CheckApprovedDriverProvenance(check);
+        await CheckScopedSignatureAsync(check);
         var clock = new DateTimeOffset(2026, 12, 9, 0, 0, 0, TimeSpan.Zero);
         var collector = new WindowsDriverCollector(() => true, _ => new Snapshot(
             [new Entry("KernelFixture", "Kernel", 4, 0, ServiceType: 1),
