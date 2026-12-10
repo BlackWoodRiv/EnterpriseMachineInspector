@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| DATA-INVENTORY-SECTION-01 | Jarvis | 2026-12-10 | src/EMI.Console/{ConsoleMenu,ModuleProgressMenu,ScopedDataMetadataScan}.cs, src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/ConsoleMenuSmoke.py, docs/data-volume-metadata-inventory.md, README.md; shared DEVELOPMENT-STATUS.md | No new traversal, Windows scope, release ledger or workflows. |
 
 
 
@@ -69,6 +70,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DATA-INVENTORY-SECTION-01 | In progress | Expose existing bounded non-Windows inventory as an independent menu option and HTML section within Module 19 | Preserve existing volume/consent guards, depth/entry budgets, aggregate-only output. |
 | APP-12-IIS-PLACEMENTS-01 | Verified (portable partial) | Publish normalized declared IIS application placements as Module 12 in the combined report | Criterion 12.2: shared approved root retains distinct app declarations; equivalent duplicates and unsupported, foreign or conflicting declarations do not add coverage. Native H39 remains open. |
 | REPORT-INFERENCE-FILTER-02 | Verified (hosted Chromium) | Give both findings filters stable accessible names and exercise them by combobox role | [Exact hosted retest](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48534665438) passed; standard EMI CI and report review passed for the same source. |
 | DOC-CURRENT-EMI-01 | Verified | Reconcile README, project status, report guide, release evidence and CI audit | Verified exact CI on report label fix; generated rubric reproducible, 187/232 unchanged. |
