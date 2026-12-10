@@ -18,7 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-INFERENCE-FILTER-01 | Jarvis | 2026-12-10 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/ReportDashboardBrowserSmoke.cjs, docs/config-inference-rules.md; shared DEVELOPMENT-STATUS.md | No collector, evidence contracts, or ledger edits. |
+| REPORT-INFERENCE-FILTER-01 | Jarvis | 2026-12-10 | src/EMI.Reporting/ReportWriter.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/ReportDashboardBrowserSmoke.cjs, docs/config-inference-rules.md, tests/EMI.Tests/Program.cs; shared DEVELOPMENT-STATUS.md | No collector, evidence contracts, or ledger edits. |
 
 
 
