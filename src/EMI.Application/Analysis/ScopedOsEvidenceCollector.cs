@@ -5,11 +5,16 @@ namespace EMI.Application.Analysis;
 
 public sealed record ApprovedSuppliedOsScope(Guid Scope, Guid Snapshot, DateTimeOffset StartsAt, DateTimeOffset ExpiresAt,
     IReadOnlyList<SupplementalOsSource> SupplementalSources, bool IncludeRecovery, bool IncludeDeviceJoin = false,
-    bool IncludeServicing = false, bool IncludeUpdateEvidence = false);
+    bool IncludeServicing = false, bool IncludeUpdateEvidence = false,
+    bool IncludeSecureBoot = false, bool IncludeHypervisor = false);
 public sealed record SuppliedOsSupplementalSnapshot(Guid Snapshot, IReadOnlyList<SuppliedSupplementalOsInventory> Samples);
 public sealed record SuppliedOsServicingSnapshot(Guid Snapshot, SuppliedWindowsServicingEvidence Evidence);
 public sealed record SuppliedOsUpdateSnapshot(Guid Snapshot, WindowsUpdatePolicyClaim? Policy,
     WindowsUpdateOutcomeWindow? Outcomes);
+public enum OsPostureSource { SecureBootRegistry, HypervisorPresentBit }
+public enum OsPostureCoverage { NotCollected, AccessDenied, Unsupported, Observed }
+public sealed record SuppliedOsPostureFlag(Guid Scope, Guid Snapshot, OsPostureSource Source,
+    DateTimeOffset CapturedAt, OsPostureCoverage Coverage, bool? Reported);
 public readonly record struct SuppliedOsScanInputs(
     SuppliedOsSupplementalSnapshot? Supplemental = null,
     SuppliedRecoveryObservation<bool>? RecoveryConfiguration = null,
@@ -17,7 +22,9 @@ public readonly record struct SuppliedOsScanInputs(
     SuppliedDeviceJoinFlag? DomainJoin = null,
     SuppliedDeviceJoinFlag? CloudDeviceJoin = null,
     SuppliedOsServicingSnapshot? Servicing = null,
-    SuppliedOsUpdateSnapshot? Updates = null);
+    SuppliedOsUpdateSnapshot? Updates = null,
+    SuppliedOsPostureFlag? SecureBoot = null,
+    SuppliedOsPostureFlag? Hypervisor = null);
 
 /// <summary>Uses already supplied operating-system evidence in a scan. Has no default provider and never invokes recovery.</summary>
 public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
@@ -96,6 +103,11 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
             Add("updates", report);
         }
 
+        if (approved.IncludeSecureBoot)
+            Add("securityPosture", ProjectPosture(approved, OsPostureSource.SecureBootRegistry, supplied.SecureBoot, asOf));
+        if (approved.IncludeHypervisor)
+            Add("virtualization", ProjectPosture(approved, OsPostureSource.HypervisorPresentBit, supplied.Hypervisor, asOf));
+
         return new(RunStatus.Partial, "Approved supplied operating-system evidence only. No live operating-system or recovery query.",
             rows.AsReadOnly());
 
@@ -106,6 +118,40 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
                 Classification: DataClassification.Restricted));
             rows.AddRange(report.Observations);
         }
+    }
+
+    private static Collection ProjectPosture(ApprovedSuppliedOsScope scope, OsPostureSource source,
+        SuppliedOsPostureFlag? supplied, DateTimeOffset asOf)
+    {
+        var (entity, field, provenance) = source == OsPostureSource.SecureBootRegistry
+            ? ("os.approvedSecurity", "registryReportedSecureBootEnabled", "Supplied Secure Boot registry indicator")
+            : ("os.approvedVirtualization", "hypervisorPresentReported", "Supplied hypervisor-present bit");
+        string coverage = supplied switch
+        {
+            null => "NotCollected",
+            _ when supplied.Scope != scope.Scope || supplied.Snapshot != scope.Snapshot || supplied.Source != source =>
+                "ScopeMismatch",
+            _ when supplied.CapturedAt < scope.StartsAt || supplied.CapturedAt > asOf => "OutsideCaptureWindow",
+            _ when !Enum.IsDefined(supplied.Coverage) ||
+                (supplied.Coverage == OsPostureCoverage.Observed) != supplied.Reported.HasValue => "InvalidEvidence",
+            _ => supplied.Coverage.ToString()
+        };
+        bool observed = coverage == "Observed";
+        string valueStatus = coverage switch
+        {
+            "Observed" => "Present",
+            "NotCollected" => "NotCollected",
+            "AccessDenied" => "NotAccessible",
+            "Unsupported" => "NotSupported",
+            _ => "Unresolved"
+        };
+        return new(observed ? RunStatus.Success : RunStatus.Partial, "Supplied scoped OS posture flag.", [
+            new(entity, "sourceCoverage", coverage, provenance, asOf, EvidenceType: "Inferred",
+                Classification: DataClassification.Restricted),
+            new(entity, field, observed ? supplied!.Reported : null, provenance,
+                observed ? supplied!.CapturedAt.ToUniversalTime() : asOf, ValueStatus: valueStatus,
+                Classification: DataClassification.Restricted)
+        ]);
     }
 
     private static Collection ProjectServicing(ApprovedSuppliedOsScope scope, SuppliedOsServicingSnapshot? supplied,
@@ -140,7 +186,8 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
             scope.SupplementalSources.Count > SourceCount || scope.SupplementalSources.Any(source => !Enum.IsDefined(source)) ||
             scope.SupplementalSources.Distinct().Count() != scope.SupplementalSources.Count ||
             !scope.IncludeRecovery && !scope.IncludeDeviceJoin && !scope.IncludeServicing &&
-            !scope.IncludeUpdateEvidence && scope.SupplementalSources.Count == 0)
+            !scope.IncludeUpdateEvidence && !scope.IncludeSecureBoot && !scope.IncludeHypervisor &&
+            scope.SupplementalSources.Count == 0)
             return null;
 
         return scope with { SupplementalSources = Array.AsReadOnly(scope.SupplementalSources.ToArray()) };

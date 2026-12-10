@@ -427,7 +427,7 @@ internal static class WindowsOsTests
         var clock = new OsFixtureClock(now);
         var start = now.AddMinutes(-5);
         var approval = new ApprovedSuppliedOsScope(scope, snapshot, start, now.AddMinutes(1), [],
-            IncludeRecovery: true, IncludeUpdateEvidence: true);
+            IncludeRecovery: true, IncludeUpdateEvidence: true, IncludeSecureBoot: true, IncludeHypervisor: true);
         var policy = new WindowsUpdatePolicyClaim(scope, start, UpdateEvidenceCoverage.ObservedComplete,
             WindowsUpdateSourceKind.ManagedIntranet);
         var outcome = new WindowsUpdateOutcomeClaim(eventId, start.AddDays(-1), UpdateHistoryOperation.Install,
@@ -436,12 +436,17 @@ internal static class WindowsOsTests
             UpdateEvidenceCoverage.ObservedComplete, [outcome]);
         var updates = new SuppliedOsUpdateSnapshot(snapshot, policy, history);
         var recovery = new SuppliedRecoveryObservation<bool>(scope, snapshot, now, RecoverySourceCoverage.Observed, true);
-        ScopedOsEvidenceCollector Create(ApprovedSuppliedOsScope selected, SuppliedOsUpdateSnapshot? supplied) =>
+        var boot = new SuppliedOsPostureFlag(scope, snapshot, OsPostureSource.SecureBootRegistry, start,
+            OsPostureCoverage.Observed, false);
+        var hypervisor = new SuppliedOsPostureFlag(scope, snapshot, OsPostureSource.HypervisorPresentBit, now,
+            OsPostureCoverage.Observed, true);
+        ScopedOsEvidenceCollector Create(ApprovedSuppliedOsScope selected, SuppliedOsUpdateSnapshot? supplied,
+            SuppliedOsPostureFlag? security = null, SuppliedOsPostureFlag? virtualization = null) =>
             new(selected, (_, _) => ValueTask.FromResult(new SuppliedOsScanInputs(RecoveryConfiguration: recovery,
-                Updates: supplied)), clock);
+                Updates: supplied, SecureBoot: security, Hypervisor: virtualization)), clock);
         static object? Value(Collection report, string field) => report.Observations.Single(row => row.Field == field).Value;
 
-        var collector = Create(approval, updates);
+        var collector = Create(approval, updates, boot, hypervisor);
         var scan = await new Scanner(new CollectorRegistry([collector]), clock)
             .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
         var result = scan.Runs.Single().Result;
@@ -468,6 +473,27 @@ internal static class WindowsOsTests
               Value(staleHistory, "outcomeCoverage") is "OutsideCaptureWindow" && Value(staleHistory, "observedEventCount") is null,
             "Stale and denied source observations remain distinct and cannot suppress the independently accepted source.");
 
+        var deniedBoot = await Create(approval, updates, boot with
+            { Coverage = OsPostureCoverage.AccessDenied, Reported = null }, hypervisor).CollectAsync(default);
+        var foreignHypervisor = await Create(approval, updates, boot, hypervisor with { Snapshot = foreign })
+            .CollectAsync(default);
+        var unsupported = await Create(approval, updates, boot with
+            { Coverage = OsPostureCoverage.Unsupported, Reported = null }).CollectAsync(default);
+        var unapproved = await Create(approval with { IncludeSecureBoot = false, IncludeHypervisor = false },
+            updates, boot, hypervisor).CollectAsync(default);
+        static Observation Flag(Collection item, string field) => item.Observations.Single(row => row.Field == field);
+        check(Flag(result, "registryReportedSecureBootEnabled") is { Value: false, ValueStatus: "Present" } &&
+              Flag(result, "hypervisorPresentReported") is { Value: true, ValueStatus: "Present" } &&
+              Flag(deniedBoot, "registryReportedSecureBootEnabled") is { Value: null, ValueStatus: "NotAccessible" } &&
+              Flag(deniedBoot, "hypervisorPresentReported").Value is true &&
+              Flag(foreignHypervisor, "registryReportedSecureBootEnabled").Value is false &&
+              Flag(foreignHypervisor, "hypervisorPresentReported") is { Value: null, ValueStatus: "Unresolved" },
+            "Reported flags, denial and scope mismatch preserve each independent stream.");
+        check(Flag(unsupported, "registryReportedSecureBootEnabled") is { Value: null, ValueStatus: "NotSupported" } &&
+              Flag(unsupported, "hypervisorPresentReported") is { Value: null, ValueStatus: "NotCollected" } &&
+              unapproved.Observations.All(row => row.Entity is not ("os.approvedSecurity" or "os.approvedVirtualization")),
+            "Unsupported, missing and unapproved posture have separate report outcomes.");
+
         var folder = Directory.CreateTempSubdirectory("emi-approved-scoped-os-updates-");
         try
         {
@@ -478,6 +504,8 @@ internal static class WindowsOsTests
             check(bundle is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
                   html.Contains("latestObservedOutcome", StringComparison.Ordinal) &&
                   json.Contains("declaredUpdateSource", StringComparison.Ordinal) &&
+                  html.Contains("registryReportedSecureBootEnabled", StringComparison.Ordinal) &&
+                  json.Contains("hypervisorPresentReported", StringComparison.Ordinal) &&
                   new[] {scope, snapshot, eventId}.All(id => !html.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase) &&
                       !json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
                 "Standard restricted HTML/JSON retain scoped OS update observations without exporting control identifiers.");
