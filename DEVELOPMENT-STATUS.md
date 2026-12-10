@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REPORT-PRISM-WORKSPACE-01 | Jarvis | 2026-12-10 | src/EMI.Reporting/{DashboardGlass,ReportWriter}.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/ReportDashboardBrowserSmoke.cjs, docs/report-experience-plan.md; shared: DEVELOPMENT-STATUS.md | No collector, schema, CI workflow or native test scope changes. |
 
 
 
@@ -69,6 +70,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-PRISM-WORKSPACE-01 | In progress | Rebuild visual workspace with deep blue/jade translucent panels, split overview, and narrow-screen navigation | Preserve offline/print/keyboard/table search and existing Windows smoke hooks. |
 | QA-SOFTWARE-JSON-01 | Verified (portable partial) | Validate rejected inventory counts at their JSON value, not as substrings in random identifiers | Ordinary run 48543498850/job 149141432668 failed the broad substring check. |
 | DASHBOARD-WINDOWS-SMOKE-01 | Verified (portable partial) | Update Windows smoke's packaged report assertions to the redesigned dashboard | Ordinary run 48543145560/job 149140196554 expected obsolete navigation labels after a successful scan. |
 | DATA-FULL-PROGRESS-01 | Verified (portable partial) | Include explicitly approved Module 19 roots in the Full profile and show true entry/file/folder progress | No unapproved roots, content reads, native dispatch or new filesystem scope. |
