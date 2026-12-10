@@ -27,28 +27,28 @@ public static class ApprovedDriverDeviceReport
         ArgumentNullException.ThrowIfNull(classes);
         ArgumentNullException.ThrowIfNull(links);
         if (scope == Guid.Empty || snapshot == Guid.Empty || asOf == default || notBefore > asOf ||
-            approvedPairs.Count is 0 or > MaximumPairs || classes.Count > MaximumRows || links.Count > MaximumRows ||
+            approvedPairs.Count is 0 or > MaximumPairs ||
             approvedPairs.Any(pair => pair.Device == Guid.Empty || pair.Driver == Guid.Empty) ||
             approvedPairs.Distinct().Count() != approvedPairs.Count)
             return new(RunStatus.Partial, ScopeText, [], "DeviceDriverScopeOrLimit");
 
         DateTimeOffset reportAt = asOf.ToUniversalTime();
         var rows = new List<Observation>();
-        var byDevice = classes.Where(item => item.Scope == scope && item.Snapshot == snapshot).ToLookup(item => item.Device);
-        var byPair = links.Where(item => item.Scope == scope && item.Snapshot == snapshot).ToLookup(item => item.Pair);
+        var byDevice = classes.Count > MaximumRows ? null : classes.Where(item => item.Scope == scope && item.Snapshot == snapshot).ToLookup(item => item.Device);
+        var byPair = links.Count > MaximumRows ? null : links.Where(item => item.Scope == scope && item.Snapshot == snapshot).ToLookup(item => item.Pair);
         bool complete = true;
 
         for (int i = 0; i < approvedPairs.Count; i++)
         {
             var key = approvedPairs[i];
             string entity = "drivers.approvedDevice:" + (i + 1).ToString(CultureInfo.InvariantCulture);
-            var classOptions = byDevice[key.Device].Distinct().Take(2).ToArray();
-            var linkOptions = byPair[key].Distinct().Take(2).ToArray();
+            var classOptions = byDevice?[key.Device].Distinct().Take(2).ToArray() ?? [];
+            var linkOptions = byPair?[key].Distinct().Take(2).ToArray() ?? [];
             var listed = classOptions.Length == 1 ? classOptions[0] : default;
             var linked = linkOptions.Length == 1 ? linkOptions[0] : default;
-            string classStatus = Status(classOptions.Length, listed.ObservedAt, listed.Coverage, listed.Class.HasValue,
+            string classStatus = byDevice is null ? "SourceLimitExceeded" : Status(classOptions.Length, listed.ObservedAt, listed.Coverage, listed.Class.HasValue,
                 !listed.Class.HasValue || Enum.IsDefined(listed.Class.Value));
-            string linkStatus = Status(linkOptions.Length, linked.ObservedAt, linked.Coverage, linked.Linked.HasValue, true);
+            string linkStatus = byPair is null ? "SourceLimitExceeded" : Status(linkOptions.Length, linked.ObservedAt, linked.Coverage, linked.Linked.HasValue, true);
             var classAt = classOptions.Length == 1 && classStatus != "InvalidEvidence"
                 ? listed.ObservedAt.ToUniversalTime() : reportAt;
             var linkAt = linkOptions.Length == 1 && linkStatus != "InvalidEvidence"
@@ -67,7 +67,8 @@ public static class ApprovedDriverDeviceReport
             Add(entity, "comparisonStatus", comparison, "Approved supplied association comparison", reportAt, "Inferred");
             complete &= comparison is "ReportedLinked" or "ReportedNoAssociationForPair";
         }
-        return new(complete ? RunStatus.Success : RunStatus.Partial, ScopeText, rows.AsReadOnly());
+        return new(complete ? RunStatus.Success : RunStatus.Partial, ScopeText, rows.AsReadOnly(),
+            byDevice is null || byPair is null ? "DeviceDriverSourceLimit" : null);
 
         string Status(int count, DateTimeOffset at, SuppliedDeviceEvidenceCoverage coverage, bool hasValue, bool valid) => count switch
         {

@@ -36,13 +36,8 @@ public sealed class ScopedDriverDeviceCollector(ApprovedDriverDeviceScope? appro
         if (now < started || now >= allowed.ExpiresAt)
             return new(RunStatus.Partial, ScopeText, [], "DeviceDriverScopeExpired");
 
-        var classes = supplied.Classes ?? [];
-        var associations = supplied.Associations ?? [];
-        if (classes.Count > ApprovedDriverDeviceReport.MaximumRows || associations.Count > ApprovedDriverDeviceReport.MaximumRows)
-            return new(RunStatus.Partial, ScopeText, [], "DeviceDriverSourceLimit");
-
         var result = ApprovedDriverDeviceReport.Project(allowed.Scope, allowed.Snapshot, now, allowed.Pairs,
-            classes, associations, allowed.StartsAt);
+            supplied.Classes ?? [], supplied.Associations ?? [], allowed.StartsAt);
         return new(RunStatus.Partial, ScopeText, result.Observations, result.ErrorCode);
     }
 

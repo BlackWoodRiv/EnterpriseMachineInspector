@@ -50,11 +50,24 @@ internal static class ScopedDriverDeviceTests
                 "Provider limitations do not remove independent device classes or imply an association.");
         }
 
-        evidence = evidence with { Associations = Enumerable.Repeat(association, 257).ToArray() };
-        check((await collector.CollectAsync(default)) is { ErrorCode: "DeviceDriverSourceLimit", Observations.Count: 0 },
-            "Oversize device-driver evidence is rejected before projection.");
+        var oversizedClasses = Enumerable.Repeat(device, 257).ToArray();
+        var oversizedLinks = Enumerable.Repeat(association, 257).ToArray();
+        evidence = new(oversizedClasses, [association]);
+        var classLimited = await collector.CollectAsync(default);
+        check(classLimited.ErrorCode == "DeviceDriverSourceLimit" &&
+            classLimited.Observations.Any(x => x is { Field: "deviceClassCoverage", Value: "SourceLimitExceeded" }) &&
+            classLimited.Observations.Any(x => x is { Field: "observedAssociation", Value: true }) &&
+            classLimited.Observations.All(x => x.Field != "deviceClass"),
+            "Oversize class input preserves the independently supplied association.");
 
-        evidence = evidence with { Associations = [association] };
+        evidence = new([device], oversizedLinks);
+        var linkLimited = await collector.CollectAsync(default);
+        check(linkLimited.ErrorCode == "DeviceDriverSourceLimit" &&
+            linkLimited.Observations.Any(x => x is { Field: "driverLinkCoverage", Value: "SourceLimitExceeded" }) &&
+            linkLimited.Observations.Any(x => x is { Field: "deviceClass", Value: "Display" }) &&
+            linkLimited.Observations.All(x => x.Field != "observedAssociation"),
+            "Oversize association input preserves independently supplied class evidence.");
+
         var scan = await new Scanner(new CollectorRegistry([collector]), clock)
             .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
         var folder = Directory.CreateTempSubdirectory("emi-supplied-device-class-");
@@ -66,7 +79,10 @@ internal static class ScopedDriverDeviceTests
             {
                 string rendered = File.ReadAllText(Path.Combine(folder.FullName, file));
                 check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
-                    rendered.Contains("ReportedLinked", StringComparison.Ordinal) &&
+                    rendered.Contains("MissingComparableEvidence", StringComparison.Ordinal) &&
+                    rendered.Contains("SourceLimitExceeded", StringComparison.Ordinal) &&
+                    rendered.Contains("Display", StringComparison.Ordinal) &&
+                    !rendered.Contains("observedAssociation", StringComparison.Ordinal) &&
                     new[] { pair.Device, pair.Driver, scope.Scope, scope.Snapshot }.All(id =>
                         !rendered.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
                     "Standard restricted report keeps device-driver conclusions without private identifiers.");
