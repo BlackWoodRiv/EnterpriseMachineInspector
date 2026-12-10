@@ -129,7 +129,7 @@ internal static class ModuleProgressCriteria21To40
             new("Load bounded snapshot bytes whose integrity was checked against the supplied report bundle", "REPORT-39D"),
             new("Compare verified stable OS and service configuration evidence with classification and failure attribution", "REPORT-39E"),
             new("Expose verified comparison JSON through a read-only command", "REPORT-39F"),
-            new("Support approved schema migration with explicit compatibility boundaries"),
+            new("Support approved schema migration with explicit compatibility boundaries", "REPORT-39T"),
             new("Match additional supported entities and export deltas while distinguishing unknown from removed evidence", "REPORT-39S")),
 
         new("40", ModulePlatformValidation.PortableFixtures,
