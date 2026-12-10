@@ -116,7 +116,7 @@ Source: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [Wave 70 criterion crosswal
 
 ## Verified implementation slices and remaining acceptance
 
-Checkpoint: **2026-12-10 UTC**, through [QA-W100-099A](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/a50a430e5e0daf1fdb474c735aa2490bd3320ad6). The [canonical rubric](project-status.md) is unchanged at **183/232 (78.9%)**, with **49** criteria open. This checkpoint does not grant acceptance or add tasks to the 100-task queue.
+Checkpoint: **2026-12-10 UTC**, through [WIN-10-W100-037](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/210486c91befc1e5b87b1d9a888cff2ddd273dbd). The [canonical rubric](project-status.md) is unchanged at **183/232 (78.9%)**, with **49** criteria open. This checkpoint does not grant acceptance or add tasks to the 100-task queue.
 
 | Queue references | What was verified | What remains |
 |---|---|---|
@@ -130,6 +130,19 @@ Checkpoint: **2026-12-10 UTC**, through [QA-W100-099A](https://github.com/BlackW
 | `W100-075/076` | [Scoped supplied update records](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/3002fb22ed41d535230b059542501ef9851193c1) keep installed inventory distinct from successful history. | Native read-only KB inventory and update history evidence; no update execution. |
 | `W100-079/080` | [Scoped driver comparison](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/70c5653fbd68811153c02cffd7f266fd27613263) compares independent installed and declared provider/version/date fields. | Authorized Windows evidence; no driver installation, trust verification or live query. |
 | `W100-099` | [Mixed scan and aggregate exports](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/a50a430e5e0daf1fdb474c735aa2490bd3320ad6), [hosted development CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48449449556): scanner isolation, validated HTML/JSON, aggregate XLSX/CSV and rejection of altered summary. | Desktop Excel, broader Windows compatibility/privilege coverage, and the rest of the [release verification gates](release-verification.md). |
+
+### Recent scoped integration evidence
+
+Development CI includes portable assertions and general smoke checks. A green run in this table does not satisfy the criterion's separately scoped Windows acceptance gate.
+
+| Queue references | What was verified | What remains |
+|---|---|---|
+| `W100-007/008` | [Domain and cloud device join](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/947090490c9c626f165449f3f1987c610a8da425); [development CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48465021602) passed. Separate supplied flags; denied or missing evidence never means not joined. | Native device join and activation acceptance are open. |
+| `W100-009/010` | [Recovery evidence in standard reports](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/d77270d1ff8c42f004ec73204d4b597f2a8680c0); [development CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48457181879) passed. Configuration and observed availability remain independent. | Native read-only recovery evidence is open; no recovery action was performed. |
+| `W100-029/030` | [Software inventory report](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c7036354b878aa8ea749933db3d747435e732436); [development CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48465306122) passed. MSIX/AppX declaration, feature counts and portable marker counts stay distinct. | Approved Windows evidence for installed packages, features and markers is open. |
+| `W100-033/034` | [Service origin and declarations](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/e16be0e5ded93305cfd80f1124c0b6bb743a82ae); [development CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48461420759) passed. Absence from a supplied catalog does not establish third-party origin. | Native service inventory acceptance is open; a publisher declaration is not verified trust. |
+| `W100-037/038` | [Process architecture and ownership](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/210486c91befc1e5b87b1d9a888cff2ddd273dbd); [development CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48469230204) passed. Uses coarse supplied owner categories, without account identifiers. | Authorized Windows identity and owner-category evidence is open. |
+| `W100-081/082` | [Driver signature evidence](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/40149f2d972ab1449e3abc9e90b8b674611d97bd); [development CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48468993681) passed. Separates a supplied declaration from a supplied package-binding assessment. | Authorized Windows signer/package evidence is open; this is not signature or trust verification. |
 
 ## Carryover from Direct Wave J
 
