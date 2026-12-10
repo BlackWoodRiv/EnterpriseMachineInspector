@@ -1,0 +1,31 @@
+name: One-time approved configuration discovery fixture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/configuration-discovery-approved-fixture.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  approved-configuration-discovery:
+    if: >-
+      github.repository == 'BlackWoodRiv/EnterpriseMachineInspector' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1' &&
+      github.event.before == '56269c9979128d3677fa6e934f3d86d36ceada03' &&
+      github.event.head_commit.message == 'M10B-01: Run the approved one-shot Windows source discovery fixture'
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Discover exactly two empty markers and verify cleanup
+        shell: pwsh
+        run: dotnet run --project tests/EMI.ConfigurationDiscovery.WindowsFixture -c Release -- EMI-M10B-01-source-discovery-v1
