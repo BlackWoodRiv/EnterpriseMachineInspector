@@ -15,6 +15,7 @@ internal static class WindowsHardwareTests
         CheckSuppliedDisplayEvidence(check);
         CheckSuppliedBatteryEvidence(check);
         await CheckScopedHardwareAsync(check);
+        await CheckCpuAndDimmSupplyAsync(check);
         var collector = new WindowsHardwareCollector(() => true, () => (4096UL, 0UL), (path, name) => name switch
         {
             "SystemManufacturer" => "Test Manufacturer",
@@ -201,6 +202,67 @@ internal static class WindowsHardwareTests
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "03") is WindowsHardwareCollector,
             "Module 03 registers an independent platform-guarded collector");
     }
+    private static async Task CheckCpuAndDimmSupplyAsync(Action<bool, string> check)
+    {
+        var scopeId = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        var module = Guid.NewGuid();
+        var socket = Guid.NewGuid();
+        var cache = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        const CpuEvidenceCoverage complete = CpuEvidenceCoverage.Complete;
+        var cpu = new SuppliedCpuInventory(scopeId, snapshot, now, complete, [new(socket, 4, 8)],
+            complete, [new(cache, 3, 1048576)], [new(CpuClockKind.DeclaredNominal, 3200m, now),
+                new(CpuClockKind.ObservedSample, 2000m, now)]);
+        var first = new DimmComponentSample(module, 16UL << 30, 3200);
+        var dimms = new SuppliedDimmInventory(scopeId, snapshot, now, complete, [first, first]);
+        var approval = new ApprovedSuppliedHardwareScope(scopeId, snapshot, now.AddMinutes(-1), now.AddMinutes(1),
+            [], [], [], IncludeCpuAndDimm: true);
+        Task<Collection> Collect(SuppliedCpuInventory? cpuSupply, SuppliedDimmInventory? dimmSupply,
+            ApprovedSuppliedHardwareScope? grant = null) =>
+            new ScopedHardwareEvidenceCollector(grant ?? approval, (_, _) =>
+                ValueTask.FromResult(new SuppliedHardwareScanInputs(Cpu: cpuSupply, Dimms: dimmSupply)),
+                new HardwareFixtureTime(now)).CollectAsync(default);
+        static object? Value(Collection report, string entity, string field) =>
+            report.Observations.Single(item => item.Entity == entity && item.Field == field).Value;
+
+        var paired = await Collect(cpu, dimms);
+        check(paired.Status == RunStatus.Partial &&
+            Value(paired, "hardware.cpu", "physicalCoreCount") is 4 &&
+            Value(paired, "hardware.cpu.clock.DeclaredNominal", "maximumFrequency") is 3200m &&
+            Value(paired, "hardware.cpu.clock.ObservedSample", "maximumFrequency") is 2000m &&
+            Value(paired, "hardware.dimmCoverage", "observedModuleCount") is 1 &&
+            Value(paired, "hardware.dimmCoverage", "completeCapacityBytes") is (16UL << 30) &&
+            Value(paired, "hardware.dimmCoverage", "maximumConfiguredRate") is 3200u,
+            "The supplied report keeps clock kinds, DIMM transfer rate and capacity separate under one approval.");
+
+        var foreign = await Collect(cpu with { CapturedAt = now.AddMinutes(-2) }, dimms);
+        var noDimms = await Collect(cpu, dimms with { Snapshot = Guid.NewGuid() });
+        var denied = await Collect(cpu, dimms, approval with { IncludeCpuAndDimm = false });
+        check(!foreign.Observations.Any(item => item.Entity == "hardware.cpu") &&
+            Value(foreign, "hardware.dimmCoverage", "completeCapacityBytes") is (16UL << 30) &&
+            !noDimms.Observations.Any(item => item.Entity == "hardware.dimmCoverage") &&
+            Value(noDimms, "hardware.cpu", "logicalProcessorCount") is 8 &&
+            denied.Status == RunStatus.Skipped,
+            "Approval and time gate the CPU and DIMM samples independently.");
+
+        var partial = await Collect(null, dimms with { Modules = [first, new(Guid.NewGuid(), null, 100000)] });
+        var conflict = await Collect(null, dimms with { Modules = [first, first with { CapacityBytes = 8192 }] });
+        var overflow = await Collect(null, dimms with { Modules = [first with { CapacityBytes = ulong.MaxValue },
+            new(Guid.NewGuid(), 1, 3200)] });
+        check(Value(partial, "hardware.dimmCoverage", "completeCapacityBytes") is null &&
+            Value(partial, "hardware.dimmCoverage", "invalidConfiguredRateCount") is 1 &&
+            Value(conflict, "hardware.dimmCoverage", "inventoryCoverage") is "InvalidOrConflicting" &&
+            Value(overflow, "hardware.dimmCoverage", "completeCapacityBytes") is null &&
+            Value(overflow, "hardware.dimmCoverage", "capacitySumOverflow") is true,
+            "Partial, conflicting and overflowing samples cannot imply a full installed module total.");
+
+        string json = System.Text.Json.JsonSerializer.Serialize(paired);
+        check(new[] {scopeId, snapshot, module, socket, cache}.All(id =>
+            !json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+            "CPU and DIMM reports never expose internal scope or inventory identifiers.");
+    }
+
     private static async Task CheckScopedHardwareAsync(Action<bool, string> check)
     {
         var scopeId = Guid.NewGuid();

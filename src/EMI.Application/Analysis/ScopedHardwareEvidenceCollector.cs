@@ -4,14 +4,16 @@ using EMI.Domain;
 namespace EMI.Application.Analysis;
 
 public sealed record ApprovedSuppliedHardwareScope(Guid Scope, Guid Snapshot, DateTimeOffset StartsAt, DateTimeOffset ExpiresAt,
-    IReadOnlyList<ApprovedDisplayPair> Displays, IReadOnlyList<Guid> Batteries, IReadOnlyList<Guid> Drives);
+    IReadOnlyList<ApprovedDisplayPair> Displays, IReadOnlyList<Guid> Batteries, IReadOnlyList<Guid> Drives,
+    bool IncludeCpuAndDimm = false);
 
 public readonly record struct SuppliedHardwareScanInputs(
     IReadOnlyList<SuppliedGraphicsMemory>? Memory = null,
     IReadOnlyList<SuppliedDisplayMode>? Modes = null,
     IReadOnlyList<SuppliedBatterySample>? BatterySamples = null,
     IReadOnlyList<SuppliedHardwareDrive>? DriveKinds = null,
-    IReadOnlyList<SuppliedDriveTemperature>? DriveTemperatures = null);
+    IReadOnlyList<SuppliedDriveTemperature>? DriveTemperatures = null,
+    SuppliedCpuInventory? Cpu = null, SuppliedDimmInventory? Dimms = null);
 
 /// <summary>Reports already supplied hardware samples with an explicit scope. Not registered by default and does not access devices.</summary>
 public sealed class ScopedHardwareEvidenceCollector(ApprovedSuppliedHardwareScope? approval,
@@ -51,9 +53,31 @@ public sealed class ScopedHardwareEvidenceCollector(ApprovedSuppliedHardwareScop
             Add("drives", HardwareDriveEvidenceReport.Project(approved.Scope, approved.StartsAt, asOf,
                 approved.Drives, supplied.DriveKinds ?? [], supplied.DriveTemperatures ?? []));
 
+        if (approved.IncludeCpuAndDimm)
+        {
+            var cpu = supplied.Cpu;
+            if (cpu is null)
+                Add("cpu", new(RunStatus.Partial, "CPU source was not supplied.", []));
+            else if (!Matches(cpu.Scope, cpu.Snapshot, cpu.CapturedAt) || cpu.Sockets is null ||
+                cpu.Caches is null || cpu.Clocks is null)
+                Add("cpu", new(RunStatus.Partial, "CPU scope or capture did not match.", [], "CpuEvidenceScopeOrCapture"));
+            else
+                Add("cpu", HardwareCpuEvidenceReport.Project(cpu.SocketCoverage, cpu.Sockets,
+                    cpu.CacheCoverage, cpu.Caches, cpu.Clocks, cpu.CapturedAt));
+            var dimms = supplied.Dimms;
+            if (dimms is not null && !Matches(dimms.Scope, dimms.Snapshot, dimms.CapturedAt))
+                Add("dimms", new(RunStatus.Partial, "DIMM scope or capture did not match.", [], "DimmEvidenceScopeOrCapture"));
+            else
+                Add("dimms", HardwareDimmEvidenceReport.Project(dimms, dimms?.CapturedAt ?? asOf));
+        }
+
         return new(RunStatus.Partial,
-            "Approved supplied graphics, battery or drive samples only. Other hardware and native sources were not checked.",
+            "Approved supplied hardware samples only. Other hardware and native sources were not checked.",
             observations.AsReadOnly());
+
+        bool Matches(Guid capturedScope, Guid capturedSnapshot, DateTimeOffset capturedAt) =>
+            capturedScope == approved.Scope && capturedSnapshot == approved.Snapshot &&
+                capturedAt >= approved.StartsAt && capturedAt <= asOf;
 
         void Add(string group, Collection report)
         {
@@ -69,7 +93,7 @@ public sealed class ScopedHardwareEvidenceCollector(ApprovedSuppliedHardwareScop
             scope.ExpiresAt <= scope.StartsAt || scope.Displays is not { Count: <= 32 } || !Valid(scope.Batteries, 16) ||
             !Valid(scope.Drives, 64) || scope.Displays.Any(pair => pair.Adapter == Guid.Empty || pair.Display == Guid.Empty) ||
             scope.Displays.Distinct().Count() != scope.Displays.Count ||
-            scope.Displays.Count + scope.Batteries.Count + scope.Drives.Count == 0)
+            !scope.IncludeCpuAndDimm && scope.Displays.Count + scope.Batteries.Count + scope.Drives.Count == 0)
             return null;
 
         return scope with
