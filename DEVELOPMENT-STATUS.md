@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| DATA-FULL-PROGRESS-01 | Jarvis | 2026-12-10 | src/EMI.Console/{Program,ConsoleMenu,ConsoleScanDisplay,ScopedDataMetadataScan}.cs, src/EMI.Infrastructure.Windows/Collectors/19/{WindowsDataMetadataInventory,WindowsFileTraversal}.cs (progress hook only, no FS-19G policy change), tests/ConsoleMenuSmoke.py, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs (data count assertions only), README.md; shared: DEVELOPMENT-STATUS.md | No collector scope expansion, protected subtree policy edits, or new native fixture. |
 
 
 
@@ -69,6 +70,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DATA-FULL-PROGRESS-01 | In progress | Include explicitly approved Module 19 roots in the Full profile and show true entry/file/folder progress | No unapproved roots, content reads, native dispatch or new filesystem scope. |
 | REPORT-GLASS-DASHBOARD-01 | Verified (portable and Chromium) | Rebuild offline HTML as a glass dashboard with hardware, volume and network views, module navigation and paged search | Existing permitted evidence only; JSON and collector scope unchanged. |
 | APP-12-IIS-ROOT-EVIDENCE-02 | Verified (portable partial) | Associate already-observed scoped IIS marker counts with distinct approved Module 12 declarations | Criterion 12.2; distinguish observed zero, partial, denied, conflicting and unavailable evidence. No repeat folder read or inferred installation; H39 native acceptance still open. |
 | CONSOLE-UX-PROGRESS-01 | Verified (portable partial) | Add numbered profiles, terminal styling and real collection/report progress | Actual scanner counts, separate report-generation stage, explicit full-scan scope, NO_COLOR fallback; scripted output and report schema unchanged. |
