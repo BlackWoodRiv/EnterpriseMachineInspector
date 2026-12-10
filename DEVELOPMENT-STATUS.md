@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| APP-12-IIS-PLACEMENTS-01 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ApprovedIisConfigurationRoots.cs, src/EMI.Console/{Program,IisFolderHintSelection,ScopedIisApplicationDiscovery}.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs, tests/ConsoleMenuSmoke.py, docs/iis-config-source-workflow.md; shared DEVELOPMENT-STATUS.md | No writes to APP-16K, ledger, or workflows. |
 
 
 
@@ -70,7 +69,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| APP-12-IIS-PLACEMENTS-01 | In progress | Preserve distinct IIS application declarations sharing an approved root in module 12 | Criterion 12.2 dependent on native H39; no new native run, raw paths, or unsupported app claims. |
+| APP-12-IIS-PLACEMENTS-01 | Verified (portable partial) | Publish normalized declared IIS application placements as Module 12 in the combined report | Criterion 12.2: shared approved root retains distinct app declarations; equivalent duplicates and unsupported, foreign or conflicting declarations do not add coverage. Native H39 remains open. |
 | REPORT-INFERENCE-FILTER-02 | Verified (hosted Chromium) | Give both findings filters stable accessible names and exercise them by combobox role | [Exact hosted retest](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48534665438) passed; standard EMI CI and report review passed for the same source. |
 | DOC-CURRENT-EMI-01 | Verified | Reconcile README, project status, report guide, release evidence and CI audit | Verified exact CI on report label fix; generated rubric reproducible, 187/232 unchanged. |
 | REPORT-INFERENCE-FILTER-01 | Verified (portable partial) | Search and filter normalized findings by category and evidence status in offline HTML | No new evidence, JSON fields, network, or disclosure. All rows remain present without JS and in print. |
@@ -1737,3 +1736,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | REPORT-INFERENCE-FILTER-01 | Add accessible independent finding filters and live counts | Release clean, 2261 .NET assertions, HTML policy and browser fixture coverage. No schema or rubric change; 187/232 unchanged. |
 | 2026-12-10 | REPORT-INFERENCE-FILTER-02 | Repair findings filter accessible naming and Chromium locator | Reproduced the exact test failure from workflow logs; corrected markup and semantic selectors. Release clean, 2261 .NET assertions, HTML policy and browser script syntax passed; hosted retest pending. |
 | 2026-12-10 | DOC-CURRENT-EMI-01 | Refresh canonical development documentation and report verification | Generated status and 45-open-criteria reconciliation passed. Links and exact CI evidence checked, including the [Chromium retest](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48534665438). No release or criterion credit change. |
+| 2026-12-10 | APP-12-IIS-PLACEMENTS-01 | Add scoped Application Discovery reporting for distinct IIS declarations on shared roots | Release clean, 2263 .NET assertions, CLI paired dry-run and rubric passed. No raw identifiers, file-content reads or installed/runtime claim. 12.2 awaits H39; 11.7 awaits APP-16K/16.4; 187/232 unchanged. |

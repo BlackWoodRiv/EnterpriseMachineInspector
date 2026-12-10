@@ -51,6 +51,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     under the selected output directory or the current user's Local Application Data directory.
     Plan and dry-run print the selected scope without reading Windows inventory.
     Use --module ID for a custom selection.
+    With --iis-topology-stdin and explicit approved IIS folders, add --module 12 to include declared application placements.
     Profiles select modules. They do not enable additional collection permissions.
     """;
 
@@ -231,10 +232,11 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         modules.Any(id => !Catalog.All.Any(module => module.Id == id)))
         return InvalidArguments();
 
+    bool appDiscovery = iisTopologyStdin && modules.Count == 2 && modules.Contains("11") && modules.Contains("12");
     if (iisTopologyStdin && (iisFolders.Count == 0 || !Console.IsInputRedirected || interactive) ||
         confirmIisContent && (!confirmIisMetadata || iisFolders.Count == 0) ||
         confirmIisMetadata && iisFolders.Count == 0 ||
-        iisFolders.Count > 0 && (modules is not ["11"] || profile is not null ||
+        iisFolders.Count > 0 && (modules is not ["11"] && !appDiscovery || profile is not null ||
             !iisFolders.Any(folder => folder.Role == IisMetadataFolderRole.ApplicationRoot) ||
             iisFolders.Any(parent => parent.Role == IisMetadataFolderRole.SeparatelyApprovedPeerParent &&
                 !iisFolders.Any(app => app.Role == IisMetadataFolderRole.ApplicationRoot &&
@@ -265,7 +267,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             Console.WriteLine(JsonSerializer.Serialize(new
             {
                 Module = "11", iisHints.MatchedRoots, iisHints.RejectedDeclarations, iisHints.AmbiguousDeclarations,
-                SelectedFolders = iisHints.Folders.Count
+                SelectedFolders = iisHints.Folders.Count,
+                DeclaredApplicationPlacements = iisHints.PlacementCounts.DistinctPlacements,
+                ApprovedRootsWithMultipleApplications = iisHints.PlacementCounts.RootsWithMultipleApplications
             }, ReportWriter.Json));
             return 0;
         }
@@ -276,8 +280,12 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         }
     }
     if (iisFolders.Count > 0 && !dryRun)
-        registry = new CollectorRegistry([new ScopedIisFolderScan(
-            iisHints?.Folders ?? iisFolders, confirmIisContent, TimeProvider.System, iisHints)]);
+    {
+        var scoped = new ScopedIisFolderScan(iisHints?.Folders ?? iisFolders, confirmIisContent, TimeProvider.System, iisHints);
+        registry = appDiscovery && iisHints is { } approvedHints
+            ? new CollectorRegistry([scoped, new ScopedIisApplicationDiscovery(approvedHints, TimeProvider.System)])
+            : new CollectorRegistry([scoped]);
+    }
 
     var selectedProfile = profile ?? (modules.Count > 0 ? "custom" : command == "modules" ? "full" : "quick");
     var plan = selectedProfile == "custom"

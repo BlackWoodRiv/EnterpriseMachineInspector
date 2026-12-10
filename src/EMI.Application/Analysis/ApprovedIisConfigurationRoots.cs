@@ -5,7 +5,10 @@ public readonly record struct ApprovedIisConfigurationRoot(Guid Root, string Pat
 
 /// <summary>Lexical candidates only. A trusted metadata provider must still verify directory identity and reparse boundaries.</summary>
 public sealed record IisConfigurationRootSelection(IReadOnlyList<Guid> SelectedRoots,
-    int RejectedApplicationRoots, int AmbiguousApplicationRoots, string? ErrorCode = null);
+    int RejectedApplicationRoots, int AmbiguousApplicationRoots, string? ErrorCode = null)
+{
+    public IReadOnlyList<ApplicationRootPlacement> Placements { get; init; } = [];
+}
 
 /// <summary>Supplied, inert declaration bytes already decoded by the caller; not a path or request to load IIS configuration.</summary>
 public sealed record SuppliedIisConfigurationRootSnapshot(Guid Scope, Guid Snapshot, DateTimeOffset CapturedAt, string? Xml);
@@ -48,6 +51,7 @@ internal sealed class IisConfigurationRootMatcher
     internal IisConfigurationRootSelection Complete()
     {
         var roots = new HashSet<Guid>();
+        var placements = new List<ApplicationRootPlacement>();
         int rejected = 0;
         foreach (var (application, candidate) in candidates)
         {
@@ -56,9 +60,13 @@ internal sealed class IisConfigurationRootMatcher
             if (candidate is null || !approved.TryGetValue(candidate, out Guid root))
                 rejected++;
             else
+            {
                 roots.Add(root);
+                placements.Add(new(root, application));
+            }
         }
-        return new(Array.AsReadOnly(roots.Order().ToArray()), rejected, ambiguous.Count);
+        return new(Array.AsReadOnly(roots.Order().ToArray()), rejected, ambiguous.Count)
+        { Placements = placements.AsReadOnly() };
     }
 
     // Only canonical-looking DOS directory names. No shell expansion, filesystem access or reparse resolution.

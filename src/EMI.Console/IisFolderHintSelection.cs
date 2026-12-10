@@ -4,7 +4,7 @@ using EMI.Application.Analysis;
 using EMI.Infrastructure.Windows.Collectors;
 
 internal sealed record IisFolderHintSelection(IReadOnlyList<IisMetadataFolder> Folders, int MatchedRoots,
-    int RejectedDeclarations, int AmbiguousDeclarations, string? ErrorCode = null)
+    int RejectedDeclarations, int AmbiguousDeclarations, string? ErrorCode = null, ApplicationRootCounts PlacementCounts = default)
 {
     internal static async Task<IisFolderHintSelection> ReadAsync(Stream input, IReadOnlyList<IisMetadataFolder> approved,
         CancellationToken token)
@@ -42,8 +42,10 @@ internal sealed record IisFolderHintSelection(IReadOnlyList<IisMetadataFolder> F
         var result = ApprovedIisTopologyFixture.SelectConfigurationRoots(scope, scope, xml, DateTimeOffset.UtcNow, roots);
         if (result.ErrorCode is { } error)
             return new([], 0, 0, 0, error);
+        var placementCounts = ApprovedApplicationRootCoverage.Summarize(
+            roots.Select(root => root.Root).ToArray(), result.Placements);
         if (result.SelectedRoots.Count == 0)
-            return new([], 0, result.RejectedApplicationRoots, result.AmbiguousApplicationRoots);
+            return new([], 0, result.RejectedApplicationRoots, result.AmbiguousApplicationRoots, PlacementCounts: placementCounts);
 
         var selectedIds = result.SelectedRoots.ToHashSet();
         var selectedPaths = roots.Where(root => selectedIds.Contains(root.Root))
@@ -58,6 +60,6 @@ internal sealed record IisFolderHintSelection(IReadOnlyList<IisMetadataFolder> F
             _ => false
         }).ToArray();
         return new(Array.AsReadOnly(folders), selectedPaths.Count,
-            result.RejectedApplicationRoots, result.AmbiguousApplicationRoots);
+            result.RejectedApplicationRoots, result.AmbiguousApplicationRoots, PlacementCounts: placementCounts);
     }
 }

@@ -475,8 +475,19 @@ internal static class IisTopologyCoverageTests
         check(selected.ErrorCode is null && selected.SelectedRoots.ToHashSet().SetEquals([portal, sub]) &&
             selected.RejectedApplicationRoots == 2 && selected.AmbiguousApplicationRoots == 0,
             "Only exact approved root virtual directories of IIS applications are candidates; secondary, neighboring and remote directories are not adopted.");
+        var sharedRoot = Select(fixture.Replace(@"D:\Fixture\Store", @"C:\Fixture\Portal", StringComparison.Ordinal));
+        var sharedPlacements = ApprovedApplicationRootCoverage.Summarize([portal, sub, secondary], sharedRoot.Placements);
+        check(sharedRoot.SelectedRoots.SequenceEqual([portal]) && sharedPlacements is
+            { ApprovedRoots: 3, RootsWithApplications: 1, DistinctPlacements: 2, RootsWithMultipleApplications: 1,
+                RootsWithoutApplicationObservations: 2 },
+            "Two distinct declared applications retain independent placements when they share one approved directory.");
+        var sameApplication = fixture.Replace("""<virtualDirectory path="/assets" physicalPath="D:\Fixture\Assets"/>""",
+                """<virtualDirectory path="/" physicalPath="C:\Fixture\Portal"/>""", StringComparison.Ordinal);
+        check(Select(sameApplication).Placements.Count == 2,
+            "Repeated equivalent virtual-root declarations do not create an extra application placement.");
         var conflicted = Select(fixture.Replace("""path="/assets" """, """path="/" """, StringComparison.Ordinal));
-        check(conflicted.AmbiguousApplicationRoots == 1 && conflicted.SelectedRoots.SequenceEqual([sub]),
+        check(conflicted.AmbiguousApplicationRoots == 1 && conflicted.SelectedRoots.SequenceEqual([sub]) &&
+            conflicted.Placements.Count == 1 && conflicted.Placements[0].RootKey == sub,
             "Two differing physical paths for the same application root must not authorize either root.");
         check(Select("<!DOCTYPE configuration []>" + fixture).SelectedRoots.Count == 0 &&
             ApprovedIisTopologyFixture.SelectConfigurationRoots(scope, scope, fixture, now,

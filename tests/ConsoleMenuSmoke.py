@@ -319,9 +319,15 @@ def main():
         </site></sites></system.applicationHost></configuration>"""
     result = subprocess.run(selection, input=xml, capture_output=True, text=True, timeout=10)
     assert result.returncode == 0 and json.loads(result.stdout) == {
-        "module": "11", "matchedRoots": 1, "rejectedDeclarations": 1, "ambiguousDeclarations": 0, "selectedFolders": 2
+        "module": "11", "matchedRoots": 1, "rejectedDeclarations": 1, "ambiguousDeclarations": 0, "selectedFolders": 2,
+        "declaredApplicationPlacements": 1, "approvedRootsWithMultipleApplications": 0
     }
     assert not any(term in result.stdout for term in ("EMI_TEST_", "FIXTURE_SITE_NAME", "Unused"))
+    shared = xml.replace(r'C:\Sites\EMI_TEST_ROOT_Adjacent', r'C:\Sites\EMI_TEST_ROOT')
+    paired = subprocess.run([*selection, "--module", "12"], input=shared, capture_output=True, text=True, timeout=10)
+    assert paired.returncode == 0 and json.loads(paired.stdout)["declaredApplicationPlacements"] == 2
+    assert json.loads(paired.stdout)["approvedRootsWithMultipleApplications"] == 1
+    assert "EMI_TEST_ROOT" not in paired.stdout and "FIXTURE_SITE_NAME" not in paired.stdout
     no_match = subprocess.run(selection, input=xml.replace(r'physicalPath="C:\Sites\EMI_TEST_ROOT"',
                                r'physicalPath="C:\Sites\Another"'), capture_output=True, text=True, timeout=10)
     assert no_match.returncode == 0 and json.loads(no_match.stdout)["selectedFolders"] == 0
