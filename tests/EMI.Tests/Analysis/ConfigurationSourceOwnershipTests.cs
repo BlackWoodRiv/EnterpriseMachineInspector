@@ -97,6 +97,58 @@ internal static class ConfigurationSourceOwnershipTests
         finally { folder.Delete(recursive: true); }
 
         var original = input;
+        var empty = Guid.NewGuid();
+        var denied = Guid.NewGuid();
+        var missing = Guid.NewGuid();
+        var invalidClaims = Guid.NewGuid();
+        var ambiguous = Guid.NewGuid();
+        const ConfigurationRootEvidenceState enumerated = ConfigurationRootEvidenceState.Enumerated;
+        var rootApproval = approval with { ApprovedRoots = [root, empty, denied, missing, invalidClaims, ambiguous] };
+        input = original with
+        {
+            Claims = [.. original.Claims, new(new(invalidClaims, Guid.Empty, owner), ConfigurationSourceFamily.Hosting)],
+            RootEvidence = [new(root, now, enumerated), new(empty, now, enumerated),
+                new(denied, now, ConfigurationRootEvidenceState.AccessDenied), new(invalidClaims, now, enumerated),
+                new(ambiguous, now, enumerated), new(ambiguous, now, ConfigurationRootEvidenceState.Unsupported),
+                new(outside, now, enumerated)]
+        };
+        var coverageCollector = new ScopedConfigurationOwnershipCollector(rootApproval, Supply, clock);
+        var coverageScan = await new Scanner(new CollectorRegistry([coverageCollector]), clock)
+            .ScanAsync("fixture-machine", "custom", [coverageCollector.Descriptor], default);
+        var coverageRows = coverageScan.Runs.Single().Result.Observations;
+        check(coverageRows.Where(row => row.Field == "rootEvidence").Select(row => row.Value).SequenceEqual(
+                new object[] { "SourcesReported", "NoSourcesReported", "NotAccessible", "NotCollected",
+                    "IncompleteSourceClaims", "ConflictingRootEvidence" }) &&
+            coverageRows.Any(row => row is { Field: "excludedRootCoverageCount", Value: 1 }) &&
+            coverageRows.Count(row => row is { Field: "reportOwner", Value: "Owner 1" }) == 2,
+            "Explicit empty, denied, missing, invalid claims and conflicting root coverage remain distinct from ownership.");
+        var coverageFolder = Directory.CreateTempSubdirectory("emi-approved-config-root-coverage-");
+        try
+        {
+            ReportWriter.Write(coverageScan, coverageFolder);
+            foreach (string file in new[] { "index.html", "summary.json" })
+            {
+                string rendered = File.ReadAllText(Path.Combine(coverageFolder.FullName, file));
+                check(ReportValidator.LoadSnapshot(coverageFolder) is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                    rendered.Contains("NoSourcesReported", StringComparison.Ordinal) &&
+                    rootApproval.ApprovedRoots.All(id => !rendered.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase) &&
+                        !rendered.Contains(id.ToString("N"), StringComparison.OrdinalIgnoreCase)),
+                    "Standard reports preserve coverage states without emitting root tokens.");
+            }
+        }
+        finally { coverageFolder.Delete(recursive: true); }
+
+        input = input with { RootEvidence = [new(root, approval.StartsAt.AddSeconds(-1), enumerated)] };
+        check((await coverageCollector.CollectAsync(default)).Observations.Any(row =>
+            row is { Entity: "configuration.reportRoot.1", Field: "rootEvidence", Value: "InvalidRootEvidence" }),
+            "Too-early evidence is not treated as an observed root.");
+        input = input with { RootEvidence = Enumerable.Repeat(new SuppliedConfigurationRootCoverage(root, now, enumerated),
+            ConfigurationSourceOwnership.MaximumClaims + 1).ToArray() };
+        var over = await coverageCollector.CollectAsync(default);
+        check(over.Observations.Any(row => row is { Field: "rootEvidence", Value: "OutsideSourceBudget" }) &&
+            over.Observations.Any(row => row is { Field: "reportOwner", Value: "Owner 1" }),
+            "An oversized root-coverage stream does not erase independently valid source ownership.");
+
         input = original with { Snapshot = Guid.NewGuid() };
         check((await collector.CollectAsync(default)) is { ErrorCode: "ConfigurationOwnershipSnapshotMismatch", Observations.Count: 0 },
             "A foreign configuration ownership snapshot cannot produce report values.");
