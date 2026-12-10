@@ -18,7 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| M10B-01 | Jarvis | 2026-12-10 | .github/workflows/configuration-discovery-approved-fixture.yml and DEVELOPMENT-STATUS.md; existing compiled fixture immutable. | Owner selected option zero Sentinel_6f06019c053c81919116d080bd5f19ba on Sentinel_fe7e7ba862f0819182ad8b500d66057f: one run, one new root, exactly two empty files and name/size/time only; same-run cleanup, no rerun. |
+| M10B-01 | Jarvis | 2026-12-10 | .github/workflows/configuration-discovery-approved-fixture.yml, DEVELOPMENT-STATUS.md, src/EMI.Application/ModuleProgressCriteria01To20.cs, docs/project-status.md and docs/module-acceptance-wave-10.md; ledger edits only after exact hosted success and cleanup. Existing compiled fixture and one-shot workflow immutable. | Owner selected option zero Sentinel_6f06019c053c81919116d080bd5f19ba on Sentinel_fe7e7ba862f0819182ad8b500d66057f: one run, one new root, exactly two empty files and name/size/time only; same-run cleanup, no rerun. |
 
 
 
