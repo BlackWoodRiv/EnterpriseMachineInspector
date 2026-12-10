@@ -13,6 +13,7 @@ internal static class WindowsUpdateTests
         CheckApprovedSourceOutcomes(check);
         CheckSuppliedHistory(check);
         await CheckScopedCollectorAsync(check);
+        await CheckApprovalCaptureWindowAsync(check);
         var unavailable = new WindowsUpdateCollector(() => true, marker => marker.Field switch
         {
             "componentServicingRebootMarker" => throw new UnauthorizedAccessException(),
@@ -254,6 +255,111 @@ internal static class WindowsUpdateTests
         }, clock);
         check((await late.CollectAsync(default)) is { ErrorCode: "UpdateEvidenceScopeExpired", Observations.Count: 0 },
             "Evidence that arrives at expiry never reaches the report.");
+    }
+
+    private static async Task CheckApprovalCaptureWindowAsync(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), eventId = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        var starts = now.AddMinutes(-1);
+        var expires = now.AddMinutes(1);
+        var clock = new UpdateFixtureClock(now);
+        const UpdateEvidenceCoverage complete = UpdateEvidenceCoverage.ObservedComplete;
+        var installed = new InstalledUpdateSample(scope, complete, [1u])
+            { ObservedAt = starts.ToOffset(TimeSpan.FromHours(3.5)) };
+        var history = new UpdateHistorySample(scope, complete,
+            [new(eventId, 2u, UpdateHistoryOperation.Install, UpdateHistoryOutcome.Succeeded)]) { ObservedAt = now };
+        int reads = 0;
+        ScopedInstalledUpdateCollector Make(InstalledUpdateSample inventory, UpdateHistorySample outcomes,
+            DateTimeOffset? approvedStart, bool reverse = false) => new(scope, expires, (_, _) =>
+            {
+                reads++;
+                if (reverse)
+                    clock.Now = now.AddTicks(-1);
+                return ValueTask.FromResult(new SuppliedInstalledUpdateInputs(inventory, outcomes));
+            }, clock, approvedStart);
+
+        foreach (var invalidStart in new[] { now.AddTicks(1), expires, DateTimeOffset.MinValue })
+        {
+            check((await Make(installed, history, invalidStart).CollectAsync(default)) is
+                { Status: RunStatus.Skipped, ErrorCode: "UpdateEvidenceScopeNotApproved", Observations.Count: 0 } &&
+                reads == 0, "A future or invalid approval start prevents invoking the update provider.");
+        }
+
+        var valid = await Make(installed, history, starts).CollectAsync(default);
+        check(valid.Status == RunStatus.Success &&
+              valid.Observations.Any(o => o is { Field: "installedCoverage", Value: "ObservedComplete" } &&
+                  o.ObservedAtUtc == starts && o.ObservedAtUtc.Offset == TimeSpan.Zero) &&
+              valid.Observations.Any(o => o is { Field: "historyCoverage", Value: "ObservedComplete" } &&
+                  o.ObservedAtUtc == now),
+            "Sources captured at inclusive approval start and acceptance preserve their distinct UTC times.");
+
+        var validNow = await Make(installed with { ObservedAt = now }, history, now).CollectAsync(default);
+        check(validNow.Status == RunStatus.Success, "Approval may begin exactly when collection starts.");
+
+        foreach (var (badTime, state, error) in new (DateTimeOffset?, string, string)[]
+        {
+            (starts.AddTicks(-1), "OutsideCaptureWindow", "UpdateEvidenceOutsideCaptureWindow"),
+            (null, "InvalidEvidence", "UpdateEvidenceInvalid"),
+            (now.AddTicks(1), "InvalidEvidence", "UpdateEvidenceInvalid"),
+            (DateTimeOffset.MinValue, "InvalidEvidence", "UpdateEvidenceInvalid")
+        })
+        {
+            var keptHistory = await Make(installed with { ObservedAt = badTime, KbIdentifiers = [9u] },
+                history, starts).CollectAsync(default);
+            var keptInventory = await Make(installed, history with { ObservedAt = badTime,
+                Rows = [history.Rows[0] with { KbIdentifier = 9u }] }, starts).CollectAsync(default);
+            check(keptHistory.Status == RunStatus.Partial && keptHistory.ErrorCode == error &&
+                  keptHistory.Observations.Any(o => o.Field == "installedCoverage" && Equals(o.Value, state)) &&
+                  keptHistory.Observations.Any(o => o is { Entity: "windowsUpdate.kb:2",
+                      Field: "observedSuccessfulInstalls", Value: 1 }) &&
+                  keptHistory.Observations.Any(o => o is { Entity: "windowsUpdate.kb:2",
+                      Field: "presentInInstalledInventory", Value: null, ValueStatus: "Unresolved" }) &&
+                  keptInventory.Status == RunStatus.Partial && keptInventory.ErrorCode == error &&
+                  keptInventory.Observations.Any(o => o.Field == "historyCoverage" && Equals(o.Value, state)) &&
+                  keptInventory.Observations.Any(o => o is { Entity: "windowsUpdate.kb:1",
+                      Field: "presentInInstalledInventory", Value: true }) &&
+                  keptInventory.Observations.Any(o => o is { Entity: "windowsUpdate.kb:1",
+                      Field: "observedHistoryEvents", Value: null, ValueStatus: "Unresolved" }) &&
+                  keptHistory.Observations.Concat(keptInventory.Observations).All(o => o.Entity != "windowsUpdate.kb:9"),
+                "Each undated, future or pre-approval source fails independently without leaking KBs or false negatives.");
+        }
+
+        var bothStale = await Make(installed with { ObservedAt = starts.AddTicks(-1) },
+            history with { ObservedAt = starts.AddTicks(-1) }, starts).CollectAsync(default);
+        check(bothStale is { Status: RunStatus.Partial, ErrorCode: "UpdateEvidenceOutsideCaptureWindow" } &&
+              bothStale.Observations.Select(o => o.Value)
+                  .SequenceEqual(["OutsideCaptureWindow", "OutsideCaptureWindow"]),
+            "Two stale sources produce coverage observations only.");
+
+        var collector = Make(installed, history with { ObservedAt = starts.AddTicks(-1) }, starts);
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var directory = Directory.CreateTempSubdirectory("emi-scoped-update-capture-window-");
+        try
+        {
+            ReportWriter.Write(scan, directory);
+            var snapshot = ReportValidator.LoadSnapshot(directory);
+            var rows = snapshot.Report?.Runs.Single().Result.Observations;
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(directory.FullName, "summary.json"));
+            check(snapshot is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                  rows?.Any(o => o.Field == "historyCoverage" && o.Value?.ToString() == "OutsideCaptureWindow") == true &&
+                  rows.Any(o => o is { Entity: "windowsUpdate.kb:1", Field: "presentInInstalledInventory" } &&
+                      o.ObservedAtUtc == starts) &&
+                  html.Contains("OutsideCaptureWindow", StringComparison.Ordinal) &&
+                  json.Contains("OutsideCaptureWindow", StringComparison.Ordinal) &&
+                  new[] { scope, eventId }.All(id =>
+                      !html.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase) &&
+                      !json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+                "The scanner's validated HTML and JSON preserve eligible inventory and only rejected-history coverage.");
+        }
+        finally { directory.Delete(recursive: true); }
+
+        var reversed = Make(installed, history, starts, reverse: true);
+        check((await reversed.CollectAsync(default)) is
+            { Status: RunStatus.Partial, ErrorCode: "UpdateEvidenceClockReversed", Observations.Count: 0 },
+            "A reversed sampling clock rejects both inputs even if completion remains inside the approval window.");
     }
 
     private sealed class UpdateFixtureClock(DateTimeOffset now) : TimeProvider

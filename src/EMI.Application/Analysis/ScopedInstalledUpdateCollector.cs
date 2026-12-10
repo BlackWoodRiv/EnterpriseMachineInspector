@@ -12,7 +12,8 @@ public sealed class ScopedInstalledUpdateCollector(
     Guid scope,
     DateTimeOffset expiresAt,
     Func<Guid, CancellationToken, ValueTask<SuppliedInstalledUpdateInputs>> provider,
-    TimeProvider clock) : ICollector
+    TimeProvider clock,
+    DateTimeOffset? startsAt = null) : ICollector
 {
     private readonly Func<Guid, CancellationToken, ValueTask<SuppliedInstalledUpdateInputs>> read =
         provider ?? throw new ArgumentNullException(nameof(provider));
@@ -23,17 +24,21 @@ public sealed class ScopedInstalledUpdateCollector(
     public async Task<Collection> CollectAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (scope == Guid.Empty || expiresAt <= time.GetUtcNow())
+        var started = time.GetUtcNow();
+        if (scope == Guid.Empty || expiresAt <= started || startsAt > started || startsAt == DateTimeOffset.MinValue)
             return new(RunStatus.Skipped, "An active explicit scope is required for supplied Windows Update evidence.",
                 [], "UpdateEvidenceScopeNotApproved");
 
         var supplied = await read(scope, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         var asOf = time.GetUtcNow();
+        if (asOf < started)
+            return new(RunStatus.Partial, "The sampling clock moved backward before the supplied evidence was accepted.",
+                [], "UpdateEvidenceClockReversed");
         if (expiresAt <= asOf)
             return new(RunStatus.Partial, "The approved scope expired before the supplied evidence was accepted.",
                 [], "UpdateEvidenceScopeExpired");
 
-        return InstalledUpdateHistoryEvidence.CreateScopedReport(scope, supplied.InstalledInventory, supplied.History, asOf);
+        return InstalledUpdateHistoryEvidence.CreateScopedReport(scope, supplied.InstalledInventory, supplied.History, asOf, startsAt);
     }
 }

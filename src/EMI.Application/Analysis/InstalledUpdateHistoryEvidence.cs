@@ -8,9 +8,17 @@ public enum UpdateHistoryOperation { Install, Remove, Other }
 public enum UpdateHistoryOutcome { Succeeded, Failed, Unavailable }
 public enum InstalledUpdateObservation { ObservedInstalled, NotInCompleteSample, Unknown }
 
-public sealed record InstalledUpdateSample(Guid ScopeId, UpdateEvidenceCoverage Coverage, IReadOnlyList<uint> KbIdentifiers);
+public sealed record InstalledUpdateSample(Guid ScopeId, UpdateEvidenceCoverage Coverage, IReadOnlyList<uint> KbIdentifiers)
+{
+    /// <summary>Source sample capture time, required when the approval has an explicit start.</summary>
+    public DateTimeOffset? ObservedAt { get; init; }
+}
 public sealed record UpdateHistoryRow(Guid EventId, uint KbIdentifier, UpdateHistoryOperation Operation, UpdateHistoryOutcome Outcome);
-public sealed record UpdateHistorySample(Guid ScopeId, UpdateEvidenceCoverage Coverage, IReadOnlyList<UpdateHistoryRow> Rows);
+public sealed record UpdateHistorySample(Guid ScopeId, UpdateEvidenceCoverage Coverage, IReadOnlyList<UpdateHistoryRow> Rows)
+{
+    /// <summary>Source sample capture time, not the occurrence time of any historical event.</summary>
+    public DateTimeOffset? ObservedAt { get; init; }
+}
 public sealed record UpdateEvidenceItem(uint KbIdentifier, InstalledUpdateObservation Installed, int HistoryRows,
     int SuccessfulInstallRows, int SuccessfulRemovalRows);
 public sealed record UpdateEvidenceSummary(UpdateEvidenceCoverage InstalledCoverage, UpdateEvidenceCoverage HistoryCoverage,
@@ -26,38 +34,48 @@ public static class InstalledUpdateHistoryEvidence
         DateTimeOffset observedAt) => Render(Summarize(installed, history), observedAt);
 
     internal static Collection CreateScopedReport(Guid scope, InstalledUpdateSample? installed,
-        UpdateHistorySample? history, DateTimeOffset observedAt)
+        UpdateHistorySample? history, DateTimeOffset observedAt, DateTimeOffset? startsAt)
     {
-        var inventory = ReadScoped(installed, installed?.ScopeId, ReadInventory, new HashSet<uint>());
-        var outcomes = ReadScoped(history, history?.ScopeId, ReadHistory, new Dictionary<Guid, UpdateHistoryRow>());
+        var inventory = ReadScoped(installed, installed?.ScopeId, installed?.ObservedAt, ReadInventory, new HashSet<uint>());
+        var outcomes = ReadScoped(history, history?.ScopeId, history?.ObservedAt, ReadHistory, new Dictionary<Guid, UpdateHistoryRow>());
         var summary = Summarize(inventory.Rows, installed is not null && inventory.Rejection is null
                 ? installed.Coverage : UpdateEvidenceCoverage.NotCollected,
             outcomes.Rows, history is not null && outcomes.Rejection is null
                 ? history.Coverage : UpdateEvidenceCoverage.NotCollected);
-        return Render(summary, observedAt, inventory.Rejection, outcomes.Rejection);
+        return Render(summary, observedAt, inventory.Rejection, outcomes.Rejection,
+            inventory.Rejection is null ? installed?.ObservedAt : null,
+            outcomes.Rejection is null ? history?.ObservedAt : null);
 
         (TRows Rows, string? Rejection) ReadScoped<TSample, TRows>(TSample? sample, Guid? suppliedScope,
-            Func<TSample, TRows> read, TRows empty) where TSample : class
+            DateTimeOffset? capturedAt, Func<TSample, TRows> read, TRows empty) where TSample : class
         {
             if (sample is null)
                 return (empty, null);
             if (suppliedScope != scope)
                 return (empty, "ScopeMismatch");
+            if (capturedAt == DateTimeOffset.MinValue || capturedAt > observedAt ||
+                (startsAt.HasValue && !capturedAt.HasValue))
+                return (empty, "InvalidEvidence");
+            if (capturedAt < startsAt)
+                return (empty, "OutsideCaptureWindow");
             try { return (read(sample), null); }
             catch (ArgumentException) { return (empty, "InvalidEvidence"); }
         }
     }
 
     private static Collection Render(UpdateEvidenceSummary summary, DateTimeOffset observedAt,
-        string? installedRejection = null, string? historyRejection = null)
+        string? installedRejection = null, string? historyRejection = null,
+        DateTimeOffset? installedAt = null, DateTimeOffset? historyAt = null)
     {
         const string installedSource = "Supplied installed KB inventory";
         const string historySource = "Supplied Windows Update history";
         const string coverageEntity = "windowsUpdate.coverage";
+        var installedTime = (installedAt ?? observedAt).ToUniversalTime();
+        var historyTime = (historyAt ?? observedAt).ToUniversalTime();
         var rows = new List<Observation>
         {
-            new(coverageEntity, "installedCoverage", installedRejection ?? summary.InstalledCoverage.ToString(), installedSource, observedAt),
-            new(coverageEntity, "historyCoverage", historyRejection ?? summary.HistoryCoverage.ToString(), historySource, observedAt)
+            new(coverageEntity, "installedCoverage", installedRejection ?? summary.InstalledCoverage.ToString(), installedSource, installedTime),
+            new(coverageEntity, "historyCoverage", historyRejection ?? summary.HistoryCoverage.ToString(), historySource, historyTime)
         };
         string historyStatus = historyRejection is null ? ValueStatus(summary.HistoryCoverage) : "Unresolved";
         foreach (var item in summary.Items)
@@ -71,14 +89,14 @@ public static class InstalledUpdateHistoryEvidence
             };
             string installedStatus = installedRejection is not null ? "Unresolved" :
                 present.HasValue ? "Present" : ValueStatus(summary.InstalledCoverage, "Unresolved");
-            rows.Add(new(entity, "presentInInstalledInventory", present, installedSource, observedAt,
+            rows.Add(new(entity, "presentInInstalledInventory", present, installedSource, installedTime,
                 ValueStatus: installedStatus, Classification: DataClassification.Restricted));
             AddHistoryCount("observedHistoryEvents", item.HistoryRows);
             AddHistoryCount("observedSuccessfulInstalls", item.SuccessfulInstallRows);
             AddHistoryCount("observedSuccessfulRemovals", item.SuccessfulRemovalRows);
 
             void AddHistoryCount(string field, int count) =>
-                rows.Add(new(entity, field, historyStatus == "Present" ? count : null, historySource, observedAt,
+                rows.Add(new(entity, field, historyStatus == "Present" ? count : null, historySource, historyTime,
                     "count", historyStatus, EvidenceType: "Inferred", Classification: DataClassification.Restricted));
         }
 
@@ -88,6 +106,7 @@ public static class InstalledUpdateHistoryEvidence
         {
             ("ScopeMismatch", _) or (_, "ScopeMismatch") => "UpdateEvidenceScopeMismatch",
             ("InvalidEvidence", _) or (_, "InvalidEvidence") => "UpdateEvidenceInvalid",
+            ("OutsideCaptureWindow", _) or (_, "OutsideCaptureWindow") => "UpdateEvidenceOutsideCaptureWindow",
             _ => null
         };
         return new(status, "Scoped installed KB inventory and update history evidence.", rows.AsReadOnly(), error);
