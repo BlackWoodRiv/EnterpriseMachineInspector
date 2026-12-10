@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| DATA-FULL-CONTENT-BATCH-01 | Dot | 2026-12-10 | ConsoleMenu.cs, ConsoleMenuSmoke.py, README and shared ledger only. Do not edit collectors, analyzers, native scope, or report schema. | Independent of FS-19G and native acceptance. |
 
 
 
