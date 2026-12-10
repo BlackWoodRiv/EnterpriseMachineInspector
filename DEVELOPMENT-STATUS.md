@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| DASHBOARD-WINDOWS-SMOKE-01 | Jarvis | 2026-12-10 | tests/WindowsSmoke.ps1 (dashboard markers only) and DEVELOPMENT-STATUS.md | No workflow or native test scope changes. |
 
 
 
@@ -70,7 +69,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DASHBOARD-WINDOWS-SMOKE-01 | In progress | Update Windows smoke's packaged report assertions to the redesigned dashboard | Ordinary run 48543145560/job 149140196554 expected obsolete navigation labels after a successful scan. |
+| DASHBOARD-WINDOWS-SMOKE-01 | Verified (portable partial) | Update Windows smoke's packaged report assertions to the redesigned dashboard | Ordinary run 48543145560/job 149140196554 expected obsolete navigation labels after a successful scan. |
 | DATA-FULL-PROGRESS-01 | Verified (portable partial) | Include explicitly approved Module 19 roots in the Full profile and show true entry/file/folder progress | No unapproved roots, content reads, native dispatch or new filesystem scope. |
 | REPORT-GLASS-DASHBOARD-01 | Verified (portable and Chromium) | Rebuild offline HTML as a glass dashboard with hardware, volume and network views, module navigation and paged search | Existing permitted evidence only; JSON and collector scope unchanged. |
 | APP-12-IIS-ROOT-EVIDENCE-02 | Verified (portable partial) | Associate already-observed scoped IIS marker counts with distinct approved Module 12 declarations | Criterion 12.2; distinguish observed zero, partial, denied, conflicting and unavailable evidence. No repeat folder read or inferred installation; H39 native acceptance still open. |
@@ -1753,3 +1752,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | APP-12-IIS-ROOT-EVIDENCE-02 | Bridge existing authorized IIS folder metadata into Module 12 without another native read | Release clean, 2268 .NET assertions, console smoke and rubric passed. Only sanitized counts appear; shared-root markers cannot verify app identities. No new native run, 187/232 unchanged. |
 | 2026-12-10 | REPORT-GLASS-DASHBOARD-01 | Rebuild offline HTML with a module sidebar, focused Module 19 view, typed hardware/storage/network summaries, and searchable paged grids | Release, 2269 portable assertions and desktop/mobile Chromium with no-script, print, offline CSP and keyboard checks passed. No added collector, scope, or JSON changes; 187/232 unchanged. |
 | 2026-12-10 | DATA-FULL-PROGRESS-01 | Include confirmed data roots as Module 19 in one Full report and show bounded entry/file/folder progress | Release and 2271 portable assertions passed. No automatic root discovery, file contents, new native fixtures or changed rubric. Exact combined native Windows execution remains unverified. |
+| 2026-12-10 | DASHBOARD-WINDOWS-SMOKE-01 | Verify current offline report headings and sidebar hooks in the existing Windows package smoke | [Original job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48543145560/job/149140196554) completed scanning (native exit 0) and failed at two superseded HTML labels. Updated marker set matched the generated fixture. Exact ordinary hosted retest pending; no new native dispatch or runner scope. |
