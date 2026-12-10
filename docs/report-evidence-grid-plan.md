@@ -7,3 +7,9 @@ The output remains a self-contained `index.html`. This is a reporting redesign, 
 3. Keep search offline and local to the already rendered, approved report data. Do not fetch anything or index values that the report excludes. Keep keyboard navigation and a readable fallback with JavaScript disabled. Printed open sections must include all rows, not just ones matching a screen filter.
 4. Distinguish observed facts from inferred folder purpose, security observations and deployment recommendations. Retain the time/window and scope needed to understand each finding, and distinguish unassessed evidence from a clean result.
 5. Verify fixed fixtures in desktop, phone-width, print and no-script views with expected keyboard focus, row counts, empty-state recovery, and restrictive Content Security Policy. Link exact browser CI evidence before calling the visual checks complete.
+
+## Development priority
+
+Keep the existing JSON export and schema unchanged; these controls are HTML-only and help readers reach every observation already approved for display. Do not silently drop observations to simplify the grid.
+
+After this report delivery, prioritize work tied directly to an open module criterion. Implement the missing product behavior and write targeted tests with each change. Defer broad review, polish and unrelated optimization until the targeted module work is implemented. Track separately: implementation present, scoped evidence available, and criterion accepted. Do not turn untested or externally blocked work into rubric credit.

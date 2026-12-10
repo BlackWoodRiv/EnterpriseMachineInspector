@@ -13,17 +13,18 @@ import unittest
 
 MAX_BYTES = 4 * 1024 * 1024
 SAFE_TAGS = frozenset("""
-    a article aside b bdi body br button caption code dd details div dl dt em footer
+    a article aside b bdi body br button caption code col colgroup dd details div dl dt em footer
     h1 h2 h3 h4 h5 h6 head header hr html input label li main meta nav ol option
     p pre script section select small span strong style summary table tbody td tfoot
     th thead time title tr ul
 """.split())
 SAFE_ATTRIBUTES = frozenset("""
-    autocomplete charset class colspan content dir disabled for hidden href
+    autocomplete charset class colspan content datetime dir disabled for hidden href
     http-equiv id lang maxlength name open role rowspan scope selected tabindex type value
 """.split())
 CSS_RESOURCE_MARKUP = re.compile(r"url\s*\(|@(?:import|font-face)\b|(?:-webkit-)?image-set\s*\(", re.IGNORECASE)
 LOCAL_FRAGMENT = re.compile(r"#[a-zA-Z0-9][a-zA-Z0-9_.:-]*\Z")
+UTC_TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{7}\+00:00\Z")
 
 
 def require(condition, message):
@@ -54,6 +55,8 @@ class PolicyParser(HTMLParser):
                 "Unexpected, resource-bearing or executable markup attribute")
         require("href" not in attrs or (tag == "a" and LOCAL_FRAGMENT.fullmatch(attrs["href"] or "")),
                 "Only local fragment anchor links are allowed")
+        require("datetime" not in attrs or (tag == "time" and UTC_TIMESTAMP.fullmatch(attrs["datetime"] or "")),
+                "Only canonical UTC timestamps are allowed on time elements")
         if tag == "head":
             self.head = True
         if tag == "meta" and "http-equiv" in attrs:
@@ -142,6 +145,16 @@ def make_fixture(css="body{color:black}\n", script="document.title = 'fixture';\
 class ReportHtmlPolicyTests(unittest.TestCase):
     def test_exact_hashes_and_escaped_visible_text(self):
         verify_html_policy(make_fixture(), SENTINEL)
+
+    def test_local_grid_semantics_do_not_allow_active_markup(self):
+        verify_html_policy(make_fixture(body='<table><colgroup><col class="evidence-value"></colgroup>'
+            '<tbody><tr data-value-status="Present"><td><time datetime="2026-12-10T01:02:03.0000000+00:00">'
+            '2026-12-10</time></td></tr></tbody></table>'))
+        for body in ('<time datetime="https://fixture.invalid/x">time</time>',
+                     '<div datetime="2026-12-10T01:02:03.0000000+00:00">time</div>',
+                     '<col src="https://fixture.invalid/x">'):
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                verify_html_policy(make_fixture(body=body))
 
     def test_hash_changes_and_crlf_are_rejected(self):
         fixture = make_fixture()

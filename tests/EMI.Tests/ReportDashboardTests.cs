@@ -65,7 +65,8 @@ internal static class ReportDashboardTests
                 "Dashboard: untrusted mixed-direction content is isolated and escaped, never executable");
             check(html.Contains("<caption id=\"evidence-caption-1\">Recorded observations</caption>") && html.Contains("<th scope=\"col\">Value</th>") &&
                 html.Contains("tabindex=\"0\" role=\"region\" aria-labelledby=\"evidence-caption-1 module-1\"") && html.Contains("NotAccessible") &&
-                html.Contains("FixtureDenied") && html.Contains("2026-12-09T06:15:00.0000000"),
+                html.Contains("<th scope=\"col\">Value status</th>") && html.Contains("<th scope=\"col\">Source and provenance</th>") &&
+                html.Contains("FixtureDenied") && html.Contains("datetime=\"2026-12-09T06:15:00.0000000+00:00\""),
                 "Dashboard: observations show provenance, UTC, and unavailable evidence explicitly");
             var style = Regex.Match(html, "<style>(?<body>.*?)</style>", RegexOptions.Singleline);
             string cssHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(style.Groups["body"].Value)));
@@ -80,8 +81,13 @@ internal static class ReportDashboardTests
                 manifest.RootElement.GetProperty("classification").GetString() == "Restricted" &&
                 ReportValidator.Validate(directory).Valid, "Dashboard: canonical JSON, hashes, and classification are preserved");
 
-            check(!html.Contains("class=\"evidence-controls screen-only\""),
-                "Dashboard: compact modules do not show unnecessary evidence controls");
+            check(Regex.Matches(html, "class=\"evidence-controls screen-only\" hidden role=\"group\"").Count == 2 &&
+                html.Contains("Value status<select id=\"evidence-status-1\" aria-controls=\"evidence-table-1\">") &&
+                html.Contains("<option value=\"NotAccessible\">NotAccessible</option>") &&
+                html.Contains("<tr data-value-status=\"NotAccessible\">") &&
+                html.Contains("<span class=\"value-unavailable\">Not recorded</span>") &&
+                !html.Contains("<button type=\"button\" data-evidence-more>"),
+                "Dashboard: compact evidence has accessible local filters and explicit null/status without paging");
             ReportWriter.Write(report with { Runs = [] }, empty);
             string emptyHtml = File.ReadAllText(Path.Combine(empty.FullName, "index.html"));
             check(emptyHtml.Contains("Classification: Internal") && emptyHtml.Contains("No module results were recorded.") &&

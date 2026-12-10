@@ -119,18 +119,30 @@ public static class ReportWriter
         .evidence-controls{margin-top:.7rem;padding:.65rem;background:#edf3f9;border:1px solid var(--line);border-radius:.45rem}
         .evidence-control-fields{display:flex;flex-wrap:wrap;gap:.45rem;align-items:end}
         .evidence-control-fields label{display:grid;min-width:0;flex:1 1 15rem;font-weight:650}
-        .evidence-control-fields input,.evidence-control-fields button{font:inherit;min-height:44px;min-width:0;padding:.35rem .55rem;border:1px solid #71869b;border-radius:.35rem;background:var(--surface);color:var(--text)}
-        .evidence-controls p{margin:.4rem 0 0;color:var(--muted)}
+        .evidence-control-fields input,.evidence-control-fields select,.evidence-control-fields button{font:inherit;min-height:44px;min-width:0;max-width:100%;padding:.35rem .55rem;border:1px solid #71869b;border-radius:.35rem;background:var(--surface);color:var(--text)}
+        .evidence-control-fields button:not(:disabled){cursor:pointer}
+        .evidence-control-fields button:not(:disabled):hover{background:#e8f1fb}
+        .evidence-control-fields :focus-visible{outline:3px solid #0065ac;outline-offset:3px}
+        .evidence-control-fields button:disabled{background:#f2f5f8;color:#526477;border-color:#a5b4c3}
+        .evidence-controls p{margin:.4rem 0 0;color:var(--muted);font-size:.87rem;font-weight:650}
+        .evidence-controls p[data-empty="true"]{color:#684707}
         @media screen{.evidence-excluded{display:none!important}}
         .table-scroll{overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:.42rem;margin-top:.7rem}
-        table{width:100%;min-width:34rem;table-layout:fixed;border-collapse:collapse}
+        table{width:100%;min-width:41rem;table-layout:fixed;border-collapse:collapse}
+        col.evidence-key{width:16%}col.evidence-field{width:18%}col.evidence-value{width:25%}
+        col.evidence-status{width:16%}col.evidence-source{width:25%}
+        .value-unavailable{font-size:.86rem;color:var(--muted)}
+        .evidence-status-label{line-height:1.35}
+        .value-present{background:#e2f5eb;color:#174e38;border-color:#95b9a7}
+        .value-limited{background:#fff1d2;color:#684707;border-color:#c3a265}
+        .value-denied{background:#fae8e8;color:#762d2d;border-color:#d6a1a1}
         caption{text-align:start;padding:.55rem .65rem;font-weight:650;background:#e9f1f8}
         th,td{padding:.5rem .62rem;text-align:start;vertical-align:top;border-bottom:1px solid var(--line)}
         th{font-weight:650;background:#f0f5fa}
         tbody tr:last-child td{border-bottom:0}
         tbody tr:nth-child(even){background:#f8fafc}
         footer{border-top:1px solid var(--line);color:var(--muted);padding:1rem 0 1.5rem}
-        @media(max-width:38rem){.wrap{width:calc(100% - 1rem)}.module{padding-inline:.55rem}.table-scroll{margin-inline:0}}
+        @media(max-width:38rem){.wrap{width:calc(100% - 1rem)}.module{padding-inline:.55rem}.table-scroll{margin-inline:0}.evidence-control-fields label{flex-basis:100%}}
         @media print{
           :root{--surface:white;--background:white;--text:black;--muted:#272727;--line:#999;--accent:#164268}
           body{font-size:9pt}.wrap{width:100%;margin:0}.hero{background:white;color:black;padding:.25rem 0}.eyebrow{color:black}
@@ -195,12 +207,13 @@ public static class ReportWriter
           update();
           panel.hidden = false;
 
-          // Only a manually opened large table is paged. Every row remains in the document,
+          // Initialize each table only when its module is opened. Every row remains in the document,
           // including for printing and for browsers without JavaScript.
           for (const detail of document.querySelectorAll(".module")) {
             const controls = detail.querySelector(".evidence-controls");
             if (!controls) continue;
             const search = controls.querySelector("input");
+            const valueStatus = controls.querySelector("select");
             const more = controls.querySelector("[data-evidence-more]");
             const resetEvidence = controls.querySelector("[data-evidence-reset]");
             const info = controls.querySelector("[role=status]");
@@ -214,26 +227,30 @@ public static class ReportWriter
                 normalize(Array.from(row.cells, cell => cell.textContent).join(" ")));
               let matches = 0;
               for (let i = 0; i < rows.length; i++) {
-                const match = !needle || index[i].includes(needle);
+                const match = (!needle || index[i].includes(needle)) &&
+                  (!valueStatus.value || rows[i].dataset.valueStatus === valueStatus.value);
                 if (match) matches++;
                 rows[i].classList.toggle("evidence-excluded", !match || matches > limit);
               }
-              more.disabled = matches <= limit;
-              resetEvidence.disabled = search.value === "" && limit === pageSize;
+              if (more) more.disabled = matches <= limit;
+              resetEvidence.disabled = search.value === "" && valueStatus.value === "" && limit === pageSize;
               const shown = Math.min(matches, limit);
-              if (!needle) {
+              info.dataset.empty = String(matches === 0);
+              if (!needle && !valueStatus.value) {
                 info.textContent = "Showing " + shown + " of " + rows.length + " evidence rows.";
               } else {
                 const total = " " + rows.length + " rows in this module.";
-                info.textContent = matches === 0 ? "No evidence matches this search." + total
+                info.textContent = matches === 0 ? "No evidence matches these filters." + total
                     : "Showing " + shown + " of " + matches + " matching " +
                       (matches === 1 ? "row." : "rows.") + total;
               }
             }
             search.addEventListener("input", () => { limit = pageSize; page(); });
-            more.addEventListener("click", () => { limit += pageSize; page(); });
+            valueStatus.addEventListener("change", () => { limit = pageSize; page(); });
+            if (more) more.addEventListener("click", () => { limit += pageSize; page(); });
             resetEvidence.addEventListener("click", () => {
               search.value = "";
+              valueStatus.value = "";
               limit = pageSize;
               page();
               search.focus();
@@ -256,6 +273,15 @@ public static class ReportWriter
         static string Utc(DateTimeOffset value) => value.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
         static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
         static string Status(RunStatus status) => "<span class=\"badge status-" + status + "\">" + status + "</span>";
+        static string ValueStatusLabel(Observation observation) =>
+            string.IsNullOrWhiteSpace(observation.ValueStatus) ? "Unspecified" : observation.ValueStatus;
+        static string ValueStatusClass(string status) => status switch
+        {
+            "Present" => "value-present",
+            "NotAccessible" or "AccessDenied" => "value-denied",
+            "Unknown" or "Unavailable" or "Unresolved" or "NotCollected" or "NotSupported" => "value-limited",
+            _ => "value-neutral"
+        };
         static string Anchor(int index) => "module-" + Number(index + 1);
         const int EvidencePageSize = 100;
 
@@ -365,38 +391,53 @@ public static class ReportWriter
                 page.Append("<p class=\"eyeline\">No observations recorded for this module.</p>");
             else
             {
+                string suffix = Number(i + 1);
+                string searchId = "evidence-search-" + suffix;
+                string statusId = "evidence-status-" + suffix;
+                string tableId = "evidence-table-" + suffix;
+                string captionId = "evidence-caption-" + suffix;
+                page.Append("<div class=\"evidence-controls screen-only\" hidden role=\"group\" aria-labelledby=\"")
+                    .Append(Anchor(i)).Append("\" data-page-size=\"").Append(Number(EvidencePageSize)).Append("\"><div class=\"evidence-control-fields\"><label for=\"")
+                    .Append(searchId).Append("\">Search evidence in this module<input id=\"").Append(searchId)
+                    .Append("\" type=\"search\" maxlength=\"160\" autocomplete=\"off\" aria-controls=\"").Append(tableId)
+                    .Append("\"></label><label for=\"").Append(statusId)
+                    .Append("\">Value status<select id=\"").Append(statusId).Append("\" aria-controls=\"").Append(tableId)
+                    .Append("\"><option value=\"\">All value statuses</option>");
+                foreach (string valueStatus in run.Result.Observations.Select(ValueStatusLabel)
+                    .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
+                    page.Append("<option value=\"").Append(Html(valueStatus)).Append("\">").Append(Html(valueStatus)).Append("</option>");
+                page.Append("</select></label>");
                 if (run.Result.Observations.Count > EvidencePageSize)
-                {
-                    string searchId = "evidence-search-" + Number(i + 1);
-                    page.Append("<div class=\"evidence-controls screen-only\" hidden data-page-size=\"")
-                        .Append(Number(EvidencePageSize)).Append("\"><div class=\"evidence-control-fields\"><label for=\"")
-                        .Append(searchId).Append("\">Search evidence in this module<input id=\"").Append(searchId)
-                        .Append("\" type=\"search\" maxlength=\"160\" autocomplete=\"off\"></label>")
-                        .Append("<button type=\"button\" data-evidence-more>Show ").Append(Number(EvidencePageSize))
-                        .Append(" more</button><button type=\"button\" data-evidence-reset>Reset evidence view</button>")
-                        .Append("</div><p role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"></p></div>");
-                }
-                string captionId = "evidence-caption-" + Number(i + 1);
+                    page.Append("<button type=\"button\" data-evidence-more>Show ").Append(Number(EvidencePageSize)).Append(" more</button>");
+                page.Append("<button type=\"button\" data-evidence-reset>Reset evidence view</button>")
+                    .Append("</div><p role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"></p></div>");
                 page.Append("<div class=\"table-scroll\" tabindex=\"0\" role=\"region\" aria-labelledby=\"")
-                    .Append(captionId).Append(' ').Append(Anchor(i)).Append("\"><table><caption id=\"")
-                    .Append(captionId).Append("""
-                    ">Recorded observations</caption><thead><tr><th scope="col">Entity</th><th scope="col">Field</th><th scope="col">Value</th><th scope="col">Source and provenance</th></tr></thead><tbody>
+                    .Append(captionId).Append(' ').Append(Anchor(i)).Append("\"><table id=\"").Append(tableId)
+                    .Append("\"><caption id=\"").Append(captionId).Append("""
+                    ">Recorded observations</caption>
+                    <colgroup><col class="evidence-key"><col class="evidence-field"><col class="evidence-value"><col class="evidence-status"><col class="evidence-source"></colgroup>
+                    <thead><tr><th scope="col">Entity</th><th scope="col">Field</th><th scope="col">Value</th><th scope="col">Value status</th><th scope="col">Source and provenance</th></tr></thead><tbody>
                     """);
                 foreach (var observation in run.Result.Observations)
                 {
-                    page.Append("<tr><td>").Append(Bidi(observation.Entity)).Append("</td><td>")
-                        .Append(Bidi(observation.Field)).Append("</td><td>")
-                        .Append(Bidi(observation.Value is null ? observation.ValueStatus :
-                            Convert.ToString(observation.Value, CultureInfo.InvariantCulture)));
-                    if (!string.IsNullOrEmpty(observation.Unit))
-                        page.Append(" ").Append(Bidi(observation.Unit));
-                    if (observation.Value is not null && observation.ValueStatus != "Present")
-                        page.Append("<span class=\"meta\">").Append(Bidi(observation.ValueStatus)).Append("</span>");
-                    page.Append("</td><td>").Append(Bidi(observation.Source))
+                    string valueStatus = ValueStatusLabel(observation);
+                    page.Append("<tr data-value-status=\"").Append(Html(valueStatus)).Append("\"><td>")
+                        .Append(Bidi(observation.Entity)).Append("</td><td>").Append(Bidi(observation.Field)).Append("</td><td>");
+                    if (observation.Value is null)
+                        page.Append("<span class=\"value-unavailable\">Not recorded</span>");
+                    else
+                    {
+                        page.Append(Bidi(Convert.ToString(observation.Value, CultureInfo.InvariantCulture)));
+                        if (!string.IsNullOrEmpty(observation.Unit))
+                            page.Append(" ").Append(Bidi(observation.Unit));
+                    }
+                    page.Append("</td><td><span class=\"badge evidence-status-label ").Append(ValueStatusClass(valueStatus))
+                        .Append("\">").Append(Bidi(valueStatus)).Append("</span></td><td>").Append(Bidi(observation.Source))
                         .Append("<span class=\"meta\">").Append(Bidi(observation.EvidenceType))
                         .Append(" · ").Append(Bidi(observation.Confidence)).Append(" · ")
-                        .Append(Bidi(observation.Classification)).Append("</span><time class=\"meta\">")
-                        .Append(Utc(observation.ObservedAtUtc)).Append("</time></td></tr>");
+                        .Append(Bidi(observation.Classification)).Append("</span><time class=\"meta\" datetime=\"")
+                        .Append(Utc(observation.ObservedAtUtc)).Append("\">").Append(Utc(observation.ObservedAtUtc))
+                        .Append("</time></td></tr>");
                 }
                 page.Append("</tbody></table></div>");
             }

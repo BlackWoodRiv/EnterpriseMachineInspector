@@ -164,13 +164,19 @@ async function verifyFilters(page) {
 }
 
 async function verifyLargeEvidence(page, javaScriptEnabled) {
-    const detail = page.locator("details.module").filter({ has: page.locator(".evidence-controls") }).first();
+    const detail = page.locator("details.module").filter({ has: page.locator(".evidence-controls [data-evidence-more]") }).first();
     const rows = detail.locator("tbody tr");
     const controls = detail.locator(".evidence-controls");
     const total = await rows.count();
+    const status = controls.getByRole("combobox", { name: "Value status" });
     assert.ok(total > 100, "synthetic HTML must include a large evidence table");
     assert.equal(await detail.getAttribute("open"), null, "large module starts closed");
     await detail.locator("summary").click();
+    assert.equal(await detail.getByRole("columnheader", { name: "Value status", exact: true }).count(), 1);
+    assert.equal(await detail.getByRole("columnheader", { name: "Source and provenance", exact: true }).count(), 1);
+    const denied = rows.filter({ has: page.getByText("NotAccessible", { exact: true }) });
+    assert.equal(await denied.count(), 1);
+    assert.match(await denied.getByRole("cell").nth(2).innerText(), /Not recorded/);
     if (!javaScriptEnabled) {
         assert.equal(await controls.isVisible(), false, "local evidence search is hidden without JS");
         assert.equal(await detail.locator("tbody tr:visible").count(), total, "all evidence remains available without JS");
@@ -186,7 +192,15 @@ async function verifyLargeEvidence(page, javaScriptEnabled) {
     await controls.getByRole("button", { name: "Show 100 more" }).click();
     assert.equal(await detail.locator("tbody tr:visible").count(), total, "the next page reveals remaining rows");
     const search = controls.getByRole("searchbox");
+    assert.equal(await status.getAttribute("aria-controls"), await detail.getByRole("table").getAttribute("id"),
+        "the exact status selector identifies its module table");
+    await status.selectOption("NotAccessible");
+    assert.equal(await detail.locator("tbody tr:visible").count(), 1, "the selector shows exact value status matches");
+    assert.equal(await denied.isVisible(), true);
+    assert.match(await controls.getByRole("status").innerText(), /^Showing 1 of 1 matching row[.] [0-9]+ rows in this module[.]$/);
     await search.fill("FIXTURE LARGE ROW 125");
+    assert.equal(await detail.locator("tbody tr:visible").count(), 0, "search and value status filters combine");
+    await status.selectOption("Present");
     assert.equal(await detail.locator("tbody tr:visible").count(), 1, "search checks all rows, including later pages");
     assert.match(await controls.getByRole("status").innerText(), /^Showing 1 of 1 matching row[.] [0-9]+ rows in this module[.]$/);
     await search.fill("not-a-synthetic-evidence-match");
@@ -199,6 +213,7 @@ async function verifyLargeEvidence(page, javaScriptEnabled) {
     await resetEvidence.focus();
     await page.keyboard.press("Enter");
     assert.equal(await search.inputValue(), "", "reset clears the module's search text");
+    assert.equal(await status.inputValue(), "", "reset also restores all value statuses");
     assert.equal(await search.evaluate(node => document.activeElement === node), true, "reset returns focus to local search");
     assert.equal(await resetEvidence.isDisabled(), true, "reset leaves the evidence view in its initial state");
     assert.equal(await detail.locator("tbody tr:visible").count(), 100, "reset returns to the first evidence page");
@@ -462,7 +477,7 @@ async function main() {
         const noScript = await testContext(browser, fixture, 320, false);
         assert.equal(desktop, mobile, "viewport does not change module coverage");
         assert.equal(desktop, noScript, "JavaScript is not required for module coverage");
-        console.log("Dashboard smoke passed: desktop/mobile layout, navigation, filters, no-script, print, offline CSP.");
+        console.log("Dashboard smoke passed: desktop/mobile layout, navigation, module and evidence filters, no-script, print, offline CSP.");
     } finally {
         await browser.close();
     }
