@@ -14,9 +14,6 @@ public enum SnapshotCompatibilityResult
 
 public static class SnapshotCompatibility
 {
-    // Comparison support advances separately from report integrity validation.
-    private const string ComparableSchema = "0.1.0";
-
     /// <summary>
     /// Checks prerequisites for comparing already validated snapshots. Machine IDs
     /// alone can collide. The caller must independently confirm machine identity.
@@ -25,7 +22,8 @@ public static class SnapshotCompatibility
     public static SnapshotCompatibilityResult Check(
         ScanReport baseline, ScanReport current, bool sameMachineConfirmed)
     {
-        if (baseline.SchemaVersion != ComparableSchema || current.SchemaVersion != ComparableSchema)
+        if (baseline.SchemaVersion is not (SnapshotSummary.LegacySchema or SnapshotSummary.ComparisonSchema) ||
+            current.SchemaVersion != baseline.SchemaVersion)
             return SnapshotCompatibilityResult.UnsupportedSchema;
         if (string.IsNullOrWhiteSpace(baseline.MachineId) || baseline.MachineId != current.MachineId)
             return SnapshotCompatibilityResult.MachineIdMismatch;

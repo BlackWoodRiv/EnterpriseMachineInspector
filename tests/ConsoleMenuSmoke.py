@@ -107,31 +107,40 @@ def test_menu(command, *, progress_eof=False):
 
 
 def write_bundle(directory, version, machine_id="fixture-machine", *,
-                 schema_version="0.1.0", manifest_machine_id=None):
+                 schema_version="0.1.0", manifest_machine_id=None, timestamp="2026-12-09T00:00:00Z",
+                 edit_summary=None, edit_manifest=None, edit_summary_bytes=None):
     directory.mkdir()
-    timestamp = "2026-12-09T00:00:00Z"
     scan_id = str(uuid.uuid4())
     summary = {
         "schemaVersion": schema_version, "toolVersion": "0.1.0", "scanId": scan_id,
         "machineId": machine_id, "profile": "custom", "startedAtUtc": timestamp,
         "completedAtUtc": timestamp, "status": "Success",
         "runs": [{
-            "runId": str(uuid.uuid4()), "collector": {"id": "02", "name": "Operating system"},
+            "runId": str(uuid.uuid4()), "collector": {"id": "02", "name": "Operating system", "version": "0.1.0"},
             "startedAtUtc": timestamp, "completedAtUtc": timestamp, "durationMilliseconds": 0,
             "result": {"status": "Success", "coverage": "Fixture coverage", "observations": [{
                 "entity": "os", "field": "version", "value": version,
-                "source": "Fixture", "observedAtUtc": timestamp,
-            }]},
+                "source": "Fixture", "observedAtUtc": timestamp, "unit": None,
+                "valueStatus": "Present", "evidenceType": "Observed", "confidence": "High",
+                "classification": "Internal",
+            }], "errorCode": None},
         }],
     }
+    if edit_summary:
+        edit_summary(summary)
+    summary_bytes = json.dumps(summary).encode()
+    if edit_summary_bytes:
+        summary_bytes = edit_summary_bytes(summary_bytes)
     artifacts = []
-    for name, content in {"summary.json": json.dumps(summary).encode(), "index.html": b"<html></html>"}.items():
+    for name, content in {"summary.json": summary_bytes, "index.html": b"<html></html>"}.items():
         (directory / name).write_bytes(content)
         artifacts.append({"path": name, "sizeBytes": len(content), "sha256": hashlib.sha256(content).hexdigest()})
     manifest = {key: summary[key] for key in ("schemaVersion", "scanId", "machineId", "profile")}
     manifest.update(classification="Internal", artifacts=artifacts)
     if manifest_machine_id is not None:
         manifest["machineId"] = manifest_machine_id
+    if edit_manifest:
+        edit_manifest(manifest)
     (directory / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     (directory / "checksums.sha256").write_text(
         "".join(f'{item["sha256"]}  {item["path"]}\n' for item in artifacts), encoding="utf-8", newline="\n")
@@ -183,6 +192,48 @@ def test_compare(command):
             failure = json.loads(result.stdout)
             assert failure["code"] == "UnsupportedSchema" and failure["failedInput"] == side
             assert failure.get("changes") is None
+
+        legacy_offset = Path(root) / "legacy-offset"
+        target = Path(root) / "target-utc"
+        write_bundle(legacy_offset, "10.0.200", timestamp="2026-12-09T05:30:00+05:30")
+        write_bundle(target, "10.0.200", schema_version="0.1.1")
+        artifacts_before = {file: file.read_bytes() for folder in (legacy_offset, target) for file in folder.iterdir()}
+        for checked_current, checked_baseline in ((target, legacy_offset), (legacy_offset, target), (target, target)):
+            result = compare(checked_current, confirmed, reference=checked_baseline)
+            assert result.returncode == 0, result.stderr or result.stdout
+            migrated = json.loads(result.stdout)
+            assert migrated["code"] == "Eligible"
+            assert migrated["changes"]["fields"] == [{
+                "key": {"moduleId": "02", "entity": "os", "field": "version"}, "change": "Unchanged",
+            }]
+        assert all(file.read_bytes() == contents for file, contents in artifacts_before.items())
+        assert {file for folder in (legacy_offset, target) for file in folder.iterdir()} == set(artifacts_before)
+
+        for name, code, options in [
+            ("target-offset", "InvalidSnapshotSummary",
+             {"schema_version": "0.1.1", "timestamp": "2026-12-09T05:30:00+05:30"}),
+            ("target-unknown-offset", "InvalidSnapshotSummary",
+             {"schema_version": "0.1.1", "timestamp": "2026-12-09T00:00:00-00:00"}),
+            ("legacy-excess-precision", "InvalidSnapshotSummary", {"timestamp": "2026-12-09T00:00:00.00000001Z"}),
+            ("legacy-no-offset", "InvalidSnapshotSummary", {"timestamp": "2026-12-09T00:00:00"}),
+            ("legacy-unknown-field", "InvalidSnapshotSummary", {"edit_summary": lambda summary:
+             summary["runs"][0]["result"]["observations"][0].update(unknown=True)}),
+            ("target-unknown-field", "InvalidSnapshotSummary",
+             {"schema_version": "0.1.1", "edit_summary": lambda summary: summary.update(unknown=True)}),
+            ("ambiguous-version", "InvalidSnapshotSummary", {"edit_summary_bytes": lambda payload:
+             payload.replace(b'"schemaVersion": "0.1.0"', b'"schemaVersion": "0.1.0", "schemaVersion": "0.1.1"')}),
+            ("unknown-manifest-field", "InvalidManifest", {"edit_manifest": lambda manifest: manifest.update(unknown=True)}),
+            ("version-mismatch", "SnapshotIdentityMismatch",
+             {"edit_manifest": lambda manifest: manifest.update(schemaVersion="0.1.1")}),
+        ]:
+            invalid = Path(root) / name
+            write_bundle(invalid, "10.0.200", **options)
+            for checked_current, checked_baseline, side in ((invalid, target, "Current"), (target, invalid, "Baseline")):
+                result = compare(checked_current, confirmed, reference=checked_baseline)
+                assert result.returncode == 4, (name, result.stderr or result.stdout)
+                failure = json.loads(result.stdout)
+                assert failure["code"] == code and failure["failedInput"] == side, (name, failure)
+                assert failure.get("changes") is None
 
         inconsistent = Path(root) / "inconsistent-identity"
         write_bundle(inconsistent, "10.0.200", manifest_machine_id="other-fixture")

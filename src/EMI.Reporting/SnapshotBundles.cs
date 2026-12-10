@@ -22,10 +22,10 @@ public static class SnapshotBundles
         if (!sameMachineConfirmed)
             return new(nameof(SnapshotCompatibilityResult.MachineIdentityUnconfirmed));
 
-        var before = ReportValidator.LoadSnapshot(baseline);
+        var before = ReportValidator.LoadComparisonSnapshot(baseline);
         if (before.Report is not { } baselineReport)
             return new(before.Validation.Code, SnapshotInput.Baseline);
-        var after = ReportValidator.LoadSnapshot(current);
+        var after = ReportValidator.LoadComparisonSnapshot(current);
         if (after.Report is not { } currentReport)
             return new(after.Validation.Code, SnapshotInput.Current);
 

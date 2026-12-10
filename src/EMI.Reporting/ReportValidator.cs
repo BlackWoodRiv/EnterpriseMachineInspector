@@ -11,7 +11,6 @@ public static class ReportValidator
     private const int MaxChecksumsBytes = 1024;
     private const int MaxSnapshotBytes = 16 * 1024 * 1024;
     private const long MaxArtifactBytes = 256L * 1024 * 1024;
-    private const string SupportedSchema = "0.1.0";
 
     private static readonly JsonSerializerOptions ManifestJson = new(JsonSerializerDefaults.Web)
     {
@@ -19,23 +18,33 @@ public static class ReportValidator
         AllowDuplicateProperties = false
     };
 
+    private static readonly JsonSerializerOptions ComparisonManifestJson = new(ManifestJson)
+    {
+        PropertyNameCaseInsensitive = false,
+        UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
+    };
+
     // The operator supplies a local report directory under their control.
     // Validation checks integrity against the manifest. It does not authenticate the manifest.
     public static ReportValidation Validate(DirectoryInfo directory) =>
-        ValidateBundle(directory, loadSnapshot: false, out _, out _);
+        ValidateBundle(directory, loadSnapshot: false, comparison: false, out _, out _);
 
     /// <summary>
     /// Loads a summary of up to 16 MiB from a local report bundle under operator control.
     /// Integrity checks cover the bytes used for parsing. Provenance requires separate evidence.
     /// </summary>
-    public static SnapshotLoadResult LoadSnapshot(DirectoryInfo directory)
+    public static SnapshotLoadResult LoadSnapshot(DirectoryInfo directory) => LoadSnapshot(directory, comparison: false);
+
+    internal static SnapshotLoadResult LoadComparisonSnapshot(DirectoryInfo directory) => LoadSnapshot(directory, comparison: true);
+
+    private static SnapshotLoadResult LoadSnapshot(DirectoryInfo directory, bool comparison)
     {
-        var validation = ValidateBundle(directory, loadSnapshot: true, out var report, out var classification);
+        var validation = ValidateBundle(directory, loadSnapshot: true, comparison, out var report, out var classification);
         return new(validation, report) { Classification = classification };
     }
 
     private static ReportValidation ValidateBundle(
-        DirectoryInfo directory, bool loadSnapshot, out ScanReport? report, out string? classification)
+        DirectoryInfo directory, bool loadSnapshot, bool comparison, out ScanReport? report, out string? classification)
     {
         report = null;
         classification = null;
@@ -48,10 +57,11 @@ public static class ReportValidator
             }
 
             var manifest = JsonSerializer.Deserialize<Manifest>(
-                ReadSmallFile(directory, "manifest.json", MaxManifestBytes), ManifestJson);
+                ReadSmallFile(directory, "manifest.json", MaxManifestBytes), comparison ? ComparisonManifestJson : ManifestJson);
             if (manifest is null || string.IsNullOrEmpty(manifest.SchemaVersion) || manifest.ScanId == Guid.Empty)
                 return new(false, "InvalidManifest");
-            if (manifest.SchemaVersion != SupportedSchema)
+            if (manifest.SchemaVersion != SnapshotSummary.LegacySchema &&
+                !(comparison && manifest.SchemaVersion == SnapshotSummary.ComparisonSchema))
                 return new(false, "UnsupportedSchema");
             if (manifest.Artifacts is not { Length: 2 } ||
                 !manifest.Artifacts.Any(artifact => artifact?.Path == "summary.json") ||
@@ -95,13 +105,13 @@ public static class ReportValidator
 
             if (summary is not null)
             {
-                var parsed = SnapshotSummary.Read(summary);
+                var parsed = SnapshotSummary.Read(summary, comparison ? manifest.SchemaVersion : null);
                 if (parsed is null)
                     return new(false, "InvalidSnapshotSummary");
                 if (parsed.SchemaVersion != manifest.SchemaVersion || parsed.ScanId != manifest.ScanId ||
                     parsed.MachineId != manifest.MachineId || parsed.Profile != manifest.Profile)
                     return new(false, "SnapshotIdentityMismatch");
-                report = parsed;
+                report = comparison ? parsed with { SchemaVersion = SnapshotSummary.ComparisonSchema } : parsed;
                 classification = manifest.Classification == DataClassification.Internal &&
                     parsed.Runs.All(run => run.Result.Observations.All(
                         observation => observation.Classification == DataClassification.Internal))
@@ -169,8 +179,9 @@ public static class ReportValidator
     }
 
     private sealed record Manifest(
-        string? SchemaVersion, Guid ScanId, Artifact?[]? Artifacts, string? MachineId, string? Profile, string? Classification);
-    private sealed record Artifact(string? Path, long? SizeBytes, string? Sha256);
+        string? SchemaVersion, Guid ScanId, Artifact?[]? Artifacts, string? MachineId, string? Profile, string? Classification,
+        JsonElement ToolVersion, JsonElement Status, JsonElement GeneratedAtUtc);
+    private sealed record Artifact(string? Path, long? SizeBytes, string? Sha256, JsonElement Classification);
 }
 
 public sealed record ReportValidation(bool Valid, string Code);
