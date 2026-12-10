@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| W20B-CI | Jarvis | 2026-12-10 | .github/workflows/ci.yml Linux portable job and shared DEVELOPMENT-STATUS.md only. | No native or other workflow changes. |
 | W20B-01 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedOsEvidenceCollector.cs, ApprovedOsSupplementalInventory.cs and tests/EMI.Tests/Collectors/02/WindowsOsTests.cs. DEVELOPMENT-STATUS.md coordinated centrally. | Other module groups independent; no native, workflow or rubric files. |
 | W20B-02 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedOsEvidenceCollector.cs, ApprovedOsSupplementalInventory.cs and tests/EMI.Tests/Collectors/02/WindowsOsTests.cs. DEVELOPMENT-STATUS.md coordinated centrally. | Other module groups independent; no native, workflow or rubric files. |
 | W20B-03 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedOsEvidenceCollector.cs, ApprovedOsSupplementalInventory.cs and tests/EMI.Tests/Collectors/02/WindowsOsTests.cs. DEVELOPMENT-STATUS.md coordinated centrally. | Other module groups independent; no native, workflow or rubric files. |
@@ -80,6 +81,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| W20B-CI | In progress | Add scoped synthetic security fixture to the existing Linux portable checks | No native Windows run, workflow scope expansion, or criterion credit. |
 | W20B-01 | In progress | Preserve unsupported and denied activation distinctly without accepting contradictory state | Criterion 02.5; synthetic normalized evidence only, no native or release credit. |
 | W20B-02 | In progress | Isolate permitted servicing fields from unrelated supplied observations and bound the whole snapshot | Criterion 02.5; synthetic normalized evidence only, no native or release credit. |
 | W20B-03 | In progress | Expose rejected update and supplemental source coverage without implying effective native state | Criterion 02.7; synthetic normalized evidence only, no native or release credit. |
