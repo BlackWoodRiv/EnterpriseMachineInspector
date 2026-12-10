@@ -14,19 +14,19 @@ public readonly record struct SuppliedDeviceDriverSample(Guid Scope, Guid Snapsh
 /// <summary>Projects already-supplied normalized device classes and driver associations. No PnP queries.</summary>
 public static class ApprovedDriverDeviceReport
 {
-    private const int MaximumPairs = 64, MaximumRows = 256;
+    internal const int MaximumPairs = 64, MaximumRows = 256;
     private const string ScopeText = "Supplied approved device and driver evidence only. No native PnP query, installation, or device path output.";
     private const string ClassSource = "Approved supplied PnP device class observation";
     private const string LinkSource = "Independent approved supplied PnP-driver association observation";
 
     public static Collection Project(Guid scope, Guid snapshot, DateTimeOffset asOf,
         IReadOnlyList<DriverDevicePair> approvedPairs, IReadOnlyList<SuppliedDeviceClassSample> classes,
-        IReadOnlyList<SuppliedDeviceDriverSample> links)
+        IReadOnlyList<SuppliedDeviceDriverSample> links, DateTimeOffset? notBefore = null)
     {
         ArgumentNullException.ThrowIfNull(approvedPairs);
         ArgumentNullException.ThrowIfNull(classes);
         ArgumentNullException.ThrowIfNull(links);
-        if (scope == Guid.Empty || snapshot == Guid.Empty || asOf == default ||
+        if (scope == Guid.Empty || snapshot == Guid.Empty || asOf == default || notBefore > asOf ||
             approvedPairs.Count is 0 or > MaximumPairs || classes.Count > MaximumRows || links.Count > MaximumRows ||
             approvedPairs.Any(pair => pair.Device == Guid.Empty || pair.Driver == Guid.Empty) ||
             approvedPairs.Distinct().Count() != approvedPairs.Count)
@@ -73,7 +73,7 @@ public static class ApprovedDriverDeviceReport
         {
             0 => "NotCollected",
             2 => "Ambiguous",
-            _ when at == default || at > asOf || !Enum.IsDefined(coverage) ||
+            _ when at == default || at > asOf || at < notBefore || !Enum.IsDefined(coverage) ||
                 ((coverage == SuppliedDeviceEvidenceCoverage.Observed) != hasValue) || !valid => "InvalidEvidence",
             _ => coverage.ToString()
         };
