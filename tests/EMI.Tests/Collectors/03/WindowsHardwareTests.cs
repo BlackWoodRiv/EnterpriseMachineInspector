@@ -16,6 +16,7 @@ internal static class WindowsHardwareTests
         CheckSuppliedBatteryEvidence(check);
         await CheckScopedHardwareAsync(check);
         await CheckCpuAndDimmSupplyAsync(check);
+        await CheckSuppliedTpmCapabilitiesAsync(check);
         var collector = new WindowsHardwareCollector(() => true, () => (4096UL, 0UL), (path, name) => name switch
         {
             "SystemManufacturer" => "Test Manufacturer",
@@ -379,6 +380,80 @@ internal static class WindowsHardwareTests
         }, clock);
         check((await late.CollectAsync(default)) is { ErrorCode: "HardwareEvidenceWindowClosed", Observations.Count: 0 },
             "Expiry after provider invocation drops all supplied observations before reporting.");
+    }
+
+    private static async Task CheckSuppliedTpmCapabilitiesAsync(Action<bool, string> check)
+    {
+        var scope = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        var approval = new ApprovedSuppliedHardwareScope(scope, snapshot, now.AddMinutes(-1), now.AddMinutes(1),
+            [], [], [], IncludeTpmCapabilities: true);
+        var clock = new HardwareFixtureTime(now);
+        const SuppliedTpmReadStatus observed = SuppliedTpmReadStatus.Observed;
+        var ready = new SuppliedTpmSample<bool>(scope, snapshot, now, observed, false);
+        var version = new SuppliedTpmSample<SuppliedTpmSpecificationFamily>(scope, snapshot, now, observed,
+            SuppliedTpmSpecificationFamily.Tpm20);
+        int reads = 0;
+        ScopedHardwareEvidenceCollector Collector(SuppliedTpmCapabilities? samples, ApprovedSuppliedHardwareScope? grant = null) =>
+            new(grant ?? approval, (_, _) =>
+            {
+                reads++;
+                return ValueTask.FromResult(new SuppliedHardwareScanInputs(Tpm: samples));
+            }, clock);
+        static Observation Get(Collection report, string field) =>
+            report.Observations.Single(row => row.Entity == "hardware.approvedTpm" && row.Field == field);
+
+        var deniedApproval = await Collector(new(ready, version), approval with { IncludeTpmCapabilities = false }).CollectAsync(default);
+        check(deniedApproval.Status == RunStatus.Skipped && reads == 0,
+            "TPM capability-only evidence must be explicitly approved before the provider runs.");
+
+        var collector = Collector(new(ready, version));
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var valid = scan.Runs.Single().Result;
+        check(valid.Status == RunStatus.Partial &&
+            Get(valid, "reportedReady") is { Value: false, ValueStatus: "Present" } &&
+            Get(valid, "reportedSpecificationFamily") is { Value: "2.0", ValueStatus: "Present" } &&
+            valid.Observations.Any(row => row is { Field: "tpm", Value: "Success" }),
+            "Reported false readiness is distinct from missing evidence and does not erase the supplied specification family.");
+
+        var denied = await Collector(new(ready with { Status = SuppliedTpmReadStatus.AccessDenied, Value = null },
+            version with { Status = SuppliedTpmReadStatus.Unsupported, Value = null })).CollectAsync(default);
+        var missing = await Collector(null).CollectAsync(default);
+        check(Get(denied, "reportedReady") is { Value: null, ValueStatus: "NotAccessible" } &&
+            Get(denied, "reportedSpecificationFamily") is { Value: null, ValueStatus: "NotSupported" } &&
+            Get(missing, "reportedReady") is { Value: null, ValueStatus: "NotCollected" } &&
+            Get(missing, "reportedSpecificationFamily") is { Value: null, ValueStatus: "NotCollected" },
+            "Denied, unsupported and missing TPM capability evidence is not reported as false or a version.");
+
+        var foreignId = Guid.NewGuid();
+        var foreign = await Collector(new(ready with { Snapshot = foreignId }, version)).CollectAsync(default);
+        var stale = await Collector(new(ready, version with { CapturedAt = approval.StartsAt.AddTicks(-1) })).CollectAsync(default);
+        var malformed = await Collector(new(ready with { Status = SuppliedTpmReadStatus.Unsupported },
+            version with { Value = (SuppliedTpmSpecificationFamily)999 })).CollectAsync(default);
+        check(Get(foreign, "reportedReady") is { Value: null, ValueStatus: "Unresolved" } &&
+            Get(foreign, "reportedSpecificationFamily").Value is "2.0" &&
+            Get(stale, "reportedReady").Value is false &&
+            Get(stale, "reportedSpecificationFamily") is { Value: null, ValueStatus: "Unresolved" } &&
+            Get(malformed, "reportedReady") is { Value: null, ValueStatus: "Unresolved" } &&
+            Get(malformed, "reportedSpecificationFamily") is { Value: null, ValueStatus: "Unresolved" },
+            "Rejected or malformed capability samples cannot erase an independent valid sibling or imply presence.");
+
+        var directory = Directory.CreateTempSubdirectory("emi-approved-tpm-");
+        try
+        {
+            ReportWriter.Write(scan, directory);
+            string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(directory.FullName, "summary.json"));
+            check(ReportValidator.LoadSnapshot(directory) is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("reportedSpecificationFamily", StringComparison.Ordinal) &&
+                json.Contains("reportedReady", StringComparison.Ordinal) &&
+                new[] {scope, snapshot}.All(id => !html.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+                "Standard offline reports carry normalized capability fields but no scope or snapshot references.");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 
     private sealed class HardwareFixtureTime(DateTimeOffset now) : TimeProvider

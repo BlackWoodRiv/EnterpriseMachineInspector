@@ -5,7 +5,7 @@ namespace EMI.Application.Analysis;
 
 public sealed record ApprovedSuppliedHardwareScope(Guid Scope, Guid Snapshot, DateTimeOffset StartsAt, DateTimeOffset ExpiresAt,
     IReadOnlyList<ApprovedDisplayPair> Displays, IReadOnlyList<Guid> Batteries, IReadOnlyList<Guid> Drives,
-    bool IncludeCpuAndDimm = false);
+    bool IncludeCpuAndDimm = false, bool IncludeTpmCapabilities = false);
 
 public readonly record struct SuppliedHardwareScanInputs(
     IReadOnlyList<SuppliedGraphicsMemory>? Memory = null,
@@ -13,7 +13,7 @@ public readonly record struct SuppliedHardwareScanInputs(
     IReadOnlyList<SuppliedBatterySample>? BatterySamples = null,
     IReadOnlyList<SuppliedHardwareDrive>? DriveKinds = null,
     IReadOnlyList<SuppliedDriveTemperature>? DriveTemperatures = null,
-    SuppliedCpuInventory? Cpu = null, SuppliedDimmInventory? Dimms = null);
+    SuppliedCpuInventory? Cpu = null, SuppliedDimmInventory? Dimms = null, SuppliedTpmCapabilities? Tpm = null);
 
 /// <summary>Reports already supplied hardware samples with an explicit scope. Not registered by default and does not access devices.</summary>
 public sealed class ScopedHardwareEvidenceCollector(ApprovedSuppliedHardwareScope? approval,
@@ -52,6 +52,10 @@ public sealed class ScopedHardwareEvidenceCollector(ApprovedSuppliedHardwareScop
         if (approved.Drives.Count != 0)
             Add("drives", HardwareDriveEvidenceReport.Project(approved.Scope, approved.StartsAt, asOf,
                 approved.Drives, supplied.DriveKinds ?? [], supplied.DriveTemperatures ?? []));
+
+        if (approved.IncludeTpmCapabilities)
+            Add("tpm", HardwareTpmEvidenceReport.Project(approved.Scope, approved.Snapshot, approved.StartsAt, asOf,
+                supplied.Tpm));
 
         if (approved.IncludeCpuAndDimm)
         {
@@ -92,7 +96,7 @@ public sealed class ScopedHardwareEvidenceCollector(ApprovedSuppliedHardwareScop
             scope.ExpiresAt <= scope.StartsAt || scope.Displays is not { Count: <= 32 } || !Valid(scope.Batteries, 16) ||
             !Valid(scope.Drives, 64) || scope.Displays.Any(pair => pair.Adapter == Guid.Empty || pair.Display == Guid.Empty) ||
             scope.Displays.Distinct().Count() != scope.Displays.Count ||
-            !scope.IncludeCpuAndDimm && scope.Displays.Count + scope.Batteries.Count + scope.Drives.Count == 0)
+            !scope.IncludeCpuAndDimm && !scope.IncludeTpmCapabilities && scope.Displays.Count + scope.Batteries.Count + scope.Drives.Count == 0)
             return null;
 
         return scope with

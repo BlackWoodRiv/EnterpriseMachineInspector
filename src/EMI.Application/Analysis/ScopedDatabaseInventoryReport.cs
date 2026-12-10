@@ -7,6 +7,7 @@ internal static class ScopedDatabaseInventoryReport
     internal const string Guidance =
         "Approved supplied database metadata only. No live discovery, catalog query or reachability check was performed.";
     internal const int MaximumRowsPerSource = 256;
+    private const long MaximumSingleFileBytes = 1L << 50;
 
     internal static Collection Project(ApprovedScopedDatabaseInventory approval, ScopedDatabaseInputs? supplied,
         DateTimeOffset acceptedAt, CancellationToken cancellationToken)
@@ -31,6 +32,23 @@ internal static class ScopedDatabaseInventoryReport
             "suppliedCatalogEntries");
         AddOpaque(ScopedDatabaseChannels.ObjectCatalog, "database.catalog.objects", supplied?.Objects,
             "suppliedCatalogEntries");
+        Add(ScopedDatabaseChannels.FileMetadata, "database.fileMetadata", supplied?.FileMetadata,
+            item => item.OpaqueReference != Guid.Empty &&
+                item.Role is ScopedDatabaseFileRole.Data or ScopedDatabaseFileRole.TransactionLog or ScopedDatabaseFileRole.Other &&
+                (item.SizeBytes is null or (>= 0 and <= MaximumSingleFileBytes)) &&
+                (item.LastModifiedAt is not { } modified || modified != default && modified <= acceptedAt),
+            (entity, files) =>
+            {
+                Field(entity, "observedFiles", files.Count);
+                Field(entity, "dataFileCount", files.Count(file => file.Role == ScopedDatabaseFileRole.Data));
+                Field(entity, "transactionLogFileCount", files.Count(file => file.Role == ScopedDatabaseFileRole.TransactionLog));
+                Field(entity, "otherFileCount", files.Count(file => file.Role == ScopedDatabaseFileRole.Other));
+                int sizes = files.Count(file => file.SizeBytes.HasValue);
+                Field(entity, "filesWithObservedSize", sizes);
+                if (sizes > 0) Field(entity, "sumOfObservedSizeBytes", files.Sum(file => file.SizeBytes ?? 0));
+                Field(entity, "filesWithObservedModificationTime", files.Count(file => file.LastModifiedAt.HasValue));
+            },
+            files => files.Select(file => file.OpaqueReference).Distinct().Count() == files.Count);
         cancellationToken.ThrowIfCancellationRequested();
         return new(complete ? RunStatus.Success : RunStatus.Partial, Guidance, rows.AsReadOnly());
 
@@ -38,13 +56,19 @@ internal static class ScopedDatabaseInventoryReport
             Add(channel, entity, source, item => item != Guid.Empty, (name, distinct) => Field(name, field, distinct.Count));
 
         void Add<T>(ScopedDatabaseChannels channel, string entity, ScopedDatabaseSource<T>? source,
-            Func<T, bool> isValid, Action<string, HashSet<T>> writeCount)
+            Func<T, bool> isValid, Action<string, HashSet<T>> writeCount,
+            Func<HashSet<T>, bool>? areConsistent = null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if ((approval.Channels & channel) == 0)
                 return;
 
             var coverage = Normalize(channel, source, isValid, out var distinct);
+            if (distinct is not null && areConsistent?.Invoke(distinct) == false)
+            {
+                coverage = Coverage.Conflicting;
+                distinct = null;
+            }
             Field(entity, "coverage", coverage.ToString());
             if (distinct is not null)
                 writeCount(entity, distinct);
@@ -94,5 +118,5 @@ internal static class ScopedDatabaseInventoryReport
                 EvidenceType: "Inferred", Classification: DataClassification.Restricted));
     }
 
-    private enum Coverage { Missing, ScopeMismatch, Invalid, OutsideSourceBudget, AccessDenied, Unsupported, ObservedEmpty, ObservedEntries }
+    private enum Coverage { Missing, ScopeMismatch, Invalid, Conflicting, OutsideSourceBudget, AccessDenied, Unsupported, ObservedEmpty, ObservedEntries }
 }

@@ -65,7 +65,7 @@ foreach (var blocked in new ApprovedScopedDatabaseInventory?[]
     null, approval with { ExpiresAt = now }, approval with { StartsAt = now.AddSeconds(1) },
     approval with { ExpiresAt = approval.StartsAt }, approval with { Snapshot = Guid.Empty },
     approval with { Scope = Guid.Empty }, approval with { StartsAt = default },
-    approval with { Channels = Channels.None }, approval with { Channels = (Channels)32 }
+    approval with { Channels = Channels.None }, approval with { Channels = (Channels)64 }
 })
 {
     var denied = Result(await Scan(blocked, Probe));
@@ -166,18 +166,64 @@ Check(Field(malformedCatalog, "database.catalog.schemas", "coverage") is "Invali
     Field(malformedCatalog, "database.catalog.databases", "suppliedCatalogEntries") is 1,
     "Malformed catalog siblings affect only their own channel.");
 
+const string fileEntity = "database.fileMetadata";
+var opaqueFile = Guid.NewGuid();
+var fileSample = new ScopedDatabaseFileMetadata(opaqueFile, ScopedDatabaseFileRole.Data, 4096, now.AddDays(-1));
+var files = Source(Channels.FileMetadata, rows: new[]
+{
+    fileSample, fileSample, new ScopedDatabaseFileMetadata(Guid.NewGuid(), ScopedDatabaseFileRole.TransactionLog)
+});
+var approvalWithFiles = approval with { Channels = Channels.All | Channels.FileMetadata };
+var fileInput = supplied with { FileMetadata = files, Databases = goodCatalog };
+var notApproved = Result(await Report(approval, fileInput));
+Check(!notApproved.Observations.Any(row => row.Entity == fileEntity),
+    "Original All approval does not grant the new file metadata scope.");
+var withFilesScan = await Report(approvalWithFiles, fileInput);
+var withFiles = Result(withFilesScan);
+Check(Field(withFiles, fileEntity, "coverage") is "ObservedEntries" &&
+    Field(withFiles, fileEntity, "observedFiles") is 2 &&
+    Field(withFiles, fileEntity, "dataFileCount") is 1 &&
+    Field(withFiles, fileEntity, "transactionLogFileCount") is 1 &&
+    Field(withFiles, fileEntity, "filesWithObservedSize") is 1 &&
+    Field(withFiles, fileEntity, "sumOfObservedSizeBytes") is 4096L &&
+    Field(withFiles, fileEntity, "filesWithObservedModificationTime") is 1,
+    "Same-file duplicates collapse, roles are distinct, and unknown size/time are not measured values.");
+foreach (var (bad, expected) in new (ScopedDatabaseSource<ScopedDatabaseFileMetadata>, string)[]
+{
+    (files with { Scope = foreign }, "ScopeMismatch"),
+    (files with { Snapshot = foreign }, "ScopeMismatch"),
+    (files with { Status = Status.AccessDenied, Items = null }, "AccessDenied"),
+    (files with { Items = Enumerable.Repeat(fileSample, 257).ToArray() }, "OutsideSourceBudget"),
+    (files with { Items = [fileSample, fileSample with { SizeBytes = 8192 }] }, "Conflicting"),
+    (files with { Items = [fileSample with { SizeBytes = -1 }] }, "Invalid"),
+    (files with { Items = [fileSample with { LastModifiedAt = now.AddTicks(1) }] }, "Invalid")
+})
+{
+    var limited = Result(await Report(approvalWithFiles, fileInput with { FileMetadata = bad }));
+    Check(Field(limited, fileEntity, "coverage") as string == expected &&
+        Field(limited, fileEntity, "observedFiles") is null &&
+        Field(limited, "database.catalog.databases", "suppliedCatalogEntries") is 1,
+        "Rejected file evidence has its own coverage and cannot erase a sibling catalog source.");
+}
+var emptyFiles = Result(await Report(approvalWithFiles, fileInput with { FileMetadata = files with { Items = [] } }));
+Check(Field(emptyFiles, fileEntity, "coverage") is "ObservedEmpty" &&
+    Field(emptyFiles, fileEntity, "observedFiles") is 0 &&
+    Field(emptyFiles, fileEntity, "sumOfObservedSizeBytes") is null, "Observed empty is separate from zero bytes.");
+
 var folder = Directory.CreateTempSubdirectory("emi-supplied-database-");
 try
 {
-    ReportWriter.Write(malformedCatalogScan, folder);
+    ReportWriter.Write(withFilesScan, folder);
     var bundle = ReportValidator.LoadSnapshot(folder);
     string html = File.ReadAllText(Path.Combine(folder.FullName, "index.html"));
     string json = JsonSerializer.Serialize(bundle.Report, ReportWriter.Json);
     Check(bundle is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
         html.Contains("configuredAssociations", StringComparison.Ordinal) &&
-        json.Contains("suppliedCatalogEntries", StringComparison.Ordinal),
+        json.Contains("suppliedCatalogEntries", StringComparison.Ordinal) &&
+        html.Contains("filesWithObservedSize", StringComparison.Ordinal) &&
+        json.Contains("sumOfObservedSizeBytes", StringComparison.Ordinal),
         "The standard report writer emits valid JSON/HTML with bounded normalized observations.");
-    Check(new[] { scope, snapshot, engine, instance, association, catalogKey, foreign }.All(id =>
+    Check(new[] { scope, snapshot, engine, instance, association, catalogKey, foreign, opaqueFile }.All(id =>
         new[] { id.ToString("D"), id.ToString("N") }.All(form =>
             !html.Contains(form, StringComparison.OrdinalIgnoreCase) && !json.Contains(form, StringComparison.OrdinalIgnoreCase))),
         "Neither report contains input identifiers.");
