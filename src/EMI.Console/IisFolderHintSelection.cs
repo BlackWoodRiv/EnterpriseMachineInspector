@@ -49,8 +49,14 @@ internal sealed record IisFolderHintSelection(IReadOnlyList<IisMetadataFolder> F
         var selectedPaths = roots.Where(root => selectedIds.Contains(root.Root))
             .Select(root => root.Path).ToHashSet(StringComparer.Ordinal);
         // Keep only paths actually approved at the CLI; an XML declaration cannot supply a scan path.
-        var folders = approved.Where(folder => folder.Role == IisMetadataFolderRole.SeparatelyApprovedNeighbor ||
-            selectedPaths.Contains(folder.Path)).ToArray();
+        var folders = approved.Where(folder => folder.Role switch
+        {
+            IisMetadataFolderRole.ApplicationRoot => selectedPaths.Contains(folder.Path),
+            IisMetadataFolderRole.SeparatelyApprovedNeighbor => true,
+            IisMetadataFolderRole.SeparatelyApprovedPeerParent => selectedPaths.Any(path =>
+                WindowsIisFolderMetadataReader.IsDirectParent(folder.Path, path)),
+            _ => false
+        }).ToArray();
         return new(Array.AsReadOnly(folders), selectedPaths.Count,
             result.RejectedApplicationRoots, result.AmbiguousApplicationRoots);
     }

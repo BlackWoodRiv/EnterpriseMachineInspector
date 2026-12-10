@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| IIS-PEER-CONTEXT-01 | Jarvis | 2026-12-10 | src/EMI.Infrastructure.Windows/Collectors/11/WindowsIisFolderMetadataReader.cs, src/EMI.Console/{Program,ScopedIisFolderScan,IisFolderHintSelection}.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs, tests/ConsoleMenuSmoke.py, docs/iis-config-source-workflow.md; shared DEVELOPMENT-STATUS.md | No writes to FS-19G, APP-16K, ledger, or workflows. |
 
 
 
@@ -61,7 +60,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| IIS-PEER-CONTEXT-01 | In progress | Classify immediate approved files and peer folders by coarse metadata hints | No drive-wide scan, recursion, reparse traversal, file contents, or raw names. |
+| IIS-PEER-CONTEXT-01 | Verified (portable partial) | Classify approved immediate entries and show coarse purpose counts for same-parent folders | Parent must be independently approved and a direct parent of an included app. No drive root, recursion, reparse traversal, raw names, contents or Windows execution of the new path. |
 | IIS-FOLDER-HINTS-01 | Verified (portable partial) | Connect supplied inert IIS topology to exact CLI-approved application roots | Only confirmed operator paths can enter the scanner; report counts only. No installed IIS queries, real execution or criterion credit. |
 | IIS-CONFIG-CONTENT-02 | Verified (scoped Windows) | Verify bounded Debug and default-log-level extraction on disposable Windows | [Exact Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48528228111/job/149088515483) accepted both scoped declarations, verified output and same-run cleanup. No real IIS, default discovery or credit change. |
 | IIS-CONFIG-CONTENT-01 | Verified (portable partial) | Add separately authorized bounded Debug and default-log-level checks in web.config and appsettings.json | Recognized settings only; no raw values, credentials, connection strings, arbitrary filenames, endpoints, or new Windows content run. |
@@ -1714,3 +1713,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | IIS-CONFIG-CONTENT-01 | Add opt-in non-sensitive IIS config checks with isolated consent | Release clean, 2248 .NET assertions, CLI smoke and rubric passed. Debug and recognized log level only; native content-path acceptance remains open and 187/232 unchanged. |
 | 2026-12-10 | IIS-CONFIG-CONTENT-02 | Verify real handle-backed reading of the two allowed synthetic config files | [Exact one-shot Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48528228111/job/149088515483) passed the CLI flow, both declarations, integrity, unchanged input metadata and cleanup; approval consumed. 187/232 unchanged because installed IIS root discovery and independent log provenance are still open. |
 | 2026-12-10 | IIS-FOLDER-HINTS-01 | Add bounded stdin IIS declarations and fail-closed approved-root selection to the CLI | Release clean, 2248 .NET assertions, actual CLI dry-run for matched, foreign, ambiguous and malformed/oversize input, console smoke and rubric passed. Installed IIS root discovery remains open; 187/232 unchanged. |
+| 2026-12-10 | IIS-PEER-CONTEXT-01 | Add opt-in IIS same-parent directory categories and per-file metadata purpose counts | Release clean, 2250 .NET assertions, console dry-run and rubric passed. Foreign ancestors and drive roots rejected; XML requires a matched approved application. 187/232 unchanged. |

@@ -34,7 +34,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi modules [--profile NAME]
       emi plan [--profile NAME | --module ID ...]
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
-      emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] [--iis-topology-stdin] --confirm-iis-metadata [--confirm-iis-config-content] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] [--iis-peer-parent LOCAL_DIRECTORY] [--iis-topology-stdin] --confirm-iis-metadata [--confirm-iis-config-content] [--output EXISTING_LOCAL_DIRECTORY]
       emi validate --report DIRECTORY
       emi validate-workbook --export DIRECTORY
       emi review --report DIRECTORY [--format json|coverage-csv|coverage-text|coverage-ndjson]
@@ -177,9 +177,13 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--output" when command == "scan" && output is null && i + 1 < args.Length:
                 output = args[++i];
                 break;
-            case "--iis-folder" or "--iis-neighbor" when command == "scan" && i + 1 < args.Length:
-                var role = args[i] == "--iis-folder" ? IisMetadataFolderRole.ApplicationRoot :
-                    IisMetadataFolderRole.SeparatelyApprovedNeighbor;
+            case "--iis-folder" or "--iis-neighbor" or "--iis-peer-parent" when command == "scan" && i + 1 < args.Length:
+                var role = args[i] switch
+                {
+                    "--iis-folder" => IisMetadataFolderRole.ApplicationRoot,
+                    "--iis-peer-parent" => IisMetadataFolderRole.SeparatelyApprovedPeerParent,
+                    _ => IisMetadataFolderRole.SeparatelyApprovedNeighbor
+                };
                 if (iisFolders.Count >= WindowsIisFolderMetadataReader.MaximumFolders ||
                     !WindowsIisFolderMetadataReader.TryNormalize(args[++i], out var root) ||
                     iisFolders.Any(folder => string.Equals(folder.Path, root, StringComparison.OrdinalIgnoreCase)))
@@ -212,6 +216,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         confirmIisMetadata && iisFolders.Count == 0 ||
         iisFolders.Count > 0 && (modules is not ["11"] || profile is not null ||
             !iisFolders.Any(folder => folder.Role == IisMetadataFolderRole.ApplicationRoot) ||
+            iisFolders.Any(parent => parent.Role == IisMetadataFolderRole.SeparatelyApprovedPeerParent &&
+                !iisFolders.Any(app => app.Role == IisMetadataFolderRole.ApplicationRoot &&
+                    WindowsIisFolderMetadataReader.IsDirectParent(parent.Path, app.Path))) ||
             (!dryRun && !confirmIisMetadata)))
         return InvalidArguments();
     IisFolderHintSelection? iisHints = null;

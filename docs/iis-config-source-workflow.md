@@ -38,3 +38,9 @@ Add `--confirm-iis-config-content` alongside `--confirm-iis-metadata` to opt int
 ### Automatically select from an approved folder list
 
 Add `--iis-topology-stdin` and pipe a sanitized UTF-8 IIS topology export into the same command. Each `--iis-folder` is an explicit candidate, not an instruction to scan it if the supplied declaration does not match. Only approved application roots declared for the virtual directory mapped to `/` are scanned; secondary virtual directories, ambiguous declarations, and foreign paths do not add coverage or permission. Explicit neighbor folders are inspected only when at least one approved application root matches. No match means no directory reads. `--dry-run` returns only selection counts and never inspects the filesystem. Input is capped at 128 KiB and no XML or path is echoed. This mode does not fetch or open installed IIS configuration, treat the export as current, or follow shared configuration.
+
+### Classify nearby folders without scanning the drive
+
+Use `--iis-peer-parent "C:\Sites"` alongside an approved direct child such as `--iis-folder "C:\Sites\Portal"`. This separately approved parent lists only immediate subdirectories, ignores sibling files, and never opens or recursively enters a sibling. To inspect immediate file metadata in a particular sibling, explicitly add it with `--iis-neighbor`. Drive roots, ancestors further up, and network paths are not eligible. When an XML hint is supplied, the parent is eligible only for a matching application root.
+
+The report shows counts of inferred purposes such as backup, archive, logs, configuration, source, deployment, tests, static assets and unknown. Folder-name conventions and file extensions are hints, not proof of content or runtime behavior. These classifications never expose raw names or read file contents; the separate config-content mode is unchanged and remains application-root-only.

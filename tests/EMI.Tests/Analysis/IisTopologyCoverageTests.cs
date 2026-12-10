@@ -114,8 +114,29 @@ internal static class IisTopologyCoverageTests
             new("Backup", FileAttributes.Directory), new("logs", FileAttributes.Directory),
             new("publish", FileAttributes.Directory), new("ignored.bak", FileAttributes.ReparsePoint)
         ], false));
-        check(summary == new IisMetadataSummary(2, 1, 1, 2, 2, 2, 1, false),
+        check(summary is { ConfigurationMarkers: 2, OtherJson: 1, Text: 1, LogIndicators: 2, BackupIndicators: 2,
+                DeploymentIndicators: 2, ReparseEntriesSkipped: 1, Limited: false } &&
+            summary.PurposeCounts.Contains(new(IisEntryPurpose.Configuration, 2, 0)) &&
+            summary.PurposeCounts.Contains(new(IisEntryPurpose.Backup, 1, 1)),
             "Native folder metadata classifies files and directory hints without following reparse entries.");
+        var peer = WindowsIisFolderMetadataReader.Summarize(new([
+            new("backup-2026", FileAttributes.Directory), new("SRC", FileAttributes.Directory),
+            new("test", FileAttributes.Directory), new("sourceful", FileAttributes.Directory),
+            new("ignore.config", 0), new("ignore.bak", 0),
+            new("logs", FileAttributes.Directory | FileAttributes.ReparsePoint)
+        ], false), directoriesOnly: true);
+        check(peer.PurposeCounts.Contains(new(IisEntryPurpose.Backup, 0, 1)) &&
+            peer.PurposeCounts.Contains(new(IisEntryPurpose.Source, 0, 1)) &&
+            peer.PurposeCounts.Contains(new(IisEntryPurpose.Test, 0, 1)) &&
+            peer.PurposeCounts.Contains(new(IisEntryPurpose.Unknown, 0, 1)) &&
+            peer.PurposeCounts.Sum(category => category.Files) == 0 && peer.ReparseEntriesSkipped == 1 &&
+            !JsonSerializer.Serialize(peer).Contains("sourceful", StringComparison.Ordinal),
+            "Approved parent lists only immediate folders, then reports only inferred category counts.");
+        check(WindowsIisFolderMetadataReader.IsDirectParent(@"C:\Sites", @"C:\Sites\Portal") &&
+            !WindowsIisFolderMetadataReader.IsDirectParent(@"C:\Sites", @"C:\Sites\Other\Portal") &&
+            !WindowsIisFolderMetadataReader.IsDirectParent(@"C:\", @"C:\Portal") &&
+            !WindowsIisFolderMetadataReader.IsDirectParent(@"C:\Sites", @"C:\SitesExtra\Portal"),
+            "Peer-parent approval never expands to the drive, a prefix match or a higher ancestor.");
         var limited = WindowsIisFolderMetadataReader.Summarize(new(Enumerable.Repeat(
             new WindowsDirectoryEntry("fixture.json", 0), 129).ToArray(), false));
         check(limited is { OtherJson: 128, Limited: true },

@@ -57,13 +57,21 @@ internal sealed class ScopedIisFolderScan : ICollector
             Add("folderMetadataCoverage", summary?.Limited == true ? "ObservedEntryLimit" : coverage);
             if (summary is { } sample)
             {
-                Add("configurationMarkerCount", sample.ConfigurationMarkers, "count");
-                Add("otherJsonCount", sample.OtherJson, "count");
-                Add("textFileCount", sample.Text, "count");
-                Add("logIndicatorCount", sample.LogIndicators, "count");
-                Add("backupIndicatorCount", sample.BackupIndicators, "count");
-                Add("deploymentIndicatorCount", sample.DeploymentIndicators, "count");
                 Add("skippedReparseEntryCount", sample.ReparseEntriesSkipped, "count");
+                foreach (var category in sample.PurposeCounts)
+                {
+                    if (category.Folders > 0) Add("inferredFolder" + category.Purpose + "Count", category.Folders, "count", inferred: true);
+                    if (category.Files > 0) Add("inferredFile" + category.Purpose + "Count", category.Files, "count", inferred: true);
+                }
+            }
+            if (summary is { } files && folder.Role != IisMetadataFolderRole.SeparatelyApprovedPeerParent)
+            {
+                Add("configurationMarkerCount", files.ConfigurationMarkers, "count");
+                Add("otherJsonCount", files.OtherJson, "count");
+                Add("textFileCount", files.Text, "count");
+                Add("logIndicatorCount", files.LogIndicators, "count");
+                Add("backupIndicatorCount", files.BackupIndicators, "count");
+                Add("deploymentIndicatorCount", files.DeploymentIndicators, "count");
             }
 
             if (includeContent && folder.Role == IisMetadataFolderRole.ApplicationRoot && summary is not null)
@@ -78,9 +86,9 @@ internal sealed class ScopedIisFolderScan : ICollector
                 if (json.Logging is { } logging) Add("declaredDefaultLogLevel", logging.ToString(), inspected: true);
             }
 
-            void Add(string field, object value, string? unit = null, bool inspected = false) =>
+            void Add(string field, object value, string? unit = null, bool inspected = false, bool inferred = false) =>
                 rows.Add(new(entity, field, value, inspected ? "Scoped non-sensitive configuration setting" : "Scoped immediate Windows directory metadata", captured,
-                    Unit: unit, EvidenceType: inspected ? "Configured" : "Observed", Classification: DataClassification.Restricted));
+                    Unit: unit, EvidenceType: inspected ? "Configured" : inferred ? "Inferred" : "Observed", Classification: DataClassification.Restricted));
         }
         return Task.FromResult(new Collection(RunStatus.Partial,
             includeContent

@@ -334,6 +334,19 @@ def main():
         invalid = subprocess.run(selection, input=payload, capture_output=True, timeout=10)
         assert invalid.returncode == 2 and b"input rejected" in invalid.stderr
 
+    accepted_peer = subprocess.run([*command, *iis, "--iis-peer-parent", r"C:\Sites", "--dry-run"],
+                                   capture_output=True, text=True, timeout=10)
+    assert accepted_peer.returncode == 0
+    for invalid_parent in ("C:\\", r"C:\Sites\NotParent", r"D:\Sites"):
+        rejected_peer = subprocess.run([*command, *iis, "--iis-peer-parent", invalid_parent, "--dry-run"],
+                                       capture_output=True, text=True, timeout=10)
+        assert rejected_peer.returncode == 2, "Only exact direct parent paths should be accepted"
+    narrowed = [*command, *iis, "--iis-folder", r"C:\Other\Unused",
+                "--iis-peer-parent", r"C:\Other", "--iis-peer-parent", r"C:\Sites", "--iis-topology-stdin", "--dry-run"]
+    narrowed_result = subprocess.run(narrowed, input=xml, capture_output=True, text=True, timeout=10)
+    assert narrowed_result.returncode == 0 and json.loads(narrowed_result.stdout)["selectedFolders"] == 2
+    assert "Unused" not in narrowed_result.stdout and "Other" not in narrowed_result.stdout
+
     print("Interactive menu and delivery evidence, input validation, redirected CLI behavior, and snapshot comparison passed.")
 
 
