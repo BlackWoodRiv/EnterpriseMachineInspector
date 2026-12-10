@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| DOC-W100-SNAPSHOT-01 | Jarvis | 2026-12-10 | docs/module-completion-wave-100.md; shared DEVELOPMENT-STATUS.md | No collector, APP-16K, ledger or workflow edits. |
 
 
 
@@ -70,7 +69,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DOC-W100-SNAPSHOT-01 | In progress | Reconcile Wave 100 delivery snapshot against the canonical rubric and current hosted evidence | Keep historical 100-task baseline and verify exact accepted criteria. |
+| DOC-W100-SNAPSHOT-01 | Verified | Reconcile Wave 100 delivery snapshot against the canonical rubric and current hosted evidence | Four exact accepted criteria and four hosted runs verified; planning baseline and all 100 tasks preserved. |
 | REPORT-INFERENCE-BASIS-01 | Verified (portable partial) | Explain the input format, rule signal and method beside every matched configuration finding | Fixed catalog evidence only, no raw source values, no new file reads, and no schema or rubric change. |
 | DATA-INVENTORY-SECTION-01 | Verified (portable partial) | Add menu option 7 and an independent drive coverage section within Module 19 | Existing 20,000-entry/12-level limits and Windows exclusion remain. Report shows coverage gaps without raw paths or contents. |
 | APP-12-IIS-PLACEMENTS-01 | Verified (portable partial) | Publish normalized declared IIS application placements as Module 12 in the combined report | Criterion 12.2: shared approved root retains distinct app declarations; equivalent duplicates and unsupported, foreign or conflicting declarations do not add coverage. Native H39 remains open. |
@@ -1743,3 +1742,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | APP-12-IIS-PLACEMENTS-01 | Add scoped Application Discovery reporting for distinct IIS declarations on shared roots | Release clean, 2263 .NET assertions, CLI paired dry-run and rubric passed. No raw identifiers, file-content reads or installed/runtime claim. 12.2 awaits H39; 11.7 awaits APP-16K/16.4; 187/232 unchanged. |
 | 2026-12-10 | DATA-INVENTORY-SECTION-01 | Expose the bounded existing inventory in the menu and offline HTML | Release clean, 2264 .NET assertions, menu decline/preview, HTML policy and rubric passed. No new native read. |
 | 2026-12-10 | REPORT-INFERENCE-BASIS-01 | Add the per-finding input and decision basis to the HTML | Tests preserve all 50 rules, separate hash shape from verified storage, and escape all presentation. Canonical JSON schema and 187/232 unchanged. |
+| 2026-12-10 | DOC-W100-SNAPSHOT-01 | Reconcile 183/232 planning baseline with the 187/232 current checkpoint | Four exact job conclusions verified; queue intact; canonical rubric and 45 open criteria reconciled. No adoption of reserved APP-16K or new criterion credit. |

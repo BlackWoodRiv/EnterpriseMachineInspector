@@ -116,7 +116,16 @@ Source: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [Wave 70 criterion crosswal
 
 ## Verified implementation slices and remaining acceptance
 
-Checkpoint: **2026-12-10 UTC**, through [WIN-10-W100-037](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/210486c91befc1e5b87b1d9a888cff2ddd273dbd). The [canonical rubric](project-status.md) is unchanged at **183/232 (78.9%)**, with **49** criteria open. This checkpoint does not grant acceptance or add tasks to the 100-task queue.
+Checkpoint: **2026-12-10 UTC**, checked on [449107b](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/449107b4ca41cd27b2dacc2bb55c88af9eecadc1). The [canonical rubric](project-status.md) now records **187/232 (80.6%)**, with **45** criteria open and **16 of 40** modules complete. The historical baseline remains **183/232**, 49 open, and **100 tasks**. The four closures below reconcile the baseline with the checkpoint; this document does not grant acceptance or add tasks.
+
+| Closed criterion | Wave 100 pair | Exact acceptance |
+| --- | --- | --- |
+| 11.3 — IIS role and local effective settings | `W100-039/040` | [Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48522651028/job/149069122355): inherited and explicit effective settings in one isolated configuration. |
+| 11.6 — IIS shared declaration and SNI | `W100-041/042` | [Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48524226104/job/149074595674): inert shared declaration, independent routes and SNI; no live endpoints or shared-store access. |
+| 13.3 — Configuration source ownership | `W100-047/048` | [Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48508842493/job/149021578311): approved owned sources and ambiguous claims verified with isolated metadata. |
+| 39.5 — Supported offline schema migration | `W100-097/098` | [Hosted job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48495727329/job/148977402495): bounded supported migration of the approved pair; no broad schema claim. |
+
+Separate verification: [standard EMI CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48538448112), [offline dashboard](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48538448252), [report review](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48538448201), and [release tools](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48538448195) passed at 449107b. These runs do not close **11.7**, which still requires authorized log sources (16.4), or **12.2**, which still needs its separate H39 acceptance.
 
 | Queue references | What was verified | What remains |
 |---|---|---|
