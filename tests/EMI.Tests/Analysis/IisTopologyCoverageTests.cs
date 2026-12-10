@@ -463,6 +463,77 @@ internal static class IisTopologyCoverageTests
                 item.Field == "configurationEvidenceOutcome" && item.Value is "EffectiveLocal"),
             "The standard scanner can project exactly scoped supplied IIS evidence without registering an operating system reader.");
 
+        const string redirection = """
+            <configuration><configurationRedirection enabled="true" path="TARGET_CANARY" /></configuration>
+            """;
+        const string combinedTopologyXml = """
+            <configuration><system.applicationHost>
+              <applicationPools><add name="fixture-pool"/></applicationPools>
+              <sites><site name="fixture-site">
+                <application path="/" applicationPool="fixture-pool">
+                  <virtualDirectory path="/" physicalPath="C:\FIRST_CANARY"/>
+                  <virtualDirectory path="/"/>
+                </application>
+                <bindings><binding protocol="https" sslFlags="1" bindingInformation="*:49153:fixture.invalid"/></bindings>
+              </site></sites>
+            </system.applicationHost></configuration>
+            """;
+        var shared = new SuppliedIisObservation<SuppliedIisInertSharedConfiguration>(
+            approval.Scope, approval.Snapshot, approval.ServerReference, at, new(redirection));
+        async Task<ScanReport> ScanShared(SuppliedIisObservation<SuppliedIisInertSharedConfiguration> sample)
+        {
+            var adapter = new ScopedIisConfigurationCollector(approval, (_, _) =>
+                ValueTask.FromResult(inputs with
+                {
+                    SharedConfiguration = sample,
+                    LocalTopology = new(approval.Scope, approval.Snapshot, approval.ServerReference, at, new(combinedTopologyXml))
+                }), clock);
+            return await new Scanner(new CollectorRegistry([adapter]), clock)
+                .ScanAsync("fixture", "custom", [adapter.Descriptor], default);
+        }
+        foreach (var (sample, expected, evidenceType) in
+            new (SuppliedIisObservation<SuppliedIisInertSharedConfiguration>, string, string)[]
+        {
+            (shared, "DeclaredEnabled", "Configured"),
+            (shared with { Evidence = new(redirection.Replace("true", "FALSE")) }, "DeclaredDisabled", "Configured"),
+            (shared with { Evidence = new("<configuration/>") }, "MissingDeclaration", "Inferred"),
+            (shared with { Evidence = new("<configuration><configurationRedirection/></configuration>") },
+                "MissingEnabledFlag", "Inferred"),
+            (shared with { Evidence = new(redirection.Replace("true", "maybe")) }, "InvalidEnabledFlag", "Inferred"),
+            (shared with { Evidence = new(redirection.Replace("</configuration>",
+                "<configurationRedirection enabled=\"false\"/></configuration>")) }, "Ambiguous", "Inferred"),
+            (shared with { Evidence = new(redirection.Replace("path=", "configSource=")) }, "Unsupported", "Inferred"),
+            (shared with { Evidence = new("<!DOCTYPE configuration>" + redirection) }, "Malformed", "Inferred"),
+            (shared with { Evidence = new(new string(' ', 16 * 1024 + 1)) }, "LimitExceeded", "Inferred"),
+            (shared with { Snapshot = Guid.NewGuid() }, "ScopeMismatch", "Inferred"),
+            (shared with { ObservedAt = at.AddMinutes(-2) }, "OutsideCaptureWindow", "Inferred"),
+            (shared with { ObservedAt = at.AddMinutes(1) }, "InvalidEvidence", "Inferred")
+        })
+        {
+            var combined = await ScanShared(sample);
+            var result = combined.Runs.Single().Result;
+            check(result.Observations.Any(item => item.Field == "sharedConfigurationDeclaration" &&
+                    Equals(item.Value, expected) && item.EvidenceType == evidenceType) &&
+                result.Observations.Any(item => item.Field == "directoryDeclarationConflictCount" && item.Value is 1) &&
+                result.Observations.Any(item => item.Field == "declaredSniCount" && item.Value is 1) &&
+                result.Observations.Any(item => item.Field == "observedEffectiveSource" && item.Value is "Local"),
+                $"Shared declaration {expected} does not erase directory conflicts, SNI or effective local observations.");
+        }
+        var reportDirectory = Directory.CreateTempSubdirectory("emi-iis-shared-report-");
+        try
+        {
+            ReportWriter.Write(await ScanShared(shared), reportDirectory);
+            var valid = ReportValidator.LoadSnapshot(reportDirectory);
+            string html = File.ReadAllText(Path.Combine(reportDirectory.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(valid.Report, ReportWriter.Json);
+            check(valid.Validation.Valid && html.Contains("DeclaredEnabled", StringComparison.Ordinal) &&
+                json.Contains("sharedConfigurationDeclaration", StringComparison.Ordinal) &&
+                new[] { "TARGET_CANARY", "FIRST_CANARY", "fixture.invalid" }.All(marker =>
+                    !html.Contains(marker, StringComparison.Ordinal) && !json.Contains(marker, StringComparison.Ordinal)),
+                "Both standard report outputs retain shared-configuration state without underlying destinations.");
+        }
+        finally { reportDirectory.Delete(recursive: true); }
+
         var unregistered = new Scanner(new CollectorRegistry([]), clock);
         var defaultScan = await unregistered.ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
         check(defaultScan.Runs.Single().Result.Status == RunStatus.NotSupported && calls == 1,

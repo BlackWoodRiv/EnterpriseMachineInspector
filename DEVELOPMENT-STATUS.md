@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| IIS-11-SHARED-01 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ApprovedIisSharedConfigurationDeclaration.cs, ScopedIisConfigurationCollector.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs; shared: DEVELOPMENT-STATUS.md | Other modules and report UX can proceed; no ledger or workflows |
 
 
 
@@ -61,7 +60,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| IIS-11-SHARED-01 | In progress | Classify approved inert IIS shared-configuration declarations independently of local directory and SNI evidence | Criterion 11.6; no installed configuration, file access, credentials, endpoints, or native workflow. |
+| IIS-11-SHARED-01 | Verified (portable partial) | Report the declared shared-configuration flag separately from virtual-directory conflicts, SNI and effective observations | Criterion 11.6; 13 new scanner/report checks passed. Inert supplied XML only; no destination inspection, credentials, network or installed configuration. Native acceptance remains open. |
 | IIS-11-ACCEPT-01 | Verified (criterion complete) | Verify installed IIS role and explicit versus inherited effective settings through the standard scanner | Criterion 11.3 / W100-039/040; [exact one-time Windows acceptance](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48522651028/job/149069122355) passed both scanner and cleanup markers. Only owned, unregistered alternate configuration. No live site, shared configuration, default scanner provider or full native claim. Never rerun. |
 | REPORT-MODULE-GRID | Implemented (hosted Chromium confirmation pending) | Add accessible per-module evidence search and status filtering to the offline HTML report | Preserve CSP, closed disclosures, keyboard, raw secret exclusions and unrestricted data access without JS or when printing. |
 | IIS-FOLDER-CONTEXT-01 | Implemented (portable verification) | Report IIS site and separately approved adjacent folder context from supplied normalized metadata | No drive sweep, file content, names, credentials, endpoints, or default provider. |
@@ -1696,3 +1695,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | C40-35A | Keep PnP class and association source limits independent | Release clean, 2081 portable assertions passed. Validated restricted HTML/JSON preserves in-budget class evidence with oversized association input and suppresses pair conclusions. W100-078 still requires approved representative Windows PnP hardware evidence, including denied coverage. No native access; 183/232 unchanged. |
 | 2026-12-10 | C40-32A | Report bounded parser outcomes independently of supplied hashes | Release clean, 2079 portable assertions passed. Validated restricted HTML/JSON preserves matching digests and independent parser outcomes without exporting supplied bytes or setting names. W100-066 still requires approved scoped Windows acceptance using owned synthetic evidence. No file-content reads authorized; 183/232 unchanged. |
 | 2026-12-10 | C40-21B | Summarize supplied local TCP and UDP binding and ownership categories | Release clean, 2068 portable assertions passed. Validated restricted HTML/JSON admits aggregate counts only; denied, foreign and conflicting tables expose no results and preserve independent protocol coverage. W100-026 requires expressly approved disposable Windows endpoint and ownership evidence. No address, port, PID or network activity; 183/232 unchanged. |
+| 2026-12-10 | IIS-11-SHARED-01 | Integrate the inert shared-configuration declaration into IIS scanner evidence | Release clean, 2226 .NET assertions, console smoke and rubric validation passed. Standard HTML and JSON retain outcomes without destination data. Windows acceptance remains open; 186/232 unchanged. |

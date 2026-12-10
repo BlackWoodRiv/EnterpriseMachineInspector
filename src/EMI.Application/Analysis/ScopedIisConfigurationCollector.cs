@@ -11,12 +11,16 @@ public readonly record struct IisConfigurationCollectionScope(Guid Scope, Guid S
 /// <summary>Inert caller-supplied local topology XML. Never a path or a request to load IIS configuration.</summary>
 public readonly record struct SuppliedIisInertTopology(string? Xml);
 
+/// <summary>Inert caller-supplied redirection declaration, independent of topology and effective state.</summary>
+public readonly record struct SuppliedIisInertSharedConfiguration(string? Xml);
+
 public readonly record struct SuppliedIisConfigurationInputs(
     SuppliedIisObservation<IisInstallationEvidence>? Role,
     SuppliedIisObservation<IisConfigurationSource>? Declaration,
     SuppliedIisObservation<SuppliedIisEffectiveRead>? EffectiveRead)
 {
     public SuppliedIisObservation<SuppliedIisInertTopology>? LocalTopology { get; init; }
+    public SuppliedIisObservation<SuppliedIisInertSharedConfiguration>? SharedConfiguration { get; init; }
     public SuppliedIisObservation<SuppliedIisAutoStartDeclaration>? AutoStartDeclaration { get; init; }
     public SuppliedIisObservation<SuppliedIisAutoStartRead>? EffectiveAutoStart { get; init; }
     public SuppliedIisFolderContextSnapshot? FolderContext { get; init; }
@@ -75,6 +79,19 @@ public sealed class ScopedIisConfigurationCollector(
             configuration = new(RunStatus.Partial, configuration.Coverage + " " + context.Coverage,
                 configuration.Observations.Concat(context.Observations).ToArray(), configuration.ErrorCode);
         }
+        if (supplied.SharedConfiguration is { } shared)
+        {
+            string outcome = EvidenceGate(shared, completed) ??
+                ApprovedIisSharedConfigurationDeclaration.Classify(shared.Evidence.Xml);
+            bool declared = outcome is "DeclaredEnabled" or "DeclaredDisabled";
+            var observation = new Observation("iis.sharedConfiguration", "sharedConfigurationDeclaration", outcome,
+                "Approved supplied IIS redirection declaration",
+                (declared ? shared.ObservedAt : completed).ToUniversalTime(),
+                EvidenceType: declared ? "Configured" : "Inferred", Classification: DataClassification.Restricted);
+            configuration = new(declared ? configuration.Status : RunStatus.Partial,
+                configuration.Coverage + " Shared configuration evidence describes only the declaration; no destination was accessed.",
+                configuration.Observations.Append(observation).ToArray(), configuration.ErrorCode);
+        }
         if (supplied.LocalTopology is not { } topology)
             return configuration;
 
@@ -92,17 +109,22 @@ public sealed class ScopedIisConfigurationCollector(
     private (string Coverage, Collection? Parsed) ProjectTopology(
         SuppliedIisObservation<SuppliedIisInertTopology> topology, DateTimeOffset completed)
     {
-        if (topology.Scope != approval.Scope || topology.Snapshot != approval.Snapshot ||
-            topology.ServerReference != approval.ServerReference)
-            return ("ScopeMismatch", null);
-        if (topology.ObservedAt == default || topology.ObservedAt > completed)
-            return ("InvalidEvidence", null);
-        if (topology.ObservedAt < approval.StartsAt)
-            return ("OutsideCaptureWindow", null);
+        if (EvidenceGate(topology, completed) is { } rejection)
+            return (rejection, null);
 
         var projected = ApprovedIisTopologyFixture.Project(approval.Scope, topology.Scope, topology.Evidence.Xml,
             topology.ObservedAt);
         return (projected.ErrorCode ?? (projected.Status == RunStatus.Success ? "Declared" : "PartialDeclaration"),
             projected);
     }
+    private string? EvidenceGate<T>(SuppliedIisObservation<T> evidence, DateTimeOffset completed) where T : struct
+    {
+        if (evidence.Scope != approval.Scope || evidence.Snapshot != approval.Snapshot ||
+            evidence.ServerReference != approval.ServerReference)
+            return "ScopeMismatch";
+        if (evidence.ObservedAt == default || evidence.ObservedAt > completed)
+            return "InvalidEvidence";
+        return evidence.ObservedAt < approval.StartsAt ? "OutsideCaptureWindow" : null;
+    }
+
 }
