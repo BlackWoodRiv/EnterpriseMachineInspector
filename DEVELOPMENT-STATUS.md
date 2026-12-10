@@ -19,7 +19,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 
-| C40-22A | Codex | 2026-12-10 | src/EMI.Application/Analysis/ScopedSoftwareInventoryCollector.cs and tests/EMI.Tests/Collectors/08/WindowsSoftwareTests.cs; shared overlap DEVELOPMENT-STATUS.md. | Other paths may proceed. |
 
 
 
@@ -116,7 +115,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-09-W100-033B | Implemented (portable scanner integration; Windows gate open) | Integrate scoped supplied service origin and declarations | W100-033 / 09.9: standard expiry-bounded supplied origin and configuration under one approved service. W100-034 needs native evidence. |
 | WIN-09-W100-033 | Implemented (portable origin comparison; Windows gate open) | Compare independently supplied service-origin claims | W100-033 / 09.9: independent scoped catalog and publisher classifications; W100-034 native access-scope proof remains open. |
 | WIN-04-W100-021-023 | Implemented (portable scanner integration; Windows gates open) | Integrate opt-in supplied volume protection and storage activity | W100-021/023: opt-in supplied posture and activity under explicit volume scope; W100-022/024 still need native evidence. No replay, storage operations or native reads. |
-| C40-22A | In progress | Separate supplied installed package observations from declaration and marker counts | C40-22 / 08.4 and 08.7; synthetic counts only. |
+| C40-22A | Implemented (portable scanner integration; Windows gate open) | Separate supplied installed package observations from declaration and marker counts | C40-22 / 08.4 and 08.7; synthetic counts only. |
 | C40-13A | Implemented (portable scanner integration; Windows gate open) | Report approved coarse machine and account categories and the supplied UTC offset | C40-13 / 01.4; synthetic scoped evidence only. |
 | C40-14A | Implemented (portable scanner integration; Windows gate open) | Integrate explicitly scoped supplied activation state alongside servicing and device join | C40-14 / 02.5; synthetic licensing rows only. |
 | C40-15B | Implemented (portable scanner integration; Windows gate open) | Integrate approved supplied Secure Boot and hypervisor flag coverage into OS reports | C40-15 / 02.7; synthetic evidence only. |
@@ -1575,3 +1574,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | C40-15B | Integrate approved supplied Secure Boot and hypervisor flag coverage into OS reports | Release clean, 2040 portable assertions passed. Standard restricted HTML/JSON preserves independent recovery, update, Secure Boot registry indicator and hypervisor-bit evidence. Unapproved sources are omitted; denied, unsupported and foreign evidence never assert false. W100-010 remains open for expressly authorized native evidence; 183/232 unchanged. |
 | 2026-12-10 | C40-14A | Integrate explicitly scoped supplied activation state alongside servicing and device join | Release clean, 2046 portable assertions passed. Validated restricted HTML/JSON admits only approved normalized activation states and retains other sources when activation is denied, stale, foreign or ambiguous. W100-008 still needs authorized Windows servicing, device-join and licensed activation evidence; 183/232 unchanged. |
 | 2026-12-10 | C40-13A | Report approved coarse machine and account categories and the supplied UTC offset | Release clean, 2049 portable assertions passed. Validated restricted HTML/JSON preserves independent scoped categories and bounded offset without identifiers; unapproved, foreign, denied and invalid evidence is excluded or unresolved. Locale, time-zone identity and scoped Windows acceptance remain open (W100-004). 183/232 unchanged. |
+| 2026-12-10 | C40-22A | Separate supplied installed package observations from declaration and marker counts | Release clean, 2050 portable assertions passed. Validated restricted HTML/JSON preserves independent installed counts, package declarations, feature coverage and portable markers. Denied inventory cannot become zero or be inferred from markers. W100-030 and W100-032 still require authorized Windows sources and scoped marker metadata; 183/232 unchanged. |

@@ -17,7 +17,8 @@ internal static class WindowsSoftwareTests
         var scope = Guid.NewGuid();
         var snapshot = Guid.NewGuid();
         const ApprovedSoftwareInventorySources all = ApprovedSoftwareInventorySources.PackageDeclaration |
-            ApprovedSoftwareInventorySources.EnabledFeatures | ApprovedSoftwareInventorySources.PortableMarkers;
+            ApprovedSoftwareInventorySources.EnabledFeatures | ApprovedSoftwareInventorySources.PortableMarkers |
+            ApprovedSoftwareInventorySources.InstalledPackages;
         var approval = new ApprovedSoftwareInventoryScope(scope, snapshot, now.AddMinutes(-1), now.AddMinutes(1), all);
         ReadOnlyMemory<byte> manifest = """
             <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
@@ -27,7 +28,8 @@ internal static class WindowsSoftwareTests
             """u8.ToArray();
         var input = new SuppliedSoftwareInventoryInputs(new(scope, snapshot, now, MsixManifestReadStatus.Read, manifest),
             new(scope, snapshot, now, SuppliedInventoryCountCoverage.AccessDenied),
-            new(scope, snapshot, now, SuppliedInventoryCountCoverage.Observed, 0));
+            new(scope, snapshot, now, SuppliedInventoryCountCoverage.Observed, 0),
+            new(scope, snapshot, now, SuppliedInventoryCountCoverage.Observed, 2));
         int calls = 0;
         ValueTask<SuppliedSoftwareInventoryInputs> Supply(ApprovedSoftwareInventoryScope _, CancellationToken token)
         {
@@ -36,7 +38,7 @@ internal static class WindowsSoftwareTests
             return ValueTask.FromResult(input);
         }
 
-        var denied = new ScopedSoftwareInventoryCollector(approval with { Sources = (ApprovedSoftwareInventorySources)8 },
+        var denied = new ScopedSoftwareInventoryCollector(approval with { Sources = (ApprovedSoftwareInventorySources)16 },
             Supply, clock);
         check((await denied.CollectAsync(default)).Status == RunStatus.Skipped && calls == 0,
             "An unrecognized software approval cannot call the provider.");
@@ -53,8 +55,8 @@ internal static class WindowsSoftwareTests
         check(rows.Any(row => row is { Field: "declaredVersion", Value: "1.2.3.4" }) &&
             rows.Any(row => row is { Field: "enabledFeatureCount", Value: null, ValueStatus: "NotAccessible" }) &&
             rows.Any(row => row is { Field: "portableMarkerCount", Value: 0, ValueStatus: "Present" }) &&
-            rows.All(row => !row.Field.Contains("installed", StringComparison.OrdinalIgnoreCase)),
-            "A denied source does not erase the other evidence, a zero is observed, and no application installation is asserted.");
+            rows.Any(row => row is { Field: "observedInstalledPackageCount", Value: 2, ValueStatus: "Present" }),
+            "The separately supplied installed count survives a denied feature source and differs from the observed marker count.");
 
         var folder = Directory.CreateTempSubdirectory("emi-approved-software-inventory-");
         try
@@ -65,22 +67,35 @@ internal static class WindowsSoftwareTests
             string json = File.ReadAllText(Path.Combine(folder.FullName, "summary.json"));
             check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
                 html.Contains("1.2.3.4", StringComparison.Ordinal) && json.Contains("1.2.3.4", StringComparison.Ordinal) &&
+                html.Contains("observedInstalledPackageCount", StringComparison.Ordinal) &&
+                json.Contains("portableMarkerCount", StringComparison.Ordinal) &&
                 new[] {scope.ToString(), snapshot.ToString(), "EMI_FIXTURE_CANARY", "emi-fixture-not-a-real-app"}.All(token =>
                     !html.Contains(token, StringComparison.OrdinalIgnoreCase) && !json.Contains(token, StringComparison.OrdinalIgnoreCase)),
                 "Standard restricted HTML/JSON retain version evidence without manifest identifiers or authorization IDs.");
         }
         finally { folder.Delete(recursive: true); }
 
-        input = input with { Package = input.Package! with { Snapshot = Guid.NewGuid() },
+        var valid = input;
+        input = input with { InstalledPackages = input.InstalledPackages! with
+            { Coverage = SuppliedInventoryCountCoverage.AccessDenied, Count = null } };
+        var unavailable = await collector.CollectAsync(default);
+        check(unavailable.Observations.Any(row => row is { Field: "observedInstalledPackageCount",
+                  Value: null, ValueStatus: "NotAccessible" }) &&
+              unavailable.Observations.Any(row => row is { Field: "declaredVersion", Value: "1.2.3.4" }) &&
+              unavailable.Observations.Any(row => row is { Field: "portableMarkerCount", Value: 0 }),
+            "Declaring a package or observing a marker cannot fill a denied installed inventory.");
+
+        input = valid with { Package = valid.Package! with { Snapshot = Guid.NewGuid() },
             PortableMarkers = input.PortableMarkers! with { Count = 8193 } };
         var invalid = await collector.CollectAsync(default);
         check(invalid.Observations.Any(row => row is { Field: "evidenceCoverage", Value: "ScopeMismatch" }) &&
             invalid.Observations.All(row => row.Field != "declaredVersion") &&
+            invalid.Observations.Any(row => row is { Field: "observedInstalledPackageCount", Value: 2 }) &&
             invalid.Observations.Any(row => row is { Field: "portableMarkerCount", Value: null, ValueStatus: "InvalidEvidence" }),
             "The wrong package snapshot and out-of-budget marker count disclose no evidence values.");
 
         clock.Utc = approval.ExpiresAt;
-        check((await collector.CollectAsync(default)).Status == RunStatus.Skipped && calls == 3,
+        check((await collector.CollectAsync(default)).Status == RunStatus.Skipped && calls == 4,
             "An expired software scope invokes no provider.");
     }
 

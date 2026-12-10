@@ -4,7 +4,10 @@ using EMI.Domain;
 namespace EMI.Application.Analysis;
 
 [Flags]
-public enum ApprovedSoftwareInventorySources { None = 0, PackageDeclaration = 1, EnabledFeatures = 2, PortableMarkers = 4 }
+public enum ApprovedSoftwareInventorySources
+{
+    None = 0, PackageDeclaration = 1, EnabledFeatures = 2, PortableMarkers = 4, InstalledPackages = 8
+}
 public enum SuppliedInventoryCountCoverage { Observed, AccessDenied, Unsupported, NotCollected }
 
 public sealed record ApprovedSoftwareInventoryScope(Guid Scope, Guid Snapshot, DateTimeOffset StartsAt,
@@ -14,15 +17,17 @@ public sealed record SuppliedPackageDeclaration(Guid Scope, Guid Snapshot, DateT
 public sealed record SuppliedInventoryCount(Guid Scope, Guid Snapshot, DateTimeOffset CapturedAt,
     SuppliedInventoryCountCoverage Coverage, int? Count = null);
 public readonly record struct SuppliedSoftwareInventoryInputs(SuppliedPackageDeclaration? Package = null,
-    SuppliedInventoryCount? EnabledFeatures = null, SuppliedInventoryCount? PortableMarkers = null);
+    SuppliedInventoryCount? EnabledFeatures = null, SuppliedInventoryCount? PortableMarkers = null,
+    SuppliedInventoryCount? InstalledPackages = null);
 
-/// <summary>Reports three independent kinds of software evidence. None is interpreted as installed application inventory.</summary>
+/// <summary>Reports independent supplied software evidence, including separately authorized observations of installed packages.</summary>
 public sealed class ScopedSoftwareInventoryCollector(ApprovedSoftwareInventoryScope? approval,
     Func<ApprovedSoftwareInventoryScope, CancellationToken, ValueTask<SuppliedSoftwareInventoryInputs>> provider,
     TimeProvider clock) : ICollector
 {
     private const ApprovedSoftwareInventorySources All = ApprovedSoftwareInventorySources.PackageDeclaration |
-        ApprovedSoftwareInventorySources.EnabledFeatures | ApprovedSoftwareInventorySources.PortableMarkers;
+        ApprovedSoftwareInventorySources.EnabledFeatures | ApprovedSoftwareInventorySources.PortableMarkers |
+        ApprovedSoftwareInventorySources.InstalledPackages;
     private const int MaximumCount = 8192;
     private readonly Func<ApprovedSoftwareInventoryScope, CancellationToken, ValueTask<SuppliedSoftwareInventoryInputs>> read =
         provider ?? throw new ArgumentNullException(nameof(provider));
@@ -71,8 +76,11 @@ public sealed class ScopedSoftwareInventoryCollector(ApprovedSoftwareInventorySc
             AddCount("software.approvedFeatures", "Supplied enabled Windows feature count", "enabledFeatureCount", supplied.EnabledFeatures);
         if (allowed.Sources.HasFlag(ApprovedSoftwareInventorySources.PortableMarkers))
             AddCount("software.approvedPortableMarkers", "Supplied approved portable application marker count", "portableMarkerCount", supplied.PortableMarkers);
+        if (allowed.Sources.HasFlag(ApprovedSoftwareInventorySources.InstalledPackages))
+            AddCount("software.approvedInstalledPackages", "Supplied observed installed package inventory",
+                "observedInstalledPackageCount", supplied.InstalledPackages);
 
-        return new(RunStatus.Partial, "Approved supplied declaration, feature and marker evidence only. No package or application installation is inferred.",
+        return new(RunStatus.Partial, "Approved supplied software evidence. Installed package observations have their own source coverage.",
             rows.AsReadOnly());
 
         string? ScopeState(Guid scope, Guid snapshot, DateTimeOffset captured) =>
