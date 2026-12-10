@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-23-SOURCES-01 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedInstalledUpdateCollector.cs, InstalledUpdateHistoryEvidence.cs, tests/EMI.Tests/Collectors/23/WindowsUpdateTests.cs; shared DEVELOPMENT-STATUS.md | No Windows adapters, ledger or workflows. |
 
 
 
@@ -60,6 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-23-SOURCES-01 | In progress | Isolate installed inventory and update history provider execution and report independent errors | Criterion 23.2 / M10B-03; read-only supplied fixture adapters, no live sources, update operations, or Windows workflow. |
 | IIS-11-CORRELATE-01 | Verified (portable partial) | Connect the explicitly approved normalized IIS runtime/log window to the standard scanner and reports | Criterion 11.7; denial preserves independent evidence and no approval means no log reporting. APP-16K/16.4 source discovery still open; no real IIS, logs or endpoints. |
 | IIS-11-ACCEPT-02 | Verified (criterion complete) | Verify bounded IIS shared-declaration, virtual-directory and SNI evidence on temporary Windows | Criterion 11.6 / M10B-07; [exact approved Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48524226104/job/149074595674) passed the native alternate topology and inert declaration check after cleanup. No active site, shared destination or TLS. |
 | IIS-11-SHARED-01 | Verified (portable partial) | Report the declared shared-configuration flag separately from virtual-directory conflicts, SNI and effective observations | Criterion 11.6; 13 new scanner/report checks passed. Inert supplied XML only; no destination inspection, credentials, network or installed configuration. Native acceptance remains open. |
