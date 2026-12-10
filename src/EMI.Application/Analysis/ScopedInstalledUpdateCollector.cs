@@ -34,20 +34,6 @@ public sealed class ScopedInstalledUpdateCollector(
             return new(RunStatus.Partial, "The approved scope expired before the supplied evidence was accepted.",
                 [], "UpdateEvidenceScopeExpired");
 
-        var installed = supplied.InstalledInventory ?? new(scope, UpdateEvidenceCoverage.NotCollected, []);
-        var history = supplied.History ?? new(scope, UpdateEvidenceCoverage.NotCollected, []);
-        if (installed.ScopeId != scope || history.ScopeId != scope)
-            return new(RunStatus.Partial, "Supplied update evidence does not match the approved scan scope.",
-                [], "UpdateEvidenceScopeMismatch");
-
-        try
-        {
-            return InstalledUpdateHistoryEvidence.CreateReport(installed, history, asOf);
-        }
-        catch (ArgumentException)
-        {
-            return new(RunStatus.Partial, "Supplied update evidence did not satisfy the bounded sample contract.",
-                [], "UpdateEvidenceInvalid");
-        }
+        return InstalledUpdateHistoryEvidence.CreateScopedReport(scope, supplied.InstalledInventory, supplied.History, asOf);
     }
 }

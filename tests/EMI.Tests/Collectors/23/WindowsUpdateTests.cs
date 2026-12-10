@@ -187,11 +187,58 @@ internal static class WindowsUpdateTests
                   { Field: "observedHistoryEvents", Value: null, ValueStatus: "NotAccessible" }),
             "Missing or denied sources do not become false or zero when other evidence is available.");
 
-        check((await Project(installed with { ScopeId = foreign }, history with { ScopeId = foreign })) is
-                  { ErrorCode: "UpdateEvidenceScopeMismatch", Observations.Count: 0 } &&
-              (await Project(installed with { KbIdentifiers = [0u] }, history)) is
-                  { ErrorCode: "UpdateEvidenceInvalid", Observations.Count: 0 },
-            "Equally mismatched scopes and invalid KB evidence are rejected with no observation leakage.");
+        var rejectedBoth = await Project(installed with { ScopeId = foreign },
+            history with { Rows = [history.Rows[0], history.Rows[0] with { KbIdentifier = 9u }] });
+        check(rejectedBoth is { Status: RunStatus.Partial, ErrorCode: "UpdateEvidenceScopeMismatch" } &&
+              rejectedBoth.Observations.Select(o => o.Value).SequenceEqual(["ScopeMismatch", "InvalidEvidence"]),
+            "Two rejected sources publish only their independent coverage states.");
+
+        foreach (var (badInventory, badHistory, expectedState) in new (InstalledUpdateSample, UpdateHistorySample, string)[]
+        {
+            (installed with { ScopeId = foreign, KbIdentifiers = [9u] },
+                history with { ScopeId = foreign, Rows = [history.Rows[0] with { KbIdentifier = 9u }] }, "ScopeMismatch"),
+            (installed with { KbIdentifiers = [9u, 0u] },
+                history with { Rows = [history.Rows[0] with { KbIdentifier = 9u }, history.Rows[0]] }, "InvalidEvidence")
+        })
+        {
+            var keptHistory = await Project(badInventory, history);
+            var keptInventory = await Project(installed, badHistory);
+            check(keptHistory.Status == RunStatus.Partial &&
+                  keptHistory.Observations.Any(o => o is { Field: "installedCoverage" } && Equals(o.Value, expectedState)) &&
+                  keptHistory.Observations.Any(o => o is { Entity: "windowsUpdate.kb:2",
+                      Field: "observedSuccessfulInstalls", Value: 1 }) &&
+                  keptHistory.Observations.Any(o => o is { Field: "presentInInstalledInventory",
+                      Value: null, ValueStatus: "Unresolved" }) &&
+                  keptInventory.Status == RunStatus.Partial &&
+                  keptInventory.Observations.Any(o => o is { Field: "historyCoverage" } && Equals(o.Value, expectedState)) &&
+                  keptInventory.Observations.Any(o => o is { Entity: "windowsUpdate.kb:1",
+                      Field: "presentInInstalledInventory", Value: true }) &&
+                  keptInventory.Observations.Any(o => o is { Field: "observedHistoryEvents",
+                      Value: null, ValueStatus: "Unresolved" }) &&
+                  keptHistory.Observations.Concat(keptInventory.Observations).All(o => o.Entity != "windowsUpdate.kb:9"),
+                "Malformed or foreign rows cannot erase the independent source or contribute KBs, false states or zero counts.");
+        }
+
+        var partialCollector = new ScopedInstalledUpdateCollector(scope, expires, (_, _) =>
+            ValueTask.FromResult(new SuppliedInstalledUpdateInputs(installed, history with { ScopeId = foreign })), clock);
+        var partialScan = await new Scanner(new CollectorRegistry([partialCollector]), clock)
+            .ScanAsync("fixture-machine", "custom", [partialCollector.Descriptor], default);
+        var partialDirectory = Directory.CreateTempSubdirectory("emi-partial-scoped-update-");
+        try
+        {
+            ReportWriter.Write(partialScan, partialDirectory);
+            var bundle = ReportValidator.LoadSnapshot(partialDirectory);
+            var rows = bundle.Report?.Runs.Single().Result.Observations;
+            string html = File.ReadAllText(Path.Combine(partialDirectory.FullName, "index.html"));
+            check(bundle is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                  rows?.Any(o => o is { Field: "historyCoverage" } && o.Value?.ToString() == "ScopeMismatch") == true &&
+                  rows.Any(o => o is { Entity: "windowsUpdate.kb:1", Field: "presentInInstalledInventory", ValueStatus: "Present" }) &&
+                  html.Contains("ScopeMismatch", StringComparison.Ordinal) &&
+                  html.Contains("presentInInstalledInventory", StringComparison.Ordinal) &&
+                  !html.Contains(foreign.ToString(), StringComparison.OrdinalIgnoreCase),
+                "A validated standard partial bundle preserves inventory and exposes only the rejected history coverage.");
+        }
+        finally { partialDirectory.Delete(recursive: true); }
 
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
