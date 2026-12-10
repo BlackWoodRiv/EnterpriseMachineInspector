@@ -1,3 +1,4 @@
+using EMI.Application;
 using EMI.Reporting;
 using EMI.Application.Analysis;
 using System.Text.Json;
@@ -10,8 +11,88 @@ using Entry = EMI.Infrastructure.Windows.Collectors.WindowsScheduledTaskCollecto
 
 internal static class WindowsScheduledTaskTests
 {
+    private static async Task CheckScopedTaskFolderCollectorAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 10, 5, 0, 0, TimeSpan.Zero);
+        var clock = new TaskFoldersFixtureClock(now);
+        var root = Guid.NewGuid();
+        var denied = Guid.NewGuid();
+        var hidden = Guid.NewGuid();
+        var visible = Guid.NewGuid();
+        var belowLimit = Guid.NewGuid();
+        var roots = new[] {root};
+        var approval = new ApprovedTaskFolderScope(Guid.NewGuid(), Guid.NewGuid(), now.AddMinutes(-1),
+            now.AddMinutes(1), roots, 1);
+        var input = new SuppliedTaskFolderSnapshot(approval.Scope, approval.Snapshot, now,
+            [new(root, null, TaskFolderCoverage.Visible), new(denied, root, TaskFolderCoverage.AccessDenied),
+             new(hidden, root, TaskFolderCoverage.Hidden), new(visible, root, TaskFolderCoverage.Visible),
+             new(belowLimit, visible, TaskFolderCoverage.Visible)]);
+        int reads = 0;
+        ValueTask<SuppliedTaskFolderSnapshot?> Supply(ApprovedTaskFolderScope _, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            reads++;
+            return ValueTask.FromResult<SuppliedTaskFolderSnapshot?>(input);
+        }
+
+        var blank = new ScopedTaskFolderCollector(approval with { MaximumDepth = 17 }, Supply, clock);
+        check((await blank.CollectAsync(default)).Status == RunStatus.Skipped && reads == 0,
+            "An out-of-budget task folder approval does not invoke a provider.");
+        var collector = new ScopedTaskFolderCollector(approval, Supply, clock);
+        roots[0] = Guid.NewGuid();
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var rows = scan.Runs.Single().Result.Observations;
+        check(rows.Any(row => row is { Field: "visibleFolderCount", Value: 2 }) &&
+              rows.Any(row => row is { Field: "hiddenFolderCount", Value: 1 }) &&
+              rows.Any(row => row is { Field: "accessDeniedFolderCount", Value: 1 }) &&
+              rows.Any(row => row is { Field: "depthLimitedVisibleBranches", Value: 1 }) &&
+              rows.Any(row => row is { Field: "unvisitedClaimedFolders", Value: 1 }),
+            "The immutable approved root and depth retain separate hidden, denied and unvisited coverage.");
+
+        var folder = Directory.CreateTempSubdirectory("emi-approved-task-folders-");
+        try
+        {
+            ReportWriter.Write(scan, folder);
+            var report = ReportValidator.LoadSnapshot(folder);
+            string html = File.ReadAllText(Path.Combine(folder.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(folder.FullName, "summary.json"));
+            check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("hiddenFolderCount", StringComparison.Ordinal) &&
+                json.Contains("accessDeniedFolderCount", StringComparison.Ordinal) &&
+                new[] {approval.Scope, approval.Snapshot, root, denied, hidden, visible, belowLimit}
+                    .SelectMany(id => new[] {id.ToString(), id.ToString("N")}).All(token =>
+                        !html.Contains(token, StringComparison.OrdinalIgnoreCase) && !json.Contains(token, StringComparison.OrdinalIgnoreCase)),
+                "Standard restricted HTML/JSON contain only folder counts and no control or folder references.");
+        }
+        finally { folder.Delete(recursive: true); }
+
+        var original = input;
+        input = original with { Snapshot = Guid.NewGuid() };
+        check((await collector.CollectAsync(default)) is { ErrorCode: "TaskFolderSnapshotMismatch", Observations.Count: 0 },
+            "A foreign folder snapshot cannot project into a report.");
+        input = original with { Claims = Enumerable.Repeat(original.Claims[0], 1025).ToArray() };
+        check((await collector.CollectAsync(default)) is { ErrorCode: "TaskFolderEvidenceLimitExceeded", Observations.Count: 0 },
+            "An over-budget hierarchy is not treated as an empty successful scan.");
+        input = original;
+        var late = new ScopedTaskFolderCollector(approval with { ApprovedRoots = [root] }, (request, token) =>
+        {
+            clock.Utc = approval.ExpiresAt;
+            return Supply(request, token);
+        }, clock);
+        check((await late.CollectAsync(default)) is { ErrorCode: "TaskFolderScopeExpired", Observations.Count: 0 },
+            "Scope expiry during the provider step prevents exporting supplied folders.");
+    }
+
+    private sealed class TaskFoldersFixtureClock(DateTimeOffset utc) : TimeProvider
+    {
+        public DateTimeOffset Utc { get; set; } = utc;
+        public override DateTimeOffset GetUtcNow() => Utc;
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        await CheckScopedTaskFolderCollectorAsync(check);
         CheckApprovedTaskScheduleAndExecution(check);
         CheckApprovedTaskDeclarations(check);
         var collector = new WindowsScheduledTaskCollector(() => true, _ =>
