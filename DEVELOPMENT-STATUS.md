@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-03-W100-013B | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/HardwareBatteryEvidenceReport.cs, tests/EMI.Tests/Collectors/03/WindowsHardwareTests.cs; shared DEVELOPMENT-STATUS.md synchronized by exact head | Other modules, collector registry and CI may proceed |
 
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -107,6 +108,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | DOC-J42 | Verified | Publish portable health-check criterion and refreshed module status | Regenerate from exactly published ledger and keep synthetic health transport separate from any real service or network claim. |
 | APP-32E | Verified (portable criterion) | Correlate approved application error trends with time-bounded health checks | Criterion 32.5 supplemental. Caller-supplied approved synthetic opaque target and credential-free bounded fixture transport, exact diagnostic windows. No default networking, endpoints, real logs, credentials, site activation or APP-16K edits. |
 | DOC-J41 | Verified | Publish scoped Windows Update policy and outcome progress | Regenerate from exactly published ledger and keep Windows servicing and native update verification separate. |
+| WIN-03-W100-013B | In progress | Report independent supplied battery capacity and power state | W100-013 / 03.11: scoped synthetic samples only; no native queries. |
 | WIN-03-W100-013 | Implemented (portable GPU/display slice; hardware gate open) | Report independent supplied GPU and display coverage | W100-013 / 03.11: opaque scoped GPU dedicated memory and display mode fixture; battery, device, sensor and TPM scope plus W100-014 representative hardware remain open. No native queries. |
 | WIN-03-W100-015 | Implemented (portable preparation; representative hardware gate open) | Separate supplied physical and virtual drive sensor coverage | W100-015 / 03.12: bounded supplied drive types and independent temperature coverage. W100-016 needs approved representative hardware evidence. No native device access. |
 | WIN-23E | Implemented (portable integration; Windows gate open) | Integrate scoped supplied installed KB inventory and update history | W100-075 / 23.2: injected expiry-bounded samples verified on the standard scan path. W100-076 needs authorized Windows inventory and history evidence; no default provider or live reads. |
