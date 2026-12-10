@@ -240,9 +240,10 @@ internal static class ModuleProgressLedgerTests
         var iis = definitions.Single(item => item.Id == "11");
         check(iis.Criteria.Count(item => item.EvidenceTask == "MOD-H02B") == 1 &&
             iis.Criteria.Count(item => item.EvidenceTask == "MOD-H03C") == 1 &&
-            ModuleDeliveryProgress.Calculate(iis) is { DeliveredCriteria: 4, TotalCriteria: 7,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures },
-            "Scoped IIS topology and supplied pool reports do not imply installed IIS, shared configuration or live runtime validation");
+            iis.Criteria.Count(item => item.EvidenceTask == "IIS-11-ACCEPT-01") == 1 &&
+            ModuleDeliveryProgress.Calculate(iis) is { DeliveredCriteria: 5, TotalCriteria: 7,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
+            "Scoped installed IIS and effective-settings acceptance cannot close shared config or live runtime evidence");
 
         var startup = definitions.Single(item => item.Id == "21");
         check(startup.Criteria.Count(item => item.EvidenceTask == "MOD-G21") == 1 &&

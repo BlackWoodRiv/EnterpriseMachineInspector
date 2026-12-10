@@ -24,3 +24,5 @@ The scanner must report the .NET source as owned and the Java source as ambiguou
 ## Verified result
 
 **M10B-01 closed criterion 13.3.** [The exact, one-time Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48508842493/job/149021578311) emitted `EMI_APPROVED_CONFIGURATION_DISCOVERY_PASSED` after removing both empty files and their root. Module 13 is now 6/6. This is scoped Windows evidence for the approved provider path, not default host-wide discovery or full Windows acceptance. Nine tasks in this wave remain open.
+
+**M10B-06 closed criterion 11.3.** [Exact Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48522651028/job/149069122355) confirmed installed role, the inherited effective setting and the explicit effective setting in the one approved unregistered configuration. The scanner retained each observation and the job confirmed that the fixture stayed unchanged and was removed. IIS is now 5/7 with scoped Windows evidence; shared configuration/SNI acceptance and runtime/log correlation remain open. Eight tasks in this wave remain open.
