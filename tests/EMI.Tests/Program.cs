@@ -16,6 +16,7 @@ if (args is ["--verify-windows-time-zones"])
     return;
 }
 
+
 bool emitSummary = args is ["--emit-summary"];
 bool emitHtml = args is ["--emit-html"];
 bool emitFixture = emitSummary || emitHtml;
@@ -155,6 +156,7 @@ SnapshotModuleCoverageTests.Run(Check);
 await WindowsVolumeTests.RunAsync(Check);
 await WindowsHardwareTests.RunAsync(Check);
 await WindowsSoftwareTests.RunAsync(Check);
+DataDrivePickerTests.Run(Check);
 await WindowsServiceTests.RunAsync(Check);
 await WindowsNetworkTests.RunAsync(Check);
 await WindowsProcessTests.RunAsync(Check);

@@ -138,17 +138,27 @@ internal static class ConsoleMenu
 
     private static string[]? ReadDataRoots()
     {
-        var selection = new List<string>();
-        for (int i = 0; i < WindowsDataMetadataInventory.MaximumRoots; i++)
+        var candidates = DataDrivePicker.ReadCandidates();
+        if (candidates.Length > 0)
+        {
+            Console.WriteLine("Local fixed-drive candidates (Windows system drive omitted):");
+            for (int i = 0; i < candidates.Length; i++)
+                ConsoleTheme.WriteLine(FormattableString.Invariant($"  {i + 1}. {candidates[i]}"), ConsoleColor.Cyan);
+            Console.WriteLine("Enter drive numbers separated by commas (e.g. 1,3), or type a full folder path.");
+        }
+        var selected = new List<string>();
+        while (selected.Count < WindowsDataMetadataInventory.MaximumRoots)
         {
             Console.Write("Data drive or folder (blank to finish): ");
-            string? path = Console.ReadLine()?.Trim();
-            if (path is null) return null;
-            if (path.Length == 0) break;
-            selection.Add("--data-root");
-            selection.Add(path);
+            string? input = Console.ReadLine()?.Trim();
+            if (input is null) return null;
+            if (input.Length == 0) break;
+            if (!DataDrivePicker.TryAdd(input, candidates, selected))
+                Console.WriteLine("Choose listed numbers or enter a valid, non-overlapping local path (maximum four roots).");
         }
-        return selection.ToArray();
+        if (selected.Count > 0)
+            Console.WriteLine("Selected for metadata-only inspection: " + string.Join(", ", selected));
+        return selected.SelectMany(root => new[] { "--data-root", root }).ToArray();
     }
 
     private static async Task ConfirmAndScanAsync(Func<string[], bool, Task<int>> runCommand, string[] selection)

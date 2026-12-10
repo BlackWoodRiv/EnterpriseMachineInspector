@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| DATA-DRIVE-PICKER-01 | Jarvis | 2026-12-10 | src/EMI.Console/{ConsoleMenu,DataDrivePicker}.cs, tests/ConsoleMenuSmoke.py, tests/EMI.Tests/{Program,DataDrivePickerTests}.cs, tests/EMI.Tests/EMI.Tests.csproj (test reference only), README.md; shared: DEVELOPMENT-STATUS.md | No collector, root authorization, workflow or native test scope changes. |
 
 
 
@@ -70,7 +69,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DATA-DRIVE-PICKER-01 | In progress | Offer numbered local fixed-drive candidates in both interactive file inventory paths | Enumeration lists roots only; keep manual paths, explicit confirmation and existing runtime volume checks. |
+| DATA-DRIVE-PICKER-01 | Verified (portable partial) | Offer numbered local fixed-drive candidates in both interactive file inventory paths | Enumeration lists roots only; keep manual paths, explicit confirmation and existing runtime volume checks. |
 | REPORT-EXECUTIVE-EVIDENCE-01 | Verified (portable and Chromium) | Add Acunetix-inspired executive brief and stable links from normalized findings to module evidence | No inferred severity, compliance, unrestricted scans or raw source values. |
 | REPORT-PRISM-WORKSPACE-01 | Verified (portable and Chromium) | Rebuild visual workspace with deep blue/jade translucent panels, split overview, and narrow-screen navigation | Preserve offline/print/keyboard/table search and existing Windows smoke hooks. |
 | QA-SOFTWARE-JSON-01 | Verified (portable partial) | Validate rejected inventory counts at their JSON value, not as substrings in random identifiers | Ordinary run 48543498850/job 149141432668 failed the broad substring check. |
@@ -1761,3 +1760,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | QA-SOFTWARE-JSON-01 | Check exact serialized software observations and deliberately exercise a scan ID containing the same digits as a rejected count | [Original portable job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48543498850/job/149141432668) failed the broad substring check. Release clean and 2271 assertions passed with deterministic collision, null denied counts and explicit observed zero. No source or schema changes. |
 | 2026-12-10 | REPORT-PRISM-WORKSPACE-01 | Rebuild the offline workspace with a blue/jade translucent rail, compact header, split overview, and an accessible mobile drawer | Release and 2271 portable assertions passed; local desktop/mobile Chromium verified navigation, evidence search and pagination, keyboard, contrast, no-script, print and offline CSP. JSON, file scope and module criteria remain unchanged. |
 | 2026-12-10 | REPORT-EXECUTIVE-EVIDENCE-01 | Add an Acunetix-inspired executive brief and stable links from normalized findings to the containing module | Release, 2271 portable assertions and desktop/mobile Chromium passed. Coverage gaps and rule matches are not risk scores; no extra collection or JSON changes. Follow-on evidence detail and verified baseline views are in the report plan. |
+| 2026-12-10 | DATA-DRIVE-PICKER-01 | Offer numbered local fixed-drive candidates in both interactive inventory paths and accept comma-separated selections | Release, 2275 portable assertions and interactive console smoke passed. Manual paths, confirmation, runtime exclusion of the Windows volume, and four-root budget unchanged. Real Windows candidate enumeration is not independently verified. |
