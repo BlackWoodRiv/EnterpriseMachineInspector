@@ -6,6 +6,7 @@ namespace EMI.Application.Analysis;
 public enum SuppliedFileMetadataCoverage { Observed, AccessDenied, Unsupported, NotCollected }
 public enum SuppliedFileAclShape { ExplicitEntriesOnly, IncludesInheritedEntries }
 public readonly record struct SuppliedFileIdentity(Guid Volume, Guid Object);
+public readonly record struct SuppliedFileParserSample(ConfigurationArtifactFormat Format, ReadOnlyMemory<byte> Bytes);
 public sealed record SuppliedFileMetadataFact<T>(Guid Scope, Guid Snapshot, Guid Root, Guid Entry,
     DateTimeOffset CapturedAt, SuppliedFileMetadataCoverage Coverage, T? Value = null) where T : struct;
 public sealed record ApprovedFileIdentityScope(Guid Scope, Guid Snapshot, Guid Root, Guid FirstEntry, Guid SecondEntry,
@@ -13,6 +14,7 @@ public sealed record ApprovedFileIdentityScope(Guid Scope, Guid Snapshot, Guid R
 {
     /// <summary>Separate opt-in and per-entry bound for supplied hash evidence; null keeps it disabled.</summary>
     public long? SuppliedHashByteLimit { get; init; }
+    public int? SuppliedParserByteLimit { get; init; }
 }
 public readonly record struct SuppliedFileIdentityInputs(
     SuppliedFileMetadataFact<SuppliedFileIdentity>? FirstIdentity = null,
@@ -22,6 +24,8 @@ public readonly record struct SuppliedFileIdentityInputs(
 {
     public SuppliedFileMetadataFact<SuppliedFileHashSample>? FirstHash { get; init; }
     public SuppliedFileMetadataFact<SuppliedFileHashSample>? SecondHash { get; init; }
+    public SuppliedFileMetadataFact<SuppliedFileParserSample>? FirstParser { get; init; }
+    public SuppliedFileMetadataFact<SuppliedFileParserSample>? SecondParser { get; init; }
 }
 
 /// <summary>Compares opaque supplied identity facts, and reports supplied ACL shapes independently.
@@ -31,7 +35,7 @@ public sealed class ScopedFileIdentityCollector(ApprovedFileIdentityScope? appro
     TimeProvider clock) : ICollector
 {
     private static readonly TimeSpan MaximumComparisonSkew = TimeSpan.FromMinutes(10);
-    private const string Summary = "Approved supplied file identity, ACL shape, and optional hash assessments only. No file content, path, ACL entries, or effective rights are collected.";
+    private const string Summary = "Approved supplied file identity, ACL shape, and optional hash and parser assessments. The collector does not open files or report paths, supplied bytes, ACL entries, or effective rights.";
     private readonly Func<ApprovedFileIdentityScope, CancellationToken, ValueTask<SuppliedFileIdentityInputs>> read =
         provider ?? throw new ArgumentNullException(nameof(provider));
     private readonly TimeProvider time = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -49,7 +53,12 @@ public sealed class ScopedFileIdentityCollector(ApprovedFileIdentityScope? appro
             return new(RunStatus.Skipped, Summary, [], "FileIdentityScopeNotApproved");
 
         bool validHashLimit = allowed.SuppliedHashByteLimit is > 0 and <= SuppliedFileHashAssessment.MaximumSupportedBytes;
-        var providerScope = validHashLimit ? allowed : allowed with { SuppliedHashByteLimit = null };
+        bool validParserLimit = allowed.SuppliedParserByteLimit is > 0 and <= ScopedConfigurationParsing.MaximumSourceBytes;
+        var providerScope = allowed with
+        {
+            SuppliedHashByteLimit = validHashLimit ? allowed.SuppliedHashByteLimit : null,
+            SuppliedParserByteLimit = validParserLimit ? allowed.SuppliedParserByteLimit : null
+        };
         var supplied = await read(providerScope, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         var now = time.GetUtcNow();
@@ -96,7 +105,29 @@ public sealed class ScopedFileIdentityCollector(ApprovedFileIdentityScope? appro
                 observations.Add(Field("filesystem.approvedHash", "hashComparison", hashComparison, "Supplied hash assessment only", now));
             }
         }
+        if (allowed.SuppliedParserByteLimit is int parserLimit)
+        {
+            if (validParserLimit)
+            {
+                observations.Add(Parser("filesystem.approvedEntry.1", supplied.FirstParser, allowed.FirstEntry, parserLimit));
+                observations.Add(Parser("filesystem.approvedEntry.2", supplied.SecondParser, allowed.SecondEntry, parserLimit));
+            }
+            else
+                observations.Add(Field("filesystem.approvedParser", "parserOutcome", null,
+                    "Supplied parser assessment only", now, "InvalidParserApproval"));
+        }
         return new(RunStatus.Partial, Summary, observations);
+
+        Observation Parser(string entity, SuppliedFileMetadataFact<SuppliedFileParserSample>? fact, Guid entry, int limit)
+        {
+            string coverage = GetCoverage(fact, entry, sample => Enum.IsDefined(sample.Format));
+            if (coverage != "Present" || fact is not { Value: { } sample })
+                return Field(entity, "parserOutcome", null, "Supplied parser assessment only", now, coverage);
+
+            var outcome = sample.Bytes.Length > limit ? ConfigurationArtifactStatus.LimitExceeded :
+                ScopedConfigurationParsing.InspectSuppliedBytes(sample.Format, sample.Bytes);
+            return Field(entity, "parserOutcome", outcome.ToString(), "Supplied parser assessment only", fact.CapturedAt);
+        }
 
         string GetCoverage<T>(SuppliedFileMetadataFact<T>? fact, Guid entry, Func<T, bool> valid) where T : struct => fact switch
         {

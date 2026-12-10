@@ -76,6 +76,9 @@ public static class ScopedConfigurationParsing
         return new(Array.AsReadOnly(coverage), Array.AsReadOnly(settings));
     }
 
+    internal static ConfigurationArtifactStatus InspectSuppliedBytes(ConfigurationArtifactFormat format,
+        ReadOnlyMemory<byte> bytes) => Read(new ConfigurationArtifact(0, format, bytes)).Status;
+
     private static ParsedSource Read(ConfigurationArtifact? artifact)
     {
         if (artifact is { ObservedMissing: true })

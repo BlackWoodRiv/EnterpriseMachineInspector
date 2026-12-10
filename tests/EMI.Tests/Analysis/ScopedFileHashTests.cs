@@ -64,7 +64,49 @@ internal static class ScopedFileHashTests
                 "Scope, before/after stability and byte budget gate digest comparison independently of ACL.");
         }
 
-        inputs = inputs with { SecondHash = second };
+        var parserSample = new SuppliedFileParserSample(ConfigurationArtifactFormat.JsonSettings,
+            """{"fixtureSecretKey":"fixtureSecretValue"}"""u8.ToArray());
+        var firstParser = new SuppliedFileMetadataFact<SuppliedFileParserSample>(scope.Scope, scope.Snapshot,
+            scope.Root, scope.FirstEntry, now, observed, parserSample);
+        var secondParser = firstParser with { Entry = scope.SecondEntry };
+        inputs = inputs with { SecondHash = second, FirstParser = firstParser, SecondParser = secondParser };
+        var withoutParser = await collector.CollectAsync(default);
+        check(withoutParser.Observations.All(x => x.Field != "parserOutcome"),
+            "Hash approval does not enable parsing.");
+
+        var parserCollector = new ScopedFileIdentityCollector(scope with { SuppliedParserByteLimit = 64 }, Supply, clock);
+        var invalidParser = await new ScopedFileIdentityCollector(scope with { SuppliedParserByteLimit = int.MaxValue },
+            (providerScope, ct) =>
+            {
+                check(providerScope.SuppliedParserByteLimit is null, "Invalid parser limits are withheld from the provider.");
+                return Supply(providerScope, ct);
+            }, clock).CollectAsync(default);
+        check(invalidParser.Observations.Single(x => x.Field == "parserOutcome").ValueStatus == "InvalidParserApproval" &&
+            invalidParser.Observations.Any(x => x.Field == "hashComparison" && Equals(x.Value, "MatchingSuppliedDigests")),
+            "Invalid parser approval leaves hash comparison available.");
+
+        foreach (var (candidate, status, outcome) in new (SuppliedFileMetadataFact<SuppliedFileParserSample>?, string, string?)[]
+        {
+            (secondParser, "Present", "Observed"),
+            (secondParser with { Value = parserSample with { Bytes = "{"u8.ToArray() } }, "Present", "Malformed"),
+            (secondParser with { Value = parserSample with { Bytes = new byte[65] } }, "Present", "LimitExceeded"),
+            (secondParser with { Value = parserSample with { Format = (ConfigurationArtifactFormat)999 } }, "InvalidEvidence", null),
+            (secondParser with { Snapshot = Guid.NewGuid() }, "ScopeMismatch", null),
+            (secondParser with { CapturedAt = now.AddSeconds(1) }, "OutsideCaptureWindow", null),
+            (secondParser with { Coverage = SuppliedFileMetadataCoverage.AccessDenied, Value = null }, "NotAccessible", null),
+            (null, "NotCollected", null)
+        })
+        {
+            inputs = inputs with { SecondParser = candidate };
+            var result = await parserCollector.CollectAsync(default);
+            check(result.Observations.Where(x => x.Field == "parserOutcome").Select(x => (x.ValueStatus, x.Value))
+                      .SequenceEqual(new (string, object?)[] { ("Present", "Observed"), (status, outcome) }) &&
+                  result.Observations.Any(x => x.Field == "hashComparison" && Equals(x.Value, "MatchingSuppliedDigests")),
+                "Per-entry parser outcomes preserve the independent hash result and other parser evidence.");
+        }
+
+        inputs = inputs with { SecondParser = secondParser with { Value = parserSample with { Bytes = "{"u8.ToArray() } } };
+        collector = parserCollector;
         var scan = await new Scanner(new CollectorRegistry([collector]), clock)
             .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
         var folder = Directory.CreateTempSubdirectory("emi-supplied-hash-report-");
@@ -77,6 +119,9 @@ internal static class ScopedFileHashTests
                 string rendered = File.ReadAllText(Path.Combine(folder.FullName, file));
                 check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
                     rendered.Contains("MatchingSuppliedDigests", StringComparison.Ordinal) &&
+                    rendered.Contains("Malformed", StringComparison.Ordinal) &&
+                    !rendered.Contains("fixtureSecretKey", StringComparison.Ordinal) &&
+                    !rendered.Contains("fixtureSecretValue", StringComparison.Ordinal) &&
                     !rendered.Contains(digest, StringComparison.OrdinalIgnoreCase) &&
                     !rendered.Contains(stamp.Version.ToString(), StringComparison.OrdinalIgnoreCase),
                     "Restricted standard output exports only digest conclusions, not evidence tokens.");
