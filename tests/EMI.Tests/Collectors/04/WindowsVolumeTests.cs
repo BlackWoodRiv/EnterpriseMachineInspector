@@ -311,6 +311,16 @@ internal static class WindowsVolumeTests
             Get(foreignDisk, ".partition:1", "partitionState").Value is "DiskNotVerified" &&
             Get(foreignDisk, ".volume:1", "unresolvedAssociationCount").Value is 2,
             "Foreign snapshots do not substantiate same-scope partitions or their dependent volumes.");
+        check(Get(foreignDisk, ".partition:1", "suppliedOffsetBytes").Value is 200UL &&
+            Get(foreignDisk, ".partition:1", "suppliedLengthBytes").Value is 300UL &&
+            Get(foreignDisk, ".volume:1", "suppliedApprovedAssociationCount").Value is 2 &&
+            foreignDisk.Observations.All(item => item.Field is not ("diskOrdinal" or "associatedPartitionOrdinals")),
+            "Missing disk verification retains valid supplied extent and association evidence without resolving the layout.");
+        var unverifiedOverflow = Project(null,
+            partitions with { Rows = [new(first, disk1, 1, ulong.MaxValue), partitions.Rows[1]] }, links);
+        check(unverifiedOverflow.Observations.All(item => item.Entity != "storage.approvedTopology.partition:1" ||
+            item.Field != "suppliedLengthBytes"),
+            "A missing disk capture cannot permit an overflowing extent to appear even as unverified evidence.");
 
         var destination = Directory.CreateTempSubdirectory("emi-approved-storage-layout-");
         try
@@ -375,6 +385,26 @@ internal static class WindowsVolumeTests
         check(unknownType.Status == RunStatus.Partial && Get(unknownType, "mountPattern").Value is "DirectoryMountOnly" &&
             Get(unknownType, "volumeTypeCoverage").Value is "Unavailable",
             "Unavailable volume type does not erase independently established mount evidence.");
+        var partialEmpty = Project([letters with { Coverage = SuppliedStorageCoverage.Partial }, directories], [], type);
+        var invalidEmpty = Project([letters with { ObservedAt = now.AddTicks(1) }, directories], [], type);
+        check(Get(partialEmpty, "driveLetterCoverage").Value is "Partial" &&
+            Get(invalidEmpty, "driveLetterCoverage").Value is "InvalidEvidence" &&
+            new[] {partialEmpty, invalidEmpty}.All(result =>
+                Get(result, "mountPattern").Value is "MountEvidenceIncomplete" &&
+                Get(result, "directoryMountCount").Value is 0 &&
+                result.Observations.All(item => item.Field != "driveLetterCount")),
+            "An incomplete or malformed mount source reports no zero even when an independently complete source proves zero.");
+        var tooManyTypes = Project([letters, directories], [directory], Enumerable.Repeat(type, 257).ToArray());
+        var tooManyLinks = Project([letters, directories], Enumerable.Repeat(directory, 513).ToArray(), type);
+        check(tooManyTypes.Status == RunStatus.Partial &&
+            Get(tooManyTypes, "volumeTypeCoverage").Value is "LimitExceeded" &&
+            Get(tooManyTypes, "mountPattern").Value is "DirectoryMountOnly" &&
+            tooManyLinks.Status == RunStatus.Partial &&
+            Get(tooManyLinks, "volumeType").Value is "Fixed" &&
+            Get(tooManyLinks, "directoryMountCoverage").Value is "LimitExceeded" &&
+            Get(tooManyLinks, "mountPattern").Value is "MountEvidenceIncomplete" &&
+            tooManyLinks.Observations.All(item => item.Field is not ("driveLetterCount" or "directoryMountCount")),
+            "Mount and volume type limits are applied only to the affected evidence.");
 
         var destination = Directory.CreateTempSubdirectory("emi-approved-volume-mount-");
         try
@@ -502,6 +532,36 @@ internal static class WindowsVolumeTests
             extra.Observations.All(item => item.Field != "observedSnapshotCount"),
             "Independent denial keeps coverage partial without erasing permitted topology, posture and rate evidence.");
 
+        var isolated = new ScopedStorageEvidenceCollector(stable, expiry, (_, _) =>
+            ValueTask.FromResult(supplemental with
+            {
+                Disks = null,
+                MountCaptures = [evidence.MountCaptures![0] with { Coverage = SuppliedStorageCoverage.Partial },
+                    evidence.MountCaptures[1]],
+                Posture = supplemental.Posture! with
+                {
+                    BitLocker = Enumerable.Repeat(supplemental.Posture!.BitLocker![0], 257).ToArray()
+                },
+                Activity = supplemental.Activity! with
+                {
+                    ExistingSnapshots = Enumerable.Repeat(
+                        new SuppliedExistingStorageSnapshot(scopeId, snapshot, volume, Guid.NewGuid(), now), 513).ToArray()
+                }
+            }), clock, ApprovedStorageExtraSources.VolumePosture | ApprovedStorageExtraSources.Activity);
+        var isolatedScan = await new Scanner(new CollectorRegistry([isolated]), clock)
+            .ScanAsync("fixture-machine", "custom", [isolated.Descriptor], default);
+        var isolatedRows = isolatedScan.Runs.Single().Result.Observations;
+        check(isolatedScan.Status == RunStatus.Partial &&
+            isolatedRows.Any(item => item is { Field: "suppliedLengthBytes", Value: 512UL }) &&
+            isolatedRows.Any(item => item is { Field: "suppliedApprovedAssociationCount", Value: 1 }) &&
+            isolatedRows.Any(item => item is { Field: "existingSnapshotCoverage", Value: "LimitExceeded" }) &&
+            isolatedRows.Any(item => item is { Field: "readBytesPerSecond", Value: 30m }) &&
+            isolatedRows.Any(item => item is { Field: "mountPattern", Value: "MountEvidenceIncomplete" }) &&
+            isolatedRows.Any(item => item is { Field: "bitLockerCoverage", Value: "LimitExceeded" }) &&
+            isolatedRows.Any(item => item is { Field: "observedFileSystem", Value: "Refs" }) &&
+            isolatedRows.All(item => item.Field is not ("diskOrdinal" or "associatedPartitionOrdinals" or "observedSnapshotCount" or "driveLetterCount")),
+            "The supplied scan retains valid independent topology and activity evidence without resolving unverified relationships.");
+
         var extraFolder = Directory.CreateTempSubdirectory("emi-approved-scoped-storage-extra-");
         try
         {
@@ -576,6 +636,18 @@ internal static class WindowsVolumeTests
             Get(malformed, "onlineStateCoverage").Value is "Ambiguous" &&
             Get(malformed, "bitLockerCoverage").Value is "NotCollected",
             "Future, contradictory and foreign evidence never become approved posture facts.");
+        var tooManyFileSystems = Project(Enumerable.Repeat(fs, 257).ToArray(), [online], encryption);
+        var tooManyBitLocker = Project([fs], [online], Enumerable.Repeat(encryption, 257).ToArray());
+        check(tooManyFileSystems.Status == RunStatus.Partial &&
+            Get(tooManyFileSystems, "fileSystemCoverage").Value is "LimitExceeded" &&
+            Get(tooManyFileSystems, "bitLockerConversion").Value is "FullyEncrypted" &&
+            Get(tooManyFileSystems, "observedOnlineState").Value is "Offline" &&
+            tooManyFileSystems.Observations.All(item => item.Field != "observedFileSystem") &&
+            tooManyBitLocker.Status == RunStatus.Partial &&
+            Get(tooManyBitLocker, "bitLockerCoverage").Value is "LimitExceeded" &&
+            Get(tooManyBitLocker, "observedFileSystem").Value is "Ntfs" &&
+            tooManyBitLocker.Observations.All(item => item.Field != "bitLockerApplicability"),
+            "A filesystem or BitLocker budget failure cannot erase posture observations from independent supplied sources.");
 
         var destination = Directory.CreateTempSubdirectory("emi-approved-volume-protection-");
         try
@@ -635,6 +707,21 @@ internal static class WindowsVolumeTests
             Get(conflict, "existingSnapshotCoverage").Value is "Ambiguous" &&
             conflict.Observations.All(item => item.Field != "observedSnapshotCount"),
             "Denied or contradictory snapshot evidence must not become an observed zero.");
+        var tooManyCounters = Project(Enumerable.Repeat(counters, 257).ToArray(), [inventory], recent);
+        var tooManySnapshots = Project([counters], [inventory], Enumerable.Repeat(earlier, 513).ToArray());
+        var invalidSnapshot = Project([counters], [inventory], recent with { CreatedAt = now.AddTicks(1) });
+        check(tooManyCounters.Status == RunStatus.Partial &&
+            Get(tooManyCounters, "performanceCoverage").Value is "LimitExceeded" &&
+            Get(tooManyCounters, "observedSnapshotCount").Value is 1 &&
+            tooManyCounters.Observations.All(item => item.Field != "readBytesPerSecond"),
+            "An oversized counter source is not enumerated or treated as complete, and snapshot observations remain available.");
+        check(tooManySnapshots.Status == RunStatus.Partial &&
+            Get(tooManySnapshots, "existingSnapshotCoverage").Value is "LimitExceeded" &&
+            Get(tooManySnapshots, "readBytesPerSecond").Value is 60m &&
+            tooManySnapshots.Observations.All(item => item.Field != "observedSnapshotCount") &&
+            Get(invalidSnapshot, "existingSnapshotCoverage").Value is "InvalidEvidence" &&
+            Get(invalidSnapshot, "readBytesPerSecond").Value is 60m,
+            "Oversized and malformed snapshot evidence neither claims an empty inventory nor erases valid counters.");
 
         var destination = Directory.CreateTempSubdirectory("emi-approved-storage-activity-");
         try

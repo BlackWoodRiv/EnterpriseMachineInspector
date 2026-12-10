@@ -26,19 +26,20 @@ public static class ApprovedVolumeMountReport
         ArgumentNullException.ThrowIfNull(links);
         ArgumentNullException.ThrowIfNull(types);
         if (scope == Guid.Empty || snapshot == Guid.Empty || asOf == default ||
-            approvedVolumes.Count is 0 or > MaximumVolumes || captures.Count > MaximumCaptures ||
-            links.Count > MaximumLinks || types.Count > MaximumCaptures ||
+            approvedVolumes.Count is 0 or > MaximumVolumes ||
             approvedVolumes.Contains(Guid.Empty) || approvedVolumes.Distinct().Count() != approvedVolumes.Count)
             return new(RunStatus.Partial, CoverageText, [], "VolumeMountScopeOrLimit");
 
         DateTimeOffset reportAt = asOf.ToUniversalTime();
         var rows = new List<Observation>();
         var approved = approvedVolumes.ToHashSet();
-        var observations = captures.Where(c => c.Scope == scope && c.Snapshot == snapshot && approved.Contains(c.Volume))
+        bool mountsLimited = captures.Count > MaximumCaptures || links.Count > MaximumLinks;
+        bool typesLimited = types.Count > MaximumCaptures;
+        var observations = (mountsLimited ? [] : captures).Where(c => c.Scope == scope && c.Snapshot == snapshot && approved.Contains(c.Volume))
             .ToLookup(c => (c.Volume, c.Source));
-        var aliases = links.Where(c => c.Scope == scope && c.Snapshot == snapshot && approved.Contains(c.Volume))
+        var aliases = (mountsLimited ? [] : links).Where(c => c.Scope == scope && c.Snapshot == snapshot && approved.Contains(c.Volume))
             .ToLookup(c => (c.Volume, c.Source));
-        var classes = types.Where(c => c.Scope == scope && c.Snapshot == snapshot && approved.Contains(c.Volume))
+        var classes = (typesLimited ? [] : types).Where(c => c.Scope == scope && c.Snapshot == snapshot && approved.Contains(c.Volume))
             .ToLookup(c => c.Volume);
         var conflicts = aliases.SelectMany(group => group).GroupBy(link => (link.Source, link.Mount))
             .Where(group => group.Select(link => link.Volume).Distinct().Take(2).Count() == 2)
@@ -55,7 +56,7 @@ public static class ApprovedVolumeMountReport
             var (directoryState, directories, directoryAt) = AssessMount(SuppliedMountSource.DirectoryMounts, 128);
             var classOptions = classes[volume].Distinct().Take(2).ToArray();
             var known = classOptions.Length == 1 ? classOptions[0] : default;
-            string typeState = classOptions.Length switch
+            string typeState = typesLimited ? "LimitExceeded" : classOptions.Length switch
             {
                 0 => "NotCollected",
                 2 => "Ambiguous",
@@ -89,7 +90,7 @@ public static class ApprovedVolumeMountReport
                 var options = observations[(volume, source)].Distinct().Take(2).ToArray();
                 var capture = options.Length == 1 ? options[0] : default;
                 Guid[] refs = aliases[(volume, source)].Select(item => item.Mount).Distinct().ToArray();
-                string state = options.Length switch
+                string state = mountsLimited ? "LimitExceeded" : options.Length switch
                 {
                     0 when refs.Length == 0 => "NotCollected",
                     0 => "InvalidEvidence",
@@ -104,13 +105,14 @@ public static class ApprovedVolumeMountReport
                 var at = state is "Complete" or "Partial" or "AccessDenied" or "Unavailable"
                     ? capture.ObservedAt.ToUniversalTime() : reportAt;
                 Add(entity, name + "Coverage", state, sourceLabel, at);
-                int? count = state is "Complete" or "Partial" ? refs.Length : null;
+                int? count = state == "Complete" || (state == "Partial" && refs.Length > 0) ? refs.Length : null;
                 if (count.HasValue) Add(entity, name + "Count", count.Value, sourceLabel, at);
                 return (state, count, at);
             }
         }
 
-        return new(complete ? RunStatus.Success : RunStatus.Partial, CoverageText, rows.AsReadOnly());
+        return new(complete ? RunStatus.Success : RunStatus.Partial, CoverageText, rows.AsReadOnly(),
+            mountsLimited || typesLimited ? "VolumeMountScopeOrLimit" : null);
 
         bool Valid(DateTimeOffset captured, SuppliedStorageCoverage coverage) =>
             captured != default && captured <= asOf && Enum.IsDefined(coverage);

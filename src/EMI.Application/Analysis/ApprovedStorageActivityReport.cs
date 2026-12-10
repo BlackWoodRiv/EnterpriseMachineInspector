@@ -31,16 +31,17 @@ public static class ApprovedStorageActivityReport
         ArgumentNullException.ThrowIfNull(snapshots);
         ArgumentNullException.ThrowIfNull(existing);
         if (scope == Guid.Empty || snapshot == Guid.Empty || asOf == default ||
-            approvedVolumes.Count is 0 or > MaximumVolumes || performance.Count > MaximumCaptures ||
-            snapshots.Count > MaximumCaptures || existing.Count > MaximumSnapshots ||
+            approvedVolumes.Count is 0 or > MaximumVolumes ||
             approvedVolumes.Contains(Guid.Empty) || approvedVolumes.Distinct().Count() != approvedVolumes.Count)
             return new(RunStatus.Partial, ScopeText, [], "StorageActivityScopeOrLimit");
 
         DateTimeOffset reportAt = asOf.ToUniversalTime();
         var rows = new List<Observation>();
-        var counters = performance.Where(item => item.Scope == scope && item.Snapshot == snapshot).ToLookup(item => item.Volume);
-        var captures = snapshots.Where(item => item.Scope == scope && item.Snapshot == snapshot).ToLookup(item => item.Volume);
-        var entries = existing.Where(item => item.Scope == scope && item.Snapshot == snapshot).ToLookup(item => item.Volume);
+        bool performanceLimited = performance.Count > MaximumCaptures;
+        bool snapshotsLimited = snapshots.Count > MaximumCaptures || existing.Count > MaximumSnapshots;
+        var counters = (performanceLimited ? [] : performance).Where(item => item.Scope == scope && item.Snapshot == snapshot).ToLookup(item => item.Volume);
+        var captures = (snapshotsLimited ? [] : snapshots).Where(item => item.Scope == scope && item.Snapshot == snapshot).ToLookup(item => item.Volume);
+        var entries = (snapshotsLimited ? [] : existing).Where(item => item.Scope == scope && item.Snapshot == snapshot).ToLookup(item => item.Volume);
         bool complete = true;
 
         for (int i = 0; i < approvedVolumes.Count; i++)
@@ -49,7 +50,7 @@ public static class ApprovedStorageActivityReport
             string entity = "storage.approvedActivity.volume:" + (i + 1).ToString(CultureInfo.InvariantCulture);
             var variants = counters[volume].Distinct().Take(2).ToArray();
             var perf = variants.Length == 1 ? variants[0] : default;
-            string performanceState = variants.Length switch
+            string performanceState = performanceLimited ? "LimitExceeded" : variants.Length switch
             {
                 0 => "NotCollected",
                 2 => "Ambiguous",
@@ -97,7 +98,7 @@ public static class ApprovedStorageActivityReport
             var observations = captures[volume].Distinct().Take(2).ToArray();
             var capture = observations.Length == 1 ? observations[0] : default;
             var found = entries[volume].Distinct().ToArray();
-            string snapshotState = observations.Length switch
+            string snapshotState = snapshotsLimited ? "LimitExceeded" : observations.Length switch
             {
                 0 when found.Length == 0 => "NotCollected",
                 0 => "InvalidEvidence",
@@ -125,7 +126,8 @@ public static class ApprovedStorageActivityReport
 
             complete &= performanceState == "Complete" && snapshotState == "Complete";
         }
-        return new(complete ? RunStatus.Success : RunStatus.Partial, ScopeText, rows.AsReadOnly());
+        return new(complete ? RunStatus.Success : RunStatus.Partial, ScopeText, rows.AsReadOnly(),
+            performanceLimited || snapshotsLimited ? "StorageActivityScopeOrLimit" : null);
 
         bool Valid(DateTimeOffset captured, SuppliedStorageCoverage coverage) =>
             captured != default && captured <= asOf && Enum.IsDefined(coverage);

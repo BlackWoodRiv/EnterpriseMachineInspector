@@ -66,6 +66,7 @@ public static class ApprovedStorageTopologyReport
 
         var partitionIndex = partitionCapture.Rows.ToLookup(row => row.Partition);
         var resolvedPartitions = new Dictionary<Guid, SuppliedStoragePartition>();
+        var unverifiedExtents = new Dictionary<Guid, SuppliedStoragePartition>();
         var partitionStates = new Dictionary<Guid, string>();
         foreach (var id in scope.Partitions)
         {
@@ -81,6 +82,9 @@ public static class ApprovedStorageTopologyReport
                 _ => "Resolved"
             };
             partitionStates.Add(id, state);
+            if ((state is "DiskNotVerified" or "OutsideComparisonWindow") &&
+                result[0].LengthBytes > 0 && result[0].LengthBytes <= ulong.MaxValue - result[0].OffsetBytes)
+                unverifiedExtents.Add(id, result[0]);
             if (state == "Resolved")
                 resolvedPartitions.Add(id, result[0]);
         }
@@ -111,6 +115,11 @@ public static class ApprovedStorageTopologyReport
             if (!resolvedPartitions.TryGetValue(id, out var partition))
             {
                 complete = false;
+                if (unverifiedExtents.TryGetValue(id, out var extent))
+                {
+                    Add(entity, "suppliedOffsetBytes", extent.OffsetBytes, PartitionSource, partitionCapture.At);
+                    Add(entity, "suppliedLengthBytes", extent.LengthBytes, PartitionSource, partitionCapture.At);
+                }
                 continue;
             }
             Add(entity, "diskOrdinal", diskOrdinal[partition.Disk], PartitionSource, partitionCapture.At, "Inferred");
@@ -137,6 +146,9 @@ public static class ApprovedStorageTopologyReport
                 _ => volumeCapture.State
             };
             Add(entity, "volumeAssociationState", state, VolumeSource, volumeCapture.At, "Inferred");
+            int suppliedApprovedCount = associated.Count(partitionOrdinal.ContainsKey);
+            if (suppliedApprovedCount > valid.Length)
+                Add(entity, "suppliedApprovedAssociationCount", suppliedApprovedCount, VolumeSource, volumeCapture.At, "Inferred");
             if (valid.Length > 0)
                 Add(entity, "associatedPartitionOrdinals", string.Join(",", valid), VolumeSource, volumeCapture.At, "Inferred");
             if (valid.Length != associated.Length)

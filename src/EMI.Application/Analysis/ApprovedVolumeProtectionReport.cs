@@ -31,29 +31,28 @@ public static class ApprovedVolumeProtectionReport
         ArgumentNullException.ThrowIfNull(online);
         ArgumentNullException.ThrowIfNull(bitLocker);
         if (scope == Guid.Empty || snapshot == Guid.Empty || asOf == default ||
-            approvedVolumes.Count is 0 or > MaximumVolumes || filesystems.Count > MaximumRows ||
-            online.Count > MaximumRows || bitLocker.Count > MaximumRows ||
+            approvedVolumes.Count is 0 or > MaximumVolumes ||
             approvedVolumes.Contains(Guid.Empty) || approvedVolumes.Distinct().Count() != approvedVolumes.Count)
             return new(RunStatus.Partial, CoverageText, [], "VolumePostureScopeOrLimit");
 
         DateTimeOffset reportAt = asOf.ToUniversalTime();
         var rows = new List<Observation>();
-        var byFilesystem = Index(filesystems);
-        var byOnline = Index(online);
-        var byBitLocker = Index(bitLocker);
+        var (byFilesystem, filesystemLimited) = Index(filesystems);
+        var (byOnline, onlineLimited) = Index(online);
+        var (byBitLocker, bitLockerLimited) = Index(bitLocker);
         bool complete = true;
 
         for (int i = 0; i < approvedVolumes.Count; i++)
         {
             Guid volume = approvedVolumes[i];
             string entity = "storage.approvedPosture.volume:" + (i + 1).ToString(CultureInfo.InvariantCulture);
-            Assess(byFilesystem[volume], "fileSystemCoverage", "Approved supplied filesystem observation",
+            Assess(byFilesystem[volume], filesystemLimited, "fileSystemCoverage", "Approved supplied filesystem observation",
                 (value, _) => Enum.IsDefined(value),
                 (value, source, at) => Add(entity, "observedFileSystem", value.ToString(), source, at));
-            Assess(byOnline[volume], "onlineStateCoverage", "Approved supplied online-state observation",
+            Assess(byOnline[volume], onlineLimited, "onlineStateCoverage", "Approved supplied online-state observation",
                 (value, _) => Enum.IsDefined(value),
                 (value, source, at) => Add(entity, "observedOnlineState", value.ToString(), source, at));
-            Assess(byBitLocker[volume], "bitLockerCoverage", "Independent approved supplied BitLocker posture observation",
+            Assess(byBitLocker[volume], bitLockerLimited, "bitLockerCoverage", "Independent approved supplied BitLocker posture observation",
                 ValidBitLocker, (value, source, at) =>
                 {
                     Add(entity, "bitLockerApplicability", value.Applicability.ToString(), source, at);
@@ -63,12 +62,12 @@ public static class ApprovedVolumeProtectionReport
                         Add(entity, "bitLockerConversion", conversion.ToString(), source, at);
                 });
 
-            void Assess<T>(IEnumerable<SuppliedVolumePostureEvidence<T>> options, string field, string source,
+            void Assess<T>(IEnumerable<SuppliedVolumePostureEvidence<T>> options, bool limited, string field, string source,
                 Func<T, SuppliedStorageCoverage, bool> valid, Action<T, string, DateTimeOffset> project) where T : struct
             {
                 var candidates = options.Distinct().Take(2).ToArray();
                 var item = candidates.Length == 1 ? candidates[0] : default;
-                string state = candidates.Length switch
+                string state = limited ? "LimitExceeded" : candidates.Length switch
                 {
                     0 => "NotCollected",
                     2 => "Ambiguous",
@@ -84,11 +83,16 @@ public static class ApprovedVolumeProtectionReport
             }
         }
 
-        return new(complete ? RunStatus.Success : RunStatus.Partial, CoverageText, rows.AsReadOnly());
+        return new(complete ? RunStatus.Success : RunStatus.Partial, CoverageText, rows.AsReadOnly(),
+            filesystemLimited || onlineLimited || bitLockerLimited ? "VolumePostureScopeOrLimit" : null);
 
-        ILookup<Guid, SuppliedVolumePostureEvidence<T>> Index<T>(
-            IReadOnlyList<SuppliedVolumePostureEvidence<T>> source) where T : struct =>
-            source.Where(item => item.Scope == scope && item.Snapshot == snapshot).ToLookup(item => item.Volume);
+        (ILookup<Guid, SuppliedVolumePostureEvidence<T>> Rows, bool Limited) Index<T>(
+            IReadOnlyList<SuppliedVolumePostureEvidence<T>> source) where T : struct
+        {
+            bool limited = source.Count > MaximumRows;
+            return ((limited ? [] : source).Where(item => item.Scope == scope && item.Snapshot == snapshot)
+                .ToLookup(item => item.Volume), limited);
+        }
 
         bool Valid<T>(SuppliedVolumePostureEvidence<T> item, Func<T, SuppliedStorageCoverage, bool> valid) where T : struct =>
             item.ObservedAt != default && item.ObservedAt <= asOf && (item.Coverage switch
