@@ -5,16 +5,19 @@ namespace EMI.Application.Analysis;
 
 public sealed record ApprovedSuppliedOsScope(Guid Scope, Guid Snapshot, DateTimeOffset StartsAt, DateTimeOffset ExpiresAt,
     IReadOnlyList<SupplementalOsSource> SupplementalSources, bool IncludeRecovery, bool IncludeDeviceJoin = false,
-    bool IncludeServicing = false);
+    bool IncludeServicing = false, bool IncludeUpdateEvidence = false);
 public sealed record SuppliedOsSupplementalSnapshot(Guid Snapshot, IReadOnlyList<SuppliedSupplementalOsInventory> Samples);
 public sealed record SuppliedOsServicingSnapshot(Guid Snapshot, SuppliedWindowsServicingEvidence Evidence);
+public sealed record SuppliedOsUpdateSnapshot(Guid Snapshot, WindowsUpdatePolicyClaim? Policy,
+    WindowsUpdateOutcomeWindow? Outcomes);
 public readonly record struct SuppliedOsScanInputs(
     SuppliedOsSupplementalSnapshot? Supplemental = null,
     SuppliedRecoveryObservation<bool>? RecoveryConfiguration = null,
     SuppliedRecoveryObservation<RecoveryAvailability>? RecoveryAvailability = null,
     SuppliedDeviceJoinFlag? DomainJoin = null,
     SuppliedDeviceJoinFlag? CloudDeviceJoin = null,
-    SuppliedOsServicingSnapshot? Servicing = null);
+    SuppliedOsServicingSnapshot? Servicing = null,
+    SuppliedOsUpdateSnapshot? Updates = null);
 
 /// <summary>Uses already supplied operating-system evidence in a scan. Has no default provider and never invokes recovery.</summary>
 public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
@@ -82,6 +85,17 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
         if (approved.IncludeServicing)
             Add("servicing", ProjectServicing(approved, supplied.Servicing, asOf));
 
+        if (approved.IncludeUpdateEvidence)
+        {
+            var updates = supplied.Updates;
+            var report = updates is not null && updates.Snapshot != approved.Snapshot
+                ? new Collection(RunStatus.Partial, "The supplied update evidence does not match the approved snapshot.",
+                    [], "OsUpdateSnapshotMismatch")
+                : ApprovedWindowsUpdateSourceReport.Project(approved.Scope, updates?.Policy, updates?.Outcomes,
+                    asOf, approved.StartsAt);
+            Add("updates", report);
+        }
+
         return new(RunStatus.Partial, "Approved supplied operating-system evidence only. No live operating-system or recovery query.",
             rows.AsReadOnly());
 
@@ -125,7 +139,8 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
             scope.ExpiresAt <= scope.StartsAt || scope.SupplementalSources is null ||
             scope.SupplementalSources.Count > SourceCount || scope.SupplementalSources.Any(source => !Enum.IsDefined(source)) ||
             scope.SupplementalSources.Distinct().Count() != scope.SupplementalSources.Count ||
-            !scope.IncludeRecovery && !scope.IncludeDeviceJoin && !scope.IncludeServicing && scope.SupplementalSources.Count == 0)
+            !scope.IncludeRecovery && !scope.IncludeDeviceJoin && !scope.IncludeServicing &&
+            !scope.IncludeUpdateEvidence && scope.SupplementalSources.Count == 0)
             return null;
 
         return scope with { SupplementalSources = Array.AsReadOnly(scope.SupplementalSources.ToArray()) };

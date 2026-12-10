@@ -18,6 +18,7 @@ internal static class WindowsOsTests
         await CheckScopedOsCollectorAsync(check);
         await CheckSuppliedDeviceJoinAsync(check);
         await CheckScopedServicingAsync(check);
+        await CheckScopedUpdateEvidenceAsync(check);
         var installTime = now.AddDays(-30);
         var runtime = new WindowsOsCollector.RuntimeSnapshot(new Version(10, 0, 26100), Architecture.X64,
             345_678, now, 2);
@@ -417,6 +418,71 @@ internal static class WindowsOsTests
                   result.Observations.Any(row => row is { Field: "joinClassification", Value: "DomainAndCloudDeviceJoined" }),
                 "Missing, foreign, future or pre-approval servicing evidence cannot erase allowed device-join results.");
         }
+    }
+
+    private static async Task CheckScopedUpdateEvidenceAsync(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), eventId = Guid.NewGuid(), foreign = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
+        var clock = new OsFixtureClock(now);
+        var start = now.AddMinutes(-5);
+        var approval = new ApprovedSuppliedOsScope(scope, snapshot, start, now.AddMinutes(1), [],
+            IncludeRecovery: true, IncludeUpdateEvidence: true);
+        var policy = new WindowsUpdatePolicyClaim(scope, start, UpdateEvidenceCoverage.ObservedComplete,
+            WindowsUpdateSourceKind.ManagedIntranet);
+        var outcome = new WindowsUpdateOutcomeClaim(eventId, start.AddDays(-1), UpdateHistoryOperation.Install,
+            UpdateHistoryOutcome.Succeeded);
+        var history = new WindowsUpdateOutcomeWindow(scope, now.AddDays(-2), now,
+            UpdateEvidenceCoverage.ObservedComplete, [outcome]);
+        var updates = new SuppliedOsUpdateSnapshot(snapshot, policy, history);
+        var recovery = new SuppliedRecoveryObservation<bool>(scope, snapshot, now, RecoverySourceCoverage.Observed, true);
+        ScopedOsEvidenceCollector Create(ApprovedSuppliedOsScope selected, SuppliedOsUpdateSnapshot? supplied) =>
+            new(selected, (_, _) => ValueTask.FromResult(new SuppliedOsScanInputs(RecoveryConfiguration: recovery,
+                Updates: supplied)), clock);
+        static object? Value(Collection report, string field) => report.Observations.Single(row => row.Field == field).Value;
+
+        var collector = Create(approval, updates);
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var result = scan.Runs.Single().Result;
+        check(Value(result, "declaredUpdateSource") is "ManagedIntranet" &&
+              Value(result, "observedEventCount") is 1 && Value(result, "configuredEnabled") is true,
+            "The scoped OS report preserves update policy, historical events and recovery as independent evidence.");
+        var noUpdateApproval = await Create(approval with { IncludeUpdateEvidence = false }, updates).CollectAsync(default);
+        var foreignSnapshot = await Create(approval, updates with { Snapshot = foreign }).CollectAsync(default);
+        check(new[] { noUpdateApproval, foreignSnapshot }.All(item =>
+                  Value(item, "configuredEnabled") is true &&
+                  item.Observations.All(row => !row.Entity.StartsWith("windowsUpdate.", StringComparison.Ordinal))),
+            "An absent approval or foreign update snapshot cannot disclose update evidence or erase recovery.");
+
+        var stalePolicy = await Create(approval, updates with { Policy = policy with { ObservedAt = start.AddTicks(-1) } })
+            .CollectAsync(default);
+        var deniedHistory = await Create(approval, updates with { Outcomes = history with
+            { Coverage = UpdateEvidenceCoverage.AccessDenied, Events = [] } }).CollectAsync(default);
+        var staleHistory = await Create(approval, updates with { Outcomes = history with { To = start.AddTicks(-1) } })
+            .CollectAsync(default);
+        check(Value(stalePolicy, "sourcePolicyCoverage") is "OutsideCaptureWindow" &&
+              Value(stalePolicy, "declaredUpdateSource") is null && Value(stalePolicy, "observedEventCount") is 1 &&
+              Value(deniedHistory, "outcomeCoverage") is "AccessDenied" &&
+              Value(deniedHistory, "observedEventCount") is null && Value(deniedHistory, "declaredUpdateSource") is "ManagedIntranet" &&
+              Value(staleHistory, "outcomeCoverage") is "OutsideCaptureWindow" && Value(staleHistory, "observedEventCount") is null,
+            "Stale and denied source observations remain distinct and cannot suppress the independently accepted source.");
+
+        var folder = Directory.CreateTempSubdirectory("emi-approved-scoped-os-updates-");
+        try
+        {
+            ReportWriter.Write(scan, folder);
+            var bundle = ReportValidator.LoadSnapshot(folder);
+            string html = File.ReadAllText(Path.Combine(folder.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(folder.FullName, "summary.json"));
+            check(bundle is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                  html.Contains("latestObservedOutcome", StringComparison.Ordinal) &&
+                  json.Contains("declaredUpdateSource", StringComparison.Ordinal) &&
+                  new[] {scope, snapshot, eventId}.All(id => !html.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase) &&
+                      !json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+                "Standard restricted HTML/JSON retain scoped OS update observations without exporting control identifiers.");
+        }
+        finally { folder.Delete(recursive: true); }
     }
 
     private sealed class OsFixtureClock(DateTimeOffset now) : TimeProvider

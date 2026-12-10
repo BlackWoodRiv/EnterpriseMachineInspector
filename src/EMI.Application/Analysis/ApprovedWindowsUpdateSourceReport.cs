@@ -20,7 +20,10 @@ public static class ApprovedWindowsUpdateSourceReport
     private const string OutcomeSource = "Approved supplied bounded Windows Update outcomes";
 
     public static Collection Project(Guid approvedScope, WindowsUpdatePolicyClaim? policy, WindowsUpdateOutcomeWindow? history,
-        DateTimeOffset asOf)
+        DateTimeOffset asOf) => Project(approvedScope, policy, history, asOf, null);
+
+    internal static Collection Project(Guid approvedScope, WindowsUpdatePolicyClaim? policy, WindowsUpdateOutcomeWindow? history,
+        DateTimeOffset asOf, DateTimeOffset? captureStartsAt)
     {
         if (approvedScope == Guid.Empty || asOf == default)
             return new(RunStatus.Partial, ScopeText, [], "UpdateSourceScopeNotApproved");
@@ -38,6 +41,8 @@ public static class ApprovedWindowsUpdateSourceReport
                 policyState = "ScopeMismatch";
             else if (policy.ObservedAt == default || policy.ObservedAt > asOf || !Enum.IsDefined(policy.Coverage))
                 policyState = "InvalidEvidence";
+            else if (policy.ObservedAt < captureStartsAt)
+                policyState = "OutsideCaptureWindow";
             else if (policy.DeclaredSource is { } declared && (!Enum.IsDefined(declared) ||
                 policy.Coverage is UpdateEvidenceCoverage.AccessDenied or UpdateEvidenceCoverage.NotCollected))
                 policyState = "InvalidEvidence";
@@ -62,6 +67,9 @@ public static class ApprovedWindowsUpdateSourceReport
             else if (history.From == default || history.To < history.From || history.To > asOf ||
                 history.To - history.From > TimeSpan.FromDays(90) || events is null || !Enum.IsDefined(history.Coverage))
                 historyState = "InvalidEvidence";
+            // A captured history may describe events older than the capture approval.
+            else if (history.To < captureStartsAt)
+                historyState = "OutsideCaptureWindow";
             else if (events.Count > MaximumEvents)
                 historyState = "LimitExceeded";
             else if (history.Coverage is UpdateEvidenceCoverage.AccessDenied or UpdateEvidenceCoverage.NotCollected &&
