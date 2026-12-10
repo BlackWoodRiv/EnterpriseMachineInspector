@@ -1,0 +1,33 @@
+name: One-time approved IIS folder metadata fixture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/iis-folder-metadata-approved-fixture.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  approved-iis-folder-metadata:
+    if: >-
+      github.repository == 'BlackWoodRiv/EnterpriseMachineInspector' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1' &&
+      github.event.before == '62d7ade6aab6a8e6c0125a395e4486bfe34870da' &&
+      github.event.head_commit.message == 'IIS-FOLDER-NATIVE-02: Run the authorized one-shot folder fixture'
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Verify the two isolated metadata-only folders
+        shell: pwsh
+        env:
+          EMI_ONE_TIME_IIS_FOLDER_SCOPE: IIS-FOLDER-NATIVE-02-v1
+        run: ./tests/WindowsIisFolderMetadataFixture.ps1
