@@ -1,10 +1,10 @@
 # Project status
 
-Evidence snapshot: **2026-12-10 UTC** at [753dce5f](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/753dce5f5a34f2c84ab88fe82a1b37dc1c842fe2).
+Evidence snapshot: **2026-12-10 UTC** at [5d5bf316](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/5d5bf316e5386425f94191661641622c72095587).
 
-**Implementation coverage: 184/232 criteria (79.3%).**
-Modules: 15 complete, 25 partial, 0 not started, out of 40.
-Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
+**Implementation coverage: 185/232 criteria (79.7%).**
+Modules: 16 complete, 24 partial, 0 not started, out of 40.
+Platform evidence: 0 full Windows, 27 scoped Windows, 12 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
 
@@ -36,7 +36,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 10 | [Processes and performance](#module-10) | 6/8 (75%) | Partial | Scoped Windows |
 | 11 | [IIS infrastructure](#module-11) | 4/7 (57%) | Partial | Portable fixtures |
 | 12 | [Application discovery](#module-12) | 4/5 (80%) | Partial | Portable fixtures |
-| 13 | [Application configuration](#module-13) | 5/6 (83%) | Partial | Portable fixtures |
+| 13 | [Application configuration](#module-13) | 6/6 (100%) | Complete | Scoped Windows |
 | 14 | [Databases](#module-14) | 5/7 (71%) | Partial | Portable fixtures |
 | 15 | [Dependencies and packages](#module-15) | 5/6 (83%) | Partial | Portable fixtures |
 | 16 | [Application logs](#module-16) | 7/8 (87%) | Partial | Portable fixtures |
@@ -217,11 +217,11 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 ### Module 13
 
-**Application configuration** · Portable fixtures
+**Application configuration** · Scoped Windows
 
 - Delivered (APP-13A): Resolve synthetic configuration presence and precedence evidence without reading names or values.
 - Delivered (APP-13D): Aggregate bounded normalized configuration outcomes without using setting names, values, or files.
-- Open: Identify supported configuration sources within authorized roots and preserve source ownership.
+- Delivered (M10B-01): Identify supported configuration sources within authorized roots and preserve source ownership.
 - Delivered (APP-13L): Parse approved formats with bounded safe handling and preserve provenance and override chains.
 - Delivered (APP-13I): Distinguish configured, inferred, verified and unavailable values with limited resolution of substitutions.
 - Delivered (APP-13H): Verify sensitive-value exclusion and authorized export behavior across fixtures.
