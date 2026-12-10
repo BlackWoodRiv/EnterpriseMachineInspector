@@ -75,7 +75,7 @@ internal static class ModuleProgressLedgerTests
         {
             ("02", "WIN-02D"), ("03", "WIN-03N"), ("04", "WIN-04K"),
             ("06", "WIN-06H"), ("08", "WIN-08E"), ("09", "WIN-09I"),
-            ("10", "WIN-10F"), ("13", "APP-13D"), ("17", "WIN-17J"),
+            ("10", "WIN-10F"), ("17", "WIN-17J"),
             ("04", "MOD-G04")
         };
         check(followupSlices.All(slice => definitions.Single(module => module.Id == slice.Module) is { } definition &&
@@ -83,6 +83,13 @@ internal static class ModuleProgressLedgerTests
             definition.Criteria.Any(criterion => criterion.EvidenceTask is null) &&
             definition.Validation != ModulePlatformValidation.WindowsComplete),
             "New implementation criteria cite exact evidence without closing broader roadmap or Windows gates");
+
+        var configuration = definitions.Single(item => item.Id == "13");
+        check(configuration.Criteria.Count(item => item.EvidenceTask == "APP-13D") == 1 &&
+            configuration.Criteria.Count(item => item.EvidenceTask == "M10B-01") == 1 &&
+            ModuleDeliveryProgress.Calculate(configuration) is { DeliveredCriteria: 6, TotalCriteria: 6,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial },
+            "Scoped configuration discovery completes the module rubric without claiming full Windows acceptance");
 
         var certificates = definitions.Single(item => item.Id == "17");
         var appHealth = definitions.Single(item => item.Id == "32");

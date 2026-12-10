@@ -20,3 +20,7 @@ Baseline: [51911c3](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/c
 The prepared fixture is not registered in any workflow. It requires a separately authorized, fresh Windows CI execution. It creates one new temporary root and precisely two empty files. The probe enumerates that root only (no recursion), validates the exact two entries before reading size and timestamp metadata, and does not open either file for reading. A foreign-root claim is tested in memory without probing any other path.
 
 The scanner must report the .NET source as owned and the Java source as ambiguous under two synthetic owner claims, retain the observed root status, and omit paths, filenames and opaque identifiers. The success marker may appear only after both files and their root are removed. A clean build or an out-of-scope rejection alone grants no criterion credit.
+
+## Verified result
+
+**M10B-01 closed criterion 13.3.** [The exact, one-time Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48508842493/job/149021578311) emitted `EMI_APPROVED_CONFIGURATION_DISCOVERY_PASSED` after removing both empty files and their root. Module 13 is now 6/6. This is scoped Windows evidence for the approved provider path, not default host-wide discovery or full Windows acceptance. Nine tasks in this wave remain open.
