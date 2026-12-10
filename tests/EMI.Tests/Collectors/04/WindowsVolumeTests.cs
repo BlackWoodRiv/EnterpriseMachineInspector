@@ -28,6 +28,20 @@ internal static class WindowsVolumeTests
 
         check(result.Status == RunStatus.Partial && result.Observations.All(item => item.Entity != @"Z:\"),
             "Fixed-volume scope excludes network drives");
+        Func<object?> notAllowed = () => throw new InvalidOperationException("Non-fixed root details must not be read.");
+        var external = new WindowsVolumeCollector.VolumeProbe(@"F:\", DriveType.Removable,
+            notAllowed, notAllowed, notAllowed, notAllowed, notAllowed, notAllowed,
+            () => throw new InvalidOperationException(), () => throw new InvalidOperationException(),
+            () => throw new InvalidOperationException());
+        var listed = await new WindowsVolumeCollector(() => true, () =>
+            [fixedVolume, external, external with { Path = @"G:\", Type = DriveType.CDRom },
+             external with { Path = @"Z:\", Type = DriveType.Network }]).CollectAsync(default);
+        check(listed.Observations.Any(item => item is { Field: "listedDriveLetterCount", Value: 4 }) &&
+            listed.Observations.Any(item => item is { Entity: "storage:driveLetter:Z", Field: "listedDriveType", Value: "Network" }) &&
+            listed.Observations.Any(item => item is { Entity: "storage:driveLetter:F", Field: "listedDriveType", Value: "Removable" }) &&
+            listed.Observations.Any(item => item is { Entity: "storage:driveLetter:G", Field: "driveDetailScope", Value: "ListOnlyNoRootAccess" }) &&
+            listed.Observations.Where(item => item.Field == "capacity").Count() == 1,
+            "The inventory includes mapped, optical and removable drive letters without opening their roots.");
         check(Find(@"C:\", "volumeGuidPath") is { Value: string path, Source: "GetVolumeNameForVolumeMountPointW" } && path == guid,
             "Volume GUID path retains native provenance");
         check(Find(@"C:\", "volumeLabel") is { Value: "", ValueStatus: "Present" },

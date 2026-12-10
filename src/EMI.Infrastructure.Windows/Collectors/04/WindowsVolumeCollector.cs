@@ -41,6 +41,26 @@ public sealed partial class WindowsVolumeCollector : ICollector
 
         var observations = new List<Observation>();
         var (sampled, coverage) = SampleDriveCandidates(enumerate, cancellationToken);
+        // Report the requested drive-letter inventory without invoking a volume probe for any non-fixed root.
+        var listed = sampled.Where(volume => volume.Path is [var letter, ':', '\\'] && char.IsAsciiLetter(letter))
+            .GroupBy(volume => char.ToUpperInvariant(volume.Path[0])).OrderBy(group => group.Key).ToArray();
+        var listedAt = DateTimeOffset.UtcNow;
+        foreach (var group in listed)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            string entity = $"storage:driveLetter:{group.Key}";
+            var types = group.Select(volume => volume.Type).Distinct().Take(2).ToArray();
+            DriveType? type = types.Length == 1 && Enum.IsDefined(types[0]) ? types[0] : null;
+            observations.Add(new(entity, "listedDriveLetter", group.Key + ":", "System.IO.DriveInfo.Name", listedAt));
+            observations.Add(new(entity, "listedDriveType", type?.ToString(), "System.IO.DriveInfo.DriveType",
+                listedAt, ValueStatus: type.HasValue ? "Present" : "Unresolved"));
+            observations.Add(new(entity, "driveDetailScope", type == DriveType.Fixed ? "FixedDriveMetadataOnly" :
+                type.HasValue ? "ListOnlyNoRootAccess" : "TypeUnresolved",
+                "Drive enumeration policy", listedAt, EvidenceType: "Inferred"));
+        }
+        observations.Add(new("storage:driveLetters", "listedDriveLetterCount", listed.Length,
+            "System.IO.DriveInfo.Name", listedAt, Unit: "count", EvidenceType: "Inferred"));
+
         var fixedCount = 0;
         var fileSystemsReported = 0;
         var capacitiesReported = 0;
@@ -216,7 +236,7 @@ public sealed partial class WindowsVolumeCollector : ICollector
                 allocationCoverage.GetValueOrDefault(status), allocationSource, summaryTime, "count", EvidenceType: "Inferred"));
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Fixed drive letters and root readiness only. Physical disks, volume online state, BitLocker, partitions and mount-only volumes are not assessed.", observations));
+            "Mapped drive letters and types are listed; detailed metadata and root readiness are queried on fixed drives only. No file traversal, physical disk or mount-only coverage.", observations));
     }
 
     private static (List<VolumeProbe> Sampled, string Coverage) SampleDriveCandidates(
