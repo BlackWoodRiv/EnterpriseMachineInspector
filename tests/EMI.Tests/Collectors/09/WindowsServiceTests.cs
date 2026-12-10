@@ -1,3 +1,4 @@
+using EMI.Application;
 using EMI.Reporting;
 using EMI.Application.Analysis;
 using System.Text.Json;
@@ -18,6 +19,7 @@ internal static class WindowsServiceTests
     {
         CheckScopedServiceDeclarations(check);
         CheckApprovedServiceOrigins(check);
+        await CheckScopedServiceCollectorAsync(check);
         var time = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
         var collector = new WindowsServiceCollector(() => true, _ => new Snapshot(
         [
@@ -210,6 +212,81 @@ internal static class WindowsServiceTests
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "09") is WindowsServiceCollector,
             "The Windows service collector is independently registered and platform-guarded");
     }
+    private static async Task CheckScopedServiceCollectorAsync(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), service = Guid.NewGuid(), other = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        var clock = new ServiceFixtureClock(now);
+        var approval = new ApprovedSuppliedServiceScope(scope, snapshot, service, now.AddMinutes(-1), now.AddMinutes(1));
+        var catalog = new SuppliedServiceOrigin<bool>(scope, snapshot, service, now, ServiceOriginCoverage.Observed, true);
+        var publisher = new SuppliedServiceOrigin<SuppliedServicePublisher>(scope, snapshot, service, now,
+            ServiceOriginCoverage.Observed, SuppliedServicePublisher.Windows);
+        var config = new SuppliedServiceConfiguration(scope, service, now,
+            new(ServiceConfigCoverage.Complete, [new(other, ServiceDependencyKind.Service)]),
+            new(ServiceConfigCoverage.Complete, []), new(ServiceConfigCoverage.Complete, []),
+            DeclaredServiceStart.Manual, DeclaredServiceArchitecture.X64, "10.0.4.2");
+        var supplied = new SuppliedServiceScanInputs([catalog], [publisher], new(snapshot, config));
+        int calls = 0;
+        ValueTask<SuppliedServiceScanInputs> Supply(ApprovedSuppliedServiceScope grant, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            if (grant != approval)
+                throw new InvalidOperationException("Unexpected grant");
+            calls++;
+            return ValueTask.FromResult(supplied);
+        }
+        check((await new ScopedServiceEvidenceCollector(approval with { Snapshot = Guid.Empty }, Supply, clock)
+            .CollectAsync(default)).Status == RunStatus.Skipped && calls == 0,
+            "A missing approved snapshot never invokes the service evidence provider.");
+        var collector = new ScopedServiceEvidenceCollector(approval, Supply, clock);
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var rows = scan.Runs.Single().Result.Observations;
+        check(scan.Status == RunStatus.Partial && calls == 1 &&
+            rows.Any(row => row is { Field: "declaredOriginAssessment", Value: "BothReportWindowsOrigin" }) &&
+            rows.Any(row => row is { Field: "declaredStartMode", Value: "Manual" }) &&
+            rows.Any(row => row is { Field: "dependsOnServiceCount", Value: 1 }),
+            "The normal scanner joins independently supplied origin and configuration without a live service claim.");
+
+        var foreign = new ScopedServiceEvidenceCollector(approval, (_, _) =>
+            ValueTask.FromResult(supplied with { Configuration = new(other, config) }), clock);
+        var split = await foreign.CollectAsync(default);
+        check(split.Observations.Any(row => row is { Field: "declaredOriginAssessment", Value: "BothReportWindowsOrigin" }) &&
+            split.Observations.Any(row => row is { Entity: "services.approvedCoverage", Field: "configuration", Value: "Partial" }) &&
+            split.Observations.All(row => row.Field != "declaredStartMode"),
+            "A foreign configuration snapshot cannot overwrite legitimate independent origin evidence.");
+
+        var folder = Directory.CreateTempSubdirectory("emi-approved-scoped-service-");
+        try
+        {
+            ReportWriter.Write(scan, folder);
+            var report = ReportValidator.LoadSnapshot(folder);
+            string html = File.ReadAllText(Path.Combine(folder.FullName, "index.html"));
+            string json = File.ReadAllText(Path.Combine(folder.FullName, "summary.json"));
+            check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
+                html.Contains("BothReportWindowsOrigin", StringComparison.Ordinal) &&
+                html.Contains("declaredStartMode", StringComparison.Ordinal) &&
+                new[] {scope, snapshot, service, other}.All(id => !html.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase) &&
+                    !json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+                "Verified HTML and JSON include scoped categories and not internal service or dependency identifiers.");
+        }
+        finally { folder.Delete(recursive: true); }
+
+        var late = new ScopedServiceEvidenceCollector(approval, (_, _) =>
+        {
+            clock.Now = approval.ExpiresAt;
+            return ValueTask.FromResult(supplied);
+        }, clock);
+        check((await late.CollectAsync(default)) is { ErrorCode: "ServiceEvidenceWindowClosed", Observations.Count: 0 },
+            "Expired evidence is excluded before any report rows are emitted.");
+    }
+
+    private sealed class ServiceFixtureClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
     private static void CheckApprovedServiceOrigins(Action<bool, string> check)
     {
         Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), service = Guid.NewGuid(), foreign = Guid.NewGuid();
