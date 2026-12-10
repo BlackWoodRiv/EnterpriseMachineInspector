@@ -1,0 +1,33 @@
+name: One-time approved IIS effective settings fixture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/iis-effective-scope-approved-fixture.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  approved-iis-effective-scope:
+    if: >-
+      github.repository == 'BlackWoodRiv/EnterpriseMachineInspector' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1' &&
+      github.event.before == 'c13735cb06bc0a733c8b7f0999232f7a8b6802fc' &&
+      github.event.head_commit.message == 'IIS-11-ACCEPT-01: Run the authorized one-shot effective IIS fixture'
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Verify the isolated inherited and explicit IIS settings
+        shell: pwsh
+        env:
+          EMI_ONE_TIME_IIS_SCOPE: IIS-11-ACCEPT-01-v1
+        run: ./tests/WindowsIisEffectiveScopeFixture.ps1
