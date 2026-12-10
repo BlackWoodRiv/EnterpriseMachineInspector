@@ -334,6 +334,71 @@ internal static class IisTopologyCoverageTests
             }
         }
 
+        const string topologyXml = """
+            <configuration><system.applicationHost>
+              <applicationPools><add name="APP_POOL_CANARY" /></applicationPools>
+              <sites><site name="SITE_CANARY">
+                <application path="/" applicationPool="APP_POOL_CANARY">
+                  <virtualDirectory path="/asset" physicalPath="PATH_CANARY" />
+                </application>
+                <bindings><binding protocol="https" sslFlags="1" bindingInformation="*:443:binding-canary.invalid" /></bindings>
+              </site></sites>
+            </system.applicationHost></configuration>
+            """;
+        var topology = new SuppliedIisObservation<SuppliedIisInertTopology>(
+            approval.Scope, approval.Snapshot, approval.ServerReference, at, new(topologyXml));
+        async Task<ScanReport> ScanTopology(SuppliedIisObservation<SuppliedIisInertTopology> claim)
+        {
+            var scoped = new ScopedIisConfigurationCollector(approval, (_, _) =>
+                ValueTask.FromResult(inputs with { LocalTopology = claim }), clock);
+            return await new Scanner(new CollectorRegistry([scoped]), clock)
+                .ScanAsync("fixture-machine", "custom", [scoped.Descriptor], default);
+        }
+
+        var topologyScan = await ScanTopology(topology);
+        var topologyRows = topologyScan.Runs.Single().Result.Observations;
+        check(topologyScan.Status == RunStatus.Success &&
+            topologyRows.Any(row => row is { Field: "localTopologyCoverage", Value: "Declared" }) &&
+            topologyRows.Any(row => row is { Field: "linkedVirtualDirectoryCount", Value: 1, EvidenceType: "Configured" }) &&
+            topologyRows.Any(row => row is { Field: "declaredSniCount", Value: 1, EvidenceType: "Configured" }) &&
+            topologyRows.Any(row => row is { Field: "configurationEvidenceOutcome", Value: "EffectiveLocal" }),
+            "The scanner retains independent topology declarations and effective configuration evidence.");
+
+        foreach (var (claim, expected) in new (SuppliedIisObservation<SuppliedIisInertTopology>, string)[]
+        {
+            (topology with { Scope = Guid.NewGuid() }, "ScopeMismatch"),
+            (topology with { Snapshot = Guid.NewGuid() }, "ScopeMismatch"),
+            (topology with { ServerReference = Guid.NewGuid() }, "ScopeMismatch"),
+            (topology with { ObservedAt = at.AddMinutes(-2) }, "OutsideCaptureWindow"),
+            (topology with { ObservedAt = at.AddTicks(1) }, "InvalidEvidence"),
+            (topology with { Evidence = new("<unclosed>") }, "IisFixtureMalformed"),
+            (topology with { Evidence = new(topologyXml.Replace("<sites>", """<sites configSource="not-read.config">""",
+                StringComparison.Ordinal)) }, "IisFixtureUnsupportedTopology")
+        })
+        {
+            var rejectedTopology = (await ScanTopology(claim)).Runs.Single().Result;
+            check(rejectedTopology.Status == RunStatus.Partial &&
+                rejectedTopology.Observations.Any(row => row.Field == "localTopologyCoverage" && Equals(row.Value, expected)) &&
+                rejectedTopology.Observations.Any(row => row is { Field: "configurationEvidenceOutcome", Value: "EffectiveLocal" }) &&
+                rejectedTopology.Observations.All(row => row.Field != "declaredSniCount"),
+                $"Rejected topology ({expected}) preserves independent effective evidence and never invents binding counts.");
+        }
+
+        var topologyBundle = Directory.CreateTempSubdirectory("emi-scan-inert-topology-");
+        try
+        {
+            ReportWriter.Write(topologyScan, topologyBundle);
+            check(ReportValidator.LoadSnapshot(topologyBundle).Validation.Valid &&
+                new[] { "index.html", "summary.json" }.All(file =>
+                {
+                    var rendered = File.ReadAllText(Path.Combine(topologyBundle.FullName, file));
+                    return rendered.Contains("declaredSniCount", StringComparison.Ordinal) &&
+                        !rendered.Contains("CANARY", StringComparison.Ordinal) &&
+                        !rendered.Contains("binding-canary.invalid", StringComparison.Ordinal);
+                }), "Standard reports expose scoped declaration counts without source identities, paths or XML.");
+        }
+        finally { topologyBundle.Delete(recursive: true); }
+
         var expiresDuringRead = new ScopedIisConfigurationCollector(approval, (_, _) =>
         {
             clock.Now = approval.ExpiresAt;
