@@ -156,6 +156,58 @@ internal static class ConfigurationSourceOwnershipTests
             ConfigurationSourceOwnership.MaximumClaims + 1).ToArray() };
         check((await collector.CollectAsync(default)) is { ErrorCode: "ConfigurationOwnershipLimitExceeded", Observations.Count: 0 },
             "An excessive supplied claim count cannot produce an apparent empty scan.");
+        var sharedMarker = Guid.NewGuid();
+        input = original with
+        {
+            SourceMarkers =
+            [
+                new(new(root, Guid.NewGuid(), owner), "APPSETTINGS.JSON", now),
+                new(new(root, Guid.NewGuid(), null), "application.properties", now),
+                new(new(root, sharedMarker, owner), "web.config", now),
+                new(new(root, sharedMarker, rival), "web.config", now),
+                new(new(outside, Guid.NewGuid(), owner), "php.ini", now),
+                new(new(root, Guid.NewGuid(), owner), "php.ini", approval.StartsAt.AddTicks(-1)),
+                new(new(root, Guid.NewGuid(), owner), "php.ini", now.AddTicks(1)),
+                new(new(root, Guid.NewGuid(), owner), "fixture-canary/appsettings.json", now),
+                new(new(root, Guid.NewGuid(), owner), "unknown-canary.ini", now)
+            ]
+        };
+        var markerScan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var markerRows = markerScan.Runs.Single().Result.Observations;
+        string Entity(string family) => markerRows.Single(row => row.Field == "sourceFamily" && Equals(row.Value, family)).Entity;
+        check(markerRows.Count(row => row is { Field: "sourceFamily", Value: "DotNet" }) >= 2 &&
+            markerRows.Any(row => row.Entity == Entity("Java") && row is { Field: "ownershipState", Value: "Unresolved" }) &&
+            markerRows.Count(row => row is { Field: "ownershipState", Value: "Ambiguous" }) == 2 &&
+            markerRows.Any(row => row is { Field: "rejectedSourceMarkerCount", Value: 3 }) &&
+            markerRows.Any(row => row is { Field: "unrecognizedSourceMarkerCount", Value: 2 }) &&
+            markerRows.All(row => row.Value is not "Php"),
+            "Scoped lexical markers identify known families without accepting stale, future, foreign or non-leaf input.");
+        var markerFolder = Directory.CreateTempSubdirectory("emi-approved-config-markers-");
+        try
+        {
+            ReportWriter.Write(markerScan, markerFolder);
+            check(ReportValidator.LoadSnapshot(markerFolder).Validation.Valid &&
+                new[] { "index.html", "summary.json" }.All(file =>
+                {
+                    var value = File.ReadAllText(Path.Combine(markerFolder.FullName, file));
+                    return value.Contains("unrecognizedSourceMarkerCount", StringComparison.Ordinal) &&
+                        !value.Contains("canary", StringComparison.OrdinalIgnoreCase) &&
+                        !value.Contains("application.properties", StringComparison.OrdinalIgnoreCase) &&
+                        !value.Contains(sharedMarker.ToString("N"), StringComparison.OrdinalIgnoreCase);
+                }), "Restricted reports expose marker classification but never marker filenames, paths or source IDs.");
+        }
+        finally { markerFolder.Delete(recursive: true); }
+
+        input = original with { SourceMarkers = Enumerable.Repeat(
+            new SuppliedConfigurationSourceMarker(new(root, first, owner), "web.config", now),
+            ConfigurationSourceOwnership.MaximumClaims - original.Claims.Count + 1).ToArray() };
+        var markerOverflow = await collector.CollectAsync(default);
+        check(markerOverflow.Observations.Any(row => row is { Field: "sourceMarkerCoverage", Value: "OutsideSourceBudget" }) &&
+            markerOverflow.Observations.Any(row => row is { Field: "reportOwner", Value: "Owner 1" }) &&
+            markerOverflow.Observations.All(row => row.Field != "unrecognizedSourceMarkerCount"),
+            "An oversized marker stream preserves independent normalized source claims under the shared budget.");
+
         input = original;
         var late = new ScopedConfigurationOwnershipCollector(approval with { ApprovedRoots = [root] }, (request, token) =>
         {

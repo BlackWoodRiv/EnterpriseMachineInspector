@@ -9,6 +9,7 @@ public sealed record SuppliedConfigurationOwnershipSnapshot(Guid Scope, Guid Sna
     IReadOnlyList<TypedConfigurationSourceClaim> Claims)
 {
     public IReadOnlyList<SuppliedConfigurationRootCoverage>? RootEvidence { get; init; }
+    public IReadOnlyList<SuppliedConfigurationSourceMarker>? SourceMarkers { get; init; }
 }
 
 public enum ConfigurationRootEvidenceState { Enumerated, AccessDenied, Unsupported, NotCollected }
@@ -23,7 +24,7 @@ public sealed class ScopedConfigurationOwnershipCollector(ApprovedConfigurationO
     Func<ApprovedConfigurationOwnershipScope, CancellationToken, ValueTask<SuppliedConfigurationOwnershipSnapshot?>> provider,
     TimeProvider clock) : ICollector
 {
-    private const string Summary = "Approved supplied configuration-source ownership only. No configuration discovery or content access.";
+    private const string Summary = "Approved supplied configuration-source ownership only. Known supplied filenames are lexical candidates only. No configuration discovery or content access.";
     private const string SourcePrefix = "configuration.ownership/";
     private readonly ApprovedConfigurationOwnershipScope? scope = Freeze(approval);
     private readonly Func<ApprovedConfigurationOwnershipScope, CancellationToken, ValueTask<SuppliedConfigurationOwnershipSnapshot?>> read =
@@ -57,6 +58,11 @@ public sealed class ScopedConfigurationOwnershipCollector(ApprovedConfigurationO
             return Partial("ConfigurationOwnershipLimitExceeded");
         cancellationToken.ThrowIfCancellationRequested();
 
+        var markers = EvaluateMarkers(supplied.SourceMarkers, allowed, supplied.CapturedAt,
+            limit - claims.Length, cancellationToken);
+        if (markers is { Claims.Length: > 0 })
+            claims = [.. claims, .. markers.Claims];
+
         var projection = ConfigurationSourceOwnership.Project(allowed.ApprovedRoots, claims, supplied.CapturedAt);
         var sourceLabels = new Dictionary<string, string>(StringComparer.Ordinal);
         var ownerLabels = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -73,8 +79,58 @@ public sealed class ScopedConfigurationOwnershipCollector(ApprovedConfigurationO
                 Value = row.Value is string { Length: > 0 } owner ? Label(ownerLabels, owner, "Owner ") : null
             } : row with { Entity = entity });
         }
+        if (markers is not null)
+        {
+            const string entity = "configuration.ownership";
+            const string source = "Scoped lexical source markers; no file or content was read";
+            var at = supplied.CapturedAt.ToUniversalTime();
+            rows.Add(new(entity, "sourceMarkerCoverage", markers.LimitExceeded ? "OutsideSourceBudget" : "Supplied",
+                source, at, EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+            if (!markers.LimitExceeded)
+            {
+                rows.Add(new(entity, "rejectedSourceMarkerCount", markers.Rejected, source, at, Unit: "count",
+                    EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+                rows.Add(new(entity, "unrecognizedSourceMarkerCount", markers.Unrecognized, source, at, Unit: "count",
+                    EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+            }
+        }
         AddRootCoverage(supplied.RootEvidence, allowed, supplied.CapturedAt, claims, rows, cancellationToken);
         return new(RunStatus.Partial, Summary, rows.AsReadOnly(), projection.ErrorCode);
+    }
+
+    private sealed record MarkerResult(TypedConfigurationSourceClaim[] Claims, int Rejected, int Unrecognized,
+        bool LimitExceeded = false);
+
+    private static MarkerResult? EvaluateMarkers(IReadOnlyList<SuppliedConfigurationSourceMarker>? markers,
+        ApprovedConfigurationOwnershipScope scope, DateTimeOffset asOf, int budget, CancellationToken cancellationToken)
+    {
+        if (markers is null)
+            return null;
+        if (markers.Count > budget)
+            return new([], 0, 0, true);
+        var supplied = markers.Take(budget + 1).ToArray();
+        if (supplied.Length > budget)
+            return new([], 0, 0, true);
+
+        var roots = scope.ApprovedRoots.ToHashSet();
+        var result = new List<TypedConfigurationSourceClaim>();
+        int rejected = 0, unrecognized = 0;
+        foreach (var marker in supplied)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!roots.Contains(marker.Source.RootKey) || marker.Source.SourceKey == Guid.Empty ||
+                marker.Source.OwnerKey == Guid.Empty || marker.CapturedAt < scope.StartsAt || marker.CapturedAt > asOf)
+            {
+                rejected++;
+                continue;
+            }
+
+            if (ConfigurationSourceMarkerEvidence.Identify(marker.LeafName) is { } family)
+                result.Add(new(marker.Source, family));
+            else
+                unrecognized++;
+        }
+        return new(result.ToArray(), rejected, unrecognized);
     }
 
     private static void AddRootCoverage(IReadOnlyList<SuppliedConfigurationRootCoverage>? supplied,
