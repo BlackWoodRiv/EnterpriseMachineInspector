@@ -13,17 +13,19 @@ public sealed class WindowsSecurityPostureCollector : ICollector
     private readonly Func<bool> isSupported;
     private readonly Func<string, string, object?> readRegistry;
     private readonly ProviderEvidence? suppliedProvider;
+    private readonly PlatformSecurityEvidence? suppliedPlatformSecurity;
 
     public WindowsSecurityPostureCollector() : this(OperatingSystem.IsWindows, ReadRegistry)
     {
     }
 
     internal WindowsSecurityPostureCollector(Func<bool> isSupported, Func<string, string, object?> readRegistry,
-        ProviderEvidence? suppliedProvider = null)
+        ProviderEvidence? suppliedProvider = null, PlatformSecurityEvidence? suppliedPlatformSecurity = null)
     {
         this.isSupported = isSupported;
         this.readRegistry = readRegistry;
         this.suppliedProvider = suppliedProvider;
+        this.suppliedPlatformSecurity = suppliedPlatformSecurity;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("22", "Security posture");
@@ -46,10 +48,16 @@ public sealed class WindowsSecurityPostureCollector : ICollector
             AddProviderEvidence(observations, provider);
         }
 
-        return Task.FromResult(new Collection(RunStatus.Partial, suppliedProvider is null
+        string coverage = suppliedProvider is null
             ? "Selected UAC settings and the Windows Secure Boot registry indicator. An absent indicator leaves firmware status unknown."
-            : "Selected UAC settings, the Secure Boot registry indicator and supplied scoped provider metadata. No remediation or provider query performed.",
-            observations));
+            : "Selected UAC settings, the Secure Boot registry indicator and supplied scoped provider metadata. No remediation or provider query performed.";
+        if (suppliedPlatformSecurity is { } platform)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            AddPlatformSecurityEvidence(observations, platform, DateTimeOffset.UtcNow);
+            coverage += " Supplied TPM availability, system-volume BitLocker protection and VBS runtime state.";
+        }
+        return Task.FromResult(new Collection(RunStatus.Partial, coverage, observations));
 
         void Read(string entity, string field, string path, string name, bool isFlag = true,
             string evidenceType = "Configured")
@@ -76,6 +84,34 @@ public sealed class WindowsSecurityPostureCollector : ICollector
             observations.Add(new Observation(entity, field, value, $@"Registry:HKLM\{path}\{name}",
                 DateTimeOffset.UtcNow, ValueStatus: status, EvidenceType: evidenceType,
                 Classification: DataClassification.Restricted));
+        }
+    }
+
+    private static void AddPlatformSecurityEvidence(List<Observation> rows, PlatformSecurityEvidence evidence,
+        DateTimeOffset assessedAt)
+    {
+        Add("reportedTpmAvailable", "Supplied TPM availability", evidence.TpmAvailable, value => value);
+        Add("reportedSystemVolumeBitLockerProtection", "Supplied system-volume BitLocker protection", evidence.BitLocker,
+            value => Enum.IsDefined(value) ? value.ToString() : null);
+        Add("reportedVbsRunning", "Supplied VBS runtime state", evidence.VbsRunning, value => value);
+
+        void Add<T>(string field, string source, PlatformSecurityFact<T>? fact, Func<T, object?> normalize) where T : struct
+        {
+            object? normalized = null;
+            string status = fact switch
+            {
+                null => "NotCollected",
+                _ when fact.CapturedAt == default || fact.CapturedAt > assessedAt => "InvalidEvidence",
+                { Coverage: PlatformSecurityCoverage.Observed, Value: { } value }
+                    when (normalized = normalize(value)) is not null => "Present",
+                { Coverage: PlatformSecurityCoverage.AccessDenied, Value: null } => "NotAccessible",
+                { Coverage: PlatformSecurityCoverage.Unsupported, Value: null } => "NotSupported",
+                { Coverage: PlatformSecurityCoverage.Unavailable, Value: null } => "Unresolved",
+                _ => "InvalidEvidence"
+            };
+            rows.Add(new("securityPlatform.supplied", field, normalized, source,
+                normalized is null ? assessedAt : fact!.CapturedAt.ToUniversalTime(), ValueStatus: status,
+                EvidenceType: normalized is null ? "NotChecked" : "Observed", Classification: DataClassification.Restricted));
         }
     }
 
@@ -132,6 +168,12 @@ public sealed class WindowsSecurityPostureCollector : ICollector
     }
 
     internal enum ProviderCoverage { Unavailable, AccessDenied, Observed, Unsupported }
+    internal enum PlatformSecurityCoverage { Unavailable, AccessDenied, Unsupported, Observed }
+    internal enum SystemVolumeProtection { On, Off, Suspended }
+    internal sealed record PlatformSecurityFact<T>(PlatformSecurityCoverage Coverage, DateTimeOffset CapturedAt,
+        T? Value = null) where T : struct;
+    internal sealed record PlatformSecurityEvidence(PlatformSecurityFact<bool>? TpmAvailable = null,
+        PlatformSecurityFact<SystemVolumeProtection>? BitLocker = null, PlatformSecurityFact<bool>? VbsRunning = null);
     internal enum ProviderFamily { Defender, OtherSupported }
     internal sealed record ProviderEvidence(ProviderFamily Family, ProviderCoverage Coverage, DateTimeOffset CapturedAt,
         bool? Enabled = null, Version? EngineVersion = null, DateTimeOffset? SignaturePublishedAt = null,

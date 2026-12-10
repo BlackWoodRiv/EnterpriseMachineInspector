@@ -7,6 +7,9 @@ using EMI.Reporting;
 using ProviderCoverage = EMI.Infrastructure.Windows.Collectors.WindowsSecurityPostureCollector.ProviderCoverage;
 using ProviderFamily = EMI.Infrastructure.Windows.Collectors.WindowsSecurityPostureCollector.ProviderFamily;
 using Provider = EMI.Infrastructure.Windows.Collectors.WindowsSecurityPostureCollector.ProviderEvidence;
+using Platform = EMI.Infrastructure.Windows.Collectors.WindowsSecurityPostureCollector.PlatformSecurityEvidence;
+using PlatformCoverage = EMI.Infrastructure.Windows.Collectors.WindowsSecurityPostureCollector.PlatformSecurityCoverage;
+using Protection = EMI.Infrastructure.Windows.Collectors.WindowsSecurityPostureCollector.SystemVolumeProtection;
 
 internal static class WindowsSecurityPostureTests
 {
@@ -68,7 +71,10 @@ internal static class WindowsSecurityPostureTests
             "Unavailable, denied and contradictory provider evidence never expose a provider value.");
         var unsupportedProvider = new WindowsSecurityPostureCollector(() => true,
             (_, name) => name == "EnableLUA" ? 1 : null,
-            new(ProviderFamily.OtherSupported, ProviderCoverage.Unsupported, capture));
+            new(ProviderFamily.OtherSupported, ProviderCoverage.Unsupported, capture),
+            new Platform(new(PlatformCoverage.Observed, capture, true),
+                new(PlatformCoverage.Observed, capture, Protection.Suspended),
+                new(PlatformCoverage.Observed, capture, false)));
         var scan = await new Scanner(new CollectorRegistry([unsupportedProvider]), TimeProvider.System)
             .ScanAsync("fixture-machine", "custom", [unsupportedProvider.Descriptor], default);
         var scoped = scan.Runs.Single().Result;
@@ -76,6 +82,19 @@ internal static class WindowsSecurityPostureTests
             Find(scoped, "providerReportedEnabled") is { Value: null, ValueStatus: "NotSupported" } &&
             Find(scoped, "configuredEnableLua") is { Value: true, ValueStatus: "Present" },
             "Unsupported provider evidence does not erase independent local policy observations.");
+        check(Find(scoped, "reportedTpmAvailable") is { Value: true, ValueStatus: "Present" } &&
+            Find(scoped, "reportedSystemVolumeBitLockerProtection") is { Value: "Suspended", ValueStatus: "Present" } &&
+            Find(scoped, "reportedVbsRunning") is { Value: false, ValueStatus: "Present" } &&
+            result.Observations.All(row => row.Entity != "securityPlatform.supplied"),
+            "The supplied states remain independent, including explicitly suspended protection and a reported false flag.");
+        var unavailablePlatform = await new WindowsSecurityPostureCollector(() => true, (_, _) => null,
+            suppliedPlatformSecurity: new Platform(new(PlatformCoverage.AccessDenied, capture),
+                new(PlatformCoverage.Unsupported, capture), new(PlatformCoverage.Unsupported, capture, false)))
+            .CollectAsync(default);
+        check(Find(unavailablePlatform, "reportedTpmAvailable") is { Value: null, ValueStatus: "NotAccessible" } &&
+            Find(unavailablePlatform, "reportedSystemVolumeBitLockerProtection") is { Value: null, ValueStatus: "NotSupported" } &&
+            Find(unavailablePlatform, "reportedVbsRunning") is { Value: null, ValueStatus: "InvalidEvidence" },
+            "Denied, unsupported and contradictory platform observations cannot imply a disabled feature.");
         var folder = Directory.CreateTempSubdirectory("emi-supplied-security-provider-");
         try
         {
@@ -86,7 +105,9 @@ internal static class WindowsSecurityPostureTests
             check(bundle is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
                 html.Contains("providerEvidenceCoverage", StringComparison.Ordinal) &&
                 json.Contains("NotSupported", StringComparison.Ordinal) &&
-                json.Contains("configuredEnableLua", StringComparison.Ordinal),
+                json.Contains("configuredEnableLua", StringComparison.Ordinal) &&
+                html.Contains("reportedSystemVolumeBitLockerProtection", StringComparison.Ordinal) &&
+                json.Contains("reportedTpmAvailable", StringComparison.Ordinal),
                 "The standard restricted report keeps provider coverage separate from local policy.");
         }
         finally { folder.Delete(recursive: true); }
