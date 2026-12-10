@@ -18,6 +18,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| IIS-FOLDER-NATIVE-01 | Jarvis | 2026-12-10 | src/EMI.Infrastructure.Windows/Collectors/11/WindowsIisFolderMetadataReader.cs, src/EMI.Console/{Program,ScopedIisFolderScan}.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs, tests/ConsoleMenuSmoke.py, docs/iis-config-source-workflow.md; shared DEVELOPMENT-STATUS.md | FS-19G and APP-16K paths, workflows and module ledger untouched. |
 
 
 
@@ -60,6 +61,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| IIS-FOLDER-NATIVE-01 | In progress | Add opt-in bounded Windows scanning for individually approved IIS application and adjacent folders | Explicit local roots, immediate entry metadata only, no recursion, config contents, live execution or release credit. |
 | WIN-23-SOURCES-01 | Verified (portable partial) | Execute installed KB inventory and update history as independent read-only inputs | Criterion 23.2 / M10B-03; expected acquisition errors remain source-specific and the sibling sample survives. No live sources, Windows Update calls, or native acceptance. |
 | IIS-11-CORRELATE-01 | Verified (portable partial) | Connect the explicitly approved normalized IIS runtime/log window to the standard scanner and reports | Criterion 11.7; denial preserves independent evidence and no approval means no log reporting. APP-16K/16.4 source discovery still open; no real IIS, logs or endpoints. |
 | IIS-11-ACCEPT-02 | Verified (criterion complete) | Verify bounded IIS shared-declaration, virtual-directory and SNI evidence on temporary Windows | Criterion 11.6 / M10B-07; [exact approved Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48524226104/job/149074595674) passed the native alternate topology and inert declaration check after cleanup. No active site, shared destination or TLS. |
