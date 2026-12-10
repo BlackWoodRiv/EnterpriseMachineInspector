@@ -19,7 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 
-| C40-05A | Codex | 2026-12-10 | src/EMI.Application/Analysis/ScopedInstalledUpdateCollector.cs and tests/EMI.Tests/Collectors/23/WindowsUpdateTests.cs; shared overlap DEVELOPMENT-STATUS.md. | Other paths may proceed. |
+| C40-05A | Codex | 2026-12-10 | src/EMI.Application/Analysis/ScopedInstalledUpdateCollector.cs, src/EMI.Application/Analysis/InstalledUpdateHistoryEvidence.cs and tests/EMI.Tests/Collectors/23/WindowsUpdateTests.cs; shared overlap DEVELOPMENT-STATUS.md. | Other paths may proceed. |
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
