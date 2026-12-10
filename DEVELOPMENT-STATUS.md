@@ -19,6 +19,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
 
+| WIN-08-W100-029 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedSoftwareInventoryCollector.cs, tests/EMI.Tests/Collectors/08/WindowsSoftwareTests.cs; shared: DEVELOPMENT-STATUS.md (head checked) | Other modules, software producers and CI may proceed. |
 | REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
 | REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
@@ -110,6 +111,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-09-W100-033B | Implemented (portable scanner integration; Windows gate open) | Integrate scoped supplied service origin and declarations | W100-033 / 09.9: standard expiry-bounded supplied origin and configuration under one approved service. W100-034 needs native evidence. |
 | WIN-09-W100-033 | Implemented (portable origin comparison; Windows gate open) | Compare independently supplied service-origin claims | W100-033 / 09.9: independent scoped catalog and publisher classifications; W100-034 native access-scope proof remains open. |
 | WIN-04-W100-021-023 | Implemented (portable scanner integration; Windows gates open) | Integrate opt-in supplied volume protection and storage activity | W100-021/023: opt-in supplied posture and activity under explicit volume scope; W100-022/024 still need native evidence. No replay, storage operations or native reads. |
+| WIN-08-W100-029 | In progress | Integrate independently supplied package declarations, feature and portable-marker coverage | W100-029 / 08.4: in-memory synthetic evidence and aggregate counts only, no native reads or file markers. |
 | WIN-02-W100-007 | Implemented (portable device-join slice; Windows gate open) | Report independently supplied device join classifications | W100-007 / 02.5: explicitly selected domain/cloud-device flags, independent coverage and restricted reporting. Native acceptance W100-008 and remaining activation evidence are open. |
 | WIN-02-W100-009B | Implemented (portable scanner integration; Windows gate open) | Integrate scoped supplied recovery and supplemental OS reports | W100-009 / 02.7: standard report accepts frozen-scope supplied recovery and optional OS sources; W100-010 remains open, no native query or recovery actions. |
 | WIN-02-W100-009 | Implemented (portable recovery slice; Windows gate open) | Distinguish supplied recovery configuration and availability | W100-009 / 02.7: independent supplied recovery configuration/availability and bounded correlation. W100-010 remains open, no native queries or recovery actions. |
