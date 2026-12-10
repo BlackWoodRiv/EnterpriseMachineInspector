@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-09 UTC** at [c9368048](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c9368048be00c04f2b8abc6475ac1401048ba561).
+Evidence snapshot: **2026-12-10 UTC** at [753dce5f](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/753dce5f5a34f2c84ab88fe82a1b37dc1c842fe2).
 
-**Implementation coverage: 183/232 criteria (78.9%).**
-Modules: 14 complete, 26 partial, 0 not started, out of 40.
+**Implementation coverage: 184/232 criteria (79.3%).**
+Modules: 15 complete, 25 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 26 scoped Windows, 13 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -62,7 +62,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 36 | [Configuration drift](#module-36) | 5/5 (100%) | Complete | Portable fixtures |
 | 37 | [Licenses](#module-37) | 2/3 (66%) | Partial | Scoped Windows |
 | 38 | [Time synchronization](#module-38) | 6/6 (100%) | Complete | Scoped Windows |
-| 39 | [Report comparison](#module-39) | 5/6 (83%) | Partial | Scoped Windows |
+| 39 | [Report comparison](#module-39) | 6/6 (100%) | Complete | Scoped Windows |
 | 40 | [Compliance](#module-40) | 4/4 (100%) | Complete | Portable fixtures |
 
 ## Criteria by module
@@ -487,7 +487,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (REPORT-39D): Load bounded snapshot bytes whose integrity was checked against the supplied report bundle
 - Delivered (REPORT-39E): Compare verified stable OS and service configuration evidence with classification and failure attribution
 - Delivered (REPORT-39F): Expose verified comparison JSON through a read-only command
-- Open: Support approved schema migration with explicit compatibility boundaries
+- Delivered (REPORT-39T): Support approved schema migration with explicit compatibility boundaries
 - Delivered (REPORT-39S): Match additional supported entities and export deltas while distinguishing unknown from removed evidence
 
 ### Module 40
