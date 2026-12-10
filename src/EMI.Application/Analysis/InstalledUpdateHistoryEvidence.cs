@@ -34,7 +34,8 @@ public static class InstalledUpdateHistoryEvidence
         DateTimeOffset observedAt) => Render(Summarize(installed, history), observedAt);
 
     internal static Collection CreateScopedReport(Guid scope, InstalledUpdateSample? installed,
-        UpdateHistorySample? history, DateTimeOffset observedAt, DateTimeOffset? startsAt)
+        UpdateHistorySample? history, DateTimeOffset observedAt, DateTimeOffset? startsAt,
+        string? installedProviderFailure = null, string? historyProviderFailure = null)
     {
         var inventory = ReadScoped(installed, installed?.ScopeId, installed?.ObservedAt, ReadInventory, new HashSet<uint>());
         var outcomes = ReadScoped(history, history?.ScopeId, history?.ObservedAt, ReadHistory, new Dictionary<Guid, UpdateHistoryRow>());
@@ -42,7 +43,8 @@ public static class InstalledUpdateHistoryEvidence
                 ? installed.Coverage : UpdateEvidenceCoverage.NotCollected,
             outcomes.Rows, history is not null && outcomes.Rejection is null
                 ? history.Coverage : UpdateEvidenceCoverage.NotCollected);
-        return Render(summary, observedAt, inventory.Rejection, outcomes.Rejection,
+        return Render(summary, observedAt, inventory.Rejection ?? installedProviderFailure,
+            outcomes.Rejection ?? historyProviderFailure,
             inventory.Rejection is null ? installed?.ObservedAt : null,
             outcomes.Rejection is null ? history?.ObservedAt : null);
 
@@ -107,6 +109,8 @@ public static class InstalledUpdateHistoryEvidence
             ("ScopeMismatch", _) or (_, "ScopeMismatch") => "UpdateEvidenceScopeMismatch",
             ("InvalidEvidence", _) or (_, "InvalidEvidence") => "UpdateEvidenceInvalid",
             ("OutsideCaptureWindow", _) or (_, "OutsideCaptureWindow") => "UpdateEvidenceOutsideCaptureWindow",
+            ("ProviderUnavailable", _) or (_, "ProviderUnavailable") => "UpdateEvidenceSourceUnavailable",
+            ("ProviderUnsupported", _) or (_, "ProviderUnsupported") => "UpdateEvidenceSourceUnsupported",
             _ => null
         };
         return new(status, "Scoped installed KB inventory and update history evidence.", rows.AsReadOnly(), error);

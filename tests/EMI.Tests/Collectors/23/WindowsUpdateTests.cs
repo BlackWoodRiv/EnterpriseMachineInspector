@@ -13,6 +13,7 @@ internal static class WindowsUpdateTests
         CheckApprovedSourceOutcomes(check);
         CheckSuppliedHistory(check);
         await CheckScopedCollectorAsync(check);
+        await CheckIndependentProvidersAsync(check);
         await CheckApprovalCaptureWindowAsync(check);
         var unavailable = new WindowsUpdateCollector(() => true, marker => marker.Field switch
         {
@@ -360,6 +361,92 @@ internal static class WindowsUpdateTests
         check((await reversed.CollectAsync(default)) is
             { Status: RunStatus.Partial, ErrorCode: "UpdateEvidenceClockReversed", Observations.Count: 0 },
             "A reversed sampling clock rejects both inputs even if completion remains inside the approval window.");
+    }
+
+    private static async Task CheckIndependentProvidersAsync(Action<bool, string> check)
+    {
+        var scope = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 10, 0, 0, TimeSpan.Zero);
+        var clock = new UpdateFixtureClock(now);
+        var expires = now.AddMinutes(2);
+        var inventory = new InstalledUpdateSample(scope, UpdateEvidenceCoverage.ObservedComplete, [1u]) { ObservedAt = now };
+        var history = new UpdateHistorySample(scope, UpdateEvidenceCoverage.ObservedComplete,
+            [new(Guid.NewGuid(), 2, UpdateHistoryOperation.Install, UpdateHistoryOutcome.Succeeded)]) { ObservedAt = now };
+        var calls = new List<string>();
+        var provider = ScopedInstalledUpdateCollector.FromIndependentSources(scope, expires, (id, _) =>
+        {
+            if (id != scope) throw new InvalidOperationException("Unexpected inventory scope.");
+            calls.Add("inventory");
+            return ValueTask.FromResult<InstalledUpdateSample?>(inventory);
+        }, (id, _) =>
+        {
+            if (id != scope) throw new InvalidOperationException("Unexpected history scope.");
+            calls.Add("history");
+            throw new UnauthorizedAccessException("INTERNAL_PROVIDER_DETAIL");
+        }, clock, now);
+        var scan = await new Scanner(new CollectorRegistry([provider]), clock)
+            .ScanAsync("fixture", "custom", [provider.Descriptor], default);
+        var keptInventory = scan.Runs.Single().Result;
+        check(calls.SequenceEqual(["inventory", "history"]) && keptInventory.Status == RunStatus.Partial &&
+            keptInventory.Observations.Any(o => o is { Field: "historyCoverage", Value: "AccessDenied" }) &&
+            keptInventory.Observations.Any(o => o is { Field: "presentInInstalledInventory", Value: true }) &&
+            keptInventory.Observations.Any(o => o is { Field: "observedHistoryEvents", Value: null, ValueStatus: "NotAccessible" }) &&
+            !JsonSerializer.Serialize(scan).Contains("INTERNAL_PROVIDER_DETAIL", StringComparison.Ordinal),
+            "An independently denied history provider cannot erase inventory or disclose diagnostic details.");
+
+        foreach (var (failure, state, error) in new (Exception, string, string)[]
+        {
+            (new IOException("internal failure"), "ProviderUnavailable", "UpdateEvidenceSourceUnavailable"),
+            (new NotSupportedException("internal failure"), "ProviderUnsupported", "UpdateEvidenceSourceUnsupported")
+        })
+        {
+            var keptHistory = await ScopedInstalledUpdateCollector.FromIndependentSources(scope, expires,
+                (_, _) => ValueTask.FromException<InstalledUpdateSample?>(failure),
+                (_, _) => ValueTask.FromResult<UpdateHistorySample?>(history), clock, now).CollectAsync(default);
+            check(keptHistory.Status == RunStatus.Partial && keptHistory.ErrorCode == error &&
+                keptHistory.Observations.Any(o => o.Field == "installedCoverage" && Equals(o.Value, state)) &&
+                keptHistory.Observations.Any(o => o is { Field: "observedSuccessfulInstalls", Value: 1 }) &&
+                keptHistory.Observations.Any(o => o is { Field: "presentInInstalledInventory", Value: null }),
+                "An unavailable or unsupported inventory provider cannot turn historical success into installed state.");
+        }
+
+        int historyCalls = 0;
+        ValueTask<UpdateHistorySample?> CountHistory(Guid _, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            historyCalls++;
+            return ValueTask.FromResult<UpdateHistorySample?>(history);
+        }
+        foreach (var (end, error) in new[]
+        {
+            (expires, "UpdateEvidenceScopeExpired"), (now.AddTicks(-1), "UpdateEvidenceClockReversed")
+        })
+        {
+            clock.Now = now;
+            var result = await ScopedInstalledUpdateCollector.FromIndependentSources(scope, expires, (_, _) =>
+            {
+                clock.Now = end;
+                return ValueTask.FromResult<InstalledUpdateSample?>(inventory);
+            }, CountHistory, clock).CollectAsync(default);
+            check(result.ErrorCode == error && historyCalls == 0,
+                "Expired authorization and a reversed clock do not invoke the second source.");
+        }
+        clock.Now = now;
+        using var cancel = new CancellationTokenSource();
+        var canceled = ScopedInstalledUpdateCollector.FromIndependentSources(scope, expires, (_, _) =>
+        {
+            cancel.Cancel();
+            return ValueTask.FromResult<InstalledUpdateSample?>(inventory);
+        }, CountHistory, clock);
+        try
+        {
+            await canceled.CollectAsync(cancel.Token);
+            check(false, "Cancellation should propagate.");
+        }
+        catch (OperationCanceledException)
+        {
+            check(historyCalls == 0, "Cancellation propagates instead of reading the second source.");
+        }
     }
 
     private sealed class UpdateFixtureClock(DateTimeOffset now) : TimeProvider

@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-23-SOURCES-01 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedInstalledUpdateCollector.cs, InstalledUpdateHistoryEvidence.cs, tests/EMI.Tests/Collectors/23/WindowsUpdateTests.cs; shared DEVELOPMENT-STATUS.md | No Windows adapters, ledger or workflows. |
 
 
 
@@ -61,7 +60,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-23-SOURCES-01 | In progress | Isolate installed inventory and update history provider execution and report independent errors | Criterion 23.2 / M10B-03; read-only supplied fixture adapters, no live sources, update operations, or Windows workflow. |
+| WIN-23-SOURCES-01 | Verified (portable partial) | Execute installed KB inventory and update history as independent read-only inputs | Criterion 23.2 / M10B-03; expected acquisition errors remain source-specific and the sibling sample survives. No live sources, Windows Update calls, or native acceptance. |
 | IIS-11-CORRELATE-01 | Verified (portable partial) | Connect the explicitly approved normalized IIS runtime/log window to the standard scanner and reports | Criterion 11.7; denial preserves independent evidence and no approval means no log reporting. APP-16K/16.4 source discovery still open; no real IIS, logs or endpoints. |
 | IIS-11-ACCEPT-02 | Verified (criterion complete) | Verify bounded IIS shared-declaration, virtual-directory and SNI evidence on temporary Windows | Criterion 11.6 / M10B-07; [exact approved Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48524226104/job/149074595674) passed the native alternate topology and inert declaration check after cleanup. No active site, shared destination or TLS. |
 | IIS-11-SHARED-01 | Verified (portable partial) | Report the declared shared-configuration flag separately from virtual-directory conflicts, SNI and effective observations | Criterion 11.6; 13 new scanner/report checks passed. Inert supplied XML only; no destination inspection, credentials, network or installed configuration. Native acceptance remains open. |
@@ -1702,3 +1701,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | IIS-11-SHARED-01 | Integrate the inert shared-configuration declaration into IIS scanner evidence | Release clean, 2226 .NET assertions, console smoke and rubric validation passed. Standard HTML and JSON retain outcomes without destination data. Windows acceptance remains open; 186/232 unchanged. |
 | 2026-12-10 | IIS-11-ACCEPT-02 | Verify IIS virtual directories, SNI and the independent shared-config declaration | [One-shot Windows CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48524226104/job/149074595674) confirmed two synthetic virtual directories and an SNI declaration through the alternate IIS configuration, projected a separate inert shared-file declaration and a directory-conflict case, and removed the fixtures. No effective shared configuration or TLS connection was assessed. |
 | 2026-12-10 | IIS-11-CORRELATE-01 | Publish approved-window correlation through Scanner and standard HTML/JSON | Release build, 2232 .NET assertions, console smoke and rubric passed. Six added scanner/report checks. No change to rubric: 187/232; source-consent handoff remains open. |
+| 2026-12-10 | WIN-23-SOURCES-01 | Isolate independent Windows Update source execution and prevent sibling data loss | Release clean, 2238 .NET assertions, console smoke and rubric passed. Six added checks verify separate denial, unsupported and I/O failure, cancellation, expiry and reversal. Native evidence remains open; 187/232 unchanged. |
