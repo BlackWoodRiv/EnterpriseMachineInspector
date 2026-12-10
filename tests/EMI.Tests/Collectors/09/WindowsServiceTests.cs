@@ -244,6 +244,8 @@ internal static class WindowsServiceTests
         var rows = scan.Runs.Single().Result.Observations;
         check(scan.Status == RunStatus.Partial && calls == 1 &&
             rows.Any(row => row is { Field: "declaredOriginAssessment", Value: "BothReportWindowsOrigin" }) &&
+            rows.Any(row => row is { Field: "catalogSourceCoverage", Value: "Complete" }) &&
+            rows.Any(row => row is { Field: "publisherSourceCoverage", Value: "Complete" }) &&
             rows.Any(row => row is { Field: "declaredStartMode", Value: "Manual" }) &&
             rows.Any(row => row is { Field: "dependsOnServiceCount", Value: 1 }),
             "The normal scanner joins independently supplied origin and configuration without a live service claim.");
@@ -266,6 +268,8 @@ internal static class WindowsServiceTests
             check(report is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
                 html.Contains("BothReportWindowsOrigin", StringComparison.Ordinal) &&
                 html.Contains("declaredStartMode", StringComparison.Ordinal) &&
+                html.Contains("catalogSourceCoverage", StringComparison.Ordinal) &&
+                json.Contains("publisherSourceCoverage", StringComparison.Ordinal) &&
                 new[] {scope, snapshot, service, other}.All(id => !html.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase) &&
                     !json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
                 "Verified HTML and JSON include scoped categories and not internal service or dependency identifiers.");
@@ -352,7 +356,7 @@ internal static class WindowsServiceTests
         var catalog = new SuppliedServiceOrigin<bool>(scope, snapshot, service, now, observed, true);
         var publisher = new SuppliedServiceOrigin<SuppliedServicePublisher>(scope, snapshot, service, now, observed,
             SuppliedServicePublisher.Windows);
-        Collection Project(SuppliedServiceOrigin<bool>[] a, SuppliedServiceOrigin<SuppliedServicePublisher>[] b) =>
+        Collection Project(SuppliedServiceOrigin<bool>[]? a, SuppliedServiceOrigin<SuppliedServicePublisher>[]? b) =>
             ApprovedServiceOriginReport.Project(scope, snapshot, now.AddHours(-1), now, [service], a, b);
         static object? Value(Collection report, string field) => report.Observations.Single(row => row.Field == field).Value;
 
@@ -379,10 +383,39 @@ internal static class WindowsServiceTests
             Value(other, "declaredOriginAssessment") is "OtherPublisherDeclared",
             "Skew and conflicting source rows prevent agreement, while explicit other-publisher evidence remains declared only.");
 
+        var sameClaims = Project([catalog, catalog with { CapturedAt = now.AddMinutes(-11) }], [publisher]);
+        check(sameClaims.Status == RunStatus.Success &&
+            sameClaims.Observations.Single(row => row.Field == "catalogListed").ObservedAtUtc == now &&
+            Value(sameClaims, "declaredOriginAssessment") is "BothReportWindowsOrigin",
+            "Equivalent declarations at two accepted times use the latest capture and do not look ambiguous.");
+
+        var withoutCatalog = Project(null, [publisher with { Coverage = ServiceOriginCoverage.Unsupported, Value = null }]);
+        var withoutPublisher = Project([catalog with { Coverage = ServiceOriginCoverage.AccessDenied, Value = null }], []);
+        check(Value(withoutCatalog, "catalogSourceCoverage") is "NotSupplied" &&
+            Value(withoutCatalog, "publisherSourceCoverage") is "NotSupported" &&
+            Value(withoutPublisher, "catalogSourceCoverage") is "NotAccessible" &&
+            Value(withoutPublisher, "publisherSourceCoverage") is "NotCollected",
+            "Missing feed, unsupported source, access denied and an empty supplied feed are distinct.");
+
+        var partial = Project([catalog, catalog with { Snapshot = foreign, Value = false },
+            catalog with { CapturedAt = now.AddHours(-2), Value = false }],
+            [publisher with { CapturedAt = now.AddMinutes(1) }]);
+        check(partial.Status == RunStatus.Partial &&
+            Value(partial, "catalogScopeRejectedCount") is 1 && Value(partial, "catalogWindowRejectedCount") is 1 &&
+            Value(partial, "publisherScopeRejectedCount") is 0 && Value(partial, "publisherWindowRejectedCount") is 1 &&
+            Value(partial, "catalogListed") is true && Value(partial, "publisherCoverage") is "OutsideCaptureWindow" &&
+            Value(partial, "declaredOriginAssessment") is "WindowsCatalogOnly" &&
+            Value(ambiguous, "reportedPublisherCategory") is "Windows",
+            "Scope/window rejections remain source-specific and neither rejected nor contradictory rows erase siblings.");
+
         var over = Project(Enumerable.Repeat(catalog, 257).ToArray(), [publisher]);
+        var overPublisher = Project([catalog], Enumerable.Repeat(publisher, 257).ToArray());
         var invalid = ApprovedServiceOriginReport.Project(scope, snapshot, now, now, [service, service], [], []);
         string json = JsonSerializer.Serialize(matched);
         check(over.ErrorCode == "ServiceOriginEvidenceLimit" && invalid.Status == RunStatus.Skipped &&
+            Value(over, "catalogCoverage") is "OutsideSourceBudget" &&
+            Value(over, "publisherSourceCoverage") is "Complete" && Value(over, "reportedPublisherCategory") is "Windows" &&
+            Value(overPublisher, "publisherCoverage") is "OutsideSourceBudget" && Value(overPublisher, "catalogListed") is true &&
             new[] {scope, snapshot, service, foreign}.All(item => !json.Contains(item.ToString(), StringComparison.OrdinalIgnoreCase)),
             "Budget and scope failures do not expose service identities or raw publisher data.");
     }

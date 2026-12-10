@@ -21,7 +21,6 @@ public sealed class ScopedServiceEvidenceCollector(ApprovedSuppliedServiceScope?
     TimeProvider clock) : ICollector
 {
     private const int MaximumOriginServices = 128;
-    private const int MaximumOriginRows = 256;
     private readonly ApprovedSuppliedServiceScope? approved = Freeze(approval);
     private readonly Func<ApprovedSuppliedServiceScope, CancellationToken, ValueTask<SuppliedServiceScanInputs>> read =
         provider ?? throw new ArgumentNullException(nameof(provider));
@@ -45,10 +44,8 @@ public sealed class ScopedServiceEvidenceCollector(ApprovedSuppliedServiceScope?
                 [], "ServiceEvidenceWindowClosed");
 
         var rows = new List<Observation>();
-        var catalog = Bound(supplied.Catalog, "catalogSourceLimit");
-        var publishers = Bound(supplied.Publishers, "publisherSourceLimit");
         Add("origin", ApprovedServiceOriginReport.Project(approved.Scope, approved.Snapshot, approved.StartsAt, asOf,
-            [approved.Service, .. approved.AdditionalOriginServices ?? []], catalog, publishers));
+            [approved.Service, .. approved.AdditionalOriginServices ?? []], supplied.Catalog, supplied.Publishers));
         var config = supplied.Configuration;
         if (config is not null && (config.Snapshot != approved.Snapshot || config.Declaration is null ||
             config.Declaration.ObservedAt < approved.StartsAt))
@@ -59,19 +56,6 @@ public sealed class ScopedServiceEvidenceCollector(ApprovedSuppliedServiceScope?
 
         return new(RunStatus.Partial,
             "Approved supplied service declarations only. No live service enumeration or service action.", rows.AsReadOnly());
-
-        IReadOnlyList<SuppliedServiceOrigin<T>> Bound<T>(IReadOnlyList<SuppliedServiceOrigin<T>>? input, string field)
-            where T : struct
-        {
-            if (input is null)
-                return [];
-            var captured = input.Count > MaximumOriginRows ? null : input.Take(MaximumOriginRows + 1).ToArray();
-            if (captured is { Length: <= MaximumOriginRows })
-                return captured;
-            rows.Add(new("services.approvedCoverage", field, "OutsideSourceBudget",
-                "Supplied service evidence coverage", asOf, EvidenceType: "Inferred", Classification: DataClassification.Restricted));
-            return [];
-        }
 
         void Add(string group, Collection report)
         {
