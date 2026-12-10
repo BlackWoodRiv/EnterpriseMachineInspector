@@ -9,6 +9,7 @@ internal static class ConfigurationSourceOwnershipTests
     internal static void Run(Action<bool, string> check)
     {
         CheckScopedOwnershipAsync(check).GetAwaiter().GetResult();
+        CheckScopedDiscoveryAsync(check).GetAwaiter().GetResult();
         Guid rootA = new(1, 0, 0, new byte[8]), rootB = new(2, 0, 0, new byte[8]),
              outsider = new(3, 0, 0, new byte[8]), first = new(4, 0, 0, new byte[8]),
              second = new(5, 0, 0, new byte[8]), ownerA = new(6, 0, 0, new byte[8]),
@@ -216,6 +217,87 @@ internal static class ConfigurationSourceOwnershipTests
         }, clock);
         check((await late.CollectAsync(default)) is { ErrorCode: "ConfigurationOwnershipScopeExpired", Observations.Count: 0 },
             "Scope expiry during collection prevents exporting supplied ownership evidence.");
+    }
+
+    private static async Task CheckScopedDiscoveryAsync(Action<bool, string> check)
+    {
+        var at = new DateTimeOffset(2026, 12, 10, 5, 0, 0, TimeSpan.Zero);
+        var clock = new OwnershipFixtureClock(at);
+        var roots = Enumerable.Range(0, 8).Select(_ => Guid.NewGuid()).ToArray();
+        var approval = new ApprovedConfigurationOwnershipScope(Guid.NewGuid(), Guid.NewGuid(),
+            at.AddMinutes(-1), at.AddMinutes(1), roots);
+        var source = Guid.NewGuid();
+        var owner = Guid.NewGuid();
+        List<Guid> visited = [];
+        ValueTask<SuppliedConfigurationRootDiscovery?> Probe(ConfigurationMetadataProbeRequest request,
+            CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            visited.Add(request.Root);
+            if (request.Scope != approval.Scope || request.Snapshot != approval.Snapshot ||
+                request.ExpiresAt != approval.ExpiresAt || request.EntryLimit != 256)
+                throw new InvalidOperationException("The probe request did not carry exact scope.");
+            int index = Array.IndexOf(roots, request.Root);
+            var marker = new SuppliedConfigurationSourceMarker(new(request.Root, source, owner), "appsettings.json", at);
+            SuppliedConfigurationRootDiscovery result = new(request.Scope, request.Snapshot, request.Root, at,
+                ConfigurationRootEvidenceState.Enumerated, [marker]);
+            return index switch
+            {
+                1 => throw new UnauthorizedAccessException(),
+                2 => throw new NotSupportedException(),
+                3 => ValueTask.FromResult<SuppliedConfigurationRootDiscovery?>(result with { Root = Guid.NewGuid() }),
+                4 => ValueTask.FromResult<SuppliedConfigurationRootDiscovery?>(result with
+                    { Candidates = Enumerable.Repeat(marker, request.EntryLimit + 1).ToArray() }),
+                5 => ValueTask.FromResult<SuppliedConfigurationRootDiscovery?>(result with { Candidates = [] }),
+                6 => ValueTask.FromResult<SuppliedConfigurationRootDiscovery?>(null),
+                7 => ValueTask.FromResult<SuppliedConfigurationRootDiscovery?>(result with
+                    { Candidates = [marker with { Source = marker.Source with { RootKey = roots[0] } }] }),
+                _ => ValueTask.FromResult<SuppliedConfigurationRootDiscovery?>(result)
+            };
+        }
+
+        var unapproved = ScopedConfigurationOwnershipCollector.ForDiscovery(approval with { ApprovedRoots = [] },
+            Probe, clock);
+        check((await unapproved.CollectAsync(default)).Status == RunStatus.Skipped && visited.Count == 0,
+            "Discovery never invokes a provider without explicitly approved roots.");
+        var collector = ScopedConfigurationOwnershipCollector.ForDiscovery(approval, Probe, clock);
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        var rows = scan.Runs.Single().Result.Observations;
+        check(visited.SequenceEqual(roots) && rows.Count(row => row is { Field: "sourceFamily", Value: "DotNet" }) == 1 &&
+            rows.Any(row => row is { Field: "ownershipState", Value: "Owned" }),
+            "The scanner discovers candidates through opaque approved roots only, scoped and bounded per callback.");
+        check(rows.Where(row => row.Field == "rootEvidence").Select(row => row.Value).SequenceEqual(
+                new object[] { "SourcesReported", "NotAccessible", "NotSupported", "InvalidRootEvidence",
+                    "OutsideSourceBudget", "NoSourcesReported", "NotCollected", "InvalidRootEvidence" }),
+            "Provider denial, unsupported, foreign, over-budget, empty and missing roots remain independent.");
+
+        var many = Enumerable.Range(0, 17).Select(_ => Guid.NewGuid()).ToArray();
+        int calls = 0;
+        var bounded = ScopedConfigurationOwnershipCollector.ForDiscovery(approval with { ApprovedRoots = many },
+            (request, _) =>
+            {
+                calls++;
+                var marker = new SuppliedConfigurationSourceMarker(new(request.Root, Guid.NewGuid(), null), "unknown.ini", at);
+                return ValueTask.FromResult<SuppliedConfigurationRootDiscovery?>(new(request.Scope, request.Snapshot,
+                    request.Root, at, ConfigurationRootEvidenceState.Enumerated,
+                    Enumerable.Repeat(marker, request.EntryLimit).ToArray()));
+            }, clock);
+        var budget = await bounded.CollectAsync(default);
+        check(calls == 16 && budget.Observations.Any(row => row is
+            { Entity: "configuration.reportRoot.17", Field: "rootEvidence", Value: "OutsideSourceBudget" }),
+            "Discovery does not invoke further root providers after using the entire scan marker budget.");
+
+        using var cts = new CancellationTokenSource();
+        var cancelled = ScopedConfigurationOwnershipCollector.ForDiscovery(approval, (request, _) =>
+        {
+            cts.Cancel();
+            return ValueTask.FromResult<SuppliedConfigurationRootDiscovery?>(null);
+        }, clock);
+        bool didCancel = false;
+        try { await cancelled.CollectAsync(cts.Token); }
+        catch (OperationCanceledException) { didCancel = true; }
+        check(didCancel, "Discovery honors cancellation before processing or moving to the next root.");
     }
 
     private sealed class OwnershipFixtureClock(DateTimeOffset utc) : TimeProvider

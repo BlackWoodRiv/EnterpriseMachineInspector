@@ -12,7 +12,10 @@ public sealed record SuppliedConfigurationOwnershipSnapshot(Guid Scope, Guid Sna
     public IReadOnlyList<SuppliedConfigurationSourceMarker>? SourceMarkers { get; init; }
 }
 
-public enum ConfigurationRootEvidenceState { Enumerated, AccessDenied, Unsupported, NotCollected }
+public enum ConfigurationRootEvidenceState
+{
+    Enumerated, AccessDenied, Unsupported, NotCollected, Invalid, BudgetExceeded
+}
 
 /// <summary>Independent coverage assertion from the supplied snapshot, not an EMI filesystem observation.</summary>
 public readonly record struct SuppliedConfigurationRootCoverage(Guid Root, DateTimeOffset CapturedAt,
@@ -32,6 +35,16 @@ public sealed class ScopedConfigurationOwnershipCollector(ApprovedConfigurationO
     private readonly TimeProvider time = clock ?? throw new ArgumentNullException(nameof(clock));
 
     public CollectorDescriptor Descriptor { get; } = new("13", "Application configuration");
+
+    /// <summary>Uses an explicitly injected metadata probe per approved root. No default provider or path access.</summary>
+    public static ScopedConfigurationOwnershipCollector ForDiscovery(ApprovedConfigurationOwnershipScope? scope,
+        Func<ConfigurationMetadataProbeRequest, CancellationToken, ValueTask<SuppliedConfigurationRootDiscovery?>> probe,
+        TimeProvider clock)
+    {
+        ArgumentNullException.ThrowIfNull(probe);
+        ArgumentNullException.ThrowIfNull(clock);
+        return new(scope, (allowed, token) => ScopedConfigurationDiscovery.DiscoverAsync(allowed, probe, clock, token), clock);
+    }
 
     public async Task<Collection> CollectAsync(CancellationToken cancellationToken)
     {
@@ -180,6 +193,8 @@ public sealed class ScopedConfigurationOwnershipCollector(ApprovedConfigurationO
                     ConfigurationRootEvidenceState.Enumerated => "NoSourcesReported",
                     ConfigurationRootEvidenceState.AccessDenied => "NotAccessible",
                     ConfigurationRootEvidenceState.Unsupported => "NotSupported",
+                    ConfigurationRootEvidenceState.Invalid => "InvalidRootEvidence",
+                    ConfigurationRootEvidenceState.BudgetExceeded => "OutsideSourceBudget",
                     _ => "NotCollected"
                 };
             string entity = FormattableString.Invariant($"configuration.reportRoot.{i + 1}");
