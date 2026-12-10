@@ -3,7 +3,10 @@ using EMI.Domain;
 
 namespace EMI.Application.Analysis;
 
-public readonly record struct IisConfigurationCollectionScope(Guid Scope, Guid Snapshot, Guid ServerReference, DateTimeOffset ExpiresAt);
+public readonly record struct IisConfigurationCollectionScope(Guid Scope, Guid Snapshot, Guid ServerReference, DateTimeOffset ExpiresAt)
+{
+    public DateTimeOffset? StartsAt { get; init; }
+}
 public readonly record struct SuppliedIisConfigurationInputs(
     SuppliedIisObservation<IisInstallationEvidence>? Role,
     SuppliedIisObservation<IisConfigurationSource>? Declaration,
@@ -25,19 +28,20 @@ public sealed class ScopedIisConfigurationCollector(
     public async Task<Collection> CollectAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        var started = time.GetUtcNow();
         if (approval.Scope == Guid.Empty || approval.Snapshot == Guid.Empty || approval.ServerReference == Guid.Empty ||
-            approval.ExpiresAt <= time.GetUtcNow())
+            approval.ExpiresAt <= started || approval.StartsAt > started || approval.StartsAt == DateTimeOffset.MinValue)
             return new(RunStatus.Skipped, "An active explicit scope is required for supplied IIS configuration evidence.", [],
                 "IisConfigurationScopeNotApproved");
 
         var supplied = await read(approval, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         var completed = time.GetUtcNow();
-        if (approval.ExpiresAt <= completed)
+        if (completed < started || approval.ExpiresAt <= completed)
             return new(RunStatus.Partial, "The approved scope expired before the supplied observations were accepted.", [],
                 "IisConfigurationScopeExpired");
 
         return ApprovedIisConfigurationReport.Project(approval.Scope, approval.Snapshot, approval.ServerReference, completed,
-            supplied.Role, supplied.Declaration, supplied.EffectiveRead);
+            supplied.Role, supplied.Declaration, supplied.EffectiveRead, approval.StartsAt);
     }
 }

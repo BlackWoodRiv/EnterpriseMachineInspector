@@ -248,7 +248,10 @@ internal static class IisTopologyCoverageTests
     {
         var clock = new IisFixtureClock(new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.Zero));
         var at = clock.GetUtcNow();
-        var approval = new IisConfigurationCollectionScope(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), at.AddMinutes(2));
+        var approval = new IisConfigurationCollectionScope(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), at.AddMinutes(2))
+        {
+            StartsAt = at.AddMinutes(-1)
+        };
         var inputs = new SuppliedIisConfigurationInputs(
             new(approval.Scope, approval.Snapshot, approval.ServerReference, at, IisInstallationEvidence.Installed),
             new(approval.Scope, approval.Snapshot, approval.ServerReference, at, IisConfigurationSource.Local),
@@ -290,6 +293,46 @@ internal static class IisTopologyCoverageTests
             wrong.Observations.Any(item => item.Field == "localEffectiveReadEvidence" && item.Value is "ScopeMismatch") &&
             wrong.Observations.All(item => item.Field != "observedEffectiveSource"),
             "An injected observation from a different snapshot cannot become local effective evidence.");
+
+        var startsLater = new ScopedIisConfigurationCollector(approval with { StartsAt = at.AddTicks(1) }, Supply, clock);
+        check((await startsLater.CollectAsync(default)).Status == RunStatus.Skipped && calls == 1,
+            "An approval that has not started cannot invoke the provider.");
+
+        foreach (var (evidence, staleField) in new (SuppliedIisConfigurationInputs, string)[]
+        {
+            (inputs with { Role = inputs.Role!.Value with { ObservedAt = at.AddMinutes(-2) } }, "roleEvidence"),
+            (inputs with { Declaration = inputs.Declaration!.Value with { ObservedAt = at.AddMinutes(-2) } }, "declaredConfigurationSource"),
+            (inputs with { EffectiveRead = inputs.EffectiveRead!.Value with { ObservedAt = at.AddMinutes(-2) } }, "localEffectiveReadEvidence")
+        })
+        {
+            var bounded = new ScopedIisConfigurationCollector(approval, (_, _) => ValueTask.FromResult(evidence), clock);
+            var boundedScan = await new Scanner(new CollectorRegistry([bounded]), clock)
+                .ScanAsync("fixture-machine", "custom", [bounded.Descriptor], default);
+            var result = boundedScan.Runs.Single().Result;
+            check(result.Status == RunStatus.Partial &&
+                result.Observations.Any(item => item.Field == staleField && item.Value is "OutsideCaptureWindow") &&
+                result.Observations.Any(item => item is { Field: "configurationEvidenceOutcome", Value: "OutsideCaptureWindow" }) &&
+                result.Observations.Any(item => item.Field != staleField && item.Value is "Installed" or "Readable"),
+                "A stale source cannot confirm effective configuration and preserves independent evidence.");
+
+            if (staleField == "localEffectiveReadEvidence")
+            {
+                var directory = Directory.CreateTempSubdirectory("emi-approved-iis-capture-");
+                try
+                {
+                    ReportWriter.Write(boundedScan, directory);
+                    check(ReportValidator.LoadSnapshot(directory).Validation.Valid &&
+                        new[] { "index.html", "summary.json" }.All(file =>
+                        {
+                            string rendered = File.ReadAllText(Path.Combine(directory.FullName, file));
+                            return rendered.Contains("OutsideCaptureWindow", StringComparison.Ordinal) &&
+                                rendered.Contains("Installed", StringComparison.Ordinal) &&
+                                !rendered.Contains("observedEffectiveSource", StringComparison.Ordinal);
+                        }), "The standard report keeps installed role evidence without stale effective configuration.");
+                }
+                finally { directory.Delete(recursive: true); }
+            }
+        }
 
         var expiresDuringRead = new ScopedIisConfigurationCollector(approval, (_, _) =>
         {

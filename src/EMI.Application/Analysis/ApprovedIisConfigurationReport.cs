@@ -19,9 +19,10 @@ public static class ApprovedIisConfigurationReport
     public static Collection Project(Guid scope, Guid snapshot, Guid serverReference, DateTimeOffset asOf,
         SuppliedIisObservation<IisInstallationEvidence>? role,
         SuppliedIisObservation<IisConfigurationSource>? declaration,
-        SuppliedIisObservation<SuppliedIisEffectiveRead>? effective)
+        SuppliedIisObservation<SuppliedIisEffectiveRead>? effective, DateTimeOffset? notBefore = null)
     {
-        if (scope == Guid.Empty || snapshot == Guid.Empty || serverReference == Guid.Empty || asOf == default)
+        if (scope == Guid.Empty || snapshot == Guid.Empty || serverReference == Guid.Empty || asOf == default ||
+            notBefore == DateTimeOffset.MinValue || notBefore > asOf)
             return new(RunStatus.Partial, CoverageText, [], "IisConfigurationScopeNotApproved");
 
         DateTimeOffset reportAt = asOf.ToUniversalTime();
@@ -53,6 +54,7 @@ public static class ApprovedIisConfigurationReport
         string summary = effectiveGate == "SharedOutOfScope" ? "SharedEffectiveConfigurationOutOfScope" :
             new[] {roleGate, declarationGate, effectiveGate}.Any(gate => gate is "InvalidEvidence" or "ScopeMismatch") ?
                 "IncompatibleEvidence" :
+            new[] {roleGate, declarationGate, effectiveGate}.Contains("OutsideCaptureWindow") ? "OutsideCaptureWindow" :
             comparableTimes.Length > 1 && comparableTimes.Max() - comparableTimes.Min() > TimeSpan.FromMinutes(10) ?
                 "OutsideComparisonWindow" :
             normalized == IisConfigurationOutcome.EffectiveLocal && installed != IisInstallationEvidence.Installed ?
@@ -67,7 +69,9 @@ public static class ApprovedIisConfigurationReport
         {
             if (observation is not { } item) return "NotCollected";
             if (item.Scope != scope || item.Snapshot != snapshot || item.ServerReference != serverReference) return "ScopeMismatch";
-            return item.ObservedAt != default && item.ObservedAt <= asOf && valid(item.Evidence) ? "Accepted" : "InvalidEvidence";
+            if (item.ObservedAt == default || !valid(item.Evidence)) return "InvalidEvidence";
+            if (item.ObservedAt < notBefore) return "OutsideCaptureWindow";
+            return item.ObservedAt <= asOf ? "Accepted" : "InvalidEvidence";
         }
 
         DateTimeOffset At<T>(SuppliedIisObservation<T>? observation, string gate) where T : struct =>
