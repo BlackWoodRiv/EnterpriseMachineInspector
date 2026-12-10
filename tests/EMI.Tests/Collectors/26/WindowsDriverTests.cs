@@ -15,6 +15,7 @@ internal static class WindowsDriverTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedDeviceReport(check);
+        CheckApprovedDriverProvenance(check);
         var clock = new DateTimeOffset(2026, 12, 9, 0, 0, 0, TimeSpan.Zero);
         var collector = new WindowsDriverCollector(() => true, _ => new Snapshot(
             [new Entry("KernelFixture", "Kernel", 4, 0, ServiceType: 1),
@@ -133,6 +134,53 @@ internal static class WindowsDriverTests
             invalid.Observations.Single(item => item.Field == "signedDriverSampleStatus").Value is "InvalidEvidence" &&
             new[] { excessive, invalid }.All(result => result.Observations.All(item => item.Field != "signedDriverVersion")),
             "Invalid and excessive inputs lose only their signed-driver evidence");
+    }
+
+    private static void CheckApprovedDriverProvenance(Action<bool, string> check)
+    {
+        var scope = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        var driver = Guid.NewGuid();
+        var otherDriver = Guid.NewGuid();
+        var asOf = DateTimeOffset.Parse("2026-12-10T00:30:00Z");
+        var installed = new SuppliedDriverProvenance(scope, snapshot, driver, asOf,
+            DriverProvenanceSource.InstalledRecord, DriverProvenanceCoverage.Observed,
+            "Fixture Publisher", new Version(1, 2, 3, 4), new DateOnly(2026, 12, 8));
+        var declared = installed with { Source = DriverProvenanceSource.PackageDeclaration,
+            Provider = "FIXTURE PUBLISHER", Version = new Version(1, 2, 3, 5) };
+        Collection Project(params SuppliedDriverProvenance[] rows) =>
+            ApprovedDriverProvenanceReport.Project(scope, snapshot, asOf.AddHours(-1), asOf, [driver], rows);
+        static object? Value(Collection report, string field) => report.Observations.Single(item => item.Field == field).Value;
+
+        var compared = Project(declared, installed, declared);
+        check(compared.Status == RunStatus.Success && Value(compared, "providerComparison") is "Agrees" &&
+            Value(compared, "versionComparison") is "Differs" && Value(compared, "declaredDateComparison") is "Agrees",
+            "The same approved record yields independent provider, version and date comparisons with exact deduplication.");
+        var partial = Project(installed, declared with { Provider = null, DeclaredDate = new DateOnly(2026, 12, 11) });
+        check(partial.Status == RunStatus.Partial && Value(partial, "providerComparison") is "MissingField" &&
+            Value(partial, "versionComparison") is "Differs" && Value(partial, "declaredDateComparison") is "InvalidField",
+            "Missing provider and invalid date do not erase independently comparable version evidence.");
+        var unavailable = Project(installed, declared with { Coverage = DriverProvenanceCoverage.AccessDenied,
+            Provider = null, Version = null, DeclaredDate = null });
+        var conflict = Project(installed, declared, declared with { Provider = "Conflicting publisher" });
+        var foreign = Project(installed, declared with { Driver = otherDriver });
+        check(Value(unavailable, "packageSourceCoverage") is "AccessDenied" &&
+            Value(unavailable, "declaredDateComparison") is "NotComparable" &&
+            Value(conflict, "packageSourceCoverage") is "Ambiguous" &&
+            Value(foreign, "packageSourceCoverage") is "NotCollected",
+            "Denied, conflicting and unrelated driver claims do not create package comparisons.");
+
+        var outside = Project(installed, declared with { CapturedAt = asOf.AddMinutes(-11) });
+        var stale = Project(installed, declared with { CapturedAt = asOf.AddHours(-2) });
+        var oversize = Project(Enumerable.Repeat(declared, 257).ToArray());
+        var invalidScope = ApprovedDriverProvenanceReport.Project(scope, snapshot, asOf, asOf, [driver, driver], []);
+        string json = System.Text.Json.JsonSerializer.Serialize(compared);
+        check(Value(outside, "providerComparison") is "OutsideComparisonWindow" &&
+            Value(stale, "packageSourceCoverage") is "OutsideCaptureWindow" &&
+            oversize.ErrorCode == "DriverProvenanceLimit" && invalidScope.Status == RunStatus.Skipped &&
+            !json.Contains("Fixture Publisher", StringComparison.OrdinalIgnoreCase) &&
+            new[] {scope, snapshot, driver}.All(id => !json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+            "Time and row budgets fail closed and the comparison omits supplied values and internal identifiers.");
     }
 
     private static void CheckApprovedDeviceReport(Action<bool, string> check)
