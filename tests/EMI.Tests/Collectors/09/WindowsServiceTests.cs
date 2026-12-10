@@ -17,6 +17,7 @@ internal static class WindowsServiceTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckScopedServiceDeclarations(check);
+        CheckApprovedServiceOrigins(check);
         var time = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
         var collector = new WindowsServiceCollector(() => true, _ => new Snapshot(
         [
@@ -209,6 +210,49 @@ internal static class WindowsServiceTests
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "09") is WindowsServiceCollector,
             "The Windows service collector is independently registered and platform-guarded");
     }
+    private static void CheckApprovedServiceOrigins(Action<bool, string> check)
+    {
+        Guid scope = Guid.NewGuid(), snapshot = Guid.NewGuid(), service = Guid.NewGuid(), foreign = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        const ServiceOriginCoverage observed = ServiceOriginCoverage.Observed;
+        var catalog = new SuppliedServiceOrigin<bool>(scope, snapshot, service, now, observed, true);
+        var publisher = new SuppliedServiceOrigin<SuppliedServicePublisher>(scope, snapshot, service, now, observed,
+            SuppliedServicePublisher.Windows);
+        Collection Project(SuppliedServiceOrigin<bool>[] a, SuppliedServiceOrigin<SuppliedServicePublisher>[] b) =>
+            ApprovedServiceOriginReport.Project(scope, snapshot, now.AddHours(-1), now, [service], a, b);
+        static object? Value(Collection report, string field) => report.Observations.Single(row => row.Field == field).Value;
+
+        var matched = Project([catalog, catalog], [publisher]);
+        var conflict = Project([catalog], [publisher with { Value = SuppliedServicePublisher.Other }]);
+        check(matched.Status == RunStatus.Success && Value(matched, "declaredOriginAssessment") is "BothReportWindowsOrigin" &&
+            conflict.Status == RunStatus.Partial && Value(conflict, "declaredOriginAssessment") is "ConflictingOrigin",
+            "Independent declarations can agree or conflict without treating duplicated evidence as a second source.");
+
+        var denied = Project([catalog with { Value = false }], [publisher with
+            { Coverage = ServiceOriginCoverage.AccessDenied, Value = null }]);
+        var foreignPublisher = Project([catalog], [publisher with { Snapshot = foreign }]);
+        check(Value(denied, "catalogListed") is false && Value(denied, "publisherCoverage") is "NotAccessible" &&
+            Value(denied, "declaredOriginAssessment") is "Unresolved" &&
+            Value(foreignPublisher, "publisherCoverage") is "NotCollected" &&
+            Value(foreignPublisher, "declaredOriginAssessment") is "WindowsCatalogOnly",
+            "No catalog listing is not third-party proof, and a foreign capture cannot corroborate an origin.");
+
+        var skewed = Project([catalog], [publisher with { CapturedAt = now.AddMinutes(-11) }]);
+        var ambiguous = Project([catalog, catalog with { Value = false }], [publisher]);
+        var other = Project([catalog with { Value = false }], [publisher with { Value = SuppliedServicePublisher.Other }]);
+        check(Value(skewed, "declaredOriginAssessment") is "OutsideComparisonWindow" &&
+            Value(ambiguous, "catalogCoverage") is "Ambiguous" &&
+            Value(other, "declaredOriginAssessment") is "OtherPublisherDeclared",
+            "Skew and conflicting source rows prevent agreement, while explicit other-publisher evidence remains declared only.");
+
+        var over = Project(Enumerable.Repeat(catalog, 257).ToArray(), [publisher]);
+        var invalid = ApprovedServiceOriginReport.Project(scope, snapshot, now, now, [service, service], [], []);
+        string json = JsonSerializer.Serialize(matched);
+        check(over.ErrorCode == "ServiceOriginEvidenceLimit" && invalid.Status == RunStatus.Skipped &&
+            new[] {scope, snapshot, service, foreign}.All(item => !json.Contains(item.ToString(), StringComparison.OrdinalIgnoreCase)),
+            "Budget and scope failures do not expose service identities or raw publisher data.");
+    }
+
     private static void CheckScopedServiceDeclarations(Action<bool, string> check)
     {
         Guid scope = Guid.NewGuid(), service = Guid.NewGuid(), dependency = Guid.NewGuid();
