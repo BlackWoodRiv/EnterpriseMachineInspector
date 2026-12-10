@@ -9,6 +9,7 @@ using EMI.Application;
 using EMI.Application.Analysis;
 using EMI.Domain;
 using EMI.Infrastructure.Windows;
+using EMI.Infrastructure.Windows.Collectors;
 using EMI.Reporting;
 
 bool isTerminal = !Console.IsInputRedirected && !Console.IsOutputRedirected;
@@ -33,6 +34,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi modules [--profile NAME]
       emi plan [--profile NAME | --module ID ...]
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
+      emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] --confirm-iis-metadata [--output EXISTING_LOCAL_DIRECTORY]
       emi validate --report DIRECTORY
       emi validate-workbook --export DIRECTORY
       emi review --report DIRECTORY [--format json|coverage-csv|coverage-text|coverage-ndjson]
@@ -158,6 +160,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     string? output = null;
     bool dryRun = false;
     var modules = new List<string>();
+    var iisFolders = new List<IisMetadataFolder>();
+    bool confirmIisMetadata = false;
     for (int i = 1; i < args.Length; i++)
     {
         switch (args[i])
@@ -171,6 +175,18 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--output" when command == "scan" && output is null && i + 1 < args.Length:
                 output = args[++i];
                 break;
+            case "--iis-folder" or "--iis-neighbor" when command == "scan" && i + 1 < args.Length:
+                var role = args[i] == "--iis-folder" ? IisMetadataFolderRole.ApplicationRoot :
+                    IisMetadataFolderRole.SeparatelyApprovedNeighbor;
+                if (iisFolders.Count >= WindowsIisFolderMetadataReader.MaximumFolders ||
+                    !WindowsIisFolderMetadataReader.TryNormalize(args[++i], out var root) ||
+                    iisFolders.Any(folder => string.Equals(folder.Path, root, StringComparison.OrdinalIgnoreCase)))
+                    return InvalidArguments();
+                iisFolders.Add(new(root, role));
+                break;
+            case "--confirm-iis-metadata" when command == "scan" && !confirmIisMetadata:
+                confirmIisMetadata = true;
+                break;
             case "--dry-run" when command == "scan" && !dryRun:
                 dryRun = true;
                 break;
@@ -182,6 +198,14 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     if ((profile is not null && (!Catalog.IsNamedProfile(profile) || modules.Count > 0)) ||
         modules.Any(id => !Catalog.All.Any(module => module.Id == id)))
         return InvalidArguments();
+
+    if (confirmIisMetadata && iisFolders.Count == 0 ||
+        iisFolders.Count > 0 && (modules is not ["11"] || profile is not null ||
+            !iisFolders.Any(folder => folder.Role == IisMetadataFolderRole.ApplicationRoot) ||
+            (!dryRun && !confirmIisMetadata)))
+        return InvalidArguments();
+    if (iisFolders.Count > 0 && !dryRun)
+        registry = new CollectorRegistry([new ScopedIisFolderScan(iisFolders, TimeProvider.System)]);
 
     var selectedProfile = profile ?? (modules.Count > 0 ? "custom" : command == "modules" ? "full" : "quick");
     var plan = selectedProfile == "custom"
@@ -197,7 +221,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             return new
             {
                 descriptor.Id, descriptor.Name, descriptor.Version,
-                availability = registered is null ? "NotSupported" : "Partial"
+                availability = registered is null && iisFolders.Count == 0 ? "NotSupported" : "Partial"
             };
         });
         if (interactive)

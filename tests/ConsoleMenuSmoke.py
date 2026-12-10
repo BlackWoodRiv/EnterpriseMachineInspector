@@ -285,6 +285,18 @@ def main():
     plan = subprocess.check_output([*command, "plan", "--profile", "network"], text=True, timeout=10)
     assert [entry["id"] for entry in json.loads(plan)] == ["06", "07", "10", "24", "27"]
 
+    iis = ["scan", "--module", "11", "--iis-folder", r"C:\Sites\EMI_TEST_ROOT"]
+    dry = subprocess.run([*command, *iis, "--iis-neighbor", r"C:\Sites\EMI_TEST_OTHER", "--dry-run"],
+                         capture_output=True, text=True, timeout=10)
+    assert dry.returncode == 0 and json.loads(dry.stdout)[0]["availability"] == "Partial"
+    assert "EMI_TEST_" not in dry.stdout
+    for extra in ([], ["--iis-neighbor", r"C:\Sites\EMI_TEST_ROOT", "--confirm-iis-metadata"]):
+        invalid = subprocess.run([*command, *iis, *extra], capture_output=True, text=True, timeout=10)
+        assert invalid.returncode == 2 and "EMI_TEST_" not in invalid.stderr
+    drive = subprocess.run([*command, "scan", "--module", "11", "--iis-folder", "C:\\", "--dry-run"],
+                           capture_output=True, text=True, timeout=10)
+    assert drive.returncode == 2
+
     print("Interactive menu and delivery evidence, input validation, redirected CLI behavior, and snapshot comparison passed.")
 
 

@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| IIS-FOLDER-NATIVE-01 | Jarvis | 2026-12-10 | src/EMI.Infrastructure.Windows/Collectors/11/WindowsIisFolderMetadataReader.cs, src/EMI.Console/{Program,ScopedIisFolderScan}.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs, tests/ConsoleMenuSmoke.py, docs/iis-config-source-workflow.md; shared DEVELOPMENT-STATUS.md | FS-19G and APP-16K paths, workflows and module ledger untouched. |
 
 
 
@@ -61,7 +60,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| IIS-FOLDER-NATIVE-01 | In progress | Add opt-in bounded Windows scanning for individually approved IIS application and adjacent folders | Explicit local roots, immediate entry metadata only, no recursion, config contents, live execution or release credit. |
+| IIS-FOLDER-NATIVE-01 | Verified (portable partial) | Add opt-in bounded Windows scan of separately approved local IIS folders | Reader uses the existing fixed-volume, no-reparse boundary; metadata totals only. Manual roots only, no installed IIS discovery, file contents or live execution. Windows CLI acceptance not yet run. |
 | WIN-23-SOURCES-01 | Verified (portable partial) | Execute installed KB inventory and update history as independent read-only inputs | Criterion 23.2 / M10B-03; expected acquisition errors remain source-specific and the sibling sample survives. No live sources, Windows Update calls, or native acceptance. |
 | IIS-11-CORRELATE-01 | Verified (portable partial) | Connect the explicitly approved normalized IIS runtime/log window to the standard scanner and reports | Criterion 11.7; denial preserves independent evidence and no approval means no log reporting. APP-16K/16.4 source discovery still open; no real IIS, logs or endpoints. |
 | IIS-11-ACCEPT-02 | Verified (criterion complete) | Verify bounded IIS shared-declaration, virtual-directory and SNI evidence on temporary Windows | Criterion 11.6 / M10B-07; [exact approved Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48524226104/job/149074595674) passed the native alternate topology and inert declaration check after cleanup. No active site, shared destination or TLS. |
@@ -1704,3 +1703,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | IIS-11-ACCEPT-02 | Verify IIS virtual directories, SNI and the independent shared-config declaration | [One-shot Windows CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48524226104/job/149074595674) confirmed two synthetic virtual directories and an SNI declaration through the alternate IIS configuration, projected a separate inert shared-file declaration and a directory-conflict case, and removed the fixtures. No effective shared configuration or TLS connection was assessed. |
 | 2026-12-10 | IIS-11-CORRELATE-01 | Publish approved-window correlation through Scanner and standard HTML/JSON | Release build, 2232 .NET assertions, console smoke and rubric passed. Six added scanner/report checks. No change to rubric: 187/232; source-consent handoff remains open. |
 | 2026-12-10 | WIN-23-SOURCES-01 | Isolate independent Windows Update source execution and prevent sibling data loss | Release clean, 2238 .NET assertions, console smoke and rubric passed. Six added checks verify separate denial, unsupported and I/O failure, cancellation, expiry and reversal. Native evidence remains open; 187/232 unchanged. |
+| 2026-12-10 | IIS-FOLDER-NATIVE-01 | Add an explicitly scoped real-folder metadata scan to the IIS CLI and standard report | Release clean, 2242 assertions, CLI dry-run/rejection smoke and rubric passed. Native CLI runtime and automatic installed IIS root discovery remain open; 187/232 unchanged. |

@@ -20,7 +20,13 @@ Report only separately supplied classifications for connection strings, user nam
 
 ## Site surroundings and security/development findings
 
-- Keep application roots and separately approved neighboring folders distinct. No drive-wide recursion, junction following, device paths, or access to outside directories follows from a site association. A native provider would require separate authorization; the shipped path accepts normalized in-memory evidence only.
+- Keep application roots and separately approved neighboring folders distinct. No drive-wide recursion, junction following, device paths, or access to outside directories follows from a site association. The supplied-evidence workflow accepts normalized in-memory evidence only. The separate opt-in CLI below requires each local folder to be explicitly listed and confirmed.
 - Record approved file-family indicators (JSON, XML configuration and text) independently of a filename. Deployment, backup and logging indicators suggest a folder purpose; mixed or missing hints stay mixed or unknown. Neither a name nor an extension demonstrates a backup, a deployed runtime, or a reachable site.
 - Configuration findings may summarize supplied indicators for declared connections and server references and credential handling without host names, addresses, user names, passwords, connection strings or file contents. The adapter does not extract those values.
 - Keep security and software-development observations separate. A backup indicator inside an application root warrants checking web exposure and moving backups; a supplied plaintext classification warrants review of secret storage; debug logging and mixed folder roles warrant deployment review. Access denial is "not assessed." Even when signals are available, do not report the site as safe or internet-exposed without separate evidence.
+
+## Opt-in inspection of real folders
+
+On Windows, run `emi scan --module 11 --iis-folder "C:\Sites\Portal" --iis-neighbor "C:\Sites\PortalBackup" --confirm-iis-metadata`. Supply each folder separately; proximity to a site does not approve any other path. Use `--dry-run` without confirmation to validate the input and plan without touching the directories. The scan limits input to eight explicit local folders and 128 immediate entries per folder, rejects drive roots and network paths, and opens directories through the existing pinned, no-reparse Windows boundary. It never opens child entries, walks subfolders, reads contents, or emits raw paths or names. A bounded or inaccessible folder is identified separately from an observed empty directory. Results go to the usual offline HTML/JSON report.
+
+This command does not query installed IIS for site roots, collect logs, or infer that a folder actually belongs to a site; the operator supplies each folder's role. It does not activate in the default scan. Native execution for this new CLI path still needs its own approved Windows fixture.

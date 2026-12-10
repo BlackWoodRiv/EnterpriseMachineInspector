@@ -3,12 +3,15 @@ using EMI.Application;
 using EMI.Application.Analysis;
 using EMI.Domain;
 using EMI.Reporting;
+using EMI.Infrastructure.Windows.Collectors;
+using EMI.Infrastructure.Windows.Security;
 
 internal static class IisTopologyCoverageTests
 {
     internal static void Run(Action<bool, string> check)
     {
         CheckApprovedFixture(check);
+        CheckNativeFolderMetadataContract(check);
         CheckApprovedConfigurationRoots(check).GetAwaiter().GetResult();
         CheckApprovedLocalConfiguration(check);
         CheckApprovedLogCorrelation(check);
@@ -51,6 +54,32 @@ internal static class IisTopologyCoverageTests
                 Enumerable.Repeat(pool, IisTopologyCoverage.MaximumPools + 1).ToArray(), [])
                 is { LimitExceeded: true, Sites: 0, Pools: 0 },
             "IIS topology: excessive inputs never yield partial totals");
+    }
+
+    private static void CheckNativeFolderMetadataContract(Action<bool, string> check)
+    {
+        var summary = WindowsIisFolderMetadataReader.Summarize(new([
+            new("appsettings.Production.json", 0), new("web.config", 0), new("custom.json", 0),
+            new("readme.txt", 0), new("runtime.dll", 0), new("runtime.log", 0), new("export.bak", 0),
+            new("Backup", FileAttributes.Directory), new("logs", FileAttributes.Directory),
+            new("publish", FileAttributes.Directory), new("ignored.bak", FileAttributes.ReparsePoint)
+        ], false));
+        check(summary == new IisMetadataSummary(2, 1, 1, 2, 2, 2, 1, false),
+            "Native folder metadata classifies files and directory hints without following reparse entries.");
+        var limited = WindowsIisFolderMetadataReader.Summarize(new(Enumerable.Repeat(
+            new WindowsDirectoryEntry("fixture.json", 0), 129).ToArray(), false));
+        check(limited is { OtherJson: 128, Limited: true },
+            "IIS metadata has a hard entry budget even if the listing exceeds it.");
+        check(WindowsIisFolderMetadataReader.TryNormalize(@"c:\Sites\Portal", out var local) &&
+            local == @"C:\Sites\Portal" &&
+            new[] { @"C:\", @"\\host\share", @"C:\Sites\..\Else", @"C:\%SITE%" }.All(path =>
+                !WindowsIisFolderMetadataReader.TryNormalize(path, out _)),
+            "IIS metadata rejects whole drives, network paths, ambiguous paths and expansion.");
+        var id = Guid.NewGuid();
+        var denied = new ScanOperationConsent(id, [], TimeProvider.System);
+        var folder = new IisMetadataFolder(@"C:\Sites\Portal", IisMetadataFolderRole.ApplicationRoot);
+        check(WindowsIisFolderMetadataReader.Read(denied, id, folder, default) is ("NotAuthorized", null),
+            "The native reader cannot acquire a directory handle without exact consent.");
     }
 
     private static void CheckApprovedFixture(Action<bool, string> check)
