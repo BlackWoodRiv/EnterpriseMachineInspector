@@ -27,7 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| DATA-DRIVE-PICKER-01 | Jarvis | 2026-12-10 | src/EMI.Console/{ConsoleMenu,DataDrivePicker}.cs, tests/ConsoleMenuSmoke.py, tests/EMI.Tests/{Program,DataDrivePickerTests}.cs, README.md; shared: DEVELOPMENT-STATUS.md | No collector, root authorization, workflow or native test scope changes. |
+| DATA-DRIVE-PICKER-01 | Jarvis | 2026-12-10 | src/EMI.Console/{ConsoleMenu,DataDrivePicker}.cs, tests/ConsoleMenuSmoke.py, tests/EMI.Tests/{Program,DataDrivePickerTests}.cs, tests/EMI.Tests/EMI.Tests.csproj (test reference only), README.md; shared: DEVELOPMENT-STATUS.md | No collector, root authorization, workflow or native test scope changes. |
 
 
 
