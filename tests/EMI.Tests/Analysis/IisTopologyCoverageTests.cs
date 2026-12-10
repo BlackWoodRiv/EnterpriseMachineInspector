@@ -534,6 +534,69 @@ internal static class IisTopologyCoverageTests
         }
         finally { reportDirectory.Delete(recursive: true); }
 
+        var approvedWindow = new ApprovedIisLogWindow(approval.Scope, approval.Snapshot, Guid.NewGuid(),
+            Guid.NewGuid(), Guid.NewGuid(), at.AddMinutes(-12), at.AddMinutes(-1));
+        var windowClaims = new SuppliedIisLogCorrelation(
+            new(approval.Scope, approval.Snapshot, approvedWindow.Site, approvedWindow.Pool, approvedWindow.LogSource,
+                at.AddMinutes(-5), SuppliedIisTopologyAssociation.Declared),
+            new(approval.Scope, approval.Snapshot, approvedWindow.Pool, at.AddMinutes(-4), IisWorkerSample.RunningObserved),
+            new(approvedWindow, new(LogAccessAttempt.Readable, LogFormatEvidence.Supported, LogWindowEvidence.Complete, 4)));
+
+        async Task<ScanReport> ScanCorrelation(ApprovedIisLogWindow? window, SuppliedIisLogCorrelation? claims)
+        {
+            var configured = approval with { ApprovedLogWindow = window };
+            var adapter = new ScopedIisConfigurationCollector(configured, (_, _) =>
+                ValueTask.FromResult(inputs with { LogCorrelation = claims }), clock);
+            return await new Scanner(new CollectorRegistry([adapter]), clock)
+                .ScanAsync("fixture", "custom", [adapter.Descriptor], default);
+        }
+        var correlated = await ScanCorrelation(approvedWindow, windowClaims);
+        var correlatedRows = correlated.Runs.Single().Result.Observations;
+        check(correlated.Status == RunStatus.Success &&
+            correlatedRows.Any(row => row.Field == "temporalCorrelation" && row.Value is "ComparableEvidenceInApprovedWindow") &&
+            correlatedRows.Any(row => row.Field == "observedWindowRecordCount" && row.Value is 4),
+            "Approved IIS correlation appears through the standard scanner with bounded complete log counts.");
+        var unapprovedCorrelation = await ScanCorrelation(null, windowClaims);
+        check(unapprovedCorrelation.Status == RunStatus.Success &&
+            unapprovedCorrelation.Runs.Single().Result.Observations.All(row => row.Entity != "iis.approvedCorrelation"),
+            "A caller cannot make IIS log correlation visible without an explicit approved window.");
+        var mismatchedApproval = await ScanCorrelation(approvedWindow with { Snapshot = Guid.NewGuid() }, windowClaims);
+        check(mismatchedApproval.Status == RunStatus.Partial &&
+            mismatchedApproval.Runs.Single().Result.Observations.Any(row =>
+                row.Field == "temporalCorrelation" && row.Value is "ScopeNotApproved") &&
+            mismatchedApproval.Runs.Single().Result.Observations.All(row => row.Field != "observedWindowRecordCount"),
+            "Foreign window approval does not grant aggregate log coverage.");
+        var deniedCorrelation = await ScanCorrelation(approvedWindow, windowClaims with
+        {
+            Log = new(approvedWindow, new(LogAccessAttempt.AccessDenied))
+        });
+        var deniedRows = deniedCorrelation.Runs.Single().Result.Observations;
+        check(deniedCorrelation.Status == RunStatus.Partial &&
+            deniedRows.Any(row => row.Field == "logWindowCoverage" && row.Value is "AccessDenied") &&
+            deniedRows.Any(row => row.Field == "workerObservationCoverage" && row.Value is "RunningObserved") &&
+            deniedRows.Any(row => row.Field == "observedEffectiveSource" && row.Value is "Local") &&
+            deniedRows.All(row => row.Field != "observedWindowRecordCount"),
+            "Log denial does not erase IIS worker or effective-configuration observations.");
+        var missingClaims = await ScanCorrelation(approvedWindow, null);
+        check(missingClaims.Status == RunStatus.Partial && missingClaims.Runs.Single().Result.Observations.Any(row =>
+                row.Field == "logWindowCoverage" && row.Value is "NotCollected"),
+            "A valid approval alone is not evidence that a log was collected.");
+        var bundle = Directory.CreateTempSubdirectory("emi-approved-scanned-iis-window-");
+        try
+        {
+            ReportWriter.Write(correlated, bundle);
+            var valid = ReportValidator.LoadSnapshot(bundle);
+            string html = File.ReadAllText(Path.Combine(bundle.FullName, "index.html"));
+            string json = JsonSerializer.Serialize(valid.Report, ReportWriter.Json);
+            check(valid.Validation.Valid && html.Contains("ComparableEvidenceInApprovedWindow", StringComparison.Ordinal) &&
+                json.Contains("observedWindowRecordCount", StringComparison.Ordinal) &&
+                new[] { approvedWindow.Scope, approvedWindow.Snapshot, approvedWindow.Site, approvedWindow.Pool, approvedWindow.LogSource }
+                    .All(id => !html.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
+                        !json.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase)),
+                "Standard IIS HTML and JSON include normalized correlation, not raw source identifiers.");
+        }
+        finally { bundle.Delete(recursive: true); }
+
         var unregistered = new Scanner(new CollectorRegistry([]), clock);
         var defaultScan = await unregistered.ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
         check(defaultScan.Runs.Single().Result.Status == RunStatus.NotSupported && calls == 1,

@@ -18,7 +18,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| IIS-11-CORRELATE-01 | Jarvis | 2026-12-10 | src/EMI.Application/Analysis/ScopedIisConfigurationCollector.cs, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs; shared DEVELOPMENT-STATUS.md | APP-16K paths and module ledger untouched. |
 
 
 
@@ -61,7 +60,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| IIS-11-CORRELATE-01 | In progress | Expose exact approved IIS topology, runtime and aggregate log-window correlation through Scanner | Criterion 11.7; inert observations only, no source discovery, no real IIS/logs, no clearance of 16.4 dependency. |
+| IIS-11-CORRELATE-01 | Verified (portable partial) | Connect the explicitly approved normalized IIS runtime/log window to the standard scanner and reports | Criterion 11.7; denial preserves independent evidence and no approval means no log reporting. APP-16K/16.4 source discovery still open; no real IIS, logs or endpoints. |
 | IIS-11-ACCEPT-02 | Verified (criterion complete) | Verify bounded IIS shared-declaration, virtual-directory and SNI evidence on temporary Windows | Criterion 11.6 / M10B-07; [exact approved Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48524226104/job/149074595674) passed the native alternate topology and inert declaration check after cleanup. No active site, shared destination or TLS. |
 | IIS-11-SHARED-01 | Verified (portable partial) | Report the declared shared-configuration flag separately from virtual-directory conflicts, SNI and effective observations | Criterion 11.6; 13 new scanner/report checks passed. Inert supplied XML only; no destination inspection, credentials, network or installed configuration. Native acceptance remains open. |
 | IIS-11-ACCEPT-01 | Verified (criterion complete) | Verify installed IIS role and explicit versus inherited effective settings through the standard scanner | Criterion 11.3 / W100-039/040; [exact one-time Windows acceptance](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48522651028/job/149069122355) passed both scanner and cleanup markers. Only owned, unregistered alternate configuration. No live site, shared configuration, default scanner provider or full native claim. Never rerun. |
@@ -1700,3 +1699,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | C40-21B | Summarize supplied local TCP and UDP binding and ownership categories | Release clean, 2068 portable assertions passed. Validated restricted HTML/JSON admits aggregate counts only; denied, foreign and conflicting tables expose no results and preserve independent protocol coverage. W100-026 requires expressly approved disposable Windows endpoint and ownership evidence. No address, port, PID or network activity; 183/232 unchanged. |
 | 2026-12-10 | IIS-11-SHARED-01 | Integrate the inert shared-configuration declaration into IIS scanner evidence | Release clean, 2226 .NET assertions, console smoke and rubric validation passed. Standard HTML and JSON retain outcomes without destination data. Windows acceptance remains open; 186/232 unchanged. |
 | 2026-12-10 | IIS-11-ACCEPT-02 | Verify IIS virtual directories, SNI and the independent shared-config declaration | [One-shot Windows CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48524226104/job/149074595674) confirmed two synthetic virtual directories and an SNI declaration through the alternate IIS configuration, projected a separate inert shared-file declaration and a directory-conflict case, and removed the fixtures. No effective shared configuration or TLS connection was assessed. |
+| 2026-12-10 | IIS-11-CORRELATE-01 | Publish approved-window correlation through Scanner and standard HTML/JSON | Release build, 2232 .NET assertions, console smoke and rubric passed. Six added scanner/report checks. No change to rubric: 187/232; source-consent handoff remains open. |

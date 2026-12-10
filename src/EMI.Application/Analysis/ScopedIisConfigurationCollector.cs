@@ -6,6 +6,7 @@ namespace EMI.Application.Analysis;
 public readonly record struct IisConfigurationCollectionScope(Guid Scope, Guid Snapshot, Guid ServerReference, DateTimeOffset ExpiresAt)
 {
     public DateTimeOffset? StartsAt { get; init; }
+    public ApprovedIisLogWindow? ApprovedLogWindow { get; init; }
     public IReadOnlyList<ApprovedIisFolderContext>? ApprovedFolderContext { get; init; }
 }
 /// <summary>Inert caller-supplied local topology XML. Never a path or a request to load IIS configuration.</summary>
@@ -13,6 +14,10 @@ public readonly record struct SuppliedIisInertTopology(string? Xml);
 
 /// <summary>Inert caller-supplied redirection declaration, independent of topology and effective state.</summary>
 public readonly record struct SuppliedIisInertSharedConfiguration(string? Xml);
+
+/// <summary>Normalized declarations, worker observations and aggregate counts; never raw log content.</summary>
+public readonly record struct SuppliedIisLogCorrelation(
+    SuppliedIisTopologyLink? Topology, SuppliedIisRuntimeSample? Runtime, SuppliedIisLogWindow? Log);
 
 public readonly record struct SuppliedIisConfigurationInputs(
     SuppliedIisObservation<IisInstallationEvidence>? Role,
@@ -24,6 +29,7 @@ public readonly record struct SuppliedIisConfigurationInputs(
     public SuppliedIisObservation<SuppliedIisAutoStartDeclaration>? AutoStartDeclaration { get; init; }
     public SuppliedIisObservation<SuppliedIisAutoStartRead>? EffectiveAutoStart { get; init; }
     public SuppliedIisFolderContextSnapshot? FolderContext { get; init; }
+    public SuppliedIisLogCorrelation? LogCorrelation { get; init; }
 }
 
 /// <summary>Adapts an explicitly supplied normalized provider to the standard scanner.
@@ -91,6 +97,22 @@ public sealed class ScopedIisConfigurationCollector(
             configuration = new(declared ? configuration.Status : RunStatus.Partial,
                 configuration.Coverage + " Shared configuration evidence describes only the declaration; no destination was accessed.",
                 configuration.Observations.Append(observation).ToArray(), configuration.ErrorCode);
+        }
+        if (approval.ApprovedLogWindow is { } window)
+        {
+            var claims = supplied.LogCorrelation.GetValueOrDefault();
+            var correlation = window.Scope == approval.Scope && window.Snapshot == approval.Snapshot
+                ? ApprovedIisLogWindowReport.Project(window, completed, claims.Topology, claims.Runtime, claims.Log)
+                : new Collection(RunStatus.Partial, "The IIS correlation scope or snapshot did not match.", [],
+                    "IisLogWindowScopeNotApproved");
+            var correlationRows = correlation.ErrorCode is null ? correlation.Observations :
+                new[] { new Observation("iis.approvedCorrelation", "temporalCorrelation", "ScopeNotApproved",
+                    "Approved supplied IIS log window", completed.ToUniversalTime(),
+                    EvidenceType: "Inferred", Classification: DataClassification.Restricted) };
+            configuration = new(configuration.Status == RunStatus.Success && correlation.Status == RunStatus.Success
+                    ? RunStatus.Success : RunStatus.Partial,
+                configuration.Coverage + " " + correlation.Coverage,
+                configuration.Observations.Concat(correlationRows).ToArray(), configuration.ErrorCode);
         }
         if (supplied.LocalTopology is not { } topology)
             return configuration;
