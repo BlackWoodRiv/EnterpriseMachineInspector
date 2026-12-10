@@ -65,9 +65,14 @@ def test_menu(command, *, progress_eof=False):
         enter("1")
         full_prompt = expect("Profile number (Enter for quick, 0 to cancel):")
         assert "Full scan" in full_prompt and "all 40 catalog modules" in full_prompt
-        assert "does not enable special file or drive scans" in full_prompt
+        assert "data roots you explicitly select and confirm" in full_prompt
         enter("2")
         expect("Full scan covers the catalog, not the entire disk")
+        expect("Data drive or folder (blank to finish):")
+        enter(r"D:\FullFixture")
+        expect("Data drive or folder (blank to finish):")
+        enter("")
+        expect("Confirming below includes metadata-only inventory")
         expect("Start this local read-only scan?")
         enter("n")
         expect("Select an option:")
@@ -400,6 +405,15 @@ def main():
                  ["--data-root", r"E:\Recovery", "--dry-run"]):
         invalid_data = subprocess.run([*command, *data, *tail], capture_output=True, text=True, timeout=10)
         assert invalid_data.returncode == 2, "Unconfirmed, overlapping, and protected paths must be rejected"
+    combined = ["scan", "--profile", "full", "--data-root", "D:\\"]
+    full_plan = subprocess.run([*command, *combined, "--dry-run"], capture_output=True, text=True, timeout=10)
+    assert full_plan.returncode == 0
+    full_rows = {row["id"]: row for row in json.loads(full_plan.stdout)}
+    assert len(full_rows) == 40 and full_rows["19"]["availability"] == "Partial"
+    assert full_rows["01"]["availability"] == "Partial" and full_rows["40"]["availability"] == "NotSupported"
+    for arguments in (combined, ["scan", "--profile", "quick", "--data-root", "D:\\", "--dry-run"]):
+        refused = subprocess.run([*command, *arguments], capture_output=True, text=True, timeout=10)
+        assert refused.returncode == 2, "Full without confirmation and unsupported profiles are rejected"
     default_data = subprocess.run([*command, "scan", "--module", "19", "--dry-run"], capture_output=True,
                                   text=True, timeout=10)
     assert json.loads(default_data.stdout)[0]["availability"] == "NotSupported", "Default scans must not enable inventory"

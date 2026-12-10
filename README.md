@@ -59,6 +59,12 @@ For all 40 modules and exact evidence, see [Project status](docs/project-status.
 2. **Collect.** The scanner runs the available read-only collectors using the current Windows identity. A failed, denied or unsupported module is not silently treated as a successful read.
 3. **Write.** A fresh report folder contains `index.html`, versioned [`summary.json`](schemas/summary-0.1.0.schema.json), `manifest.json`, and `checksums.sha256`. Open the HTML from that folder; updating EMI does not update old HTML in place.
 4. **Explore.** Use the sidebar to select a module or the separate **Files & folders** view (Module 19). **Scan overview** shows recorded execution, not a health score. **Machine inventory**, **Drive capacity**, and **Network & IP** summarize observed CPU/RAM, per-letter capacity and usage, and recorded interface/IP details. Search across all rows within a grid and use its page controls; module evidence and findings also have status filters.
+
+To include file and folder metadata in the same **Full** report, select the optional data roots in the interactive menu and confirm the scan. The console displays per-root entries examined plus counted files and folders; there is no claimed completion percentage for a tree of unknown size. With no roots selected, Full does not enumerate file and folder trees. Option 7 remains available as a standalone Module 19 scan.
+
+```powershell
+.\emi.exe scan --profile full --data-root D:\Data --confirm-data-metadata
+```
 4. **Review and validate.** Use the offline dashboard to jump to a module, search evidence within it, or filter configuration findings by category and evidence state. Details stay closed until opened. Review, comparison and export can use an existing verified bundle without rescanning the machine.
 
 ```powershell

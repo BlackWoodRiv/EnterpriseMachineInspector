@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| DATA-FULL-PROGRESS-01 | Jarvis | 2026-12-10 | src/EMI.Console/{Program,ConsoleMenu,ConsoleScanDisplay,ScopedDataMetadataScan}.cs, src/EMI.Infrastructure.Windows/Collectors/19/{WindowsDataMetadataInventory,WindowsFileTraversal}.cs (progress hook only, no FS-19G policy change), tests/ConsoleMenuSmoke.py, tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs (data count assertions only), README.md; shared: DEVELOPMENT-STATUS.md | No collector scope expansion, protected subtree policy edits, or new native fixture. |
 
 
 
@@ -70,7 +69,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| DATA-FULL-PROGRESS-01 | In progress | Include explicitly approved Module 19 roots in the Full profile and show true entry/file/folder progress | No unapproved roots, content reads, native dispatch or new filesystem scope. |
+| DATA-FULL-PROGRESS-01 | Verified (portable partial) | Include explicitly approved Module 19 roots in the Full profile and show true entry/file/folder progress | No unapproved roots, content reads, native dispatch or new filesystem scope. |
 | REPORT-GLASS-DASHBOARD-01 | Verified (portable and Chromium) | Rebuild offline HTML as a glass dashboard with hardware, volume and network views, module navigation and paged search | Existing permitted evidence only; JSON and collector scope unchanged. |
 | APP-12-IIS-ROOT-EVIDENCE-02 | Verified (portable partial) | Associate already-observed scoped IIS marker counts with distinct approved Module 12 declarations | Criterion 12.2; distinguish observed zero, partial, denied, conflicting and unavailable evidence. No repeat folder read or inferred installation; H39 native acceptance still open. |
 | CONSOLE-UX-PROGRESS-01 | Verified (portable partial) | Add numbered profiles, terminal styling and real collection/report progress | Actual scanner counts, separate report-generation stage, explicit full-scan scope, NO_COLOR fallback; scripted output and report schema unchanged. |
@@ -1751,3 +1750,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | CONSOLE-UX-PROGRESS-01 | Redesign interactive scan choice and show actual processing and report stages | Release clean, 2265 .NET assertions, colored/plain terminal and full-scan decline fixtures, CLI smoke and rubric passed. No native scan executed; 187/232 unchanged. |
 | 2026-12-10 | APP-12-IIS-ROOT-EVIDENCE-02 | Bridge existing authorized IIS folder metadata into Module 12 without another native read | Release clean, 2268 .NET assertions, console smoke and rubric passed. Only sanitized counts appear; shared-root markers cannot verify app identities. No new native run, 187/232 unchanged. |
 | 2026-12-10 | REPORT-GLASS-DASHBOARD-01 | Rebuild offline HTML with a module sidebar, focused Module 19 view, typed hardware/storage/network summaries, and searchable paged grids | Release, 2269 portable assertions and desktop/mobile Chromium with no-script, print, offline CSP and keyboard checks passed. No added collector, scope, or JSON changes; 187/232 unchanged. |
+| 2026-12-10 | DATA-FULL-PROGRESS-01 | Include confirmed data roots as Module 19 in one Full report and show bounded entry/file/folder progress | Release and 2271 portable assertions passed. No automatic root discovery, file contents, new native fixtures or changed rubric. Exact combined native Windows execution remains unverified. |

@@ -36,6 +36,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
       emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] [--iis-peer-parent LOCAL_DIRECTORY] [--iis-topology-stdin] --confirm-iis-metadata [--confirm-iis-config-content] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 19 --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --profile full --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--output EXISTING_LOCAL_DIRECTORY]
       emi inspect-config --format json|xml|text [--output EXISTING_LOCAL_DIRECTORY]
       emi inspect-config --list-rules
       emi validate --report DIRECTORY
@@ -243,11 +244,11 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                     WindowsIisFolderMetadataReader.IsDirectParent(parent.Path, app.Path))) ||
             (!dryRun && !confirmIisMetadata)))
         return InvalidArguments();
+    bool scopedDataPlan = modules is ["19"] && profile is null ||
+        profile == "full" && modules.Count == 0;
     if (confirmDataMetadata && dataRoots.Count == 0 || dataRoots.Count > 0 &&
-        (modules is not ["19"] || profile is not null || iisFolders.Count > 0 || (!dryRun && !confirmDataMetadata)))
+        (!scopedDataPlan || iisFolders.Count > 0 || (!dryRun && !confirmDataMetadata)))
         return InvalidArguments();
-    if (dataRoots.Count > 0 && !dryRun)
-        registry = new CollectorRegistry([new ScopedDataMetadataScan(dataRoots, TimeProvider.System)]);
 
     IisFolderHintSelection? iisHints = null;
     if (iisTopologyStdin)
@@ -301,7 +302,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             return new
             {
                 descriptor.Id, descriptor.Name, descriptor.Version,
-                availability = registered is null && iisFolders.Count == 0 && dataRoots.Count == 0 ? "NotSupported" : "Partial"
+                availability = registered is not null || iisFolders.Count > 0 ||
+                    module.Id == "19" && dataRoots.Count > 0 ? "Partial" : "NotSupported"
             };
         });
         if (interactive)
@@ -329,11 +331,18 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     try
     {
         var parent = ValidateOutputParent(output ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
-        var scanner = new Scanner(registry, TimeProvider.System);
         ScanReport report;
         DirectoryInfo destination;
         await using (var display = interactive ? new ConsoleScanDisplay() : null)
         {
+            if (dataRoots.Count > 0)
+            {
+                var scopedData = new ScopedDataMetadataScan(dataRoots, TimeProvider.System,
+                    display is null ? null : display.FileInventoryProgress);
+                registry = new CollectorRegistry(Catalog.All.Where(item => item.Id != "19")
+                    .Select(item => registry.Find(item.Id)).OfType<EMI.Abstractions.ICollector>().Append(scopedData));
+            }
+            var scanner = new Scanner(registry, TimeProvider.System);
             display?.SetStage("Collecting local inventory...");
             report = await scanner.ScanAsync(MachineId(), selectedProfile, plan, cancellation.Token,
                 display is null ? null : display.CollectionProgress);

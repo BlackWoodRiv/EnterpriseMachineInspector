@@ -31,7 +31,8 @@ internal static class WindowsFileTraversal
     /// </summary>
     internal static FileTraversalResult Walk(
         Func<string, int, CancellationToken, IEnumerable<FileTraversalEntry>> enumerate,
-        int maximumDepth, int maximumEntries, CancellationToken cancellationToken)
+        int maximumDepth, int maximumEntries, CancellationToken cancellationToken,
+        Action<DataMetadataProgress>? progress = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumDepth);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumEntries);
@@ -39,6 +40,7 @@ internal static class WindowsFileTraversal
         var pending = new Queue<(string Path, int EntryDepth)>();
         pending.Enqueue((string.Empty, 1));
         var entries = new List<FileTraversalObservation>();
+        int files = 0, folders = 0;
         int examined = 0, unreadable = 0, rejected = 0, reparse = 0, depthLimited = 0;
 
         while (examined < maximumEntries && pending.TryDequeue(out var directory))
@@ -59,6 +61,7 @@ internal static class WindowsFileTraversal
                     if (!WindowsFileScope.IsSafeComponent(entry.Name))
                     {
                         rejected++;
+                        NotifyProgress();
                         continue;
                     }
 
@@ -70,11 +73,14 @@ internal static class WindowsFileTraversal
                     }
                     else if (entry.IsDirectory)
                     {
+                        folders++;
                         if (directory.EntryDepth == maximumDepth)
                             depthLimited++;
                         else
                             pending.Enqueue((path, directory.EntryDepth + 1));
                     }
+                    else files++;
+                    NotifyProgress();
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
@@ -84,7 +90,14 @@ internal static class WindowsFileTraversal
         }
 
         cancellationToken.ThrowIfCancellationRequested();
+        if (examined == 0 || examined % 128 != 0)
+            progress?.Invoke(new(examined, files, folders));
         // Reaching the cap leaves coverage uncertain without another provider read.
         return new(entries, examined, unreadable, rejected, reparse, depthLimited, examined == maximumEntries);
+
+        void NotifyProgress()
+        {
+            if (examined % 128 == 0) progress?.Invoke(new(examined, files, folders));
+        }
     }
 }

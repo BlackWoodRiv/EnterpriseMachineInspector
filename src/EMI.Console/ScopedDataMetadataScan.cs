@@ -3,25 +3,23 @@ using EMI.Application;
 using EMI.Domain;
 using EMI.Infrastructure.Windows.Collectors;
 
+internal readonly record struct FileInventoryProgress(int Root, int Total, DataMetadataProgress? Counts, string? Outcome);
+
 internal sealed class ScopedDataMetadataScan : ICollector
 {
     private readonly Guid operation = Guid.NewGuid();
     private readonly IReadOnlyList<string> roots;
-    private readonly ScanOperationConsent consent;
+    private readonly Action<FileInventoryProgress>? progress;
     private readonly TimeProvider time;
 
-    public ScopedDataMetadataScan(IReadOnlyList<string> roots, TimeProvider time)
+    public ScopedDataMetadataScan(IReadOnlyList<string> roots, TimeProvider time,
+        Action<FileInventoryProgress>? progress = null)
     {
         if (roots.Count is < 1 or > WindowsDataMetadataInventory.MaximumRoots)
             throw new ArgumentException("Expected a bounded set of expressly approved data roots.");
         this.roots = Array.AsReadOnly(roots.ToArray());
         this.time = time;
-        var now = time.GetUtcNow();
-        consent = new ScanOperationConsent(operation, this.roots.Select(root =>
-        {
-            var request = WindowsDataMetadataInventory.Request(operation, root);
-            return new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, now, now.AddMinutes(1));
-        }), time);
+        this.progress = progress;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("19", "File system");
@@ -33,7 +31,16 @@ internal sealed class ScopedDataMetadataScan : ICollector
         for (int i = 0; i < roots.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var (coverage, summary) = WindowsDataMetadataInventory.Read(consent, operation, roots[i], cancellationToken);
+            int rootNumber = i + 1;
+            var now = time.GetUtcNow();
+            var request = WindowsDataMetadataInventory.Request(operation, roots[i]);
+            var consent = new ScanOperationConsent(operation,
+                [new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, now, now.AddMinutes(1))], time);
+            progress?.Invoke(new(rootNumber, roots.Count, null, null));
+            var (coverage, summary) = WindowsDataMetadataInventory.Read(consent, operation, roots[i], cancellationToken,
+                progress is null ? null : counts => progress(new(rootNumber, roots.Count, counts, null)));
+            progress?.Invoke(new(rootNumber, roots.Count,
+                summary is null ? null : new(summary.Examined, summary.Files, summary.Folders), coverage));
             var entity = FormattableString.Invariant($"fileSystem.dataScope.{i + 1}");
             var captured = time.GetUtcNow();
             Add("dataInventoryCoverage", coverage);

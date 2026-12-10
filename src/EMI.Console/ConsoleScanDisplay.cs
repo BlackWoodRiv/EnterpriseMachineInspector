@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using EMI.Application;
 
 internal static class ConsoleTheme
@@ -31,6 +32,7 @@ internal sealed class ConsoleScanDisplay : IAsyncDisposable
     private int frame;
     private int lastWidth;
     private bool disabled;
+    private long lastFileUpdate;
 
     internal ConsoleScanDisplay() => timer = animated ? AnimateAsync() : null;
 
@@ -41,6 +43,37 @@ internal sealed class ConsoleScanDisplay : IAsyncDisposable
                 $"Collecting local inventory [{progress.Processed}/{progress.Total} processed] - {module}"));
         else
             SetStage(FormattableString.Invariant($"Collection ended [{progress.Processed}/{progress.Total} processed]."));
+    }
+
+    internal void FileInventoryProgress(FileInventoryProgress progress)
+    {
+        string prefix = FormattableString.Invariant($"File and folder inventory [{progress.Root}/{progress.Total}]");
+        if (progress.Counts is { } counts)
+            prefix += FormattableString.Invariant($" · {counts.Examined:N0} examined · {counts.Files:N0} files · {counts.Folders:N0} folders");
+        if (progress.Outcome is { } result)
+        {
+            SetStage(prefix + " · " + result);
+            return;
+        }
+        if (progress.Counts is null)
+        {
+            lastFileUpdate = Stopwatch.GetTimestamp();
+            SetStage(prefix + " · checking approved scope");
+            return;
+        }
+        lock (gate)
+        {
+            if (animated)
+            {
+                stage = prefix;
+                RenderLine();
+            }
+            else if (Stopwatch.GetElapsedTime(lastFileUpdate) >= TimeSpan.FromSeconds(1))
+            {
+                lastFileUpdate = Stopwatch.GetTimestamp();
+                SetStage(prefix);
+            }
+        }
     }
 
     internal void SetStage(string value)
@@ -74,7 +107,7 @@ internal sealed class ConsoleScanDisplay : IAsyncDisposable
             int terminalWidth = Console.WindowWidth;
             int width = terminalWidth <= 0 ? 72 : Math.Max(0, Math.Min(terminalWidth - 1, 96));
             if (width < 12) return;
-            string line = $" {Spinner[frame++ % Spinner.Length]}  Working...";
+            string line = $" {Spinner[frame++ % Spinner.Length]}  {stage}";
             if (line.Length > width) line = line[..width];
             Console.Write("\r" + line.PadRight(Math.Min(Math.Max(lastWidth, line.Length), width)));
             lastWidth = line.Length;

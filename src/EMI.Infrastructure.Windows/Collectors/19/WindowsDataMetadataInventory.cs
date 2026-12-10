@@ -4,6 +4,8 @@ using EMI.Infrastructure.Windows.Security;
 
 namespace EMI.Infrastructure.Windows.Collectors;
 
+public readonly record struct DataMetadataProgress(int Examined, int Files, int Folders);
+
 public sealed record DataMetadataSummary(int Examined, int Files, int Folders, int UnreadableDirectories,
     int RejectedNames, int SkippedReparsePoints, int ProtectedEntries, int DepthLimitedDirectories,
     bool EntryLimitReached, IReadOnlyList<IisEntryPurposeCount> PurposeCounts)
@@ -39,7 +41,7 @@ public static class WindowsDataMetadataInventory
     }
 
     public static (string Coverage, DataMetadataSummary? Summary) Read(IScopedOperationAuthorizer authorizer,
-        Guid operation, string root, CancellationToken token)
+        Guid operation, string root, CancellationToken token, Action<DataMetadataProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(authorizer);
         token.ThrowIfCancellationRequested();
@@ -53,7 +55,7 @@ public static class WindowsDataMetadataInventory
             using var boundary = WindowsDirectoryBoundary.OpenApprovedDataRoot(canonical);
             if (boundary is null) return ("WindowsVolumeExcluded", null);
             var result = Summarize((relative, limit, ct) => boundary.ReadEntriesBelow(relative, limit, ct).Entries,
-                MaximumDepth, MaximumEntries, token);
+                MaximumDepth, MaximumEntries, token, progress);
             return (result.CoverageLimited ? "PartialCoverage" : "CompletedWithinScope", result);
         }
         catch (UnauthorizedAccessException) { return ("AccessDenied", null); }
@@ -64,13 +66,14 @@ public static class WindowsDataMetadataInventory
     /// <summary>Maps a bounded metadata provider to counts; no source names or paths can leave this method.</summary>
     public static DataMetadataSummary Summarize(
         Func<string, int, CancellationToken, IEnumerable<WindowsDirectoryEntry>> enumerate,
-        int maximumDepth, int maximumEntries, CancellationToken token = default)
+        int maximumDepth, int maximumEntries, CancellationToken token = default,
+        Action<DataMetadataProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(enumerate);
         if (maximumDepth is < 1 or > MaximumDepth || maximumEntries is < 1 or > MaximumEntries)
             throw new ArgumentOutOfRangeException(nameof(maximumEntries), "Expected bounded traversal limits.");
         int protectedCount = 0;
-        var sample = WindowsFileTraversal.Walk((path, limit, ct) => Guarded(path, limit, ct), maximumDepth, maximumEntries, token);
+        var sample = WindowsFileTraversal.Walk((path, limit, ct) => Guarded(path, limit, ct), maximumDepth, maximumEntries, token, progress);
         int files = 0, folders = 0;
         var counts = new Dictionary<IisEntryPurpose, (int Files, int Folders)>();
         foreach (var row in sample.Entries)

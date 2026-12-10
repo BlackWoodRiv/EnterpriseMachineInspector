@@ -216,7 +216,17 @@ internal static class IisTopologyCoverageTests
             };
         }
 
-        var sample = WindowsDataMetadataInventory.Summarize(List, 4, 20);
+        var progress = new List<DataMetadataProgress>();
+        var sample = WindowsDataMetadataInventory.Summarize(List, 4, 20, progress: progress.Add);
+        check(progress.SequenceEqual([new DataMetadataProgress(6, 2, 2)]),
+            "Final progress reports examined entries separately from counted files and folders, with no names.");
+        var batched = new List<DataMetadataProgress>();
+        var larger = WindowsDataMetadataInventory.Summarize((_, _, _) => Enumerable.Range(1, 257)
+            .Select(i => new WindowsDirectoryEntry($"fixture-{i}.txt", 0)), 1, 257, progress: batched.Add);
+        check(larger.Examined == 257 && batched.SequenceEqual([
+                new DataMetadataProgress(128, 128, 0), new DataMetadataProgress(256, 256, 0),
+                new DataMetadataProgress(257, 257, 0)]),
+            "File progress updates while the traversal is still processing entries and agrees with the final summary.");
         check(calls.SequenceEqual(["", "APP_CANARY", "DENIED_CANARY"]) &&
             sample is { Examined: 6, Files: 2, Folders: 2, ProtectedEntries: 1, UnreadableDirectories: 1,
                 SkippedReparsePoints: 1, RejectedNames: 0, CoverageLimited: true } &&

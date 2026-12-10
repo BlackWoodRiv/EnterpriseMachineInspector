@@ -88,7 +88,7 @@ internal static class ConsoleMenu
                 profile == "full" ? ConsoleColor.Yellow : ConsoleColor.Cyan);
         }
         Console.WriteLine("Full scan selects all 40 catalog modules. It runs available read-only collectors and labels unsupported or denied coverage.");
-        Console.WriteLine("Full does not enable special file or drive scans, network probes, or extra permissions.");
+        Console.WriteLine("Full can include the data roots you explicitly select and confirm. It does not enable network probes or extra permissions.");
         Console.Write("Profile number (Enter for quick, 0 to cancel): ");
         var input = Console.ReadLine()?.Trim();
         if (input is null or "0") return null;
@@ -120,17 +120,10 @@ internal static class ConsoleMenu
         Console.WriteLine(FormattableString.Invariant(
             $"Module 19 - Data drive inspection: {WindowsDataMetadataInventory.MaximumEntries:N0} entries and {WindowsDataMetadataInventory.MaximumDepth} levels at most per selected root."));
         Console.WriteLine("Windows volume, links and protected folders are excluded. File contents are never opened.");
-        var selection = new List<string> { "--module", "19" };
-        for (int i = 0; i < WindowsDataMetadataInventory.MaximumRoots; i++)
-        {
-            Console.Write("Data drive or folder (blank to finish): ");
-            string? path = Console.ReadLine()?.Trim();
-            if (path is null) return;
-            if (path.Length == 0) break;
-            selection.Add("--data-root");
-            selection.Add(path);
-        }
-        if (selection.Count == 2 || await runCommand(["scan", .. selection, "--dry-run"], true) != 0)
+        string[]? roots = ReadDataRoots();
+        if (roots is not { Length: > 0 }) return;
+        string[] selection = ["--module", "19", .. roots];
+        if (await runCommand(["scan", .. selection, "--dry-run"], true) != 0)
             return;
         Console.Write("Start metadata-only inspection of these data roots? [y/N]: ");
         if (!string.Equals(Console.ReadLine()?.Trim(), "y", StringComparison.OrdinalIgnoreCase))
@@ -143,13 +136,41 @@ internal static class ConsoleMenu
             : ["scan", .. selection, "--confirm-data-metadata", "--output", output], true);
     }
 
+    private static string[]? ReadDataRoots()
+    {
+        var selection = new List<string>();
+        for (int i = 0; i < WindowsDataMetadataInventory.MaximumRoots; i++)
+        {
+            Console.Write("Data drive or folder (blank to finish): ");
+            string? path = Console.ReadLine()?.Trim();
+            if (path is null) return null;
+            if (path.Length == 0) break;
+            selection.Add("--data-root");
+            selection.Add(path);
+        }
+        return selection.ToArray();
+    }
+
     private static async Task ConfirmAndScanAsync(Func<string[], bool, Task<int>> runCommand, string[] selection)
     {
         if (await runCommand(["plan", .. selection], true) != 0)
             return;
 
+        bool includeData = false;
         if (selection is ["--profile", "full"])
+        {
             ConsoleTheme.WriteLine("Full scan covers the catalog, not the entire disk or every system capability.", ConsoleColor.Yellow);
+            Console.WriteLine("Optional file and folder inventory: only selected non-Windows data roots; no contents. Leave blank to skip.");
+            var roots = ReadDataRoots();
+            if (roots is null) return;
+            if (roots.Length > 0)
+            {
+                selection = [.. selection, .. roots];
+                if (await runCommand(["scan", .. selection, "--dry-run"], true) != 0) return;
+                includeData = true;
+                Console.WriteLine("Confirming below includes metadata-only inventory of those selected roots in this Full scan.");
+            }
+        }
         Console.Write("Start this local read-only scan? [y/N]: ");
         if (!string.Equals(Console.ReadLine()?.Trim(), "y", StringComparison.OrdinalIgnoreCase))
             return;
@@ -159,6 +180,7 @@ internal static class ConsoleMenu
         if (output is null)
             return;
 
+        if (includeData) selection = [.. selection, "--confirm-data-metadata"];
         await runCommand(output.Length == 0 ? ["scan", .. selection] : ["scan", .. selection, "--output", output],
             true);
     }
