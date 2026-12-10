@@ -13,6 +13,7 @@ internal static class WindowsOsTests
         var now = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
         await CheckApprovedServicingAsync(check);
         CheckScopedSupplementalInventory(check);
+        CheckApprovedRecoveryEvidence(check);
         var installTime = now.AddDays(-30);
         var runtime = new WindowsOsCollector.RuntimeSnapshot(new Version(10, 0, 26100), Architecture.X64,
             345_678, now, 2);
@@ -185,6 +186,56 @@ internal static class WindowsOsTests
             check(reads == 1, "Cancellation prevents further OS registry reads");
         }
     }
+    private static void CheckApprovedRecoveryEvidence(Action<bool, string> check)
+    {
+        var scope = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        const RecoverySourceCoverage observed = RecoverySourceCoverage.Observed;
+        var configured = new SuppliedRecoveryObservation<bool>(scope, snapshot, now, observed, false);
+        var available = new SuppliedRecoveryObservation<RecoveryAvailability>(scope, snapshot, now, observed,
+            RecoveryAvailability.Available);
+        Collection Project(SuppliedRecoveryObservation<bool>? config,
+            SuppliedRecoveryObservation<RecoveryAvailability>? state) =>
+            ApprovedOsRecoveryReport.Project(scope, snapshot, now.AddHours(-1), now, config, state);
+        static Observation Get(Collection report, string field) => report.Observations.Single(row => row.Field == field);
+
+        var valid = Project(configured, available);
+        var unavailable = Project(configured with { Value = true }, available with { Value = RecoveryAvailability.Unavailable });
+        check(valid.Status == RunStatus.Success && Get(valid, "configuredEnabled") is
+            { Value: false, EvidenceType: "Configured" } &&
+            Get(valid, "observedAvailability") is { Value: "Available", EvidenceType: "Observed" } &&
+            Get(valid, "comparison").Value is "DisabledAndObservedAvailable" &&
+            Get(unavailable, "comparison").Value is "EnabledAndObservedUnavailable",
+            "Configuration is kept independent from observed availability without inferring readiness.");
+
+        var denied = Project(null, available with { Coverage = RecoverySourceCoverage.AccessDenied, Value = null });
+        var unsupported = Project(configured, available with { Coverage = RecoverySourceCoverage.Unsupported, Value = null });
+        var contradictory = Project(configured, available with { Coverage = RecoverySourceCoverage.AccessDenied });
+        check(denied.Status == RunStatus.Partial &&
+            Get(denied, "configuredEnabled").ValueStatus == "NotCollected" &&
+            Get(denied, "observedAvailability").ValueStatus == "NotAccessible" &&
+            Get(unsupported, "observedAvailability").ValueStatus == "NotSupported" &&
+            Get(contradictory, "observedAvailability").ValueStatus == "Unresolved" &&
+            Get(denied, "comparison").Value is "NotComparable",
+            "Denied, unsupported and inconsistent coverage cannot be interpreted as observed unavailability.");
+
+        var foreign = Project(configured, available with { Snapshot = other });
+        var skewed = Project(configured, available with { CapturedAt = now.AddMinutes(-11) });
+        var future = Project(configured with { CapturedAt = now.AddSeconds(1) }, available);
+        check(Get(foreign, "observedAvailability").ValueStatus == "ScopeMismatch" &&
+            Get(future, "configuredEnabled").ValueStatus == "OutsideCaptureWindow" &&
+            Get(skewed, "comparison").Value is "OutsideComparisonWindow" &&
+            Get(skewed, "observedAvailability").Value is "Available",
+            "Scopes and capture times gate correlation without erasing independently valid source readings.");
+        var noScope = ApprovedOsRecoveryReport.Project(Guid.Empty, snapshot, now, now, configured, available);
+        string json = JsonSerializer.Serialize(valid);
+        check(noScope.Status == RunStatus.Skipped &&
+            new[] {scope, snapshot, other}.All(id => !json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+            "No recovery evidence is exported without scope or with internal identifiers.");
+    }
+
     private static async Task CheckArchitectureAndInstallRecordsAsync(WindowsOsCollector.RuntimeSnapshot runtime,
         DateTimeOffset installTime, Action<bool, string> check)
     {
