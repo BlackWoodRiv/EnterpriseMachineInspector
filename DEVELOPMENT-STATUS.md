@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-03-POWER-STATUS-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/03/WindowsHardwareCollector.cs, src/EMI.Infrastructure.Windows/Collectors/03/WindowsSystemPowerStatus.cs, tests/EMI.Tests/Collectors/03/WindowsHardwareTests.cs; shared: DEVELOPMENT-STATUS.md | Other modules may proceed. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-03-POWER-STATUS-01 | In progress | Add bounded native aggregate battery and AC status evidence to Module 03; synthetic regressions | Criterion 03.11 slice; no raw identifiers, no new rubric credit until complete. |
 | MOD37-ACTIVATION-STATE-01 | Implemented; CI pending | Normalize all seven documented product license status codes and preserve unknown, denied, contradictory and independent channel evidence | 12 new synthetic assertions added; local SDK unavailable. No native provider, product keys, or rubric credit; 37.2 remains open. |
 | MOD03-CPU-CLOCK-02 | Implemented; CI pending | Preserve accepted and rejected clock samples, independent kind coverage and UTC interval evidence | Four synthetic regression checks added; local SDK unavailable. No native clock evidence or new rubric credit; 03.10 remains open. |
 | WIN-17-W100-058 | Implemented (criterion 17.8; CI pending) | Add exact approved WebHosting and TrustedPeople store selection, scoped read-only native adapter, distinct public memberships and expiry handling | Six portable regression assertions added; SDK unavailable locally. Windows acceptance deferred per owner directive; no private keys, trust checks or default scan expansion. |
