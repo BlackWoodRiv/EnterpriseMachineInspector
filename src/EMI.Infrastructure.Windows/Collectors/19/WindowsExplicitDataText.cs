@@ -22,7 +22,7 @@ public static class WindowsExplicitDataText
             return false; // Exact, immediate child of an explicitly selected folder, never a drive root.
         InferenceInput? format = Path.GetExtension(name).ToLowerInvariant() switch
         {
-            ".json" or ".jsonc" => InferenceInput.Json,
+            ".json" or ".jsonc" or ".json5" => InferenceInput.Json,
             ".xml" or ".config" or ".csproj" or ".targets" or ".props" => InferenceInput.Xml,
             ".txt" or ".conf" or ".md" or ".ini" or ".yaml" or ".yml" or ".toml" or ".properties" or ".cnf" => InferenceInput.Text,
             _ => null
@@ -71,6 +71,8 @@ public static class WindowsExplicitDataText
             int start = bytes.Span.StartsWith(new byte[] { 0xef, 0xbb, 0xbf }) ? 3 : 0;
             if (bytes.Span[start..].StartsWith("%PDF-"u8)) return Failure("UnsupportedFormat");
             token.ThrowIfCancellationRequested();
+            if (Path.GetExtension(selected.Name).Equals(".json5", StringComparison.OrdinalIgnoreCase))
+                return ConfigurationInference.CheckJson5File(bytes, projectFile);
             if (selected.Format == InferenceInput.Text)
                 return Path.GetExtension(selected.Name).ToLowerInvariant() switch
                 {
