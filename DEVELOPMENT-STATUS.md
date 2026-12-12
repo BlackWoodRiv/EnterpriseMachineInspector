@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-01-OUTPUT-ACL-01 | ChatGPT | 2026-12-12 | src/EMI.Console/Program.cs; src/EMI.Application/Analysis/VerifiedOutputAclReport.cs; tests/EMI.Tests/Collectors/01/WindowsContextTests.cs; DEVELOPMENT-STATUS.md | Other independent modules may proceed. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-01-OUTPUT-ACL-01 | In progress | Project verified private output directory ACL evidence into module 01 report | 01.5 partial; no arbitrary directory inspection or token changes. |
 | WIN-01-ASINVOKER-02 | Implemented (criterion 01.3; CI pending) | Add embedded package manifest inspection to CI; match account category in the explicit account matrix; credit implementation independently of native acceptance | WIN-01-ASINVOKER-01 hosted Release build, portable fixture suite, Release tools and Windows smoke passed (runs 48985795770 and 48985795701). New package test and ledger regression pending hosted CI. Native three-account execution matrix and observed UAC behavior remain open. No account creation or elevation. |
 | WIN-01-ASINVOKER-01 | Implemented (criterion 01.3 preparation; hosted CI passed) | Declare asInvoker and uiAccess=false in the console manifest; test ordinary and system token projections; add portable manifest checks and an operator-run native matrix probe | No account creation, impersonation, token changes or elevation; native normal/elevated/service execution verification and packaged manifest acceptance remain open. Criterion credited by WIN-01-ASINVOKER-02 after adding the package check. |
 | WIN-26-SIGNED-QUALITY-01 | Implemented (partial criterion 26.4; CI pending) | Enforce actual signed-driver enumeration budget and declared-count agreement; surface contradictory duplicate records at batch level while preserving independent SCM evidence | Three new synthetic assertions and one strengthened existing assertion. No native acquisition changes; no local .NET SDK; build and fixtures pending hosted CI. Criterion 26.4 remains open. |
