@@ -81,8 +81,24 @@ internal static class ConfigurationScaleTests
             f.Outcome == "AmbiguousDeclaration" && f.Basis.Contains("line 3")), "TOML duplicate assignment is ambiguous.");
         check(Structure("[one]\nmode=true\n[one]", false).Coverage == "PartialCoverage",
             "TOML repeated table is partial coverage.");
-        check(Structure("items=[1, 2]", false).Coverage == "PartialCoverage",
-            "TOML arrays are outside the structural subset.");
+        check(Structure("items=[1, 2]", false).Coverage == "Evaluated",
+            "TOML single-line arrays are supported.");
+        check(Structure("items=[1, 'sample', [true, false,], 0xFF, 0o17, 0b10, 1_000, -1.25e+3, +inf, nan,] # note", false).Coverage == "Evaluated",
+            "TOML nested mixed arrays, bases, separators, exponents and special floats are recognized structurally.");
+        check(Structure("mode=\"escaped \\\" quote and \\u0041\" # note", false).Coverage == "Evaluated",
+            "TOML basic strings support recognized escapes and Unicode scalar escapes.");
+        check(Structure("mode='literal \\ value # inside'", false).Coverage == "Evaluated",
+            "TOML literal strings preserve literal backslashes and comment-like characters.");
+        foreach (string invalid in new[] { "01", "1__2", "1_", "+0x1", "0b2", "0x", "1.", ".5", "1e", "1 2",
+            "[1,,2]", "[1 2]", "[1,", "\"\\q\"", "\"\\uD800\"", "\"\\U00110000\"", "{a=1}" })
+            check(Structure("mode=" + invalid, false).Coverage == "PartialCoverage",
+                "Invalid or unsupported TOML scalar is never treated as complete: " + invalid);
+        check(Structure("mode=" + new string('[', 18) + "0" + new string(']', 18), false).Coverage == "PartialCoverage",
+            "Nested TOML arrays respect the structural depth budget.");
+        check(Structure("mode=[\n  1,\n  2\n]", false).Coverage == "PartialCoverage",
+            "Multiline TOML arrays remain explicitly outside the single-line grammar.");
+        check(Structure("mode=\"\"\"sample\"\"\"", false).Coverage == "PartialCoverage",
+            "Multiline TOML string syntax is not interpreted as a simple scalar.");
         var yaml = Structure("one:\n  mode: true\ntwo:\n  mode: false", true);
         check(yaml.Coverage == "Evaluated" && yaml.Findings.Any(f => f.Id == "T09" && f.Outcome == "InferredFromStructure"),
             "YAML indentation creates independent mapping scopes.");
