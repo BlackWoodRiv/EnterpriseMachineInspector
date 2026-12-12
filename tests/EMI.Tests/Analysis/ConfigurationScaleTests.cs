@@ -231,6 +231,27 @@ internal static class ConfigurationScaleTests
             "The supported alternate continuation directive is honored.");
         check(ConfigurationInference.CheckDockerfile(new byte[cap + 1]).Coverage == "LimitExceeded",
             "Dockerfile structural review retains the approved byte budget.");
+        static InferenceResult Conf(string content) => ConfigurationInference.CheckConfFile(Encoding.UTF8.GetBytes(content));
+        var conf = Conf("[client]\nmode=fixture\n[server]\nmode=synthetic");
+        check(conf.Coverage == "PartialCoverage" && conf.Findings.Any(f => f.Id == "T08" && f.Location is { Line: 1 }) &&
+            conf.Findings.Any(f => f.Id == "T09" && f.Location is { Line: 2 } && f.Outcome == "SupplementalEvidence") &&
+            !System.Text.Json.JsonSerializer.Serialize(conf).Contains("synthetic"), "CONF section assignments retain normalized structural evidence only.");
+        check(Conf("[section]\nmode=one\nMODE=two").Findings.Any(f => f.Id == "T09" &&
+            f.Outcome == "AmbiguousDeclaration" && f.Location is { Line: 3 }), "CONF duplicate keys remain ambiguous.");
+        check(Conf("http {\n server {\n  listen 80;\n }\n}").Findings.Any(f => f.Id == "T08"),
+            "CONF brace blocks are recognized without evaluation.");
+        check(Conf("<VirtualHost fixture>\n  Option fixture\n</VirtualHost>").Findings.Any(f => f.Id == "T08"),
+            "CONF angle blocks are recognized without evaluation.");
+        check(Conf("<VirtualHost fixture>\n</Directory>").Findings.Any(f => f.Id == "T09" && f.Location is { Line: 2 }),
+            "Mismatched angle blocks are unresolved.");
+        check(Conf("http {\n include other.conf;\n}").Findings.Any(f => f.Id == "T09" && f.Location is { Line: 2 }),
+            "External CONF includes are not opened or treated as established declarations.");
+        check(Conf("[section]\nmode=\"unterminated").Findings.Any(f => f.Id == "T09" && f.Location is { Line: 2 }),
+            "An unterminated quoted declaration is unresolved.");
+        check(Conf("# [fake]\n; mode=ignored").Findings.All(f => f.Id is not ("T08" or "T09")),
+            "Whole-line CONF comments are not active structures.");
+        check(ConfigurationInference.CheckConfFile(new byte[cap + 1]).Coverage == "LimitExceeded",
+            "CONF review preserves the explicit byte budget.");
         if (Environment.GetEnvironmentVariable("EMI_SCALE_RESULTS") == "1")
             Console.Error.WriteLine($"Configuration scale: {inspected} inputs, {stopwatch.ElapsedMilliseconds} ms, {GC.GetAllocatedBytesForCurrentThread() - allocated} allocated bytes.");
     }
