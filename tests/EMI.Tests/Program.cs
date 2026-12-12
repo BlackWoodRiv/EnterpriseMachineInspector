@@ -219,6 +219,7 @@ SnapshotDailyCoverageTests.Run(Check);
 FileSignatureEvidenceTests.Run(Check);
 DatabaseProviderCatalogTests.Run(Check);
 IisTopologyCoverageTests.Run(Check);
+LogSourceManifestTests.Run(Check);
 ScanBudgetPolicyTests.Run(Check);
 ConfigurationPresencePrecedenceTests.Run(Check);
 ScopedConfigurationParsingTests.Run(Check);

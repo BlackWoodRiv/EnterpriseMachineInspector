@@ -57,7 +57,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 
 
-| APP-16K | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; tests/EMI.Tests/Analysis/LogSourceManifestTests.cs, tests/EMI.Tests/Program.cs; shared: DEVELOPMENT-STATUS.md and test entry point | Owner-directed handoff from Dot; other modules may proceed. |
 
 
 
@@ -270,7 +269,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | M10B-07 | Queued (external gate) | IIS shared configuration, directory and SNI declarations: Verify independent states for shared configuration declaration, conflicting virtual directory and valid SNI under one isolated fixture. | Criterion 11.6. Requires scoped inert IIS setup, no shared-store access, endpoint or TLS call. |
 | M10B-08 | Queued (external gate) | Approved application roots: Verify deduplicated metadata from exactly two synthetic app markers in an owned root without opening either file. | Criterion 12.2. Previously requested H39 approval still pending. Do not duplicate or expand it. |
 | M10B-09 | Queued (external gate) | Dependency SBOM: Render and validate the approved schema, bounded components and relationship/license provenance from synthetic evidence. | Criterion 15.6. Existing H19 exact CycloneDX schema decision pending. No new approval inferred. |
-| M10B-10 | Queued (external gate) | Application log source manifest: After APP-16K handoff, integrate source consent and verify configured, framework and rotation categories plus exclusions with synthetic manifests. | Criterion 16.4. Blocked by APP-16K ownership. No live logs, directories or contents. |
+| M10B-10 | Ready | Integrate the delivered manifest with standard report consent and source discovery | Criterion 16.4; APP-16K reservation released. Scope and source-provider integration remain open. |
 | M10-01 | Implemented (portable; native acceptance open) | Introduce a bounded root-by-root metadata discovery adapter to bridge explicitly supplied providers into the standard scanner | Standard scanner invokes the injected metadata probe only for frozen approved roots and propagates the capture lease and cancellation. Criterion 13.3 stays open. [Delivery](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/342e241f7e0d51318f094675e5bcb1ddaf8b1a96). |
 | M10-02 | Implemented (portable; native acceptance open) | Preserve independent discovery root coverage when a provider refuses a root, returns foreign evidence, or goes over budget | Denied, unsupported, missing, foreign, empty and over-budget roots stay distinct; a shared remaining budget stops further probes. Criterion 13.3 stays open. [Delivery](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/342e241f7e0d51318f094675e5bcb1ddaf8b1a96). |
 | M10-03 | Implemented (portable; native acceptance open) | Reject Windows Update source data collected before an explicitly supplied approval start | Explicit approval start now requires independent source capture times; stale, future and undated sources cannot set inventory/history coverage. Criterion 23.2 stays open. [Delivery](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/395f393986752e521bc692c8627da261876237df). |
@@ -649,7 +648,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | DOC-11A | Verified (planning) | Record direct IIS and application-log development handoff | Handoff recorded; targeted prior fixture evidence preserved. Live IIS and log verification remain gated. |
 | REPORT-37I | Verified (portable Office round-trip) | Verify workbook round-trip for numeric levels and unit labels with synthetic data | LibreOffice headless and independent reader verified on synthetic CLI export. Microsoft Excel not tested. |
 | REVIEW-F26 | Verified (source review) | Audit workbook typing and spreadsheet interoperability limits | Source audit complete; desktop application open/reopen remains unrun. |
-| APP-16K | In progress | P11 / MOD-G16: classify configured, framework and rolled log sources with explicit per-source consent | Synthetic opaque manifest only; no source discovery or data reads. |
+| APP-16K | Implemented (portable manifest; CI pending) | Bounded opaque configured, framework and rolled log-source classification with exact expiring per-source consent | Seven portable regression assertions wired into EMI.Tests; local SDK unrun. Source acquisition and standard report integration remain open for 16.4. |
 | WIN-10H | Verified (portable) | Distinguish observed zero accumulated CPU time from unmeasured samples | Portable fixtures verified; no further native reads and no utilization inference. |
 | REVIEW-F25 | Verified (source review) | Audit offline report integrity and behavior checklist | Source audit complete; composite offline operator acceptance not yet run. |
 | REPORT-31AL | Verified statically; Chromium CI pending | Verify visible focus and module details remain closed during offline initial render | JavaScript syntax verified. Exact hosted Chromium acceptance pending. |
@@ -2010,3 +2009,7 @@ Freeze the approved service set before projection and reject inconsistent enumer
 ### MOD29-STATS-COVERAGE-02 delivery (2026-12-12)
 
 Distinguished attempts from complete valid Docker resource samples, retained independent valid metrics, and preserved approval expiry and incomplete coverage. Two synthetic regression assertions added; local SDK and Windows acceptance unrun; hosted CI pending. No new API access or rubric credit. Reservation released.
+
+### APP-16K delivery (2026-12-12)
+
+Owner-directed handoff from Dot completed for the reserved portable manifest. Implemented bounded opaque source classification with exact per-source consent, expiry, distinct denied/unsupported/unobserved/ambiguous states and independent rejection counts. Seven synthetic assertions added to the main portable suite. Local SDK and Windows unrun; hosted CI pending. No source path discovery, payload reads or new criterion credit. Reservation released; M10B-10 can proceed.
