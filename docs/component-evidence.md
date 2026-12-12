@@ -10,7 +10,12 @@ or credentials in a release record.
 1. Export a dependency inventory from the candidate's explicitly produced
    `dotnet package list` JSON using [the inventory helper](../tools/export_dependency_inventory.py).
 2. Pass the normalized inventory to [the component exporter](../tools/export_candidate_components.py)
-   with the exact candidate version.
+   with the exact candidate version. The inventory helper emits schema 1.
+   An independently supplied schema-2 inventory can instead include one
+   `license` object per package: `{"status":"declared","id":"MIT"}`, or a
+   status of `missing`, `not-collected`, `access-denied`, or `unsupported`
+   without an ID. The exporter accepts a bounded SPDX ID subset and rejects
+   contradictory or unrecognized declarations; it does not fetch license data.
 3. Place the resulting `components.json` beside the candidate binary. Create a
    manifest of the exact approved set, including that component file:
 
@@ -23,7 +28,15 @@ Record the candidate SHA, exact package digest, evidence digest, tool output
 and signing status separately. The verifier checks regular-file content and
 the canonical component format against the expected version; it does not
 inspect the executable, authenticate the manifest, determine component
-completeness or approve the release.
+completeness or approve the release. Both canonical inventory profiles are
+supported by the verifier. For a known schema-2 candidate, explicitly require
+`--inventory-schema 2` to prevent accepting a schema-1 projection in its place.
+The verifier reconstructs the canonical projection, checks license coverage
+counts, provenance and exact allowed fields, and rejects dangling or invented
+dependency edges. This is EMI-profile validation, not validation against the
+full official CycloneDX schema. The offline pinned schema approval and
+product exporter described in [the SBOM proposal](sbom-approval-proposal.md)
+remain separate.
 
 ## Compare two verified evidence sets
 
