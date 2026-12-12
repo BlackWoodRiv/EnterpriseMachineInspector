@@ -10,7 +10,10 @@ internal sealed record FileTraversalEntry(string Name, bool IsDirectory, bool Is
 internal sealed record FileTraversalObservation(string RelativePath, bool IsDirectory, bool IsReparsePoint);
 internal sealed record FileTraversalResult(
     IReadOnlyList<FileTraversalObservation> Entries, int ExaminedEntries, int UnreadableDirectories,
-    int RejectedNames, int ReparsePoints, int DepthLimitedDirectories, bool EntryLimitReached);
+    int RejectedNames, int ReparsePoints, int DepthLimitedDirectories, bool EntryLimitReached)
+{
+    internal int ProtectedEntries { get; init; }
+}
 
 internal static class WindowsFileTraversal
 {
@@ -32,16 +35,31 @@ internal static class WindowsFileTraversal
     internal static FileTraversalResult Walk(
         Func<string, int, CancellationToken, IEnumerable<FileTraversalEntry>> enumerate,
         int maximumDepth, int maximumEntries, CancellationToken cancellationToken,
-        Action<DataMetadataProgress>? progress = null)
+        Action<DataMetadataProgress>? progress = null,
+        IReadOnlyCollection<string>? protectedRelativePaths = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumDepth);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumEntries);
+        // Freeze and validate the exclusion set before invoking any provider.
+        var exclusions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (protectedRelativePaths is not null)
+        {
+            if (protectedRelativePaths.Count > 256)
+                throw new ArgumentOutOfRangeException(nameof(protectedRelativePaths));
+            foreach (string relative in protectedRelativePaths)
+            {
+                if (relative is null || relative.Length is 0 or > 512 ||
+                    !relative.Split('\\').All(WindowsFileScope.IsSafeComponent))
+                    throw new ArgumentException("Expected a bounded relative exclusion path.", nameof(protectedRelativePaths));
+                exclusions.Add(relative);
+            }
+        }
 
         var pending = new Queue<(string Path, int EntryDepth)>();
         pending.Enqueue((string.Empty, 1));
         var entries = new List<FileTraversalObservation>();
         int files = 0, folders = 0;
-        int examined = 0, unreadable = 0, rejected = 0, reparse = 0, depthLimited = 0;
+        int examined = 0, unreadable = 0, rejected = 0, reparse = 0, depthLimited = 0, protectedEntries = 0;
 
         while (examined < maximumEntries && pending.TryDequeue(out var directory))
         {
@@ -66,6 +84,14 @@ internal static class WindowsFileTraversal
                     }
 
                     string path = directory.Path.Length == 0 ? entry.Name : $@"{directory.Path}\{entry.Name}";
+                    // The exclusion is checked on the complete relative path, not a
+                    // string prefix. No excluded entry is retained or queued for descent.
+                    if (exclusions.Contains(path))
+                    {
+                        protectedEntries++;
+                        NotifyProgress();
+                        continue;
+                    }
                     entries.Add(new(path, entry.IsDirectory, entry.IsReparsePoint));
                     if (entry.IsReparsePoint)
                     {
@@ -93,7 +119,8 @@ internal static class WindowsFileTraversal
         if (examined == 0 || examined % 128 != 0)
             progress?.Invoke(new(examined, files, folders));
         // Reaching the cap leaves coverage uncertain without another provider read.
-        return new(entries, examined, unreadable, rejected, reparse, depthLimited, examined == maximumEntries);
+        return new(entries, examined, unreadable, rejected, reparse, depthLimited, examined == maximumEntries)
+        { ProtectedEntries = protectedEntries };
 
         void NotifyProgress()
         {
