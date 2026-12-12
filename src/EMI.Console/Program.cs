@@ -37,7 +37,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] [--iis-peer-parent LOCAL_DIRECTORY] [--iis-topology-stdin] --confirm-iis-metadata [--confirm-iis-config-content] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 02 --confirm-os-identity [--os-servicing-channel ga|ltsc|unknown] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 18 --confirm-application-events --event-level 1|2|3|4|5 [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
-      emi scan --module 26 --confirm-driver-packages [--present-devices [--include-device-identifiers]] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 26 --confirm-driver-packages [--present-devices [--include-device-identifiers]] [--include-driver-signers] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 02 --confirm-os-posture [--os-recovery-config enabled|disabled] [--os-recovery-availability available|unavailable] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 08 --confirm-windows-features [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 28 --confirm-wsl-metadata [--output EXISTING_LOCAL_DIRECTORY]
@@ -190,7 +190,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool confirmOsIdentity = false, confirmOsPosture = false;
     bool applicationEvents = false;
     int eventLevel = 0;
-    bool confirmDriverPackages = false, presentDevices = false, includeDeviceIdentifiers = false;
+    bool confirmDriverPackages = false, presentDevices = false, includeDeviceIdentifiers = false, includeDriverSigners = false;
     bool confirmWindowsFeatures = false;
     bool? osRecoveryConfigured = null;
     RecoveryAvailability? osRecoveryAvailability = null;
@@ -291,6 +291,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 if (args[++i] is not [>= '1' and <= '5']) return InvalidArguments();
                 eventLevel = args[i][0] - '0';
                 break;
+            case "--include-driver-signers" when command == "scan" && !includeDriverSigners:
+                includeDriverSigners = true;
+                break;
             case "--include-device-identifiers" when command == "scan" && !includeDeviceIdentifiers:
                 includeDeviceIdentifiers = true;
                 break;
@@ -360,6 +363,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         return InvalidArguments();
     if (presentDevices && !confirmDriverPackages) return InvalidArguments();
     if (includeDeviceIdentifiers && !presentDevices) return InvalidArguments();
+    if (includeDriverSigners && !confirmDriverPackages) return InvalidArguments();
     if (confirmDriverPackages && (modules is not ["26"] || profile is not null))
         return InvalidArguments();
     if (confirmWindowsFeatures && (modules is not ["08"] || profile is not null))
@@ -508,6 +512,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 modules = availability,
                 driverPackages = new { approved = true, readOnly = true, localClassRegistry = !presentDevices,
                     presentDevices, deviceIdentifiers = includeDeviceIdentifiers,
+                    signerMetadata = includeDriverSigners, signerMaximumRows = WindowsDriverCollector.NativeSignerRowLimit,
                     maximumRows = WindowsDriverCollector.InstalledRowLimit, binaryReads = false }
             }, ReportWriter.Json));
         }
@@ -565,7 +570,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         if (applicationEvents)
             registry = new CollectorRegistry([new ApprovedApplicationEvents(eventLevel, DateTimeOffset.UtcNow)]);
         if (confirmDriverPackages)
-            registry = new CollectorRegistry([new WindowsDriverCollector(DateTimeOffset.UtcNow, presentDevices, includeDeviceIdentifiers)]);
+            registry = new CollectorRegistry([new WindowsDriverCollector(DateTimeOffset.UtcNow, presentDevices, includeDeviceIdentifiers, includeDriverSigners)]);
         if (confirmWindowsFeatures)
         {
             var approvedAt = DateTimeOffset.UtcNow;

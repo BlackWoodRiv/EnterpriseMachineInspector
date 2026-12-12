@@ -61,6 +61,61 @@ internal static class WindowsDriverTests
             "Identity requires a separate present-device approval; the prior projection does not add it");
     }
 
+    private static void CheckNativeSignerSample(Action<bool, string> check)
+    {
+        var at = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var clock = new DriverFixtureClock(at);
+        var good = new WindowsDriverCollector.NativeSignerRecord("oem42.inf", "Example Vendor",
+            "1.2.3.4", true, "Example Signer");
+        var fields = WindowsDriverCollector.NativeSignerFields(0, good, at);
+        check(fields.Any(r => r is { Field: "reportedInfName", Value: "oem42.inf" }) &&
+            fields.Any(r => r is { Field: "wmiReportedSigner", Value: "Example Signer" }) &&
+            fields.Any(r => r is { Field: "wmiReportedSigned", Value: true }) &&
+            fields.Any(r => r is { Field: "signatureVerification", Value: "NotPerformed" }) &&
+            fields.All(r => r.Classification == DataClassification.Restricted),
+            "Native signer reports package and declaration, not cryptographic trust");
+        fields = WindowsDriverCollector.NativeSignerFields(0, good with
+            { InfName = @"C:\private\bad.inf", IsSigned = false, Version = "invalid" }, at);
+        check(fields.Where(r => r.Field is "reportedInfName" or "wmiReportedSigned" or "wmiReportedSigner" or
+                "reportedPackageVersion").All(r => r.Value is null) &&
+            fields.Any(r => r is { Field: "reportedPackageProvider", Value: "Example Vendor" }),
+            "Contradictory signing fields, path-like INF and invalid versions are rejected independently");
+        fields = WindowsDriverCollector.NativeSignerFields(1, good with { IsSigned = false, Signer = null }, at);
+        check(fields.Any(r => r is { Field: "wmiReportedSigned", Value: false, ValueStatus: "Present" }) &&
+            fields.Any(r => r is { Field: "wmiReportedSigner", Value: null, ValueStatus: "Missing" }),
+            "Reported unsigned state is distinct from an absent signer");
+
+        List<Observation> Run(Func<CancellationToken, IEnumerable<WindowsDriverCollector.NativeSignerRecord>> read)
+        {
+            var rows = new List<Observation>();
+            WindowsDriverCollector.AppendNativeSignerSample(rows, at, clock, default, read);
+            return rows;
+        }
+        bool Coverage(List<Observation> rows, string state, int count) =>
+            rows.Any(r => r.Field == "nativeSignerSampleCoverage" && Equals(r.Value, state)) &&
+            rows.Any(r => r.Field == "nativeSignerSampleRows" && Equals(r.Value, count));
+        check(Coverage(Run(_ => [good]), "Observed", 1) &&
+            Coverage(Run(_ => []), "NoRecords", 0), "Complete native rows and empty sources stay distinct");
+        check(Coverage(Run(_ => throw new UnauthorizedAccessException()), "NotAccessible", 0) &&
+            Coverage(Run(_ => throw new PlatformNotSupportedException()), "NotSupported", 0),
+            "Native permission and platform failures are explicit");
+        check(Coverage(Run(_ => Enumerable.Repeat(good, WindowsDriverCollector.NativeSignerRowLimit + 1)),
+            "LimitExceeded", WindowsDriverCollector.NativeSignerRowLimit), "Native signer enumeration is bounded");
+        int calls = 0;
+        clock.Utc = at.AddMinutes(2);
+        check(Coverage(Run(_ => { calls++; return [good]; }), "ApprovalExpired", 0) && calls == 0,
+            "Expired approval prevents a native provider call");
+        clock.Utc = at;
+        IEnumerable<WindowsDriverCollector.NativeSignerRecord> Expiring()
+        {
+            yield return good;
+            clock.Utc = at.AddMinutes(2);
+            yield return good;
+        }
+        check(Coverage(Run(_ => Expiring()), "ApprovalExpired", 1),
+            "A record arriving after approval expiry is not published");
+    }
+
     private static async Task CheckScopedSignatureAsync(Action<bool, string> check)
     {
         var now = new DateTimeOffset(2026, 12, 10, 4, 0, 0, TimeSpan.Zero);
@@ -232,6 +287,7 @@ internal static class WindowsDriverTests
         check(partialFields.Count(x => x.Value is not null) == 1 && partialFields[1].Value is "1.2",
             "A missing provider and date preserve independent version evidence.");
         CheckPresentPackages(check);
+        CheckNativeSignerSample(check);
         CheckApprovedDeviceReport(check);
         CheckApprovedDriverProvenance(check);
         await CheckScopedSignatureAsync(check);

@@ -15,12 +15,13 @@ public sealed partial class WindowsDriverCollector
 
     /// <summary>Limits package reads to software keys attached to currently present devices.</summary>
     public WindowsDriverCollector(DateTimeOffset approvedAtUtc, bool presentDevicesOnly,
-        bool includeDeviceIdentifiers = false) : this(approvedAtUtc)
+        bool includeDeviceIdentifiers = false, bool includeDriverSigners = false) : this(approvedAtUtc)
     {
         if (includeDeviceIdentifiers && !presentDevicesOnly)
             throw new ArgumentException("Device identifiers require the present-device scope.", nameof(includeDeviceIdentifiers));
         presentOnly = presentDevicesOnly;
         this.includeDeviceIdentifiers = includeDeviceIdentifiers;
+        this.includeDriverSigners = includeDriverSigners;
     }
 
     [StructLayout(LayoutKind.Sequential)]

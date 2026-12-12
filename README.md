@@ -12,7 +12,7 @@ For release decisions, use the [current evidence and open gates](docs/release-ve
 
 ## Development snapshot
 
-**211 of 232 plan criteria (90.9%)** have implementation evidence, and **28 of 40 modules** meet their implementation rubric. **21 criteria remain open.** See the [generated per-module status](docs/project-status.md) for what is complete; scoped Windows CI does not establish full production support.
+**212 of 232 plan criteria (91.4%)** have implementation evidence, and **29 of 40 modules** meet their implementation rubric. **20 criteria remain open.** See the [generated per-module status](docs/project-status.md) for what is complete; scoped Windows CI does not establish full production support.
 
 - **IIS:** approved physical folders and explicitly selected neighbors can produce bounded, read-only metadata reports. Supplied topology can narrow the approved list. Separate opt-in content checks apply to `web.config` and `appsettings.json` only. [Metadata fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48527543042/job/149086129976) and [content fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48528228111/job/149088515483) passed on temporary Windows CI. Automatic discovery from installed IIS and authorized log-source discovery/correlation remain open.
 - **Data volumes:** opt-in [aggregate inventory](docs/data-volume-metadata-inventory.md) skips the Windows installation volume, does not open file contents, and reports when its depth or entry budget limits coverage. The [isolated Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48531411185/job/149099489998) passed on one disposable virtual disk; this is not acceptance on production data.
@@ -150,6 +150,11 @@ to request restricted local PnP instance identifiers from SetupAPI. They may con
 identifiers; keep the resulting report private. The instance identifier and class/package metadata
 share the same report-local row. Denied, malformed or oversized identity evidence remains unavailable.
 The dry-run exposes this additional scope. No device interface paths, remote reads or changes are performed.
+Add `--include-driver-signers` with explicit package approval to read up to 1,024 separate local
+`Win32_PnPSignedDriver` records: INF basename, provider, version, reported signed flag and signer.
+These are WMI declarations, not binary or certificate trust verification, and are not matched to
+SCM services by name. No binary reads, network requests or driver changes are made. The same
+two-minute cooperative approval window applies; an already-running WMI call is not forcibly interrupted.
 
 Omit `--present-devices` to review class registry records which may include older installations.
 Omit both flags for the default service-only view. The optional switch requires explicit package

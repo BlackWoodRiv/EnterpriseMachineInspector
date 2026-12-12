@@ -42,7 +42,7 @@ internal static class ModuleProgressCriteria21To40
             new("Report local driver service names, types and states using read-only service-control metadata", "WIN-26A"),
             new("Inventory associated PnP device identifiers and device classes", "WIN-26-PNP-IDENTITY-01"),
             new("Report installed driver provider, version and date with fixture agreement", "WIN-26-PRESENT"),
-            new("Report available signer and package details without installing or updating drivers")),
+            new("Report available signer and package details without installing or updating drivers", "WIN-26-SIGNER-NATIVE-01")),
 
         new("27", ModulePlatformValidation.WindowsPartial,
             new("Report configured local and Group Policy Remote Desktop settings, configured port and NLA separately", "WIN-27A"),

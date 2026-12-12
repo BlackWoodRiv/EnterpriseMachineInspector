@@ -1,9 +1,9 @@
 # Project status
 
-Ledger snapshot **2026-12-12 UTC** · SHA-256 `c87675d8c79c34e8de73ead89eeb776bbb6e6b41db07ea291240396a2b540b4c`
+Ledger snapshot **2026-12-12 UTC** · SHA-256 `ca22927032c9c3459ed7d81910c219381d8a1a35e2398c7218fee956f0ad96cb`
 
-**Implementation coverage: 211/232 criteria (90.9%).**
-Modules: 28 complete, 12 partial, 0 not started, out of 40.
+**Implementation coverage: 212/232 criteria (91.4%).**
+Modules: 29 complete, 11 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -49,7 +49,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 23 | [Windows Update](#module-23) | 4/4 (100%) | Complete | Scoped Windows |
 | 24 | [Shared folders](#module-24) | 4/4 (100%) | Complete | Scoped Windows |
 | 25 | [NTFS permissions](#module-25) | 4/4 (100%) | Complete | Scoped Windows |
-| 26 | [Drivers](#module-26) | 3/4 (75%) | Partial | Scoped Windows |
+| 26 | [Drivers](#module-26) | 4/4 (100%) | Complete | Scoped Windows |
 | 27 | [Remote access](#module-27) | 3/4 (75%) | Partial | Scoped Windows |
 | 28 | [Virtualization](#module-28) | 4/4 (100%) | Complete | Scoped Windows |
 | 29 | [Containers](#module-29) | 1/4 (25%) | Partial | Not verified |
@@ -361,7 +361,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-26A): Report local driver service names, types and states using read-only service-control metadata
 - Delivered (WIN-26-PNP-IDENTITY-01): Inventory associated PnP device identifiers and device classes
 - Delivered (WIN-26-PRESENT): Report installed driver provider, version and date with fixture agreement
-- Open: Report available signer and package details without installing or updating drivers
+- Delivered (WIN-26-SIGNER-NATIVE-01): Report available signer and package details without installing or updating drivers
 
 ### Module 27
 

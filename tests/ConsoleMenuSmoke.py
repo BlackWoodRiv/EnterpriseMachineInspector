@@ -419,8 +419,16 @@ def main():
                               capture_output=True, text=True, timeout=10)
     assert identity.returncode == 0
     assert json.loads(identity.stdout)["driverPackages"]["deviceIdentifiers"]
+    assert not scope["signerMetadata"]
+    signer = subprocess.run([*command, *packages, "--include-driver-signers", "--dry-run"],
+                            capture_output=True, text=True, timeout=10)
+    assert signer.returncode == 0
+    signer_scope = json.loads(signer.stdout)["driverPackages"]
+    assert signer_scope["signerMetadata"] and signer_scope["signerMaximumRows"] == 1024 and not signer_scope["binaryReads"]
     for invalid in (["scan", "--module", "26", "--present-devices"],
                     [*packages, "--include-device-identifiers"],
+                    ["scan", "--module", "26", "--include-driver-signers"],
+                    [*packages, "--include-driver-signers", "--include-driver-signers"],
                     [*packages, "--present-devices", "--include-device-identifiers", "--include-device-identifiers"],
                     [*packages, "--present-devices", "--present-devices"],
                     ["scan", "--module", "02", packages[-1]], ["scan", "--profile", "full", packages[-1]],

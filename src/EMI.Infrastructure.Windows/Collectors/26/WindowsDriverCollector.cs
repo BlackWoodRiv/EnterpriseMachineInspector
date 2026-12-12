@@ -95,12 +95,16 @@ public sealed partial class WindowsDriverCollector : ICollector
         if (packageApproval is { } approved)
         {
             AddInstalled(observations, approved, cancellationToken);
+            if (includeDriverSigners)
+                AppendNativeSignerSample(observations, approved, TimeProvider.System, cancellationToken, ReadNativeSignerRecords);
             coverage = presentOnly
                 ? "SCM services and software keys of present devices. Device ordinals are scan-local. No binary verification."
                 : "SCM services and separately scoped local driver class records. Class entries may be stale; no service binding, device identity or binary verification.";
             if (includeDeviceIdentifiers)
                 coverage += " Explicitly approved local PnP instance identifiers are restricted metadata; no interface paths or remote access.";
         }
+        if (includeDriverSigners)
+            coverage += " Separately approved local WMI signer and INF metadata; not independent signature verification.";
         if (signedDriverEvidence is not null)
             coverage += " Independently supplied signed-driver declaration evidence.";
         return Task.FromResult(new Collection(RunStatus.Partial, coverage,
