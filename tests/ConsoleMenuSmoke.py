@@ -719,6 +719,30 @@ def main():
         raw = document if isinstance(document, str) else json.dumps(document)
         return subprocess.run([*command, "inspect-supplied-inventory", "--module", module],
                               input=raw, capture_output=True, text=True, timeout=10)
+    network = {"capturedAt": captured, "proxy": {"coverage": "Observed", "declaration": "ExplicitlyDisabled"},
+               "vpnProfile": {"coverage": "AccessDenied", "declaration": None}, "remoteAccessPolicy": None}
+    supplied_network = imported("06", network)
+    assert supplied_network.returncode == 0, supplied_network.stderr
+    network_result = json.loads(supplied_network.stdout)
+    assert "not independently verified" in network_result["coverage"]
+    network_rows = {r["entity"]: (r.get("value"), r["valueStatus"]) for r in network_result["observations"]}
+    assert network_rows == {"network.approvedConfiguration.Proxy": ("ExplicitlyDisabled", "Present"),
+                            "network.approvedConfiguration.VpnProfile": (None, "NotAccessible")}
+    alternate = imported("06", {**network, "proxy": {"coverage": "Observed", "declaration": "NotDeclared"},
+                    "remoteAccessPolicy": {"coverage": "Unsupported", "declaration": None}})
+    assert alternate.returncode == 0, alternate.stderr
+    alternate_rows = {r["entity"]: (r.get("value"), r["valueStatus"])
+                      for r in json.loads(alternate.stdout)["observations"]}
+    assert alternate_rows["network.approvedConfiguration.Proxy"] == ("NotDeclared", "Present")
+    assert alternate_rows["network.approvedConfiguration.RemoteAccessPolicy"] == (None, "NotSupported")
+    for invalid_network in (
+        {**network, "proxy": {"coverage": "Observed", "declaration": None}},
+        {**network, "vpnProfile": {"coverage": "AccessDenied", "declaration": "Declared"}},
+        {**network, "proxy": {**network["proxy"], "server": "PRIVATE_CANARY"}},
+        {**network, "proxy": None, "vpnProfile": None},
+    ):
+        rejected = imported("06", invalid_network)
+        assert rejected.returncode == 2 and not rejected.stdout and "PRIVATE_CANARY" not in rejected.stderr
     software = {"capturedAt": captured,
                 "installedPackages": {"coverage": "Observed", "count": 0},
                 "enabledFeatures": {"coverage": "AccessDenied", "count": None},

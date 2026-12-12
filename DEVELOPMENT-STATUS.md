@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| NET-06-OFFLINE-CONFIG-01 | Jarvis | 2026-12-12 18:17 | `SuppliedInventoryImport.cs`, `Program.cs`, `ConsoleMenuSmoke.py`; no native providers, compare main before delivery | Module 06 offline configuration only |
 
 
 
@@ -79,6 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| NET-06-OFFLINE-CONFIG-01 | Implemented (CI pending) | Accept independent, categorical proxy, VPN profile and remote-access policy declarations through the supplied inventory command | Observed absence/disabled, denial, unsupported and omitted channels remain distinct. No endpoints, machine access, or criterion credit. CLI assertions added; diff and Python syntax checked, awaiting hosted execution. |
 | LOG-16-ARCHIVE-PROVENANCE-01 | Implemented (CI pending) | Match literal supplied NLog XML and JSON archive declarations independently of active log paths; distinguish relative hints, unresolved patterns and unrelated literals | Adds summary fields and two portable fixture cases. Static diff validation passed; hosted CI pending. No template expansion, file opens, or criterion credit. |
 | PKG04-CONTAINER-TOPOLOGY-01 | Implemented (CI pending) | Optional module 29 offline topology input with independently bounded mount-mode and transport-binding counts, including observed zero and denied coverage | Static checks passed; CLI fixtures test compatible old input, zero, denied, budget and private-field rejection. No live engine acquisition, host data or new criterion credit. |
 | PKG03-DATABASE-IMPORT-02 | Implemented (CI pending) | `inspect-supplied-inventory --module 14` accepts typed supplied instance, database, schema, object and file-role evidence. Unknown keys and contradictory coverage are rejected; approved zero and denied stay separate. | Static checks passed; portable build and four rejection cases pending CI. No native engine/catalog connection, file reads, credentials or criterion credit. |

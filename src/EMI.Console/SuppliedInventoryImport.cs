@@ -12,7 +12,7 @@ internal static class SuppliedInventoryImport
     // Input contains fixed categories and one supplied timestamp, never host identities or arbitrary metadata.
     internal static async Task<Collection> ReadAsync(string module, Stream input, TimeProvider clock, CancellationToken token)
     {
-        if (module is not ("08" or "09" or "14" or "29")) throw new ArgumentException("Unsupported module.");
+        if (module is not ("06" or "08" or "09" or "14" or "29")) throw new ArgumentException("Unsupported module.");
         var buffer = new byte[MaximumBytes + 1];
         try
         {
@@ -30,6 +30,7 @@ internal static class SuppliedInventoryImport
             var root = document.RootElement;
             RequireShape(root, module switch
             {
+                "06" => ["capturedAt", "proxy", "vpnProfile", "remoteAccessPolicy"],
                 "08" => ["capturedAt", "installedPackages", "enabledFeatures", "portableMarkers"],
                 "09" => ["capturedAt", "members"],
                 "14" => ["capturedAt", "instances", "databases", "schemas", "objects", "files"],
@@ -41,6 +42,8 @@ internal static class SuppliedInventoryImport
             if (!root.GetProperty("capturedAt").TryGetDateTimeOffset(out var captured) ||
                 captured > now || captured < now.AddDays(-1))
                 throw new FormatException("Invalid supplied capture timestamp.");
+            if (module == "06")
+                return Label(await ReadNetworkConfigurationAsync(root, captured, now, clock, token).ConfigureAwait(false));
             if (module == "08")
                 return Label(await ReadSoftwareAsync(root, captured, now, clock, token).ConfigureAwait(false));
             if (module == "14")
@@ -171,6 +174,39 @@ internal static class SuppliedInventoryImport
     private static Collection Label(Collection result) =>
         new(result.Status, "Inert caller-supplied snapshot; timestamps and categories are not independently verified. " +
             result.Coverage, result.Observations, result.ErrorCode);
+
+    private static Task<Collection> ReadNetworkConfigurationAsync(JsonElement root, DateTimeOffset captured,
+        DateTimeOffset now, TimeProvider clock, CancellationToken token)
+    {
+        var scope = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        var sources = ApprovedNetworkConfigurationSource.None;
+        var evidence = new SuppliedNetworkConfigurationInputs(
+            ReadClaim("proxy", ApprovedNetworkConfigurationSource.Proxy),
+            ReadClaim("vpnProfile", ApprovedNetworkConfigurationSource.VpnProfile),
+            ReadClaim("remoteAccessPolicy", ApprovedNetworkConfigurationSource.RemoteAccessPolicy));
+        if (sources == ApprovedNetworkConfigurationSource.None)
+            throw new FormatException("At least one snapshot channel is required.");
+        var approval = new ApprovedNetworkConfigurationScope(scope, snapshot, captured, now.AddMinutes(2), sources);
+        return new ScopedNetworkConfigurationCollector(approval, (_, _) => ValueTask.FromResult(evidence), clock)
+            .CollectAsync(token);
+
+        SuppliedNetworkConfigurationClaim? ReadClaim(string field, ApprovedNetworkConfigurationSource source)
+        {
+            token.ThrowIfCancellationRequested();
+            var entry = root.GetProperty(field);
+            if (entry.ValueKind == JsonValueKind.Null) return null;
+            RequireShape(entry, ["coverage", "declaration"]);
+            var coverage = ReadEnum<NetworkConfigurationCoverage>(entry, "coverage");
+            var value = entry.GetProperty("declaration");
+            SuppliedNetworkDeclaration? declaration = coverage == NetworkConfigurationCoverage.Observed
+                ? ReadEnum<SuppliedNetworkDeclaration>(entry, "declaration")
+                : value.ValueKind == JsonValueKind.Null ? null
+                : throw new FormatException("A declaration requires observed coverage.");
+            sources |= source;
+            return new(scope, snapshot, source, captured, coverage, declaration);
+        }
+    }
 
     private static Task<Collection> ReadSoftwareAsync(JsonElement root, DateTimeOffset captured,
         DateTimeOffset now, TimeProvider clock, CancellationToken token)
