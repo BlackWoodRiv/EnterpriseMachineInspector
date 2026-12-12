@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| NET-06-CONFIG-IMPLEMENTATION-01 | Jarvis | 2026-12-12 18:50 | Module 06 rubric, generated status, README and rubric tests after CI | Separate implementation 06.8 and native W100-028 acceptance |
 
 
 
