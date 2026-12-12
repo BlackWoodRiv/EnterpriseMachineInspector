@@ -97,6 +97,28 @@ internal static class ConfigurationScaleTests
             "YAML comments are not structural assignments.");
         check(Structure("one: &anchor true", true).Coverage == "PartialCoverage",
             "YAML anchors are not evaluated.");
+        static InferenceResult Properties(string content) =>
+            ConfigurationInference.CheckPropertiesFile(Encoding.UTF8.GetBytes(content));
+        var properties = Properties("one:alpha\ntwo beta\nthree=gamma");
+        check(properties.Coverage == "Evaluated" && properties.Findings.Any(f => f.Id == "T09" &&
+            f.Outcome == "InferredFromStructure"), "Properties accepts colon, whitespace and equals separators.");
+        var duplicateProperty = Properties("mode=one\nm\\u006fde=two");
+        check(duplicateProperty.Coverage == "PartialCoverage" && duplicateProperty.Findings.Any(f => f.Id == "T09" &&
+            f.Outcome == "AmbiguousDeclaration" && f.Basis.Contains("line 2")), "Escaped keys participate in duplicate detection.");
+        check(Properties("one\\:two=alpha\none\\:two=beta").Coverage == "PartialCoverage",
+            "Escaped separators remain inside a Properties key.");
+        check(Properties("Mode=one\nmode=two").Coverage == "Evaluated", "Properties keys are case-sensitive.");
+        check(Properties("one=alpha\\\n  beta\nsecond=gamma").Coverage == "Evaluated",
+            "Properties continued lines form one logical assignment.");
+        check(Properties("one=\\u00xx").Coverage == "PartialCoverage", "Invalid Unicode escape is incomplete coverage.");
+        check(Properties("one=alpha\\").Coverage == "PartialCoverage", "Incomplete continuation is reported.");
+        var propertyComments = Properties("! Debug=true\n# DetailedErrors=true");
+        check(propertyComments.Findings.Any(f => f.Id == "T16" && f.Outcome == "Commented") &&
+            propertyComments.Findings.Any(f => f.Id == "T17" && f.Outcome == "Commented") &&
+            propertyComments.Findings.All(f => f.Id != "T09"), "Properties comment markers are separated from assignments.");
+        var propertyPrivate = Properties("fixture\\u003akey=PRIVATE_FIXTURE");
+        check(!System.Text.Json.JsonSerializer.Serialize(propertyPrivate).Contains("PRIVATE_FIXTURE"),
+            "Properties values stay out of normalized findings.");
         if (Environment.GetEnvironmentVariable("EMI_SCALE_RESULTS") == "1")
             Console.Error.WriteLine($"Configuration scale: {inspected} inputs, {stopwatch.ElapsedMilliseconds} ms, {GC.GetAllocatedBytesForCurrentThread() - allocated} allocated bytes.");
     }
