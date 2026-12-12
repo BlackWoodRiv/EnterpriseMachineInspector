@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-04-POSTURE-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/04/WindowsVolumePosture.cs, WindowsStorageLayout.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared: DEVELOPMENT-STATUS.md, README.md, ModuleProgressCriteria01To20.cs, docs/project-status.md | Other modules may proceed. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-04-POSTURE-01 | In progress | Criterion 04.8: bounded filesystem, associated partition online/offline and protection metadata | Portable fixtures; Windows acceptance separate; read-only. |
+| WIN-04-POSTURE-01 | Implemented (partial criterion 04.8; CI pending) | Native MSFT_Volume filesystem and associated MSFT_Partition.IsOffline evidence; independent provider-snapshot BitLocker protection status, bounded GUID-only in-memory joins, missing/denied/ambiguous states | Ten synthetic assertions added. No protector, recovery information, encryption operations or volume-content reads. Partition online state does not establish volume accessibility; conversion state not collected. Native acceptance pending. |
 | WIN-04-BACKING-01 | Implemented (criterion 04.5; CI pending) | Extend native disk/partition/volume layout with bounded physical disk inventory, MSFT_VirtualDiskToDisk and MSFT_VirtualDiskToPhysicalDisk association joins, and exact shared provider identity evidence for directly exposed disks | Ten synthetic assertions added. Native acceptance pending; opaque RAID/controller topology remains explicitly unknown. No device opens, remote reference traversal, raw correlation keys, or storage changes. |
 | WIN-04-LAYOUT-01 | Implemented (partial criterion 04.5; CI pending) | Add bounded native MSFT_Disk, MSFT_Partition and MSFT_Volume metadata with report-local ordinal joins, extent validation, duplicate and overlap handling, independent source coverage and capture-window checks | Thirteen synthetic assertions added; local SDK unavailable. OS-visible disk layout does not establish physical backing associations on Storage Spaces/RAID or all volume types. Criterion remains open; no raw volume keys, disk handles or storage changes. |
 | WIN-03-COMPONENTS-01 | Implemented (criterion 03.11; CI pending) | Add independently bounded local GPU, monitor, PnP class, battery energy, ACPI thermal-zone and TPM specification/initial-state providers; aggregate power status already integrated | Eleven synthetic assertions added. Local SDK unavailable; Windows acceptance deferred. GPU RAM is a 32-bit provider declaration, not verified dedicated VRAM; thermal zones are not attributed to components, TPM initial state is not readiness, and no raw device identifiers or TPM operations are used. |

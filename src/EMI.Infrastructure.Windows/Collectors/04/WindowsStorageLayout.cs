@@ -16,8 +16,8 @@ internal static class WindowsStorageLayout
     internal sealed record Disk(uint? Number, ulong? Size, uint? Style, string? Key = null,
         string? UniqueId = null, uint? UniqueFormat = null, uint? Bus = null);
     internal sealed record Partition(uint? DiskNumber, uint? Number, ulong? Offset, ulong? Size,
-        IReadOnlyList<Guid>? VolumeKeys);
-    internal sealed record Volume(Guid? Key);
+        IReadOnlyList<Guid>? VolumeKeys, bool? Offline = null);
+    internal sealed record Volume(Guid? Key, string? FileSystem = null);
 
     internal static IReadOnlyList<Observation> Read(CancellationToken token)
     {
@@ -31,16 +31,20 @@ internal static class WindowsStorageLayout
                 WindowsDiskInventory.Code((object?)r.BusType)), token, Namespace);
         var diskAt = DateTimeOffset.UtcNow;
         var partitions = WindowsCpuDimmInventory.Query<Partition>(
-            "SELECT DiskNumber, PartitionNumber, Offset, Size, AccessPaths FROM MSFT_Partition",
+            "SELECT DiskNumber, PartitionNumber, Offset, Size, AccessPaths, IsOffline FROM MSFT_Partition",
             r => new Partition(WindowsDiskInventory.Code((object?)r.DiskNumber),
                 WindowsDiskInventory.Code((object?)r.PartitionNumber), Offset((object?)r.Offset),
-                WindowsCpuDimmInventory.ToULong((object?)r.Size), VolumeKeys((object?)r.AccessPaths)), token, Namespace);
+                WindowsCpuDimmInventory.ToULong((object?)r.Size), VolumeKeys((object?)r.AccessPaths),
+                (object?)r.IsOffline as bool?), token, Namespace);
         var partitionAt = DateTimeOffset.UtcNow;
         var volumes = WindowsCpuDimmInventory.Query<Volume>(
-            "SELECT Path FROM MSFT_Volume", r => new Volume(VolumeKey((object?)r.Path)), token, Namespace);
-        var layout = Project(disks, partitions, volumes, diskAt, partitionAt, DateTimeOffset.UtcNow, token);
+            "SELECT Path, FileSystem FROM MSFT_Volume", r => new Volume(VolumeKey((object?)r.Path),
+                WindowsVolumePosture.FileSystem((object?)r.FileSystem)), token, Namespace);
+        var volumeAt = DateTimeOffset.UtcNow;
+        var layout = Project(disks, partitions, volumes, diskAt, partitionAt, volumeAt, token);
+        var posture = WindowsVolumePosture.Read(volumes, partitions, volumeAt, partitionAt, token);
         var backing = WindowsStorageBacking.Read(disks, diskAt, token);
-        return layout.Concat(backing).ToArray();
+        return layout.Concat(posture).Concat(backing).ToArray();
     }
 
     internal static ulong? Offset(object? raw) => raw switch

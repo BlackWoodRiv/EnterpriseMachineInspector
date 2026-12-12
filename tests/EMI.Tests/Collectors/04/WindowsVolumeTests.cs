@@ -139,6 +139,63 @@ internal static class WindowsVolumeTests
             Find(duplicate, "physicalBackingOrdinals").Value is "3", "Duplicate provider keys remain unresolved");
     }
 
+    private static void CheckNativeVolumePosture(Action<bool, string> check)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var key = Guid.NewGuid();
+        var volumes = new WindowsCpuDimmInventory.Sample<WindowsStorageLayout.Volume>("Observed", [new(key, "NTFS")]);
+        var part = new WindowsStorageLayout.Partition(0, 1, 0, 1000, [key], false);
+        var partitions = new WindowsCpuDimmInventory.Sample<WindowsStorageLayout.Partition>("Observed", [part]);
+        var protection = new WindowsCpuDimmInventory.Sample<WindowsVolumePosture.Protection>("Observed", [new(key, 1)]);
+        IReadOnlyList<Observation> Project(WindowsCpuDimmInventory.Sample<WindowsStorageLayout.Volume> v,
+            WindowsCpuDimmInventory.Sample<WindowsStorageLayout.Partition> p,
+            WindowsCpuDimmInventory.Sample<WindowsVolumePosture.Protection> b) =>
+            WindowsVolumePosture.Project(v, p, b, now, now, now, default);
+        const string entity = "storage:layout:volume:1";
+        Observation Find(IReadOnlyList<Observation> rows, string field) =>
+            rows.Single(row => row.Entity == entity && row.Field == field);
+        var ok = Project(volumes, partitions, protection);
+        check(Find(ok, "observedFileSystem").Value is "NTFS" &&
+            Find(ok, "associatedPartitionOnlineState").Value is "Online" &&
+            Find(ok, "bitLockerProtectionState").Value is "On",
+            "Independent filesystem, partition and protection observations correlate by exact local volume key");
+        var off = Project(volumes, new("Observed", [part with { Offline = true }]), new("Observed", [new(key, 0)]));
+        check(Find(off, "associatedPartitionOnlineState").Value is "Offline" &&
+            Find(off, "bitLockerProtectionState").Value is "Off" &&
+            Find(off, "bitLockerConversionState") is { Value: null, ValueStatus: "NotCollected" },
+            "Protection off does not infer a decrypted or suspended state");
+        var denied = Project(volumes, new("AccessDenied", []), new("AccessDenied", []));
+        check(Find(denied, "observedFileSystem").Value is "NTFS" &&
+            Find(denied, "associatedPartitionOnlineState") is { Value: null, ValueStatus: "NotAccessible" } &&
+            Find(denied, "bitLockerProtectionState") is { Value: null, ValueStatus: "NotAccessible" },
+            "Denied independent sources preserve filesystem evidence");
+        var unknown = Project(volumes, new("Observed", [part with { Offline = null }]), new("Observed", [new(key, 2)]));
+        check(Find(unknown, "associatedPartitionOnlineState").ValueStatus == "Unresolved" &&
+            Find(unknown, "bitLockerProtectionState").ValueStatus == "Unresolved",
+            "Unknown provider values are not interpreted as online or unprotected");
+        var mixed = Project(volumes, new("Observed", [part, part with { Number = 2, Offline = true }]), protection);
+        check(Find(mixed, "associatedPartitionOnlineState") is { Value: null, ValueStatus: "MixedPartitionState" },
+            "Mixed partition states do not imply volume accessibility");
+        var duplicate = Project(volumes, new("Observed", [part, part]), new("Observed", [new(key, 1), new(key, 0)]));
+        check(Find(duplicate, "associatedPartitionOnlineState").ValueStatus == "AmbiguousPartition" &&
+            Find(duplicate, "bitLockerProtectionState").ValueStatus == "AmbiguousProtectionRecord",
+            "Duplicate source keys cannot manufacture certainty");
+        var absent = Project(volumes, new("Observed", []), new("Observed", []));
+        check(Find(absent, "bitLockerProtectionState").ValueStatus == "NotObserved" &&
+            Find(absent, "associatedPartitionOnlineState").ValueStatus == "NoAssociatedPartition",
+            "A missing record is not proof of unsupported protection or offline status");
+        var stale = WindowsVolumePosture.Project(volumes, partitions, protection, now, now.AddMinutes(3), now, default);
+        check(Find(stale, "associatedPartitionOnlineState").ValueStatus == "OutsideComparisonWindow" &&
+            Find(stale, "bitLockerProtectionState").Value is "On", "Staleness affects only the associated source");
+        check(ok.All(row => !Convert.ToString(row.Value)!.Contains(key.ToString("D"), StringComparison.OrdinalIgnoreCase)) &&
+            WindowsVolumePosture.FileSystem("private/path") is null && WindowsVolumePosture.FileSystem("ReFS") == "REFS",
+            "No raw volume keys or arbitrary filesystem path strings are exported");
+        var bounded = Project(volumes, partitions, new("Observed",
+            Enumerable.Repeat(new WindowsVolumePosture.Protection(key, 1), WindowsCpuDimmInventory.MaximumRows + 1).ToArray()));
+        check(Find(bounded, "bitLockerProtectionState").ValueStatus == "PartialSource",
+            "Over-budget protection source cannot claim complete coverage");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedStorageTopology(check);
@@ -146,6 +203,7 @@ internal static class WindowsVolumeTests
         await CheckNativeVolumeMountsAsync(check);
         await CheckNativeStorageLayoutAsync(check);
         CheckNativeStorageBacking(check);
+        CheckNativeVolumePosture(check);
         await CheckScopedStorageScan(check);
         CheckApprovedVolumeProtection(check);
         CheckApprovedStorageActivity(check);
