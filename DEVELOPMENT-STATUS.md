@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| CT-29-DECLARED-AND-OBSERVED-01 | Jarvis | 2026-12-12 19:17 | Console and module 29 projection, tests and docs | Keep local engine observations separate from supplied limits and logging; no additional daemon calls |
 
 
 
