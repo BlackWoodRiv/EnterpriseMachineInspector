@@ -6,7 +6,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 CI passed. Module 03.10 CI passed. Module 04.6 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
 
-The [generated project status](docs/project-status.md) records **203/232 criteria (87.5%)**, **25/40 complete modules** and **29 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+The [generated project status](docs/project-status.md) records **204/232 criteria (87.9%)**, **25/40 complete modules** and **28 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
 - [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.
@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-19-PROJECT-CONSENT-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/19/ProjectInspection.cs, tests/EMI.Tests/DataDrivePickerTests.cs; shared: src/EMI.Console/Program.cs, ConsoleMenu.cs, DEVELOPMENT-STATUS.md, README.md, ModuleProgressCriteria01To20.cs, docs/project-status.md | Other modules may proceed. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-19-PROJECT-CONSENT-01 | In progress | Criterion 19.5: explicit project metadata approval and bounded traversal, operator budget preview | Metadata only, no implicit content approval. |
+| WIN-19-PROJECT-CONSENT-01 | Implemented (criterion 19.5; CI pending) | Separate exact project metadata approvals with frozen root/type/depth/time/item limits, bounded picker with explicit consent and dry-run budget preview; completes WIN-19-CONTENT-CONSENT-01 and WIN-19-BUDGET-01 | Seven synthetic assertions added; project discovery remains metadata-only, no automatic content approval. Separate per-project default caps; reduced root limits cannot be combined with independent project traversal. Deadlines cooperative; native acceptance separate. |
 | WIN-19-BUDGET-01 | Implemented (partial criterion 19.5; CI pending) | Operator reductions to metadata per-root entries, depth and cooperative elapsed-time limits; exact metadata scope binds type/depth/time and cumulative items, approvals frozen before traversal; exact-file content has a cooperative 30-second deadline in addition to prior byte allowance | Six synthetic assertions added. Custom metadata limits cannot be combined with independent project discovery. Remaining work: unify project-discovery authorization and operator budget preview; no expansion of content access. Local SDK unavailable; Windows acceptance separate. |
 | WIN-19-CONTENT-CONSENT-01 | Implemented (partial criterion 19.5; CI pending) | Enforce exact explicit file and format, cumulative byte authorization at the content I/O boundary, expiry and cancellation; project discovery remains metadata-only rather than implicitly authorizing content reads; verify file timestamps as well as length | Nine portable assertions added. CLI exact-file approvals expire after two minutes and permit one bounded read. No expansion of content access. Broader operator-declared metadata/time/depth policy still open. Local SDK unavailable; Windows acceptance separate. |
 | WIN-28-HYPERV-01 | Implemented (criterion 28.3; CI pending) | Explicit standalone module-28 local Hyper-V V2 provider inventory of VM state, processor quantity, allocated memory and realized-configuration virtual disk/network association counts | Eleven synthetic assertions added. Bounded non-atomic provider snapshots; no guest names, paths, network addresses, guest access, remote reference traversal or VM actions. CLI opt-in only; default profiles unchanged. SDK unavailable locally; native acceptance separate. |

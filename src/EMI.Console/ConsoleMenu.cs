@@ -221,7 +221,7 @@ internal static class ConsoleMenu
             ConsoleTheme.WriteLine("Full scan covers the catalog, not the entire disk or every system capability.", ConsoleColor.Yellow);
             Console.WriteLine("Module 19 | Selected roots will list folder names for the picker. Leave blank to skip.");
             Console.WriteLine(FormattableString.Invariant(
-                $"Up to {WindowsDataMetadataInventory.MaximumEntries:N0} entries and {WindowsDataMetadataInventory.MaximumDepth} levels per root. Project content checks are optional."));
+                $"Up to {WindowsDataMetadataInventory.MaximumEntries:N0} entries and {WindowsDataMetadataInventory.MaximumDepth} levels per root. Optional project discovery collects metadata only."));
             var roots = ReadDataRoots();
             if (roots is null) return;
             if (roots.Length > 0)
@@ -229,15 +229,27 @@ internal static class ConsoleMenu
                 selection = [.. selection, .. roots];
                 if (await runCommand(["scan", .. selection, "--dry-run"], true) != 0) return;
                 includeData = true;
-                Console.WriteLine("Optional project analysis includes eligible configuration, project or text files in subfolders (100 MiB each; traversal limits apply).");
-                Console.WriteLine("Local reports include file paths and findings. Keep them private. Source values are excluded.");
-                var approvedRoots = roots.Where((_, i) => i % 2 == 1).ToArray();
-                var folders = ReadProjectFolders(approvedRoots, ProjectInspection.ListFolders, Console.In, Console.Out);
-                if (folders is null) return;
-                foreach (var folder in folders)
+                Console.WriteLine("Optional project discovery lists metadata only; it does not read discovered file contents.");
+                Console.WriteLine(FormattableString.Invariant(
+                    $"Each separately selected project has its own cap of {WindowsDataMetadataInventory.MaximumEntries} entries, {WindowsDataMetadataInventory.MaximumDepth} levels and {WindowsDataMetadataInventory.MaximumTraversalSeconds} seconds."));
+                Console.Write("Allow a bounded folder picker within the selected roots? [y/N]: ");
+                if (string.Equals(Console.ReadLine()?.Trim(), "y", StringComparison.OrdinalIgnoreCase))
                 {
-                    Console.WriteLine("Project content scope: " + folder);
-                    selection = [.. selection, "--interactive-project", folder];
+                    var approvedRoots = roots.Where((_, i) => i % 2 == 1).ToArray();
+                    int remainingPickerCalls = 16;
+                    var pickerStart = TimeProvider.System.GetTimestamp();
+                    var folders = ReadProjectFolders(approvedRoots, folder =>
+                        remainingPickerCalls-- > 0 &&
+                        TimeProvider.System.GetElapsedTime(pickerStart) < TimeSpan.FromSeconds(30) &&
+                        approvedRoots.Any(root => folder == root || ProjectInspection.InScope(folder, [root]))
+                            ? ProjectInspection.ListFolders(folder) : new([], Unavailable: true),
+                        Console.In, Console.Out);
+                    if (folders is null) return;
+                    foreach (var folder in folders)
+                    {
+                        Console.WriteLine("Project metadata scope: " + folder);
+                        selection = [.. selection, "--interactive-project", folder];
+                    }
                 }
             }
         }

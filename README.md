@@ -12,7 +12,7 @@ For release decisions, use the [current evidence and open gates](docs/release-ve
 
 ## Development snapshot
 
-**203 of 232 plan criteria (87.5%)** have implementation evidence, and **25 of 40 modules** meet their implementation rubric. **29 criteria remain open.** See the [generated per-module status](docs/project-status.md) for what is complete; scoped Windows CI does not establish full production support.
+**204 of 232 plan criteria (87.9%)** have implementation evidence, and **25 of 40 modules** meet their implementation rubric. **28 criteria remain open.** See the [generated per-module status](docs/project-status.md) for what is complete; scoped Windows CI does not establish full production support.
 
 - **IIS:** approved physical folders and explicitly selected neighbors can produce bounded, read-only metadata reports. Supplied topology can narrow the approved list. Separate opt-in content checks apply to `web.config` and `appsettings.json` only. [Metadata fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48527543042/job/149086129976) and [content fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48528228111/job/149088515483) passed on temporary Windows CI. Automatic discovery from installed IIS and authorized log-source discovery/correlation remain open.
 - **Data volumes:** opt-in [aggregate inventory](docs/data-volume-metadata-inventory.md) skips the Windows installation volume, does not open file contents, and reports when its depth or entry budget limits coverage. The [isolated Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48531411185/job/149099489998) passed on one disposable virtual disk; this is not acceptance on production data.
@@ -120,3 +120,7 @@ File content inspection requires explicit exact-file selection with `--confirm-d
 ### Reduced metadata budgets
 
 With an explicit `--data-root` and `--confirm-data-metadata`, optionally pass `--data-max-entries` (1–20000), `--data-max-depth` (1–12), and `--data-max-seconds` (1–30). Defaults are the existing ceilings. Each approved root receives its own cumulative item allowance and exact type/depth/time scope; approval is established before traversal. Time limits are cooperative, so an already running native call may return after its deadline; no next read is started. Custom limits cannot be combined with separate interactive project discovery. Exact-file inspection retains its fixed byte allowance and a cooperative 30-second content deadline. No automatic content approval is granted.
+
+### Project metadata scope and budget preview
+
+The optional interactive project picker requires separate confirmation, permits at most 16 bounded listing calls in a cooperative 30-second window, and stays within the selected data roots. Each selected project receives a separate metadata-only approval before scan execution, expiring after three minutes, with the existing default entry/depth/time ceilings. Project discovery does not grant content approval. The dry-run output shows selected metadata and exact-file limits; scoped noninteractive dry runs return a JSON object with `modules`, `metadata`, and `exactFileContent` rather than the unscoped module array. No inventory is opened during dry-run. Windows acceptance remains separate.

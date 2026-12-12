@@ -1,4 +1,6 @@
 using EMI.Infrastructure.Windows.Security;
+using EMI.Abstractions;
+using EMI.Domain;
 
 namespace EMI.Infrastructure.Windows.Collectors;
 
@@ -62,15 +64,49 @@ public static class ProjectInspection
         return new(complete ? "CompletedWithinScope" : "PartialCoverage", files);
     }
 
-    public static Batch Discover(string folder, CancellationToken token)
+    public static OperationRequest Request(Guid operation, string folder, IReadOnlyList<string> approvedRoots,
+        DataMetadataBudget budget)
+    {
+        ArgumentNullException.ThrowIfNull(approvedRoots);
+        if (operation == Guid.Empty || !budget.IsValid || !InScope(folder, approvedRoots))
+            throw new ArgumentException("Expected an explicitly approved project folder and bounded metadata limits.");
+        return new(new(operation, "19", ScopedOperation.FileMetadata,
+            FormattableString.Invariant($"{folder}|project-discovery|depth={budget.Depth}|seconds={budget.Seconds}|type=metadata")),
+            new(OperationBudgetUnit.Items, budget.Entries));
+    }
+
+    /// <summary>Metadata-only discovery, authorized independently from the data root inventory and file content.</summary>
+    public static Batch DiscoverAuthorized(IScopedOperationAuthorizer authorizer, Guid operation, string folder,
+        IReadOnlyList<string> approvedRoots, DataMetadataBudget budget, CancellationToken token) =>
+        DiscoverAuthorizedCore(authorizer, operation, folder, approvedRoots, budget, token, Discover);
+
+    internal static Batch DiscoverAuthorizedCore(IScopedOperationAuthorizer authorizer, Guid operation, string folder,
+        IReadOnlyList<string> approvedRoots, DataMetadataBudget budget, CancellationToken token,
+        Func<string, DataMetadataBudget, CancellationToken, Batch> discover)
+    {
+        ArgumentNullException.ThrowIfNull(authorizer);
+        ArgumentNullException.ThrowIfNull(discover);
+        token.ThrowIfCancellationRequested();
+        if (!InScope(folder, approvedRoots) || !budget.IsValid || operation == Guid.Empty)
+            return new("ScopeRejected", []);
+        var audit = authorizer.TryCharge(Request(operation, folder, approvedRoots, budget));
+        if (audit.Decision != OperationConsentResult.Approved)
+            return new("MetadataConsent" + audit.Decision, []);
+        token.ThrowIfCancellationRequested();
+        return discover(folder, budget, token);
+    }
+
+    private static Batch Discover(string folder, DataMetadataBudget budget, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         if (!InScope(folder, [folder])) return new("ScopeRejected", []);
+        var clock = TimeProvider.System;
+        long started = clock.GetTimestamp();
         try
         {
             using var boundary = WindowsDirectoryBoundary.OpenApprovedDataRoot(folder);
             if (boundary is null) return new("WindowsVolumeExcluded", []);
-            return Select(folder, boundary.ReadEntriesBelow, token);
+            return Select(folder, boundary.ReadEntriesBelow, token, budget, clock, started);
         }
         catch (UnauthorizedAccessException) { return new("AccessDenied", []); }
         catch (IOException) { return new("Unavailable", []); }
@@ -78,32 +114,40 @@ public static class ProjectInspection
     }
 
     public static Batch Select(string folder, Func<string, int, CancellationToken, WindowsDirectoryListing> list,
-        CancellationToken token)
+        CancellationToken token, DataMetadataBudget? budget = null, TimeProvider? timeProvider = null,
+        long? startedTimestamp = null)
     {
-        if (!InScope(folder, [folder])) return new("ScopeRejected", []);
+        token.ThrowIfCancellationRequested();
+        var limits = budget ?? DataMetadataBudget.Default;
+        if (!InScope(folder, [folder]) || !limits.IsValid) return new("ScopeRejected", []);
+        var clock = timeProvider ?? TimeProvider.System;
+        long started = startedTimestamp ?? clock.GetTimestamp();
+        bool Expired() => clock.GetElapsedTime(started) >= TimeSpan.FromSeconds(limits.Seconds);
         var files = new List<WindowsExplicitDataText.Selection>();
         var pending = new Queue<(string Relative, int Depth)>();
         pending.Enqueue(("", 0));
         bool limited = false;
-        int remaining = WindowsDataMetadataInventory.MaximumEntries;
+        int remaining = limits.Entries;
         while (pending.TryDequeue(out var current))
         {
             token.ThrowIfCancellationRequested();
-            if (remaining <= 0) return new("PartialCoverage", files);
-            int budget = Math.Min(remaining, WindowsDataMetadataInventory.DirectoryCandidateBudget);
+            if (remaining <= 0 || Expired()) return new("PartialCoverage", files);
+            int entryLimit = Math.Min(remaining, WindowsDataMetadataInventory.DirectoryCandidateBudget);
             WindowsDirectoryListing listing;
-            try { listing = list(current.Relative, budget, token); }
+            try { listing = list(current.Relative, entryLimit, token); }
             catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
             {
                 if (current.Depth == 0) return new(ex is IOException ? "Unavailable" : "AccessDenied", []);
                 limited = true;
                 continue;
             }
-            limited |= listing.EntryLimitReached;
+            limited |= listing.EntryLimitReached || listing.Entries.Count >= entryLimit;
+            if (Expired()) return new("PartialCoverage", files);
             string parent = current.Depth == 0 ? folder : folder + "\\" + current.Relative;
-            foreach (var item in listing.Entries.Take(budget).OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase))
+            foreach (var item in listing.Entries.Take(entryLimit).OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase))
             {
                 token.ThrowIfCancellationRequested();
+                if (Expired()) return new("PartialCoverage", files);
                 remaining--;
                 if ((item.Attributes & (FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint)) != 0 ||
                     !WindowsFileScope.IsSafeComponent(item.Name) || item.Name.StartsWith('.')) continue;
@@ -111,7 +155,7 @@ public static class ProjectInspection
                 if (item.Attributes.HasFlag(FileAttributes.Directory))
                 {
                     if (item.Name.ToLowerInvariant() is "bin" or "obj" or "node_modules" or "inspectedfiles") continue;
-                    if (current.Depth + 1 >= WindowsDataMetadataInventory.MaximumDepth || !InScope(path, [folder]))
+                    if (current.Depth + 1 >= limits.Depth || !InScope(path, [folder]))
                         limited = true;
                     else pending.Enqueue((path[(folder.Length + 1)..], current.Depth + 1));
                     continue;
@@ -126,6 +170,6 @@ public static class ProjectInspection
                 files.Add(selection);
             }
         }
-        return new(limited ? "PartialCoverage" : "CompletedWithinScope", files);
+        return new(limited || Expired() || remaining == 0 ? "PartialCoverage" : "CompletedWithinScope", files);
     }
 }

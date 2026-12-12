@@ -41,6 +41,55 @@ internal static class DataDrivePickerTests
         check(dockerFiles.Coverage == "CompletedWithinScope" && dockerFiles.Files.Count == 3 &&
             dockerFiles.Files.All(f => f.Format == InferenceInput.Text),
             "Dockerfile recognition does not bypass visible scoped project selection.");
+        var scope = Guid.NewGuid();
+        var limits = new DataMetadataBudget(3, 1, 2);
+        var approvedRoots = new[] { @"D:\Owned" };
+        var project = @"D:\Owned\App";
+        var request = ProjectInspection.Request(scope, project, approvedRoots, limits);
+        var now = DateTimeOffset.UtcNow;
+        var grant = new EMI.Domain.OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, now, now.AddMinutes(1));
+        var authorizer = new EMI.Application.ScanOperationConsent(scope, [grant], TimeProvider.System);
+        int reads = 0;
+        ProjectInspection.Batch Provider(string folder, DataMetadataBudget budget, CancellationToken token)
+        {
+            reads++;
+            check(folder == project && budget == limits, "Exact approved project bounds reach metadata provider");
+            return new("CompletedWithinScope", []);
+        }
+        ProjectInspection.Batch Run(string folder, DataMetadataBudget budget) =>
+            ProjectInspection.DiscoverAuthorizedCore(authorizer, scope, folder, approvedRoots, budget, default, Provider);
+        check(Run(@"D:\Other", limits).Coverage == "ScopeRejected" &&
+            Run(@"D:\Owned\Sibling", limits).Coverage == "MetadataConsentRequiresConsent" &&
+            Run(project, limits with { Depth = 2 }).Coverage == "MetadataConsentRequiresConsent" &&
+            Run(project, limits with { Entries = 4 }).Coverage == "MetadataConsentBudgetExceeded" && reads == 0,
+            "Unapproved folders and expanded limits cannot call the project provider");
+        check(Run(project, limits).Coverage == "CompletedWithinScope" &&
+            Run(project, limits).Coverage == "MetadataConsentBudgetExceeded" && reads == 1,
+            "Project metadata approval is cumulative and single-use");
+        int calls = 0;
+        var bounded = ProjectInspection.Select(project, (relative, cap, token) =>
+        {
+            calls++;
+            check(relative == "" && cap == 3, "Reduced budget is applied before opening a directory");
+            return new([new("nested", FileAttributes.Directory), new("config.json", FileAttributes.Normal),
+                new("ignored.bin", FileAttributes.Normal)], false);
+        }, default, limits);
+        check(bounded.Coverage == "PartialCoverage" && bounded.Files.Count == 1 && calls == 1,
+            "Depth and candidate limits preserve partial metadata without descending");
+        var clock = new ProjectClock();
+        int delayedCalls = 0;
+        var timed = ProjectInspection.Select(project, (relative, cap, token) =>
+        {
+            delayedCalls++;
+            clock.Advance(TimeSpan.FromSeconds(2));
+            return new([new("nested", FileAttributes.Directory)], false);
+        }, default, limits, clock);
+        check(timed.Coverage == "PartialCoverage" && delayedCalls == 1 && timed.Files.Count == 0,
+            "Project metadata deadline prevents subsequent reads and late result acceptance");
+        var metadataRequest = WindowsDataMetadataInventory.Request(scope, project, limits);
+        check(metadataRequest.Scope != request.Scope &&
+            request.Scope.Operation == EMI.Domain.ScopedOperation.FileMetadata,
+            "Project discovery cannot reuse general metadata or exact content approval");
         var roots = DataDrivePicker.SelectCandidates([
             (@"e:\", DriveType.Fixed), (@"C:\", DriveType.Fixed), (@"D:\", DriveType.Fixed),
             (@"Z:\", DriveType.Network), (@"F:\", DriveType.Removable), (@"E:\", DriveType.Fixed),
@@ -59,5 +108,13 @@ internal static class DataDrivePickerTests
             DataDrivePicker.TryAdd(@"H:\Sites", roots, selected) &&
             !DataDrivePicker.TryAdd(@"I:\Sites", roots, selected) && selected.Count == 4,
             "An explicit folder remains supported and the existing four-root limit is maintained.");
+    }
+
+    private sealed class ProjectClock : TimeProvider
+    {
+        private long ticks;
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => ticks;
+        public void Advance(TimeSpan duration) => ticks += duration.Ticks;
     }
 }

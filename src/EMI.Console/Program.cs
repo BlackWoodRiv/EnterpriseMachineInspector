@@ -409,6 +409,22 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         {
             foreach (var item in availability)
                 Console.WriteLine($"  {item.Id}  {item.Name,-32} {item.availability}");
+            if (dataRoots.Count > 0)
+                Console.WriteLine(FormattableString.Invariant(
+                    $"  Metadata only: {dataRoots.Count} root(s), up to {dataBudget.Entries} entries, {dataBudget.Depth} levels, {dataBudget.Seconds} seconds per root."));
+            if (selectedFiles.Count > 0)
+                Console.WriteLine(FormattableString.Invariant(
+                    $"  Exact-file content: {selectedFiles.Count} selected file(s), up to {ExplicitTextSelectionLimits.MaximumFileBytes} bytes and {WindowsExplicitDataText.MaximumReadSeconds} seconds each."));
+        }
+        else if (dataRoots.Count > 0 || selectedFiles.Count > 0)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                modules = availability,
+                metadata = new { roots = dataRoots.Count, budget = dataBudget, approved = confirmDataMetadata },
+                exactFileContent = new { files = selectedFiles.Count, maximumBytes = ExplicitTextSelectionLimits.MaximumFileBytes,
+                    maximumSeconds = WindowsExplicitDataText.MaximumReadSeconds, approved = confirmConfigurationFiles }
+            }, ReportWriter.Json));
         }
         else
         {
@@ -446,6 +462,14 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 return cancellation.IsCancellationRequested ? 130 : 2;
             }
         }
+        // Freeze separately selected project metadata approvals before scan execution.
+        var projectOperation = Guid.NewGuid();
+        var projectApprovedAt = TimeProvider.System.GetUtcNow();
+        var projectBudget = DataMetadataBudget.Default;
+        var projectApprovals = projects.Select(folder => ProjectInspection.Request(projectOperation, folder, dataRoots, projectBudget))
+            .Select(request => new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget,
+                projectApprovedAt, projectApprovedAt.AddMinutes(3))).ToArray();
+        var projectConsent = new ScanOperationConsent(projectOperation, projectApprovals, TimeProvider.System);
         ScanReport report;
         DirectoryInfo destination;
         await using (var display = interactive ? new ConsoleScanDisplay() : null)
@@ -474,7 +498,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 display?.SetStage("Listing project configuration files...");
                 try
                 {
-                    var batches = projects.Select(folder => ProjectInspection.Discover(folder, cancellation.Token)).ToArray();
+                    var batches = projects.Select(folder => ProjectInspection.DiscoverAuthorized(projectConsent,
+                        projectOperation, folder, dataRoots, projectBudget, cancellation.Token)).ToArray();
                     var batch = ProjectInspection.Combine(batches);
                     // Discovery is metadata consent, never implicit consent to read every discovered file.
                     incompleteContent = batch.Coverage != "CompletedWithinScope" || batch.Files.Count > 0;
