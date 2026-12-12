@@ -133,11 +133,12 @@ public static class ConfigurationInference
         else
         {
             string content = DecodeText(bytes.Span).TrimStart('\uFEFF');
-            var lines = content.ReplaceLineEndings("\n").Split('\n');
             bool attempted = false;
             if (content.AsSpan().TrimStart().StartsWith("{", StringComparison.Ordinal))
             {
-                var document = CheckWithBound(InferenceInput.Json, Encoding.UTF8.GetBytes(content), limit);
+                var document = System.Text.Unicode.Utf8.IsValid(bytes.Span)
+                    ? CheckWithBound(InferenceInput.Json, bytes, limit)
+                    : CheckWithBound(InferenceInput.Json, Encoding.UTF8.GetBytes(content), limit);
                 if (document.Coverage == "Evaluated")
                 {
                     attempted = true;
@@ -146,6 +147,8 @@ public static class ConfigurationInference
             }
             if (!attempted)
             {
+                if (!TrySplitTextLines(content, out var lines))
+                    return primary with { Coverage = "PartialCoverage" };
                 CheckTextComments(lines, (_, _) => { });
                 int candidates = 0;
                 bool partial = false;
@@ -167,6 +170,9 @@ public static class ConfigurationInference
                     if (fragment.Coverage != "Evaluated")
                     {
                         partial = true;
+                        foreach (var item in fragment.Findings.Where(f => f.Id is "J23" or "J24"))
+                            Include(item, FormattableString.Invariant($"Incomplete embedded JSON at file line {firstLine}."), firstLine - 1);
+                        i = end;
                         continue;
                     }
                     i = end;
@@ -319,10 +325,13 @@ public static class ConfigurationInference
         int limit = projectFile ? ExplicitTextSelectionLimits.MaximumProjectFileBytes : ExplicitTextSelectionLimits.MaximumFileBytes;
         var primary = CheckWithBound(InferenceInput.Text, bytes, limit, hashCommentsOnly: true, hashRequiresBoundary: yaml);
         if (primary.Coverage != "Evaluated") return primary;
-        var lines = DecodeText(bytes.Span).TrimStart('\uFEFF').ReplaceLineEndings("\n").Split('\n');
+        if (!TrySplitTextLines(DecodeText(bytes.Span).TrimStart('\uFEFF'), out var lines))
+            return primary with { Coverage = "PartialCoverage" };
         var tomlRoot = new ConfigurationTomlKeys.Node();
         var tomlTable = tomlRoot;
         var keys = new HashSet<string>(StringComparer.Ordinal);
+        var yamlKinds = new Dictionary<int, bool>();
+        var anchors = new HashSet<string>(StringComparer.Ordinal);
         var levels = new Stack<(int Indent, int Scope)>();
         levels.Push((0, 0));
         int nextScope = 0, first = 0, duplicate = 0, unsupported = 0;
@@ -334,24 +343,32 @@ public static class ConfigurationInference
             if (line.Length == 0 || line.StartsWith('#')) continue;
             if (!yaml && line.StartsWith('['))
             {
-                int position = 1;
+                bool arrayTable = line.StartsWith("[[", StringComparison.Ordinal);
+                int position = arrayTable ? 2 : 1;
                 if (!ConfigurationTomlKeys.Read(line, ref position, ']', out var header) ||
+                    arrayTable && (position == line.Length || line[position++] != ']') ||
                     !CommentOrEmpty(line[position..]))
                 { unsupported = i + 1; break; }
-                if (!tomlRoot.Header(header, out tomlTable)) { duplicate = i + 1; break; }
+                if (!tomlRoot.Header(header, out tomlTable, arrayTable)) { duplicate = i + 1; break; }
                 continue;
             }
             int positionAfterKey;
+            bool sequence = false;
             string key = string.Empty;
             string[] tomlKey = [];
             if (yaml)
             {
+                sequence = line == "-" || line.StartsWith("- ", StringComparison.Ordinal);
+                if (sequence) positionAfterKey = 1;
+                else
+                {
                 int separator = line.IndexOf(':');
                 if (separator <= 0 || !BareKey(line[..separator].TrimEnd()) ||
                     separator + 1 < line.Length && !char.IsWhiteSpace(line[separator + 1]))
                 { unsupported = i + 1; break; }
                 key = line[..separator].TrimEnd();
                 positionAfterKey = separator + 1;
+                }
             }
             else
             {
@@ -361,6 +378,14 @@ public static class ConfigurationInference
             }
             string value = line[positionAfterKey..].TrimStart();
             bool nested = yaml && CommentOrEmpty(value);
+            if (yaml && value.StartsWith('&'))
+            {
+                if (!ReadYamlReference(value, '&', out string anchor, out value) || !anchors.Add(anchor))
+                { unsupported = i + 1; break; }
+                nested = CommentOrEmpty(value);
+            }
+            if (!yaml && (value.Contains("\"\"\"", StringComparison.Ordinal) ||
+                value.Contains("'''", StringComparison.Ordinal))) hasTomlMultiline = true;
             int declarationLine = i + 1;
             if (!yaml && IsTomlMultiline(value))
             {
@@ -369,10 +394,13 @@ public static class ConfigurationInference
                 { unsupported = declarationLine; break; }
                 i = end;
             }
-            else if (!nested && !(yaml ? SimpleScalar(value, true) : ConfigurationTomlScalar.IsSupported(value)))
+            else if (!nested && !(yaml ? YamlValue(value, anchors) : ConfigurationTomlScalar.IsSupported(value)))
             {
-                if (yaml || !value.StartsWith('[') || !TryReadTomlArray(lines, i, value, out int end))
+                if (yaml || !(value.StartsWith('[') || value.StartsWith('{')) || !TryReadTomlArray(lines, i, value, out int end))
                 { unsupported = declarationLine; break; }
+                for (int consumed = i + 1; consumed <= end; consumed++)
+                    if (lines[consumed].Contains("\"\"\"", StringComparison.Ordinal) ||
+                        lines[consumed].Contains("'''", StringComparison.Ordinal)) hasTomlMultiline = true;
                 i = end;
             }
             string scope = string.Empty;
@@ -390,11 +418,15 @@ public static class ConfigurationInference
                     while (levels.Count > 1 && levels.Peek().Indent > indent) levels.Pop();
                     if (levels.Peek().Indent != indent) { unsupported = i + 1; break; }
                 }
+                int currentScope = levels.Peek().Scope;
+                if (yamlKinds.TryGetValue(currentScope, out bool priorSequence) && priorSequence != sequence)
+                { unsupported = declarationLine; break; }
+                yamlKinds[currentScope] = sequence;
                 canNest = nested;
                 scope = levels.Peek().Scope.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
             if (first == 0) first = declarationLine;
-            if (yaml ? !keys.Add(scope + "\0" + key) : !tomlTable.Assignment(tomlKey))
+            if (yaml ? !sequence && !keys.Add(scope + "\0" + key) : !tomlTable.Assignment(tomlKey))
             { duplicate = declarationLine; break; }
         }
 
@@ -480,6 +512,51 @@ public static class ConfigurationInference
                 if (!ConfigurationTomlScalar.IsSupported(candidate.ToString())) continue;
                 end = line;
                 return true;
+            }
+            return false;
+        }
+
+        static bool ReadYamlReference(string value, char marker, out string name, out string rest)
+        {
+            name = rest = string.Empty;
+            if (value.Length < 2 || value[0] != marker) return false;
+            int p = 1;
+            while (p < value.Length && (char.IsAsciiLetterOrDigit(value[p]) || value[p] is '_' or '-')) p++;
+            if (p == 1 || p > 129 || p < value.Length && !char.IsWhiteSpace(value[p])) return false;
+            name = value[1..p];
+            rest = value[p..].TrimStart();
+            return true;
+        }
+
+        static bool YamlValue(string value, HashSet<string> anchors)
+        {
+            if (value.StartsWith('*'))
+                return ReadYamlReference(value, '*', out string name, out string rest) &&
+                    anchors.Contains(name) && CommentOrEmpty(rest);
+            if (!value.StartsWith('[')) return SimpleScalar(value, true);
+            // Bounded single-line flow sequence of simple scalars; no tag or alias expansion.
+            if (value.Length > MaximumBytes) return false;
+            int start = 1, items = 0;
+            char quote = '\0';
+            for (int p = 1; p < value.Length; p++)
+            {
+                char c = value[p];
+                if (quote != '\0')
+                {
+                    if (c == quote) quote = '\0';
+                    continue;
+                }
+                if (c is '"' or '\'') { quote = c; continue; }
+                if (c is '[' or '{' or '}') return false;
+                if (c is not (',' or ']')) continue;
+                string item = value[start..p].Trim();
+                if (item.Length != 0)
+                {
+                    if (++items > 256 || !SimpleScalar(item, true)) return false;
+                }
+                else if (c == ',') return false;
+                if (c == ']') return CommentOrEmpty(value[(p + 1)..]);
+                start = p + 1;
             }
             return false;
         }
@@ -1121,8 +1198,18 @@ public static class ConfigurationInference
             if (++count > MaximumLines) return false;
             if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
         }
-        lines = text.ReplaceLineEndings("\n").Split('\n');
-        return lines.Length <= MaximumLines;
+        lines = new string[count];
+        int start = 0, index = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c is not ('\r' or '\n' or '\f' or '\u0085' or '\u2028' or '\u2029')) continue;
+            lines[index++] = text[start..i];
+            if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
+            start = i + 1;
+        }
+        lines[index] = text[start..];
+        return true;
     }
 
     private static void CheckTextComments(string[] lines, Action<string, int> record,
