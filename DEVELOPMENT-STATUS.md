@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
+| LOG-16-DIRECTORY-01 | Jarvis | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/16/WindowsLogDirectoryCollector.cs; src/EMI.Console/Program.cs; src/EMI.Console/ScopedLogSourceScan.cs; tests/EMI.Tests/Analysis/LogSourceManifestTests.cs; tests/ConsoleMenuSmoke.py; README.md; DEVELOPMENT-STATUS.md | Independent modules may proceed. |
 
 
 
@@ -78,6 +79,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| LOG-16-DIRECTORY-01 | In progress | Discover bounded log candidates in explicitly approved local directory using pinned metadata enumeration and CLI preview | Metadata only; no recursion, raw names, contents, or remote access. |
 | LOG-16-CLI-01 | Implemented (CI pending) | Module 16 exact-file metadata CLI, explicit category and confirmation, no-I/O preview and scanner registration | CLI smoke preview plus five rejection cases; local SDK unrun; automatic discovery remains open for criterion 16.4. |
 | FIX-16-CONTRACT-LAYER-01 | Implemented (CI rerun pending) | Move shared source approval and declaration contracts to Domain; retain manifest in Application and native provider in Infrastructure | [Hosted build failure](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48999139208) CS0234/CS0246 addressed without adding a project dependency. |
 | LOG-16-EXACT-METADATA-01 | Implemented (CI pending) | Exact operator-mapped local log source attributes provider using pinned Windows handles and separate one-item module-16 metadata consent | Six portable assertions; SDK and native Windows unrun; automatic source discovery and CLI integration remain open for 16.4. |
