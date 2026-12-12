@@ -145,76 +145,114 @@ public sealed class ScopedOsEvidenceCollector(ApprovedSuppliedOsScope? approval,
         DateTimeOffset asOf)
     {
         const int maximumRows = 64;
+        var rows = new List<Observation>();
         if (supplied is null)
-            return Result("NotCollected", "NotCollected");
+            return Both("NotCollected", "NotCollected");
         if (supplied.Scope != scope.Scope || supplied.Snapshot != scope.Snapshot)
-            return Result("ScopeMismatch", "Unresolved");
+            return Both("ScopeMismatch", "Unresolved");
         if (supplied.CapturedAt < scope.StartsAt || supplied.CapturedAt > asOf)
-            return Result("OutsideCaptureWindow", "Unresolved");
-        if (supplied.Licensing?.Observations is not { } rows)
-            return Result("InvalidEvidence", "Unresolved");
-        if (rows.Count > maximumRows)
-            return Result("LimitExceeded", "Unresolved");
-        var bounded = rows.Take(maximumRows + 1).ToArray();
+            return Both("OutsideCaptureWindow", "Unresolved");
+        if (supplied.Licensing?.Observations is not { } input)
+            return Both("InvalidEvidence", "Unresolved");
+        if (input.Count > maximumRows)
+            return Both("LimitExceeded", "Unresolved");
+        var bounded = input.Take(maximumRows + 1).ToArray();
         if (bounded.Length > maximumRows)
-            return Result("LimitExceeded", "Unresolved");
-        if (bounded.Any(row => row is null))
-            return Result("InvalidEvidence", "Unresolved");
+            return Both("LimitExceeded", "Unresolved");
+        if (bounded.Length != input.Count || bounded.Any(row => row is null))
+            return Both("InvalidEvidence", "Unresolved");
 
-        var matches = bounded.Where(row => row is { Entity: "windowsLicense.activation", Field: "activationState" })
-            .Take(2).ToArray();
-        if (matches.Length > 1)
-            return Result("Ambiguous", "Unresolved");
-        if (supplied.Licensing.Status == RunStatus.AccessDenied && matches.Length == 0)
-            return Result("AccessDenied", "NotAccessible");
-        if (supplied.Licensing.Status == RunStatus.NotSupported && matches.Length == 0)
-            return Result("Unsupported", "NotSupported");
         if (supplied.Licensing.Status is not (RunStatus.Success or RunStatus.Partial))
-            return Result("InvalidEvidence", "Unresolved");
-        if (matches.Length == 0)
-            return Result("NotCollected", "NotCollected");
-
-        var match = matches[0];
-        if (match.ObservedAtUtc < scope.StartsAt || match.ObservedAtUtc > supplied.CapturedAt)
-            return Result("OutsideCaptureWindow", "Unresolved");
-        if (match.Value is null)
-            return match.ValueStatus switch
-            {
-                "NotAccessible" => Result("AccessDenied", "NotAccessible", capturedAt: match.ObservedAtUtc),
-                "NotSupported" => Result("Unsupported", "NotSupported", capturedAt: match.ObservedAtUtc),
-                "NotCollected" => Result("NotCollected", "NotCollected"),
-                "Unresolved" => Result("Unavailable", "Unresolved"),
-                _ => Result("InvalidEvidence", "Unresolved")
-            };
-        string? value;
-        try
         {
-            value = match.Value switch
+            if (bounded.Any(row => row is
+                { Entity: "windowsLicense.activation", Field: "activationState" } or
+                { Entity: "windowsLicense.licensing", Field: "licenseChannel" }))
+                return Both("InvalidEvidence", "Unresolved");
+            return supplied.Licensing.Status switch
             {
-                string text => text,
-                JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
-                _ => null
+                RunStatus.AccessDenied => Both("AccessDenied", "NotAccessible"),
+                RunStatus.NotSupported => Both("Unsupported", "NotSupported"),
+                _ => Both("InvalidEvidence", "Unresolved")
             };
         }
-        catch (InvalidOperationException)
-        {
-            return Result("InvalidEvidence", "Unresolved");
-        }
-        return match.ValueStatus == "Present" && value is "Activated" or "NotActivated" or "GracePeriod" or "Notification"
-            ? Result("Observed", "Present", value, match.ObservedAtUtc.ToUniversalTime())
-            : Result("InvalidEvidence", "Unresolved");
 
-        Collection Result(string coverage, string status, string? state = null, DateTimeOffset? capturedAt = null)
+        bool activationObserved = ProjectField("windowsLicense.activation", "activationState",
+            "activationCoverage", "reportedActivationState",
+            value => value is "Activated" or "NotActivated" or "GracePeriod" or "Notification" or
+                "InitialGracePeriod" or "OutOfToleranceGrace" or "NonGenuineGrace" or "ExtendedGrace");
+        bool channelObserved = ProjectField("windowsLicense.licensing", "licenseChannel",
+            "licenseChannelCoverage", "reportedLicenseChannel",
+            value => value is "Retail" or "Oem" or "Volume");
+        return Finish(activationObserved && channelObserved);
+
+        bool ProjectField(string sourceEntity, string sourceField, string coverageField,
+            string valueField, Func<string?, bool> allowed)
+        {
+            var matches = bounded.Where(row => row.Entity == sourceEntity && row.Field == sourceField)
+                .Take(2).ToArray();
+            if (matches.Length != 1)
+                return Add(coverageField, valueField, matches.Length == 0 ? "NotCollected" : "Ambiguous",
+                    matches.Length == 0 ? "NotCollected" : "Unresolved");
+
+            var match = matches[0];
+            if (match.ObservedAtUtc < scope.StartsAt || match.ObservedAtUtc > supplied.CapturedAt)
+                return Add(coverageField, valueField, "OutsideCaptureWindow", "Unresolved");
+            if (match.Value is null)
+            {
+                var (coverage, status) = match.ValueStatus switch
+                {
+                    "NotAccessible" => ("AccessDenied", "NotAccessible"),
+                    "NotSupported" => ("Unsupported", "NotSupported"),
+                    "NotCollected" => ("NotCollected", "NotCollected"),
+                    "Unresolved" => ("Unavailable", "Unresolved"),
+                    _ => ("InvalidEvidence", "Unresolved")
+                };
+                return Add(coverageField, valueField, coverage, status, capturedAt: match.ObservedAtUtc);
+            }
+            string? value;
+            try
+            {
+                value = match.Value switch
+                {
+                    string text => text,
+                    JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
+                    _ => null
+                };
+            }
+            catch (InvalidOperationException)
+            {
+                return Add(coverageField, valueField, "InvalidEvidence", "Unresolved");
+            }
+
+            return match.ValueStatus == "Present" && allowed(value)
+                ? Add(coverageField, valueField, "Observed", "Present", value, match.ObservedAtUtc)
+                : Add(coverageField, valueField, "InvalidEvidence", "Unresolved");
+        }
+
+        bool Add(string coverageField, string valueField, string coverage, string status,
+            string? value = null, DateTimeOffset? capturedAt = null)
         {
             const string entity = "os.approvedActivation";
-            const string provenance = "Supplied normalized activation state";
-            return new(state is null ? RunStatus.Partial : RunStatus.Success, "Supplied scoped activation state.", [
-                new(entity, "activationCoverage", coverage, provenance, asOf, EvidenceType: "Inferred",
-                    Classification: DataClassification.Restricted),
-                new(entity, "reportedActivationState", state, provenance, capturedAt ?? asOf, ValueStatus: status,
-                    Classification: DataClassification.Restricted)
-            ]);
+            const string provenance = "Supplied normalized Windows licensing metadata";
+            rows.Add(new(entity, coverageField, coverage, provenance, asOf.ToUniversalTime(),
+                EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+            rows.Add(new(entity, valueField, value, provenance,
+                (capturedAt ?? asOf).ToUniversalTime(), ValueStatus: status,
+                EvidenceType: value is null ? "NotChecked" : "Observed",
+                Classification: DataClassification.Restricted));
+            return status == "Present";
         }
+
+        Collection Both(string coverage, string status)
+        {
+            Add("activationCoverage", "reportedActivationState", coverage, status);
+            Add("licenseChannelCoverage", "reportedLicenseChannel", coverage, status);
+            return Finish(false);
+        }
+
+        Collection Finish(bool complete) => new(complete ? RunStatus.Success : RunStatus.Partial,
+            "Supplied scoped product activation and normalized licensing channel only. No entitlement or compliance determination.",
+            rows.AsReadOnly());
     }
 
     private static Collection ProjectPosture(ApprovedSuppliedOsScope scope, OsPostureSource source,

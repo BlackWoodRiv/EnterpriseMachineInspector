@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-02-ACTIVATION-CONTRACT-01 | ChatGPT | 2026-12-12 | src/EMI.Application/Analysis/ScopedOsEvidenceCollector.cs; tests/EMI.Tests/Collectors/02/WindowsOsTests.cs; DEVELOPMENT-STATUS.md | Other independent modules may proceed. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-02-ACTIVATION-CONTRACT-01 | In progress | Align approved OS activation metadata with existing normalized licensing producer states and channel coverage | 02.5 partial; supplied approved metadata only. |
+| WIN-02-ACTIVATION-CONTRACT-01 | Implemented (partial criterion 02.5; CI pending) | Accept all normalized producer activation states and project allowlisted Retail/Oem/Volume channel with independent coverage; retain scope, time, count and ambiguity boundaries | Fourteen portable checks cover all eight accepted states, three channel types, independent duplicates and rejected raw channel data. Approved supplied evidence only; no new native source or product keys. Full criterion 02.5 remains open. |
 | WIN-02-LIFECYCLE-22H2-01 | Implemented (partial criterion 02.5; CI pending) | Extend offline client servicing report to exact Windows 10 22H2 GA build 19045 and known edition families; dated Microsoft Lifecycle announcement and release table | Four portable assertions cover availability, end date, unknown editions, conflicting build and LTSC boundaries. No new native source or ESU entitlement inference; full native servicing, activation and join evidence remains open. |
 | WIN-01-CAPABILITY-BUDGET-01 | Implemented (CI pending) | Accept bounded module 01 evidence including up to 256 privilege records; preserve independent fixed probes; retain global input and duplicate checks | Three regression assertions for expanded, oversized and duplicate input. Fixes Windows smoke failure in run 48987227524; portable checks passed. No implementation credit added. |
 | WIN-01-PRIVILEGE-01 | Implemented (criterion 01.5; portable checks passed; Windows regression identified) | Bounded current effective token privilege inventory with independent availability, enabled state, unresolved names and explicit failure coverage; completes 01.5 together with WIN-01-OUTPUT-ACL-01 | Eight portable assertions plus hosted Windows smoke coverage for privilege counts and output ACL. No privilege adjustment, other-token access or raw LUID export. Module 01 implementation 6/6; actual three-account Windows acceptance remains separate. |

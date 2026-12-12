@@ -372,8 +372,10 @@ internal static class WindowsOsTests
         var join = new SuppliedDeviceJoinFlag(scope, snapshot, now, DeviceJoinCoverage.Observed, true);
         var state = new Observation("windowsLicense.activation", "activationState", "Activated",
             "Supplied normalized activation evidence", now, Classification: DataClassification.Restricted);
+        var channel = new Observation("windowsLicense.licensing", "licenseChannel", "Volume",
+            "Supplied normalized licensing metadata", now, Classification: DataClassification.Restricted);
         var licensing = new Collection(RunStatus.Partial, "Synthetic normalized licensing evidence", [
-            state, new("windowsLicense", "privateFixture", "EMI_PRIVATE_LICENSING", "Fixture", now)
+            state, channel, new("windowsLicense", "privateFixture", "EMI_PRIVATE_LICENSING", "Fixture", now)
         ]);
         var activation = new SuppliedOsActivationSnapshot(scope, snapshot, now, licensing);
         var supplied = new SuppliedOsScanInputs(DomainJoin: join, CloudDeviceJoin: join, Servicing: servicing,
@@ -395,7 +397,8 @@ internal static class WindowsOsTests
         check(rows.Any(row => row is { Field: "publishedServicingState", Value: "WithinPublishedWindow" }) &&
               rows.Any(row => row is { Field: "assessmentDateUtc", Value: "2026-10-13" }) &&
               rows.Any(row => row is { Field: "joinClassification", Value: "DomainAndCloudDeviceJoined" }) &&
-              rows.Any(row => row is { Field: "reportedActivationState", Value: "Activated" }),
+              rows.Any(row => row is { Field: "reportedActivationState", Value: "Activated" }) &&
+              rows.Any(row => row is { Field: "reportedLicenseChannel", Value: "Volume" }),
             "The normalized OS report combines independent sources, with the servicing date derived from UTC.");
 
         var folder = Directory.CreateTempSubdirectory("emi-approved-scoped-servicing-");
@@ -441,6 +444,48 @@ internal static class WindowsOsTests
                   rejected.Observations.Any(row => row is { Field: "publishedServicingState", Value: "WithinPublishedWindow" }),
                 "Rejected or unavailable activation evidence cannot erase servicing and device-join evidence.");
         }
+        foreach (string observedState in new[] { "Activated", "NotActivated", "GracePeriod", "Notification",
+            "InitialGracePeriod", "OutOfToleranceGrace", "NonGenuineGrace", "ExtendedGrace" })
+        {
+            supplied = supplied with { Activation = activation with { Licensing = licensing with
+                { Observations = [state with { Value = observedState }, channel] } } };
+            var accepted = await collector.CollectAsync(default);
+            check(accepted.Observations.Any(row => row.Field == "reportedActivationState" && Equals(row.Value, observedState)) &&
+                accepted.Observations.Any(row => row is { Field: "reportedLicenseChannel", Value: "Volume" }),
+                "All normalized producer activation states survive the OS projection.");
+        }
+
+        foreach (string observedChannel in new[] { "Retail", "Oem", "Volume" })
+        {
+            supplied = supplied with { Activation = activation with { Licensing = licensing with
+                { Observations = [state, channel with { Value = observedChannel }] } } };
+            var accepted = await collector.CollectAsync(default);
+            check(accepted.Observations.Any(row => row.Field == "reportedLicenseChannel" && Equals(row.Value, observedChannel)),
+                "Only normalized licensing channels are projected.");
+        }
+
+        supplied = supplied with { Activation = activation with { Licensing = licensing with
+            { Observations = [state, channel, channel] } } };
+        var duplicateChannel = await collector.CollectAsync(default);
+        check(duplicateChannel.Observations.Any(row => row is { Field: "reportedActivationState", Value: "Activated" }) &&
+            duplicateChannel.Observations.Any(row => row is { Field: "licenseChannelCoverage", Value: "Ambiguous" }) &&
+            duplicateChannel.Observations.Any(row => row is { Field: "reportedLicenseChannel", Value: null }),
+            "Ambiguous channel metadata cannot erase valid activation state.");
+
+        supplied = supplied with { Activation = activation with { Licensing = licensing with
+            { Observations = [state, state, channel] } } };
+        var duplicateState = await collector.CollectAsync(default);
+        check(duplicateState.Observations.Any(row => row is { Field: "activationCoverage", Value: "Ambiguous" }) &&
+            duplicateState.Observations.Any(row => row is { Field: "reportedLicenseChannel", Value: "Volume" }),
+            "Ambiguous activation cannot erase independently valid channel metadata.");
+
+        supplied = supplied with { Activation = activation with { Licensing = licensing with
+            { Observations = [state, channel with { Value = "EMI_PRIVATE_LICENSING" }] } } };
+        var unknownChannel = await collector.CollectAsync(default);
+        check(unknownChannel.Observations.Any(row => row is { Field: "licenseChannelCoverage", Value: "InvalidEvidence" }) &&
+            unknownChannel.Observations.All(row => row.Value is not "EMI_PRIVATE_LICENSING"),
+            "Unrecognized licensing payloads are not exported.");
+
         supplied = supplied with { Activation = activation };
         supplied = supplied with { Servicing = servicing with { Evidence = evidence with { OperatingSystem = os with
         {
