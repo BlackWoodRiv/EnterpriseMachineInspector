@@ -4,9 +4,9 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 ## Current development checkpoint
 
-Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 is implemented; new portable CI checks are pending. The generated snapshot below predates this delivery.
+Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
 
-The [generated project status](docs/project-status.md) records **192/232 criteria (82.8%)**, **21/40 complete modules** and **40 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+The [generated project status](docs/project-status.md) records **193/232 criteria (83.2%)**, **22/40 complete modules** and **39 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
 - [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.

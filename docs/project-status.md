@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [5d81e18c](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/5d81e18c0827fd1ef255d3638e010bf0253d6f63).
+Evidence snapshot: **2026-12-12 UTC** at [eec03410](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/eec0341085654983f80035ee9c491aa18b425043).
 
-**Implementation coverage: 192/232 criteria (82.8%).**
-Modules: 21 complete, 19 partial, 0 not started, out of 40.
+**Implementation coverage: 193/232 criteria (83.2%).**
+Modules: 22 complete, 18 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -35,7 +35,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 09 | [Windows services](#module-09) | 8/9 (88%) | Partial | Scoped Windows |
 | 10 | [Processes and performance](#module-10) | 6/8 (75%) | Partial | Scoped Windows |
 | 11 | [IIS infrastructure](#module-11) | 6/7 (85%) | Partial | Scoped Windows |
-| 12 | [Application discovery](#module-12) | 4/5 (80%) | Partial | Portable fixtures |
+| 12 | [Application discovery](#module-12) | 5/5 (100%) | Complete | Portable fixtures |
 | 13 | [Application configuration](#module-13) | 6/6 (100%) | Complete | Scoped Windows |
 | 14 | [Databases](#module-14) | 5/7 (71%) | Partial | Portable fixtures |
 | 15 | [Dependencies and packages](#module-15) | 6/6 (100%) | Complete | Portable fixtures |
@@ -210,7 +210,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 **Application discovery** · Portable fixtures
 
 - Delivered (APP-12A): Infer bounded application hosting hints from normalized signals without claiming discovery.
-- Open: Discover and deduplicate only approved application roots and preserve multiple applications in one root.
+- Delivered (APP-12-ROOT-NATIVE-01): Discover and deduplicate only approved application roots and preserve multiple applications in one root.
 - Delivered (APP-12G): Classify supported published or source-present technologies using static deployment evidence.
 - Delivered (APP-12H): Report supported application identity, architecture, hosting and runtime metadata without loading executable code.
 - Delivered (APP-12K): Verify publish-only, single-file, obfuscated and unavailable evidence cases in target fixtures.
