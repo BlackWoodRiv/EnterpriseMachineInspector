@@ -73,6 +73,29 @@ The comparator still compares package version sets only. This is a
 synthetic/supplied-data projection, not live dependency discovery,
 complete graph coverage or final product acceptance.
 
+## Reconcile supplied license declarations (profile 3)
+
+A profile-3 package can replace its single `license` object with
+`license_sources`: a list of one to three source records. Each record
+has a unique source label (`package-metadata`, `lock-metadata`, or
+`supplied-review`), a coverage status, and an allowlisted SPDX ID only
+when the status is `declared`. These labels describe supplied evidence,
+not independently authenticated or collected sources.
+
+Two different declared IDs produce `conflicting` coverage and no resolved
+CycloneDX license. Identical declared IDs agree; one declaration with
+missing or inaccessible peers is still a supplied declaration, not a
+verified license. If no declaration exists, the summary retains
+unsupported, access-denied, missing or not-collected coverage (in that
+order, with missing used only when all supplied records are missing).
+Individual source states are retained in canonical properties. Duplicate
+source labels, unknown fields, contradictory IDs and mixed license
+representations are rejected. The canonical verifier recomputes this
+result from the source records, including the license totals.
+
+This feature does not read package files, authenticate source labels,
+resolve SPDX expressions, or certify legal compliance.
+
 ## Compare two verified evidence sets
 
 Copy the two component files to distinct paths under your working directory
