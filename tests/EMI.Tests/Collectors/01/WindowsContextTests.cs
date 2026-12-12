@@ -210,6 +210,43 @@ internal static class WindowsContextTests
             "A missing verification timestamp cannot create ACL observations");
     }
 
+    private static async Task CheckPrivilegeEvidenceAsync(Action<bool, string> check)
+    {
+        var at = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        byte[] Bytes(params uint[] words)
+        {
+            byte[] bytes = new byte[words.Length * 4];
+            for (int i = 0; i < words.Length; i++)
+                System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(i * 4), words[i]);
+            return bytes;
+        }
+        string? Name(uint low, int high) => low == 10 && high == 0 ? "SeFixturePrivilege" : null;
+        var sample = WindowsTokenPrivilegeEvidence.Parse(Bytes(2, 10, 0, 2, 11, 0, 0), Name);
+        var rows = WindowsTokenPrivilegeEvidence.Project(sample, at);
+        check(sample.Coverage == "Partial" && rows.Any(row => row is { Field: "availablePrivilegeCount", Value: 2 }) &&
+            rows.Any(row => row is { Field: "enabledPrivilegeCount", Value: 1 }) &&
+            rows.Any(row => row is { Field: "privilegeName", Value: "SeFixturePrivilege" }) &&
+            rows.Any(row => row is { Field: "privilegeName", Value: null, ValueStatus: "Unresolved" }) &&
+            rows.Any(row => row is { Field: "privilegeEnabled", Value: false }) &&
+            rows.All(row => row.ObservedAtUtc == at && row.Classification == DataClassification.Restricted),
+            "Token inventory distinguishes presence, enabled state and unresolved names");
+        foreach (byte[] bad in new[] { Bytes(1), Bytes(0, 1), Bytes(2, 10, 0, 0, 10, 0, 2), Bytes(1, 10, 0, 4) })
+            check(WindowsTokenPrivilegeEvidence.Parse(bad, Name).Coverage == "InvalidEvidence",
+                "Malformed, duplicate and removed token rows do not become valid evidence");
+        check(WindowsTokenPrivilegeEvidence.Parse(Bytes(257), Name).Coverage == "LimitExceeded",
+            "Privilege counts are bounded before parsing");
+        var empty = WindowsTokenPrivilegeEvidence.Project(WindowsTokenPrivilegeEvidence.Parse(Bytes(0), Name), at);
+        var denied = WindowsTokenPrivilegeEvidence.Project(new("AccessDenied", []), at);
+        check(empty.Any(row => row is { Field: "availablePrivilegeCount", Value: 0 }) &&
+            denied.Any(row => row is { Field: "availablePrivilegeCount", Value: null, ValueStatus: "NotAccessible" }),
+            "An observed empty token is distinct from a denied read");
+        var integrated = await new WindowsExecutionContextCollector(() =>
+            new Context(15, false, false, 1, 0x2000, at, sample)).CollectAsync(default);
+        check(integrated.Observations.Any(row => row is { Field: "effectiveAdministrator", Value: false }) &&
+            integrated.Observations.Any(row => row is { Field: "enabledPrivilegeCount", Value: 1 }),
+            "Privilege evidence is integrated without replacing token role metadata");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         await CheckScopedExecutionContextAsync(check);

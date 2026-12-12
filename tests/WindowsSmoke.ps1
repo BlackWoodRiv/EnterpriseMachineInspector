@@ -101,6 +101,25 @@ try {
         $identity.Dispose()
     }
 
+    $stage = 'Current token privilege and verified output ACL evidence'
+    $privileges = @($token | Where-Object { $_.entity -eq 'execution:tokenPrivileges' })
+    $available = @($privileges | Where-Object { $_.field -eq 'availablePrivilegeCount' })
+    $enabled = @($privileges | Where-Object { $_.field -eq 'enabledPrivilegeCount' })
+    $states = @($token | Where-Object { $_.entity -like 'execution:tokenPrivilege:*' -and $_.field -eq 'privilegeEnabled' })
+    if ($available.Count -ne 1 -or $enabled.Count -ne 1 -or
+        $available[0].valueStatus -ne 'Present' -or $enabled[0].valueStatus -ne 'Present' -or
+        $available[0].value -ne $states.Count -or
+        $enabled[0].value -ne @($states | Where-Object { $_.value -eq $true }).Count -or
+        @($states | Where-Object { $_.value -isnot [bool] }).Count -ne 0) {
+        throw 'Privilege summary does not match bounded current token rows.'
+    }
+    $outputAcl = @($token | Where-Object { $_.entity -eq 'execution:outputAcl' })
+    if ($outputAcl.Count -ne 7 -or
+        @($outputAcl | Where-Object { $_.field -eq 'daclProtected' -and $_.value -eq $true }).Count -ne 1 -or
+        @($outputAcl | Where-Object { $_.field -eq 'explicitAllowRuleCount' -and $_.value -eq 1 }).Count -ne 1) {
+        throw 'Verified private output ACL observations are missing.'
+    }
+
     $stage = 'Local read capability probes'
     foreach ($probe in @('registryRead', 'serviceEnumeration', 'machineRootStoreRead')) {
         $capability = $token | Where-Object { $_.entity -eq 'capability' -and $_.field -eq $probe }

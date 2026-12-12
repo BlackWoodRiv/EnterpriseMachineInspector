@@ -139,21 +139,21 @@ def test_menu(command, *, progress_eof=False):
         header, verified_heading, criteria = detail.partition("Verified criteria")
         delivered, open_heading, pending = criteria.partition("Open criteria")
         assert verified_heading and open_heading, "Separate delivered and open criteria sections are required"
-        for marker in ("Phase: P02", "Implementation state: Partial", "Windows validation: Windows partial"):
+        for marker in ("Phase: P02", "Implementation state: Complete", "Windows validation: Windows partial"):
             assert marker in header, f"Progress detail missing {marker!r}"
         summary = re.search(r"Delivery: (\d+)% \((\d+)/(\d+) criteria\)", header)
         assert summary, "The progress summary must show a percentage and both criterion counts"
         percent, verified_count, total_count = map(int, summary.groups())
         verified_rows = [line for line in delivered.splitlines() if line.startswith("  - ")]
         open_rows = [line for line in pending.splitlines() if line.startswith("  - ")]
-        assert verified_rows and open_rows, "The execution context is still partially implemented"
+        assert len(verified_rows) == 6 and not open_rows and "(None listed.)" in pending
         assert verified_count == len(verified_rows) and total_count == len(verified_rows) + len(open_rows)
         assert percent == 100 * verified_count // total_count, "The delivery percentage must use the visible counts"
         for evidence in ("[WIN-01A]", "[WIN-01B]", "[MOD-G41]"):
             assert evidence in delivered and evidence not in pending
         assert "[WIN-01-ASINVOKER-02]" in delivered and "[WIN-01-ASINVOKER-02]" not in pending
         assert "Document and verify normal versus elevated and service-account execution" in delivered
-        assert "Show available and enabled privileges and output ACL context" in pending
+        assert "[WIN-01-PRIVILEGE-01]" in delivered and "Show available and enabled privileges and output ACL context" in delivered
         enter("")
         expect("Select an option:")
         enter("6")

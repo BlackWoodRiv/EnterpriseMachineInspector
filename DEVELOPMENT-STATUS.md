@@ -6,7 +6,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 CI passed. Module 03.10 CI passed. Module 04.6 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
 
-The [generated project status](docs/project-status.md) records **205/232 criteria (88.4%)**, **25/40 complete modules** and **27 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+The [generated project status](docs/project-status.md) records **206/232 criteria (88.8%)**, **26/40 complete modules** and **26 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
 - [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.
@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-01-PRIVILEGE-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/01/WindowsExecutionContextCollector.cs; src/EMI.Infrastructure.Windows/Collectors/01/WindowsTokenPrivilegeEvidence.cs; tests/EMI.Tests/Collectors/01/WindowsContextTests.cs; tests/WindowsSmoke.ps1; tests/ConsoleMenuSmoke.py; tests/EMI.Tests/ModuleProgressLedgerTests.cs; src/EMI.Application/ModuleProgressCriteria01To20.cs; DEVELOPMENT-STATUS.md; docs/project-status.md | Other independent modules may proceed. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-01-PRIVILEGE-01 | In progress | Report current effective token privilege availability and enabled state, complete module 01 implementation | 01.5; read-only own token, no adjustments or other-token inspection. |
+| WIN-01-PRIVILEGE-01 | Implemented (criterion 01.5; CI pending) | Bounded current effective token privilege inventory with independent availability, enabled state, unresolved names and explicit failure coverage; completes 01.5 together with WIN-01-OUTPUT-ACL-01 | Eight portable assertions plus hosted Windows smoke coverage for privilege counts and output ACL. No privilege adjustment, other-token access or raw LUID export. Module 01 implementation 6/6; actual three-account Windows acceptance remains separate. |
 | WIN-01-OUTPUT-ACL-01 | Implemented (partial criterion 01.5; CI pending) | Project the existing verified report-output DACL into selected module 01 output; tighten rule validation; fix stale console menu expectation after criterion 01.3 delivery | Seven portable assertions cover bounded evidence, independent results, duplicate and failed/cancelled contexts. No path, SID, arbitrary directory inspection, or token changes. Privilege inventory remains open; no criterion credit. Hosted CI pending. |
 | WIN-01-ASINVOKER-02 | Implemented (criterion 01.3; Windows smoke passed; portable menu regression identified) | Add embedded package manifest inspection to CI; match account category in the explicit account matrix; credit implementation independently of native acceptance | WIN-01-ASINVOKER-01 hosted Release build, portable fixture suite, Release tools and Windows smoke passed (runs 48985795770 and 48985795701). Run 48986291248: Windows smoke including embedded manifest passed; portable build and fixtures passed; console smoke failed on stale pending-criterion expectation, updated by WIN-01-OUTPUT-ACL-01. Native three-account execution matrix and observed UAC behavior remain open. No account creation or elevation. |
 | WIN-01-ASINVOKER-01 | Implemented (criterion 01.3 preparation; hosted CI passed) | Declare asInvoker and uiAccess=false in the console manifest; test ordinary and system token projections; add portable manifest checks and an operator-run native matrix probe | No account creation, impersonation, token changes or elevation; native normal/elevated/service execution verification and packaged manifest acceptance remain open. Criterion credited by WIN-01-ASINVOKER-02 after adding the package check. |

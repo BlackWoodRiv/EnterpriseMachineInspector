@@ -86,6 +86,8 @@ public sealed partial class WindowsExecutionContextCollector : ICollector
 
         cancellationToken.ThrowIfCancellationRequested();
         observations.AddRange(readMetadata(cancellationToken));
+        if (context.Privileges is not null)
+            observations.AddRange(WindowsTokenPrivilegeEvidence.Project(context.Privileges, context.ObservedAtUtc));
 
         foreach (var probe in probes)
         {
@@ -95,7 +97,7 @@ public sealed partial class WindowsExecutionContextCollector : ICollector
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Current effective token, coarse local execution metadata and selected local read probes. A probe covers only the named resource and access.", observations));
+            "Current effective token, bounded privilege state, coarse local execution metadata and selected local read probes. A probe covers only the named resource and access.", observations));
 
         Observation Observed(string field, object? value, string source, string missingStatus = "NotAccessible") =>
             new("process", field, value, source, context.ObservedAtUtc,
@@ -157,7 +159,8 @@ public sealed partial class WindowsExecutionContextCollector : ICollector
         var token = identity.AccessToken;
         bool? elevated = ReadTokenInteger(token, TokenElevation) is int elevation ? elevation != 0 : null;
         return new ContextSnapshot(Environment.ProcessId, principal.IsInRole(WindowsBuiltInRole.Administrator),
-            elevated, ReadTokenInteger(token, TokenElevationType), ReadIntegrityRid(token), DateTimeOffset.UtcNow);
+            elevated, ReadTokenInteger(token, TokenElevationType), ReadIntegrityRid(token), DateTimeOffset.UtcNow,
+            WindowsTokenPrivilegeEvidence.Read(token));
     }
 
     private static int? ReadTokenInteger(SafeAccessTokenHandle token, int informationClass) =>
@@ -205,5 +208,6 @@ public sealed partial class WindowsExecutionContextCollector : ICollector
     internal sealed record CapabilityProbe(string Name, string Source, Func<bool> Check);
 
     internal sealed record ContextSnapshot(int ProcessId, bool EffectiveAdministrator, bool? IsElevated,
-        int? ElevationType, uint? IntegrityRid, DateTimeOffset ObservedAtUtc);
+        int? ElevationType, uint? IntegrityRid, DateTimeOffset ObservedAtUtc,
+        WindowsTokenPrivilegeEvidence.Snapshot? Privileges = null);
 }
