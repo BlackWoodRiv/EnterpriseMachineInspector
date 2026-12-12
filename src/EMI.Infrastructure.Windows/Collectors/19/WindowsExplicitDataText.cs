@@ -68,7 +68,10 @@ public static class WindowsExplicitDataText
             var bytes = buffer.AsMemory(0, consumed);
             int start = bytes.Span.StartsWith(new byte[] { 0xef, 0xbb, 0xbf }) ? 3 : 0;
             if (bytes.Span[start..].StartsWith("%PDF-"u8)) return Failure("UnsupportedFormat");
-            return ConfigurationInference.CheckExplicitFile(selected.Format, bytes);
+            return selected.Format == InferenceInput.Text &&
+                Path.GetExtension(selected.Name).Equals(".ini", StringComparison.OrdinalIgnoreCase)
+                ? ConfigurationInference.CheckIniExplicitFile(bytes)
+                : ConfigurationInference.CheckExplicitFile(selected.Format, bytes);
         }
         catch (UnauthorizedAccessException) { return Failure("AccessDenied"); }
         catch (IOException) { return Failure("UnavailableOrExcluded"); }
