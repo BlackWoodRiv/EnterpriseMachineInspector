@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [6ae2c7aa](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/6ae2c7aa3b8c31b00a8c7f02562ccfc1c138bc17).
+Evidence snapshot: **2026-12-12 UTC** at [ce58f2f2](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/ce58f2f2254672691052cbc8b4973ffc776f03bc).
 
-**Implementation coverage: 188/232 criteria (81.0%).**
-Modules: 17 complete, 23 partial, 0 not started, out of 40.
+**Implementation coverage: 189/232 criteria (81.5%).**
+Modules: 18 complete, 22 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -38,7 +38,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 12 | [Application discovery](#module-12) | 4/5 (80%) | Partial | Portable fixtures |
 | 13 | [Application configuration](#module-13) | 6/6 (100%) | Complete | Scoped Windows |
 | 14 | [Databases](#module-14) | 5/7 (71%) | Partial | Portable fixtures |
-| 15 | [Dependencies and packages](#module-15) | 5/6 (83%) | Partial | Portable fixtures |
+| 15 | [Dependencies and packages](#module-15) | 6/6 (100%) | Complete | Portable fixtures |
 | 16 | [Application logs](#module-16) | 7/8 (87%) | Partial | Portable fixtures |
 | 17 | [Certificates and PKI](#module-17) | 10/10 (100%) | Complete | Scoped Windows |
 | 18 | [Windows event logs](#module-18) | 4/5 (80%) | Partial | Scoped Windows |
@@ -247,7 +247,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (MOD-G15): Inspect authorized PE and assembly metadata statically and keep assembly and package versions separate.
 - Delivered (MOD-H43): Parse approved NuGet artifacts and distinguish missing and target-specific assets.
 - Delivered (APP-15H): Extract supported non-NuGet ecosystem dependencies and preserve incomplete source coverage.
-- Open: Produce and validate the chosen SBOM schema with relationship provenance and license coverage.
+- Delivered (MOD15-SBOM-PRODUCT-07): Produce and validate the chosen SBOM schema with relationship provenance and license coverage.
 
 ### Module 16
 
