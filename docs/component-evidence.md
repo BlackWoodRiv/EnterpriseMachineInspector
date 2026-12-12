@@ -96,6 +96,28 @@ result from the source records, including the license totals.
 This feature does not read package files, authenticate source labels,
 resolve SPDX expressions, or certify legal compliance.
 
+## Native CLI: supplied NuGet lock artifact
+
+The product CLI projects one explicitly supplied NuGet lock target into
+canonical profile 3 without starting a scan or invoking Python:
+
+```bash
+emi export-sbom --candidate-version 0.1.0 --nuget-lock-stdin < packages.lock.json > components.json
+python tools/validate_candidate_sbom_schema.py --candidate-version 0.1.0 --inventory-schema 3 < components.json
+```
+
+The input is capped at 1 MiB, with a five-second cooperative input
+deadline. Only a single target is supported; multi-target artifacts,
+invalid identities and graph limits fail closed. The existing lock parser
+supplies declared direct roles and dependency references within the target.
+Unresolved references are omitted and graph coverage remains unknown;
+licenses are explicitly not collected. This is not a binary SBOM or a
+complete dependency graph. No file discovery, network request, restore
+or dependency installation occurs in the command. Exit code 0 indicates
+successful projection, 2 invalid or unsupported input, and 4 unavailable
+input/output. Independent offline schema verification remains a separate
+step.
+
 ## Compare two verified evidence sets
 
 Copy the two component files to distinct paths under your working directory
