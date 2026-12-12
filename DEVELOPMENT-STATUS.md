@@ -29,6 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| MOD15-SBOM-CLI-06 | ChatGPT | 2026-12-12 | src/EMI.Application/Analysis/NuGetLockSbom.cs; src/EMI.Console/Program.cs; tests/ConsoleMenuSmoke.py; README.md; docs/component-evidence.md; shared ledger | Explicit supplied single-target lock-file stdin export; no scan, directory discovery or menu changes. |
 
 
 
@@ -848,6 +849,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | FS-19C | Verified (Windows CI) | Walk directory metadata beneath a pinned root via parent-relative handle opens and a shared traversal budget. | FS-19A, FS-19B and disposable Windows fixtures |
 | FS-19E | Verified (portable fixtures) | Require matching scan consent for an exact root, depth and entry budget before opening a metadata traversal scope. | CORE-02E, FS-19C and synthetic authorization fixtures |
 | FS-19F | Verified (Windows CI) | Verify that scan consent gates native metadata traversal on Windows and that spent approvals cannot reopen a scope. | FS-19E and the dedicated Windows boundary fixture |
+| MOD15-SBOM-CLI-06 | In progress | Native product CLI projection of supplied single-target NuGet lock evidence into canonical CycloneDX graph | Portable synthetic CLI tests and existing canonical verifier; live acquisition and final acceptance separate. |
 | MOD15-SBOM-RECONCILE-05 | Implemented; CI pending | Reconcile up to three distinct supplied license source records per component, preserve per-source provenance and recompute canonical coverage | [Exact schema CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48971832732) pending; no source authentication, live discovery or final product acceptance. |
 | MOD15-SBOM-RELATIONS-04 | Verified (hosted schema, release tools and EMI CI) | Version-3 supplied graph (512 components, 2048 edges), per-edge provenance, conflicting-license coverage, canonical and official validators | [Exact commit checks](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c2a88370e800fbfcc44afaa63936dfd6644f009d/checks) passed; no source discovery or final product acceptance. |
 | MOD15-SBOM-SCHEMA-03 | Verified (hosted pinned-schema fixtures) | Vendor unmodified CycloneDX 1.6.1 JSON schema set, verify exact SHA-256 pins, resolve locally and validate both canonical component profiles | [Dedicated schema CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48970571777/job/150620194493) passed; release-tools CI passed. Product integration, explicit directed relationships, conflicting-license sources and final approval remain open. |
