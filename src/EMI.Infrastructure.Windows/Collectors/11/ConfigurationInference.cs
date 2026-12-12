@@ -660,6 +660,42 @@ public static class ConfigurationInference
         return Result(partial ? "PartialCoverage" : "Evaluated", assignment);
     }
 
+    internal static InferenceResult CheckConfFile(ReadOnlyMemory<byte> bytes, bool projectFile = false)
+    {
+        int limit = projectFile ? ExplicitTextSelectionLimits.MaximumProjectFileBytes : ExplicitTextSelectionLimits.MaximumFileBytes;
+        InferenceResult Result(string status, IReadOnlyList<InferenceFinding>? findings = null) =>
+            new(status, InferenceInput.Text, 2, findings ?? []);
+        if (bytes.Length > limit) return Result("LimitExceeded");
+        if (bytes.IsEmpty) return Result("Empty");
+        string text;
+        try { text = DecodeText(bytes.Span).TrimStart('\uFEFF'); }
+        catch (DecoderFallbackException) { return Result("InvalidEncoding"); }
+        if (!TrySplitTextLines(text, out string[] lines)) return Result("LimitExceeded");
+        var structure = ConfigurationConf.Review(lines);
+        bool partial = structure.Duplicate != 0 || structure.Uncertain != 0;
+        var findings = new List<InferenceFinding>();
+        if (structure.Section != 0)
+            findings.Add(new("T08", "Format hints", "SupplementalEvidence",
+                "Configuration section or block shape recognized; dialect not established.")
+                { Basis = "Static structural evidence only.", Location = new(structure.Section) });
+        int first = structure.Assignment != 0 ? structure.Assignment : structure.Directive;
+        if (first != 0 || partial)
+            findings.Add(new("T09", "Format hints",
+                structure.Duplicate != 0 ? "AmbiguousDeclaration" : "SupplementalEvidence",
+                structure.Duplicate != 0 ? "Repeated configuration declaration; effective setting uncertain." :
+                structure.Uncertain != 0 ? "Unsupported or unresolved configuration structure." :
+                "Configuration assignment or directive recognized; dialect not established.")
+                {
+                    Basis = "No source arguments, external references or effective values retained.",
+                    Location = new(structure.Duplicate != 0 ? structure.Duplicate :
+                        structure.Uncertain != 0 ? structure.Uncertain : first)
+                });
+        // Preserve the distinction between recognizing structure and evaluating
+        // an application-specific grammar or profile.
+        return Result(partial || structure.Directive != 0 || structure.Section != 0 || structure.Assignment != 0
+            ? "PartialCoverage" : "Evaluated", findings);
+    }
+
     internal static InferenceResult CheckJson5File(ReadOnlyMemory<byte> bytes, bool projectFile = false)
     {
         int limit = projectFile ? ExplicitTextSelectionLimits.MaximumProjectFileBytes : ExplicitTextSelectionLimits.MaximumFileBytes;
