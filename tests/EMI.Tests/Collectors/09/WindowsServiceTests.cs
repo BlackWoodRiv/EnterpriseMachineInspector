@@ -322,6 +322,22 @@ internal static class WindowsServiceTests
             enumeration.Observations.Any(r => r is { Entity: "services.approvedEnumeration.Elevated", Field: "VisibleCount", Value: 3 }) &&
             enumeration.Observations.Any(r => r is { Field: "declaredOriginAssessment", Value: "BothReportWindowsOrigin" }),
             "Access-scope coverage stays independent of origin declarations and distinguishes denied from missing.");
+        check(enumeration.Observations.Any(r => r is { Field: "elevatedVisibleOnlyCount", Value: 1 }) &&
+            enumeration.Observations.Any(r => r is { Field: "incompleteComparisonCount", Value: 2 }),
+            "Only comparable visible/missing pairs contribute to access-scope differences.");
+        var oldEnumeration = enumerationInput with
+        {
+            Enumeration =
+            [
+                new(scope, snapshot, service, now.AddMinutes(-11), ServiceEnumerationScopes.Standard, ServiceEnumerationOutcome.Visible),
+                new(scope, snapshot, service, now, ServiceEnumerationScopes.Elevated, ServiceEnumerationOutcome.Visible)
+            ]
+        };
+        var oldResult = await new ScopedServiceEvidenceCollector(enumerationScope with { StartsAt = now.AddMinutes(-20) },
+            (_, _) => ValueTask.FromResult(oldEnumeration), clock).CollectAsync(default);
+        check(oldResult.Observations.Any(r => r is { Field: "outsideComparisonWindowCount", Value: 1 }) &&
+            oldResult.Observations.Any(r => r is { Field: "bothVisibleCount", Value: 0 }),
+            "Old access-scope captures cannot certify contemporaneous agreement.");
         var standardOnly = await new ScopedServiceEvidenceCollector(enumerationScope with
             { EnumerationScopes = ServiceEnumerationScopes.Standard }, (_, _) =>
             ValueTask.FromResult(enumerationInput), clock).CollectAsync(default);

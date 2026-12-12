@@ -90,7 +90,7 @@ public sealed class ScopedServiceEvidenceCollector(ApprovedSuppliedServiceScope?
         if (declared < 0 || declared > MaximumOriginServices * 2)
             return new(RunStatus.Partial, summary, [], "ServiceEnumerationEvidenceLimit");
         var approvedMembers = new HashSet<Guid>(scope.AdditionalOriginServices ?? []) { scope.Service };
-        var accepted = new Dictionary<(ServiceEnumerationScopes, Guid), HashSet<ServiceEnumerationOutcome>>();
+        var accepted = new Dictionary<(ServiceEnumerationScopes, Guid), Dictionary<ServiceEnumerationOutcome, DateTimeOffset>>();
         int seen = 0, rejected = 0;
         foreach (var row in input)
         {
@@ -103,8 +103,9 @@ public sealed class ScopedServiceEvidenceCollector(ApprovedSuppliedServiceScope?
                 !scope.EnumerationScopes.HasFlag(row.AccessScope) || !Enum.IsDefined(row.Outcome))
             { rejected++; continue; }
             var key = (row.AccessScope, row.Service);
-            if (!accepted.TryGetValue(key, out var claims)) accepted.Add(key, claims = []);
-            claims.Add(row.Outcome);
+            if (!accepted.TryGetValue(key, out var claims)) accepted.Add(key, claims = new());
+            if (!claims.TryGetValue(row.Outcome, out var previous) || row.CapturedAt > previous)
+                claims[row.Outcome] = row.CapturedAt;
         }
         if (seen != declared || input.Count != declared)
             return new(RunStatus.Partial, summary, [], "ServiceEnumerationEvidenceInvalid");
@@ -120,7 +121,7 @@ public sealed class ScopedServiceEvidenceCollector(ApprovedSuppliedServiceScope?
                 if (!accepted.TryGetValue((access, member), out var claims))
                 { counts[ServiceEnumerationOutcome.NotCollected] = counts.GetValueOrDefault(ServiceEnumerationOutcome.NotCollected) + 1; continue; }
                 if (claims.Count != 1) { ambiguous++; continue; }
-                var outcome = claims.Single();
+                var outcome = claims.Keys.Single();
                 counts[outcome] = counts.GetValueOrDefault(outcome) + 1;
             }
             bool covered = ambiguous == 0 && counts.GetValueOrDefault(ServiceEnumerationOutcome.Visible) +
@@ -135,7 +136,50 @@ public sealed class ScopedServiceEvidenceCollector(ApprovedSuppliedServiceScope?
                 AddCount(entity, outcome + "Count", counts.GetValueOrDefault(outcome));
         }
         AddCount("services.approvedEnumeration", "rejectedEvidenceCount", rejected);
+        if (scope.EnumerationScopes == (ServiceEnumerationScopes.Standard | ServiceEnumerationScopes.Elevated))
+        {
+            const string entity = "services.approvedEnumeration.comparison";
+            int bothVisible = 0, bothMissing = 0, standardOnly = 0, elevatedOnly = 0,
+                incomplete = 0, outsideWindow = 0;
+            foreach (var member in approvedMembers)
+            {
+                token.ThrowIfCancellationRequested();
+                if (!TryComparable(ServiceEnumerationScopes.Standard, member, out var standard) ||
+                    !TryComparable(ServiceEnumerationScopes.Elevated, member, out var elevated))
+                { incomplete++; continue; }
+                if ((standard.Value - elevated.Value).Duration() > TimeSpan.FromMinutes(10))
+                { outsideWindow++; continue; }
+                if (standard.Key == ServiceEnumerationOutcome.Visible && elevated.Key == ServiceEnumerationOutcome.Visible)
+                    bothVisible++;
+                else if (standard.Key == ServiceEnumerationOutcome.Missing && elevated.Key == ServiceEnumerationOutcome.Missing)
+                    bothMissing++;
+                else if (standard.Key == ServiceEnumerationOutcome.Visible)
+                    standardOnly++;
+                else elevatedOnly++;
+            }
+            AddCount(entity, "bothVisibleCount", bothVisible);
+            AddCount(entity, "bothMissingCount", bothMissing);
+            AddCount(entity, "standardVisibleOnlyCount", standardOnly);
+            AddCount(entity, "elevatedVisibleOnlyCount", elevatedOnly);
+            AddCount(entity, "incompleteComparisonCount", incomplete);
+            AddCount(entity, "outsideComparisonWindowCount", outsideWindow);
+            bool comparable = incomplete == 0 && outsideWindow == 0 && rejected == 0;
+            rows.Add(new(entity, "comparisonCoverage", comparable ? "CompleteSourceSample" : "Partial",
+                "Independent supplied access-scope samples; differences do not establish their cause.",
+                asOf.ToUniversalTime(), EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+            complete &= comparable;
+        }
         return new(complete ? RunStatus.Success : RunStatus.Partial, summary, rows.AsReadOnly());
+
+        bool TryComparable(ServiceEnumerationScopes access, Guid member,
+            out KeyValuePair<ServiceEnumerationOutcome, DateTimeOffset> sample)
+        {
+            sample = default;
+            if (!accepted.TryGetValue((access, member), out var claims) || claims.Count != 1)
+                return false;
+            sample = claims.Single();
+            return sample.Key is ServiceEnumerationOutcome.Visible or ServiceEnumerationOutcome.Missing;
+        }
 
         void AddCount(string entity, string field, int count) =>
             rows.Add(new(entity, field, count, summary, asOf.ToUniversalTime(), Unit: "count",

@@ -172,6 +172,23 @@ internal static class LocalContainerEngineEvidenceTests
         check(result.Observations.Any(r => r is { Field: "loggingMemberUnresolvedDeclarationCount", Value: 1 }) &&
             result.Observations.Any(r => r is { Field: "loggingMemberDeclaredOverrideCount", Value: 1 }),
             "Missing default metadata preserves separately declared overrides.");
+        var oldDefault = Capture(ScopedContainerLogging.File) with { CapturedAt = now.AddMinutes(-11) };
+        input = input with { EngineDefaultLogging = oldDefault,
+            MemberLogging = Capture(new SuppliedContainerLoggingInventory(ContainerInventoryCoverage.Observed,
+                [overrideClaim, inheritedClaim])) };
+        var wider = new ScopedContainerInventoryCollector(scope with { StartsAt = now.AddMinutes(-20) },
+            (_, _) => ValueTask.FromResult(input), clock);
+        result = await wider.CollectAsync(default);
+        check(result.Observations.Any(r => r is { Field: "loggingMemberOutsideDefaultWindowCount", Value: 2 }) &&
+            result.Observations.Any(r => r is { Field: "loggingMemberCorroboratedInheritanceCount", Value: 0 }) &&
+            result.Observations.All(r => r.Field != "loggingMemberSameDefaultCategoryCount"),
+            "Old default captures cannot corroborate current member categories.");
+        input = input with { EngineDefaultLogging = Capture(ScopedContainerLogging.File),
+            Containers = inventory with { CapturedAt = now.AddMinutes(-11) } };
+        result = await wider.CollectAsync(default);
+        check(result.Observations.Any(r => r is { Field: "loggingMemberOutsideInventoryWindowCount", Value: 2 }) &&
+            result.Observations.Any(r => r is { Field: "perContainerLoggingCoverage", Value: "PartialEvidence" }),
+            "Old inventory cannot establish contemporaneous member coverage.");
     }
 
     private sealed class DockerFixtureClock(DateTimeOffset utc) : TimeProvider

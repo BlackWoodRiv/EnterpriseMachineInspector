@@ -229,6 +229,11 @@ public sealed class ScopedContainerInventoryCollector(ApprovedContainerInventory
                 int observed = 0, sameCategory = 0, differentCategory = 0, denied = 0,
                     unsupported = 0, notCollected = 0, ambiguous = 0, unmatched = 0;
                 int explicitOverrides = 0, inherited = 0, unresolvedDeclarations = 0, contradictoryDeclarations = 0;
+                int outsideInventoryWindow = 0, outsideDefaultWindow = 0;
+                bool comparableInventory = inventory is not null &&
+                    (inventory.CapturedAt - memberCapture!.CapturedAt).Duration() <= TimeSpan.FromMinutes(10);
+                bool comparableDefault = defaultCategory.HasValue &&
+                    (defaultCapture!.CapturedAt - memberCapture!.CapturedAt).Duration() <= TimeSpan.FromMinutes(10);
                 foreach (var member in approvedMembers)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -248,20 +253,22 @@ public sealed class ScopedContainerInventoryCollector(ApprovedContainerInventory
                             when Enum.IsDefined(category) && category != ScopedContainerLogging.Unknown:
                             observed++;
                             if (!trustedInventory.Contains(member)) { unmatched++; break; }
+                            if (!comparableInventory) { outsideInventoryWindow++; break; }
+                            if (defaultCategory.HasValue && !comparableDefault) outsideDefaultWindow++;
                             switch (claim.DeclarationKind)
                             {
                                 case ScopedLoggingDeclarationKind.ExplicitOverride:
                                     explicitOverrides++; break;
-                                case ScopedLoggingDeclarationKind.InheritedDefault when defaultCategory.HasValue:
-                                    if (category == defaultCategory.Value) inherited++;
+                                case ScopedLoggingDeclarationKind.InheritedDefault when comparableDefault:
+                                    if (category == defaultCategory!.Value) inherited++;
                                     else contradictoryDeclarations++;
                                     break;
                                 default:
                                     unresolvedDeclarations++; break;
                             }
-                            if (defaultCategory.HasValue)
+                            if (comparableDefault)
                             {
-                                if (category == defaultCategory.Value) sameCategory++;
+                                if (category == defaultCategory!.Value) sameCategory++;
                                 else differentCategory++;
                             }
                             break;
@@ -276,6 +283,8 @@ public sealed class ScopedContainerInventoryCollector(ApprovedContainerInventory
                 Add("loggingMemberAmbiguousCount", ambiguous, asOf, loggingSource, unit: "count");
                 Add("loggingMemberUnmatchedInventoryCount", unmatched, asOf, loggingSource, unit: "count");
                 Add("loggingMemberRejectedCount", rejected, asOf, loggingSource, unit: "count");
+                Add("loggingMemberOutsideInventoryWindowCount", outsideInventoryWindow, asOf, loggingSource, unit: "count");
+                Add("loggingMemberOutsideDefaultWindowCount", outsideDefaultWindow, asOf, loggingSource, unit: "count");
                 Add("loggingMemberDeclaredOverrideCount", explicitOverrides, asOf, loggingSource, unit: "count");
                 Add("loggingMemberCorroboratedInheritanceCount", inherited, asOf, loggingSource, unit: "count");
                 Add("loggingMemberUnresolvedDeclarationCount", unresolvedDeclarations, asOf, loggingSource, unit: "count");
@@ -283,12 +292,12 @@ public sealed class ScopedContainerInventoryCollector(ApprovedContainerInventory
                 Add("loggingDeclarationCoverage", explicitOverrides + inherited == approvedMembers.Count &&
                     rejected == 0 ? "CompleteSourceSample" : "PartialEvidence", asOf, loggingSource);
                 // Category differences are not proof of an explicit override or inheritance.
-                if (defaultCategory.HasValue && observed > unmatched)
+                if (comparableDefault && observed > unmatched + outsideInventoryWindow)
                 {
                     Add("loggingMemberSameDefaultCategoryCount", sameCategory, asOf, loggingSource, unit: "count");
                     Add("loggingMemberDifferentDefaultCategoryCount", differentCategory, asOf, loggingSource, unit: "count");
                 }
-                memberGap = observed == approvedMembers.Count && rejected == 0 && unmatched == 0 && contradictoryDeclarations == 0
+                memberGap = observed == approvedMembers.Count && rejected == 0 && unmatched == 0 && outsideInventoryWindow == 0 && contradictoryDeclarations == 0
                     ? "Observed" : "PartialEvidence";
             }
             Add("perContainerLoggingCoverage", memberGap, asOf, loggingSource);
