@@ -160,11 +160,11 @@ internal static class ModuleProgressLedgerTests
         var remoteAccess = definitions.Single(item => item.Id == "27");
         check(remoteAccess.Criteria.Count(item => item.EvidenceTask == "MOD-G27") == 1 &&
             remoteAccess.Criteria.Count(item => item.EvidenceTask == "WIN-27B") == 1 &&
-            ModuleDeliveryProgress.Calculate(remoteAccess) is { DeliveredCriteria: 3, TotalCriteria: 4,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial } &&
-            remoteAccess.Criteria.Any(item => item.EvidenceTask is null &&
-                item.Title.Contains("WinRM", StringComparison.Ordinal)),
-            "A hosted passive TCP fixture does not establish remote reachability or WinRM");
+            ModuleDeliveryProgress.Calculate(remoteAccess) is { DeliveredCriteria: 4, TotalCriteria: 4,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial } &&
+            remoteAccess.Criteria.Count(item => item.EvidenceTask == "WIN-27-WINRM-LOCAL-01" &&
+                item.Title.Contains("WinRM", StringComparison.Ordinal)) == 1,
+            "Explicit local WinRM configuration completes implementation without proving remote reachability or full Windows acceptance");
 
         var execution = definitions.Single(item => item.Id == "01");
         check(execution.Criteria.Count(item => item.EvidenceTask == "MOD-G41") == 1 &&
@@ -205,7 +205,10 @@ internal static class ModuleProgressLedgerTests
             ModuleDeliveryProgress.Calculate(logs) is { DeliveredCriteria: 7, TotalCriteria: 8,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures } &&
             containers.Criteria.Count(item => item.EvidenceTask == "MOD-G58") == 1 &&
-            ModuleDeliveryProgress.Calculate(containers) is { DeliveredCriteria: 1, TotalCriteria: 4,
+            containers.Criteria.Count(item => item.EvidenceTask == "WIN-29-DOCKER-LOCAL-01") == 2 &&
+            containers.Criteria.Any(item => item.EvidenceTask is null &&
+                item.Title.Contains("logging-driver", StringComparison.Ordinal)) &&
+            ModuleDeliveryProgress.Calculate(containers) is { DeliveredCriteria: 3, TotalCriteria: 4,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.NotVerified },
             "Exact boundary fixtures credit only verified defensive criteria, with scoped rather than full firewall Windows coverage");
 
@@ -220,11 +223,29 @@ internal static class ModuleProgressLedgerTests
             eventLog.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-H13") == 1 &&
             eventLog.Criteria.Count(criterion => criterion.EvidenceTask == "MODULE-18AB") == 1 &&
             eventLog.Criteria.Count(criterion => criterion.EvidenceTask == "MODULE-18AC") == 1 &&
-            eventLog.Criteria.Any(criterion => criterion.EvidenceTask is null &&
-                criterion.Title.Contains("authorized Application channel", StringComparison.Ordinal)) &&
-            ModuleDeliveryProgress.Calculate(eventLog) is { DeliveredCriteria: 4, TotalCriteria: 5, Percent: 80,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
-            "Windows fixture and portable trend analysis credit only their exact criteria, not a live reader");
+            eventLog.Criteria.Count(criterion => criterion.EvidenceTask == "WIN-18-UTC" &&
+                criterion.Title.Contains("authorized Application channel", StringComparison.Ordinal)) == 1 &&
+            ModuleDeliveryProgress.Calculate(eventLog) is { DeliveredCriteria: 5, TotalCriteria: 5, Percent: 100,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial },
+            "Explicit authorized live reader completes the event-log rubric without promoting Windows acceptance");
+
+        var fileSystem = definitions.Single(item => item.Id == "19");
+        var securityPosture = definitions.Single(item => item.Id == "22");
+        var drivers = definitions.Single(item => item.Id == "26");
+        check(fileSystem.Criteria.Count(item => item.EvidenceTask == "WIN-19-IDENTITY-CLI-01") == 1 &&
+            ModuleDeliveryProgress.Calculate(fileSystem) is { DeliveredCriteria: 6, TotalCriteria: 7,
+                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial } &&
+            fileSystem.Criteria.Any(item => item.EvidenceTask is null &&
+                item.Title.Contains("hashing", StringComparison.Ordinal)),
+            "Explicit ACL and file identity delivery does not close the independent hashing criterion");
+        check(securityPosture.Criteria.Count(item => item.EvidenceTask == "WIN-22-POSTURE-NATIVE-01") == 3 &&
+            ModuleDeliveryProgress.Calculate(securityPosture) is { DeliveredCriteria: 4, TotalCriteria: 4,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial } &&
+            drivers.Criteria.Count(item => item.EvidenceTask == "WIN-26-PNP-IDENTITY-01") == 1 &&
+            drivers.Criteria.Count(item => item.EvidenceTask == "WIN-26-SIGNER-NATIVE-01") == 1 &&
+            ModuleDeliveryProgress.Calculate(drivers) is { DeliveredCriteria: 4, TotalCriteria: 4,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial },
+            "Security and driver implementation evidence does not establish full native acceptance");
 
         check(services.Criteria.Count(item => item.EvidenceTask == "MOD-H36B") == 1 &&
             ModuleDeliveryProgress.Calculate(services) is { DeliveredCriteria: 8, TotalCriteria: 9,

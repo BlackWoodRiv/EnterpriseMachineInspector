@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
-| FIX-LEDGER-RECENT-01 | Jarvis | 2026-12-12 | tests/EMI.Tests/ModuleProgressLedgerTests.cs; shared: DEVELOPMENT-STATUS.md | Other modules may proceed. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| FIX-LEDGER-RECENT-01 | In progress | Align stale regression expectations with exact recent 19, 22, 26, 27 and 29 evidence keys and separate platform grades | Hosted portable test failed at old WinRM assumption. |
+| FIX-LEDGER-RECENT-01 | Implemented (CI rerun pending) | Align stale 18, 27 and 29 expectations with exact evidence keys and add 19/22/26 implementation versus platform-grade assertions | Build passed and old WinRM assertion failed on hosted portable run 48996661097. No criterion change; rerun pending. |
 | WIN-19-IDENTITY-CLI-01 | Implemented (criterion 19.6; CI pending) | Operator CLI exact-file pair selection, preview and expiring metadata-only consent for existing pinned identity/ACL native provider | Existing synthetic provider tests plus CLI preview and five denial cases. Native Windows and local SDK execution unrun. Criterion 19.7 remains open. |
 | FIX-08-PORTABLE-BUILD-01 | Implemented (CI rerun pending) | Correct nullable marker-list flow and reject declared/enumerated count mismatch | Hosted build 48996429204 failed with CS8602 at lines 131/136. Explicit non-null enumeration guard plus null-input regression; no new rubric credit. |
 | WIN-29-DOCKER-LOCAL-01 | Implemented (criteria 29.1–29.2; partial 29.3; CI pending) | Explicit Windows local Docker pipe version, daemon coverage, container/image inventory, bounded port/mount/usage and engine-default logging metadata | Six synthetic assertions and CLI preview/denial checks. No inspect, environment, remote endpoint or workload actions. Per-container logging overrides remain open; Windows/Docker runtime unrun. |
@@ -1992,3 +1991,7 @@ Corrected two CS8602 errors from hosted portable build [48996429204](https://git
 ### WIN-19-IDENTITY-CLI-01 delivery (2026-12-12)
 
 Wired existing pinned Windows file identity and coarse ACL provider into module 19 operator workflow via explicit same-folder exact-file pair approval. Added CLI preview without reads, five refusal cases, a dedicated expiring operation consent and independent collector registration. No file content, ACL principals or raw identities exported; no recursion. Native and local SDK execution unrun per owner direction; hosted CI pending. Criterion 19.6 implemented; criterion 19.7 remains open. Reservation released.
+
+### FIX-LEDGER-RECENT-01 delivery (2026-12-12)
+
+Hosted [CI 48996661097](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48996661097) passed the previously failing build and Windows smoke; the portable suite stopped at the stale WinRM ledger expectation. Updated exact 18/27/29 evidence expectations and added 19/22/26 assertions without changing criterion definitions or platform grades. Latest CI pending; reservation released.
