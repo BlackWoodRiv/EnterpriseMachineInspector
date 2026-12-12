@@ -166,7 +166,11 @@ public static class ConfigurationInference
                         partial = true;
                         continue;
                     }
-                    var fragment = CheckWithBound(InferenceInput.Json, fragmentBytes, MaximumBytes);
+                    InferenceResult fragment;
+                    try { fragment = CheckWithBound(InferenceInput.Json, fragmentBytes, MaximumBytes); }
+                    finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(fragmentBytes); }
+                    if (!attempted) available += fragment.CriteriaAvailable;
+                    attempted = true;
                     if (fragment.Coverage != "Evaluated")
                     {
                         partial = true;
@@ -176,8 +180,6 @@ public static class ConfigurationInference
                         continue;
                     }
                     i = end;
-                    if (!attempted) available += fragment.CriteriaAvailable;
-                    attempted = true;
                     foreach (var item in fragment.Findings)
                         Include(item, FormattableString.Invariant($"Embedded JSON at file line {firstLine}. Positions in the explanation are fragment-relative."), firstLine - 1);
                 }
