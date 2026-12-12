@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| FULL-MENU-19 | Codex | 2026-12-12 | ConsoleMenu, ModuleProgressMenu, ReportWriter guidance, related tests, README, metadata guide and status | Other collectors independent |
 
 
 
@@ -76,6 +77,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | DATA-CONTENT-WORKSPACE-01 | Verified (portable partial) | Separate metadata and actual text checks at the Module 19 console entry point; present selected-file outcomes and criteria together | Same exact-file approval and limits. New reports show sanitized rule matches and skipped evidence. Native selected-file reads remain unverified. |
 | DATA-FULL-CONTENT-BATCH-01 | Verified (portable partial) | Accept a pasted path list under selected Full roots, derive parent folders and confirm each file before attaching normalized findings to the combined report | No file discovery or content outside explicit per-file consent; existing bounds and raw-path exclusions remain. Native combined acceptance is separate. |
 | CONSOLE-MENU-COMPACT-01 | Verified (portable) | Group the compact console by Scan and Tools; keep accent colors semantic | Same option numbers, Full consent, redirected CLI and NO_COLOR/TERM=dumb fallback. |
+| FULL-MENU-19 | In progress | Consolidate Module 19 under Full scan | Maintain scoped batch validation |
 | DATA-CONFIG-MULTIFOLDER-01 | Verified (portable partial) | Add menu option 8 and explicit file selection across up to eight folders | Exact immediate children only, at most eight files, read-only verified volume handles and normalized report results. |
 | DATA-INVENTORY-FAIR-01 | Verified (portable partial) | Add bounded per-folder fairness, prioritize configuration and text metadata, and show omissions | Keep the 20k root safety limit; attach normalized criteria for one explicit bounded text input to the same scan report. No automatic content discovery. |
 | REPORT-PRISM-NAV-02 | Verified (portable and Chromium) | Clarify Executive brief actions and add wider navigation, styled scrolling, and semantic offline icons | Preserve accessible names, mobile, print, offline CSP and recorded-evidence semantics. |
