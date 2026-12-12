@@ -332,8 +332,8 @@ async function verifyReportSections(page, javaScriptEnabled) {
         assert.match(await page.locator("#" + descriptionId).innerText(), description);
         await link.focus();
         await page.keyboard.press("Enter");
+        await verifyFragment(page, "#" + targetId, name + " reaches and focuses its section", { focus: true });
         assert.equal(new URL(page.url()).hash, "#" + targetId);
-        await page.waitForFunction(id => document.activeElement?.id === id, targetId, { timeout: 5000 });
         assert.equal(await page.locator("#" + targetId).getAttribute("aria-describedby"), descriptionId);
     }
     await verifySectionLink("Execution coverage", "execution-coverage", "execution-coverage-scope",
