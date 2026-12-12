@@ -713,15 +713,17 @@ public static class ConfigurationInference
         try
         {
             var result = CheckWithBound(InferenceInput.Json, normalized, limit);
-            // Normalization changes source coordinates. Do not expose normalized text,
-            // misattribute line numbers or infer deployment precedence.
+            // Normalization preserves logical source lines, but not byte columns.
+            // Retain fixed evidence only; never export the normalized document.
             return result with
             {
                 ComparableSettings = null,
                 Findings = result.Findings.Select(f => f with
                 {
-                    Location = null,
-                    Basis = "JSON5 normalized declaration; original coordinates and effective runtime settings not established."
+                    Location = f.Location is { } location ? new ConfigurationEvidenceLocation(location.Line) : null,
+                    Basis = f.Outcome == "Commented"
+                        ? "JSON5 comment evidence only; no active setting inferred."
+                        : "JSON5 normalized declaration; effective runtime settings not established."
                 }).ToArray()
             };
         }
