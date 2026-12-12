@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-22-POSTURE-NATIVE-01 | Jarvis | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/22/ApprovedPlatformPostureCollector.cs, tests/EMI.Tests/Collectors/22/WindowsSecurityPostureTests.cs; shared: CLI Program.cs, ConsoleMenuSmoke.py, ledger 21–40, docs/project-status.md, README.md, DEVELOPMENT-STATUS.md | Other modules may proceed outside shared paths. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-22-POSTURE-NATIVE-01 | In progress | Approved read-only local security posture metadata with independent provider, platform and policy evidence | Native acceptance separate. |
 | WIN-27-WINRM-LOCAL-01 | Implemented (criterion 27.3; CI pending) | Explicit local WSMan listener/auth declarations and built-in remote-management role presence, bounded XML and independent source coverage | Nine portable assertions plus CLI consent/preview checks. No remote connection, member enumeration or service changes; Windows acceptance unrun. Module 27 implementation 4/4. |
 | WIN-26-SIGNER-NATIVE-01 | Implemented (criterion 26.4; CI pending) | Explicit local WMI signer, reported signed state and INF package metadata with bounded independent coverage and no driver modification | Eight portable assertions plus CLI consent/preview checks. No independent binary trust claim. Windows acceptance unrun. Module 26 implementation 4/4. |
 | WIN-26-PNP-IDENTITY-01 | Implemented (criterion 26.2; CI pending) | Explicitly approved local PnP instance identity associated with present-device class and software key; restricted report, bounded buffers and failure distinctions | Nine portable assertions plus CLI consent/preview checks. Native Windows acceptance unrun; signer/package criterion 26.4 remains open. |
