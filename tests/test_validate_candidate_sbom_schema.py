@@ -76,6 +76,26 @@ class OfficialSchemaTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate(json.dumps(document).encode(), "0.1.0", 2)
 
+    def test_reconciled_source_records_official_schema_and_tampering(self):
+        records = [
+            {"source": "package-metadata", "status": "declared", "id": "MIT"},
+            {"source": "supplied-review", "status": "declared", "id": "Apache-2.0"},
+        ]
+        package = {"id": "a.lib", "version": "1.2.3", "relationships": ["direct"],
+                   "license_sources": records}
+        document = component_evidence({"schema_version": 3, "packages": [package], "edges": []}, "0.1.0")
+        self.assertEqual(validate(json.dumps(document).encode(), "0.1.0", 3)["component_records"], 1)
+        for mutate in (
+            lambda doc: doc["components"][0]["properties"][2].update(value="missing"),
+            lambda doc: doc["components"][0]["properties"][-1].update(value="supplied-review|declared|MIT"),
+            lambda doc: doc["components"][0]["properties"].pop(),
+            lambda doc: doc["components"][0].update(licenses=[{"license": {"id": "MIT"}}]),
+        ):
+            changed = json.loads(json.dumps(document))
+            mutate(changed)
+            with self.assertRaises(ValueError):
+                validate(json.dumps(changed).encode(), "0.1.0", 3)
+
     def test_official_schema_rejects_invalid_license_and_component_type(self):
         from jsonschema import Draft7Validator
         from referencing import Registry, Resource
