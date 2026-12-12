@@ -112,10 +112,33 @@ internal static class IisTopologyCoverageTests
             "[section]", "status=ok", "date,level,message", "date	severity	event", "HTTP/1.1 200 OK",
             "password=NONOUTPUT_CANARY", "credential_storage=plaintext", "$2b$NONOUTPUT_CANARY_LONG"
         }));
-        var all = new[] { json, xml, text }.SelectMany(result => result.Findings).ToArray();
-        check(ConfigurationInference.Catalog.Count == 50 && all.Select(finding => finding.Id).Distinct().Count() == 50 &&
+        check(ConfigurationInference.Check(InferenceInput.Json, new byte[] { 123, 47, 42, 255, 42, 47, 125 })
+            is { Coverage: "InvalidEncoding", Findings.Count: 0 }, "Invalid comment bytes never reach the JSON token reader.");
+        var commented = Infer(InferenceInput.Json, """
+            {
+              // "DetailedErrors": true,
+              /* "AllowedHosts": "*" */
+              "DetailedErrors": false
+            }
+            """);
+        check(commented.Findings.Select(f => f.Id).SequenceEqual(["J21", "J22"]) &&
+            commented.Findings.All(f => f.Outcome == "Commented") &&
+            commented.Findings.First().Basis.Contains("Line 2, UTF-8 byte column 3"), "Comment matches carry source positions only.");
+        check(Infer(InferenceInput.Json, """{"note":"// \"DetailedErrors\": true","url":"https://example.invalid"}""").Findings.Count == 0,
+            "Quoted comment markers are ordinary string content.");
+        check(Infer(InferenceInput.Json, "{/* \"DetailedErrors\": true */ /* \"DetailedErrors\": true */ \"DetailedErrors\":true}")
+            .Findings.Select(f => f.Id).SequenceEqual(["J12", "J21"]), "Active and commented evidence are independent and deduplicated.");
+        var broken = Infer(InferenceInput.Json, """{"DetailedErrors":true,"other":"PRIVATE_FIXTURE",""");
+        check(broken.Coverage == "Malformed" && broken.Findings.Select(f => f.Id).SequenceEqual(["J24", "J23"]) &&
+            !JsonSerializer.Serialize(broken).Contains("PRIVATE_FIXTURE"), "Malformed JSON preserves only fixed diagnostic evidence.");
+        check(Infer(InferenceInput.Json, """{"nested":{"DetailedErrors":true},""").Findings.Single().Id == "J23",
+            "Nested settings never establish a root declaration.");
+        check(Infer(InferenceInput.Json, """{"DetailedErrors":false,""").Findings.Single().Id == "J23",
+            "A disabled token in a malformed input is not an enabled setting.");
+        var all = new[] { json, xml, text, commented, broken }.SelectMany(result => result.Findings).ToArray();
+        check(ConfigurationInference.Catalog.Count == 54 && all.Select(finding => finding.Id).Distinct().Count() == 54 &&
             new[] { json, xml, text }.Select(result => result.Findings.Count).SequenceEqual([20, 15, 15]),
-            "Every one of the 50 catalogued inference criteria responds to a representative positive fixture.");
+            "Every one of the 54 catalogued inference criteria responds to a representative positive fixture.");
         check(all.Any(finding => finding is { Id: "J20", Outcome: "DeclaredHashedUnverified" }) &&
             all.Any(finding => finding is { Id: "T14", Outcome: "DeclaredPlaintextUnverified" }) &&
             all.Any(finding => finding is { Id: "T15", Outcome: "HashLikeNotVerified" }) &&
@@ -139,7 +162,7 @@ internal static class IisTopologyCoverageTests
             "Oversize and external XML input cannot produce inferred findings or follow other sources.");
 
         var now = DateTimeOffset.UtcNow;
-        var rows = all.TakeLast(3).Select(finding => new Observation("fixture", "inference." + finding.Id,
+        var rows = text.Findings.TakeLast(3).Concat(commented.Findings).Concat(broken.Findings).Select(finding => new Observation("fixture", "inference." + finding.Id,
             finding.Description, "Bounded configuration inference", now, Unit: finding.Category, ValueStatus: finding.Outcome,
             EvidenceType: "Inferred", Confidence: "Unverified", Classification: DataClassification.Restricted)).ToArray();
         var result = new Collection(RunStatus.Success, "Synthetic bounded inference", rows);
@@ -154,6 +177,7 @@ internal static class IisTopologyCoverageTests
             check(ReportValidator.LoadSnapshot(directory).Validation.Valid &&
                 html.Contains("<caption>Configuration inference findings</caption>", StringComparison.Ordinal) &&
                 html.Contains("HashLikeNotVerified", StringComparison.Ordinal) &&
+                html.Contains("Comment only") && html.Contains("Incomplete input, unverified") && html.Contains("Parsing failed") &&
                 html.Contains("Data handling", StringComparison.Ordinal) &&
                 jsonOutput.Contains("DeclaredPlaintextUnverified", StringComparison.Ordinal) &&
                 !(html + jsonOutput).Contains("NONOUTPUT_CANARY", StringComparison.Ordinal),

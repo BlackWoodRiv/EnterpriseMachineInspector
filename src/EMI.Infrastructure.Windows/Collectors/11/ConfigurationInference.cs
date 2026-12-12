@@ -54,6 +54,11 @@ public static class ConfigurationInference
         J(19, "Data handling", "ConnectionStrings", "object", "Potentially sensitive connection section declared; no values inspected"),
         J(20, "Data handling", "Security/CredentialStorage", "mode", "Credential storage mode claimed by configuration, not verified"),
 
+        J(21, "Comments", "DetailedErrors in comment", "diagnostic", "Comment mentions enabled detailed errors. No active setting inferred."),
+        J(22, "Comments", "AllowedHosts in comment", "diagnostic", "Comment mentions wildcard hosts. No active setting inferred."),
+        J(23, "Structure", "JSON parse failure", "diagnostic", "JSON parsing failed. Check syntax and nesting depth."),
+        J(24, "Structure", "DetailedErrors before parse failure", "diagnostic", "An enabled detailed-errors token precedes a parse error. Effective setting unknown."),
+
         X(1, "Diagnostics", "system.web/compilation@debug", "true", "ASP.NET compilation debug enabled"),
         X(2, "Configuration", "system.web/compilation@targetFramework", "present", "ASP.NET target framework declaration present"),
         X(3, "Configuration", "system.web/customErrors@mode", "off", "Custom errors explicitly disabled"),
@@ -112,18 +117,21 @@ public static class ConfigurationInference
             switch (format)
             {
                 case InferenceInput.Json:
+                    if (!System.Text.Unicode.Utf8.IsValid(bytes.Span)) return Result("InvalidEncoding");
                     using (var document = JsonDocument.Parse(bytes, new JsonDocumentOptions
                     { MaxDepth = 16, AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }))
                     {
                         if (document.RootElement.ValueKind != JsonValueKind.Object) return Result("UnsupportedShape");
                         foreach (var rule in rules)
                         {
+                            if (rule.Condition == "diagnostic") continue;
                             var outcome = JsonRule(document.RootElement, rule);
                             if (outcome == "StringBoolean")
                                 Add(rule, "SignalObserved", "String-form boolean. Runtime conversion was not verified.");
                             else Add(rule, outcome);
                         }
                     }
+                    JsonDiagnostics(bytes.Span, null, Add);
                     break;
                 case InferenceInput.Xml:
                     if (!MemoryMarshal.TryGetArray(bytes, out var segment) || segment.Array is null)
@@ -184,7 +192,12 @@ public static class ConfigurationInference
                     break;
             }
         }
-        catch (JsonException) { return Result("Malformed"); }
+        catch (JsonException error)
+        {
+            findings.Clear();
+            JsonDiagnostics(bytes.Span, error, Add);
+            return Result("Malformed", findings.AsReadOnly());
+        }
         catch (XmlException) { return Result("Malformed"); }
         catch (DecoderFallbackException) { return Result("InvalidEncoding"); }
         catch (RegexMatchTimeoutException) { return Result("LimitExceeded"); }
@@ -205,10 +218,68 @@ public static class ConfigurationInference
         }
     }
 
+    private static void JsonDiagnostics(ReadOnlySpan<byte> bytes, JsonException? error, Action<Rule, string?, string?> add)
+    {
+        var reader = new Utf8JsonReader(bytes, new JsonReaderOptions
+        {
+            AllowTrailingCommas = true, MaxDepth = 16, CommentHandling = JsonCommentHandling.Allow
+        });
+        var seen = new HashSet<string>();
+        int line = 1, start = 0, scanned = 0;
+        bool detailed = false;
+        try
+        {
+            while (reader.Read())
+            {
+                int offset = (int)reader.TokenStartIndex;
+                while (scanned < offset)
+                {
+                    if (bytes[scanned++] == (byte)'\n') { line++; start = scanned; }
+                }
+                if (reader.TokenType == JsonTokenType.Comment)
+                {
+                    var comment = reader.GetComment();
+                    if (Matches(comment, "DetailedErrors", "true")) Record("J21", "Commented", line, offset - start + 1);
+                    if (Matches(comment, "AllowedHosts", "\"*\"")) Record("J22", "Commented", line, offset - start + 1);
+                    continue;
+                }
+                if (error is not null && detailed && reader.TokenType == JsonTokenType.True)
+                    Record("J24", "IncompleteDeclaration", line, offset - start + 1);
+                detailed = reader.TokenType == JsonTokenType.PropertyName && reader.CurrentDepth == 1 &&
+                    reader.ValueTextEquals("DetailedErrors"u8);
+            }
+        }
+        catch (JsonException) when (error is not null) { /* Stop at the first unreadable token. */ }
+        if (error is not null)
+            Record("J23", "ParseFailure", (error.LineNumber ?? 0) + 1, (error.BytePositionInLine ?? 0) + 1);
+
+        void Record(string id, string outcome, long row, long column)
+        {
+            if (!seen.Add(id)) return;
+            add(Rules.Single(rule => rule.Criterion.Id == id), outcome,
+                FormattableString.Invariant($"Line {row}, UTF-8 byte column {column}."));
+        }
+
+        static bool Matches(string text, string name, string expected)
+        {
+            foreach (var line in text.Split('\n'))
+            {
+                var value = line.Trim().TrimStart('*').Trim().TrimEnd(',').TrimEnd();
+                int colon = value.IndexOf(':');
+                if (colon > 0 && value[..colon].TrimEnd().Equals("\"" + name + "\"", StringComparison.OrdinalIgnoreCase) &&
+                    value[(colon + 1)..].TrimStart().Equals(expected, StringComparison.Ordinal)) return true;
+            }
+            return false;
+        }
+    }
+
     private static string Explain(Rule rule, string outcome)
     {
         string method = outcome switch
         {
+            "Commented" => "Matched a comment only. Position identifies the comment opening.",
+            "IncompleteDeclaration" => "Only the prefix was readable. No active declaration established.",
+            "ParseFailure" => "Parser stopped at this position. Structured analysis is incomplete.",
             "AmbiguousDeclaration" => "Repeated or conflicting declarations; no value is established.",
             "ExternalDeclaration" => "A redirect was declared; the target was not opened.",
             "PotentiallySensitiveLabel" => "Matched a key label only; its value was not collected.",

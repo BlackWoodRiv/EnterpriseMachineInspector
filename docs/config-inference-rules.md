@@ -1,4 +1,4 @@
-# Configuration inference: 50 bounded criteria
+# Configuration inference: 54 bounded criteria
 
 Use a **single explicitly selected** JSON, XML, or UTF-8 text file. On Windows, pipe it into `emi inspect-config --format json|xml|text --output EXISTING_LOCAL_DIRECTORY` to produce the offline HTML and JSON bundle. Omit `--output` for JSON on stdout or use `emi inspect-config --list-rules` to list the catalog. For example, `Get-Content -Raw -Encoding utf8 -LiteralPath .\selected.txt | emi inspect-config --format text --output .`. The usual IIS report also uses the applicable rules for the two separately approved configuration files when content inspection is explicitly enabled.
 
@@ -11,6 +11,8 @@ The HTML groups matching signals by category and distinguishes declared, ambiguo
 - A single XML element match records the element name's one-based line and column. Multiple declarations have no single location.
 - Ambiguous declarations and external references receive review priority. Verify the effective configuration before acting. A rule's normal severity is not evidence that it is enabled.
 - T14 accepts whitespace around the equals sign. All storage declarations remain unverified.
+
+JSON comment rules accept standalone quoted key and value pairs on comment lines, including a trailing comma or leading block-comment star. They report the first comment opening per rule. Markers in quoted strings are ignored. J24 recognizes only the exact root key and a boolean true token. Positions are one-based lines and UTF-8 byte columns after BOM removal. Invalid UTF-8 is rejected. Parse errors never promote a partial declaration to an active finding.
 
 ## Implemented catalog
 
@@ -36,6 +38,10 @@ The HTML groups matching signals by category and distinguishes declared, ambiguo
 | J18 | Configuration | FeatureManagement | Feature-management section declared |
 | J19 | Data handling | ConnectionStrings | Nonempty connection object declared. No values exported |
 | J20 | Data handling | Security/CredentialStorage | Credential storage mode claimed by configuration, not verified |
+| J21 | Comments | DetailedErrors in comment | A commented true declaration, independent of active settings |
+| J22 | Comments | AllowedHosts in comment | A commented wildcard declaration, independent of active settings |
+| J23 | Structure | JSON parse failure | First parser error position. Coverage stays malformed |
+| J24 | Structure | DetailedErrors before failure | Unverified true token at the root before JSON parsing stopped |
 | X01 | Diagnostics | system.web/compilation@debug | ASP.NET compilation debug enabled |
 | X02 | Configuration | system.web/compilation@targetFramework | ASP.NET target framework declaration present |
 | X03 | Configuration | system.web/customErrors@mode | Custom errors explicitly disabled |

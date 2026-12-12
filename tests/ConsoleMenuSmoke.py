@@ -478,7 +478,7 @@ def main():
     assert json.loads(default_data.stdout)[0]["availability"] == "NotSupported", "Default scans must not enable inventory"
 
     rules = subprocess.check_output([*command, "inspect-config", "--list-rules"], text=True, timeout=10)
-    assert len({rule["id"] for rule in json.loads(rules)}) == 50
+    assert len({rule["id"] for rule in json.loads(rules)}) == 54
     inference = subprocess.run([*command, "inspect-config", "--format", "text"],
                                input="password=CLI_PRIVATE_CANARY\ncredential_storage=encrypted\n",
                                capture_output=True, text=True, timeout=10)

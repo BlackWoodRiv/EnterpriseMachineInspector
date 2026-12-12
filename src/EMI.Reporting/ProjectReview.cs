@@ -13,6 +13,7 @@ public sealed record ProjectFinding(string Id, string Description, string Basis,
     public string Priority => Unresolved ? "Review" : Id switch
     {
         "X01" or "X03" or "X04" or "X06" or "X13" or "J12" => "High",
+        "J23" or "J24" => "Review",
         "J01" or "J02" or "J03" or "J04" or "J05" or "J13" or "J14" or "J19" or "J20"
             or "X05" or "X11" or "X15" or "T13" => "Review",
         _ => "Information"
@@ -22,6 +23,8 @@ public sealed record ProjectFinding(string Id, string Description, string Basis,
         ? "Resolve conflicting declarations or verify the approved external source before changing settings."
         : Id switch
     {
+        "J21" or "J22" => "Review outdated comments separately from deployed settings.",
+        "J23" or "J24" => "Correct the document and rerun analysis before assessing the setting.",
         "X01" => "Disable compilation debugging for production releases.",
         "X03" or "X04" or "J12" => "Return generic errors remotely and keep diagnostics in restricted logs.",
         "X06" => "Disable directory browsing unless explicitly required.",

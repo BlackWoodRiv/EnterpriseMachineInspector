@@ -622,7 +622,7 @@ public static partial class ReportWriter
                         "UnavailableOrExcluded" => "File unavailable or excluded; content was not evaluated",
                         "WindowsVolumeExcluded" => "Windows volume excluded; content was not evaluated",
                         "UnsupportedFormat" => "Unsupported format; content was not evaluated",
-                        "Malformed" => "Input could not be parsed; no criteria evaluated",
+                        "Malformed" => "Parsing failed. Structured analysis incomplete",
                         "InvalidEncoding" => "Text encoding not supported; no criteria evaluated",
                         "Empty" => "File empty; no criteria evaluated",
                         "LimitExceeded" => "Analysis limit reached; no criteria evaluated",
@@ -739,6 +739,9 @@ public static partial class ReportWriter
             "DeclaredHashedUnverified" => "Hashing declared, not verified",
             "DeclaredEncryptedUnverified" => "Encryption declared, not verified",
             "DeclaredExternalReferenceUnverified" => "External reference declared, not verified",
+            "Commented" => "Comment only",
+            "ParseFailure" => "Parsing failed",
+            "IncompleteDeclaration" => "Incomplete input, unverified",
             "AmbiguousDeclaration" => "Ambiguous declaration",
             "ExternalDeclaration" => "External declaration, not read",
             _ => "Unverified"
