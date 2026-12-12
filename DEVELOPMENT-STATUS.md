@@ -48,7 +48,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 
 
-| FS-19G | Codex | 2026-12-09 | Own protected subtree matching for metadata traversal and its existing owned fixtures. Shared overlap: DEVELOPMENT-STATUS.md. | Other collectors, CLI, CI and release workflows may proceed. |
+| FS-19G | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/19/WindowsFileTraversal.cs; tests/EMI.Tests/Collectors/19/WindowsFileTraversalTests.cs; shared DEVELOPMENT-STATUS.md | Owner directed handoff from Codex in current conversation; only exclusion policy and synthetic fixtures, no new file access. |
 
 
 
