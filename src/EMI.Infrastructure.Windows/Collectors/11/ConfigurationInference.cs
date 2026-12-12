@@ -254,7 +254,8 @@ public static class ConfigurationInference
         var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string section = string.Empty;
         int firstSection = 0, firstAssignment = 0, repeatedSection = 0, repeatedKey = 0, unsupported = 0;
-        var lines = DecodeText(bytes.Span).TrimStart('\uFEFF').ReplaceLineEndings("\n").Split('\n');
+        if (!TrySplitTextLines(DecodeText(bytes.Span).TrimStart('\uFEFF'), out var lines))
+            return primary with { Coverage = "PartialCoverage" };
         for (int i = 0; i < lines.Length; i++)
         {
             string line = lines[i].Trim();
@@ -308,14 +309,15 @@ public static class ConfigurationInference
 
         void AddStructure(string id, int first, int duplicate, string description, string ambiguous)
         {
-            if (first == 0) return;
+            if (first == 0 && (unsupported == 0 || id != "T09")) return;
             var criterion = Catalog.Single(c => c.Id == id);
-            string basis = FormattableString.Invariant($"INI structure at line {(duplicate != 0 ? duplicate : first)}.");
+            int position = duplicate != 0 ? duplicate : first != 0 ? first : unsupported;
+            string basis = FormattableString.Invariant($"INI structure at line {position}.");
             if (unsupported != 0)
                 basis += FormattableString.Invariant($" Unsupported syntax at line {unsupported}; dialect not resolved.");
             findings.Add(new(id, criterion.Category, duplicate != 0 ? "AmbiguousDeclaration" :
                 unsupported != 0 ? "SupplementalEvidence" : "InferredFromStructure",
-                duplicate != 0 ? ambiguous : description) { Basis = basis, Location = new(duplicate != 0 ? duplicate : first) });
+                duplicate != 0 ? ambiguous : first == 0 ? "Unsupported INI declaration syntax." : description) { Basis = basis, Location = new(position) });
         }
     }
 
@@ -673,7 +675,8 @@ public static class ConfigurationInference
         int limit = projectFile ? ExplicitTextSelectionLimits.MaximumProjectFileBytes : ExplicitTextSelectionLimits.MaximumFileBytes;
         var primary = CheckWithBound(InferenceInput.Text, bytes, limit);
         if (primary.Coverage != "Evaluated") return primary;
-        string[] lines = DecodeText(bytes.Span).TrimStart('\uFEFF').ReplaceLineEndings("\n").Split('\n');
+        if (!TrySplitTextLines(DecodeText(bytes.Span).TrimStart('\uFEFF'), out var lines))
+            return primary with { Coverage = "PartialCoverage" };
         var comments = new string[lines.Length];
         Array.Fill(comments, string.Empty);
         var keys = new HashSet<string>(StringComparer.Ordinal);
