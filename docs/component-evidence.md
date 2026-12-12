@@ -33,10 +33,25 @@ supported by the verifier. For a known schema-2 candidate, explicitly require
 `--inventory-schema 2` to prevent accepting a schema-1 projection in its place.
 The verifier reconstructs the canonical projection, checks license coverage
 counts, provenance and exact allowed fields, and rejects dangling or invented
-dependency edges. This is EMI-profile validation, not validation against the
-full official CycloneDX schema. The offline pinned schema approval and
-product exporter described in [the SBOM proposal](sbom-approval-proposal.md)
-remain separate.
+dependency edges. This is EMI-profile validation. To additionally validate
+the document against the pinned official CycloneDX 1.6 JSON Schema, install
+the optional validation dependency in the intended environment in advance
+(`jsonschema==4.25.1` is used in the dedicated CI) and run:
+
+```bash
+python tools/validate_candidate_sbom_schema.py --candidate-version 0.1.0-rc.1 --inventory-schema 2 < artifacts/win-x64/components.json
+```
+
+Omit the profile flag for a canonical schema-1 or schema-2 document when
+the expected input profile is unknown. The helper verifies the exact
+[upstream 1.6.1 schema bundle](../schemas/cyclonedx/1.6.1/README.md)
+by SHA-256, resolves all references locally, and requires both canonical
+EMI profile and official schema validation. An unavailable validator,
+tampered bundle, invalid input or schema mismatch returns 2, without
+echoing source data. Dependency installation is separate from offline
+validation. Schema validation is not binary, license, relationship or
+release acceptance. The scoped product exporter and actual relationship
+evidence in [the SBOM proposal](sbom-approval-proposal.md) remain open.
 
 ## Compare two verified evidence sets
 
