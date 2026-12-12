@@ -29,7 +29,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| ANALYSIS-V2-17 | ChatGPT | 2026-12-12 | ConfigurationInference.cs, tests/EMI.Tests/Analysis/ConfigurationScaleTests.cs, docs/config-analysis-v2-status.md; shared DEVELOPMENT-STATUS.md | Other module-owned tasks may proceed |
 
 
 
@@ -88,8 +87,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-V2-01 | Verified (portable) | Precision and evidence for project settings | Preserve menu |
 | ANALYSIS-V2-02 | Verified (portable) | Separate JSON comments and incomplete settings from active declarations | Preserve menu |
 | ANALYSIS-V2-03 | Verified (portable) | XML and text comment context | Preserve menu |
-| ANALYSIS-V2-17 | In progress | Verify exact 100 MiB project byte boundary with synthetic JSON and reduce unnecessary text comment allocations | Portable fixtures; native and large-report acceptance separate |
-| ANALYSIS-V2-16 | Portable verified; browser retest pending | Complete recommendation coverage for the existing 300-rule catalog and verify outcome precedence | Portable catalog and report fixtures |
+| ANALYSIS-V2-17 | Implemented; CI pending | Verify exact 100 MiB project byte boundary with synthetic JSON and reduce unnecessary text comment allocations | Portable fixtures; native and large-report acceptance separate |
+| ANALYSIS-V2-16 | Verified (portable, Windows smoke and browser; current catalog recommendations) | Complete recommendation coverage for the existing 300-rule catalog and verify outcome precedence | Portable catalog and report fixtures |
 | ANALYSIS-V2-15 | Verified (hosted portable and Windows smoke; supported evidence coordinates) | Normalize known evidence coordinates and explicit unknown positions in project HTML and JSON | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-14 | Verified (hosted portable and Windows smoke; bounded line allocation and simple comments) | Bound line allocation before splitting and use dialect-specific comment handling for TOML and YAML | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-13 | Verified (hosted portable and Windows smoke; Properties structural fixtures) | Add bounded Properties grammar handling and preserve comment evidence | Portable fixtures; native acceptance separate |
@@ -1829,3 +1828,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-12 | ANALYSIS-V2-14 | Count logical newlines before creating the split array, retain existing line cap and distinguish simple YAML/TOML hash comments from generic text comments. Added boundary and dialect regression cases. CI 1768 and 1775 verified prior XML and Properties changes. | Source and fixtures pushed; exact CI retest pending. Large document memory and full grammar acceptance remain open. |
 | 2026-12-12 | ANALYSIS-V2-15 | Added typed evidence coordinates with explicit unknown location, JSON byte/XML reader column units, supported structural/profile positions and embedded fragment line rebasing. Added HTML/JSON rendering and regression fixtures. CI 1780 confirmed ANALYSIS-V2-14; removed its verification item from the remaining-only queue. | Source and fixtures pushed; exact CI retest pending. Additional rule-specific recommendations and location coverage review remain. No raw source values exported. |
 | 2026-12-12 | ANALYSIS-V2-16 | Mapped recommendations for all 300 current IDs, with category-specific profile guidance and evidence-outcome precedence. Added 600 assertions. CI 1790 confirmed evidence coordinates; portable run in dashboard 482 passed 4579 assertions and report review 528 passed. Browser 482 failed a URL timing assertion; corrected fixture to wait for URL and focus before asserting. | Pushed implementation and synchronized browser fixture; exact browser retest and native project acceptance remain open. Reservation released. |
+| 2026-12-12 | ANALYSIS-V2-17 | Avoid eager line-sized comment buffers where no delimiter is present. Add synthetic exact 100 MiB and one-byte-over JSON boundary fixtures and text fast-path regression checks. CI 1794/1796 and browser 483 confirmed ANALYSIS-V2-16; removed its remaining verification item. | Pushed implementation and tests; exact retest pending. Representative memory measurement, large-report acceptance and native project tests remain. |
