@@ -86,6 +86,41 @@ Check(Field(inconsistent, "containerMetadataCoverage") is "InvalidEvidence" && F
     Field(inconsistent, "containerInventoryCoverage") is "PartialEvidence" && Field(inconsistent, "observedContainerCount") is null,
     "Contradictory or wholly conflicting sources cannot appear empty.");
 
+
+var memberLogging = Capture(new SuppliedContainerLoggingInventory(Evidence.Observed,
+    [new(member, Evidence.Observed, ScopedContainerLogging.Disabled),
+     new(other, Evidence.Observed, ScopedContainerLogging.File),
+     new(conflict, Evidence.AccessDenied, null)]));
+var loggingInputs = full with { EngineDefaultLogging = Capture(ScopedContainerLogging.File),
+    MemberLogging = memberLogging };
+var noLoggingApproval = await Scan(loggingInputs);
+Check(Field(noLoggingApproval, "perContainerLoggingCoverage") is null,
+    "Unapproved member logging evidence is not projected.");
+var scopedLogging = await Scan(loggingInputs, approval with { ApprovedLoggingMembers = [member, conflict] });
+Check(Field(scopedLogging, "perContainerLoggingCoverage") is "PartialEvidence" &&
+    Field(scopedLogging, "observedLoggingMemberCount") is 1 &&
+    Field(scopedLogging, "loggingMemberDifferentDefaultCategoryCount") is 1 &&
+    Field(scopedLogging, "loggingMemberDeniedCount") is 1 &&
+    Field(scopedLogging, "loggingMemberRejectedCount") is 1,
+    "A separately approved observed member category is compared to the default; denial and foreign claims stay distinct.");
+var missingDefault = await Scan(loggingInputs with { EngineDefaultLogging = null },
+    approval with { ApprovedLoggingMembers = [member] });
+Check(Field(missingDefault, "observedLoggingMemberCount") is 1 &&
+    Field(missingDefault, "loggingMemberDifferentDefaultCategoryCount") is null,
+    "No engine default evidence means no category comparison.");
+var conflictLogging = await Scan(loggingInputs with { MemberLogging = Capture(new SuppliedContainerLoggingInventory(
+    Evidence.Observed, [new(member, Evidence.Observed, ScopedContainerLogging.File),
+        new(member, Evidence.Observed, ScopedContainerLogging.Disabled)])) },
+    approval with { ApprovedLoggingMembers = [member] });
+Check(Field(conflictLogging, "loggingMemberAmbiguousCount") is 1 &&
+    Field(conflictLogging, "observedLoggingMemberCount") is 0 &&
+    Field(conflictLogging, "cpuLimitEvidenceCount") is 1,
+    "Conflicting member logging claims do not erase independent resource evidence.");
+var beforeInvalid = providerCalls;
+var badLoggingScope = await Scan(loggingInputs, approval with { ApprovedLoggingMembers = [member, member] });
+Check(badLoggingScope.Runs.Single().Result.Status == RunStatus.Skipped && providerCalls == beforeInvalid,
+    "Duplicate member approvals cannot invoke the provider.");
+
 var folder = Directory.CreateTempSubdirectory("emi-synthetic-container-report-");
 try
 {

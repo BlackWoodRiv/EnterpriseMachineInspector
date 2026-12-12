@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
-| MOD29-LOG-OVERRIDE-01 | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/ScopedContainerInventoryCollector.cs; tests/EMI.ScopedContainer.Fixtures/Program.cs; DEVELOPMENT-STATUS.md | Independent modules may proceed. |
 
 
 
@@ -79,7 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD29-LOG-OVERRIDE-01 | In progress | Explicitly approved normalized per-container logging overrides, independent of engine default and resource evidence | Synthetic supplied categories only; no inspect, endpoints, log payloads or workload access. |
+| MOD29-LOG-OVERRIDE-01 | Implemented (CI pending) | Exact member approval, supplied logging category comparison to independent engine default, distinct denied/ambiguous/foreign/unmatched coverage | Five scoped synthetic assertions; native per-container producer remains open; no criterion credit. |
 | LOG-16-PACKAGE-03 | Implemented (CI pending) | Restore valid parser syntax, bound XML depth, reject malformed section shapes and distinguish unmatched literal declarations | Three additional regression assertions; CI rerun pending; no new criterion credit. |
 | LOG-16-PROVENANCE-02 | Implemented (previous CI failed; repair in LOG-16-PACKAGE-03) | NLog JSON declaration support, per-framework exact-match counts, unresolved-path accounting, ambiguity and external-source rejection | Five new portable regression assertions; no additional host reads. Criterion 16.4 still awaits concrete configuration-source acquisition and broader discovery. |
 | LOG-16-CONFIG-PROVENANCE-01 | Implemented (CI pending) | Bounded inert Serilog, NLog and log4net file-sink configuration analyzer, exact approved path correlation and CLI stdin integration | Seven portable assertions and CLI smoke preview/two refusals; SDK and Windows unrun. Automatic acquisition of configured sources and broader provider coverage remain open for 16.4. |
@@ -2056,3 +2055,7 @@ Extended bounded inert declaration analysis to NLog JSON. Added per-framework ex
 ### LOG-16-PACKAGE-03 delivery (2026-12-12)
 
 Corrected a malformed character expression and duplicated tail in the prior analyzer, as reported by hosted CI run 49000416413. Added bounded XML preflight depth, invalid recognized JSON shape rejection and independent unmatched literal counts in the standard report. Three additional regression assertions. No additional host reads or raw source values. Hosted CI pending; no criterion credit or percentage change. Reservation released.
+
+### MOD29-LOG-OVERRIDE-01 delivery (2026-12-12)
+
+Added explicit frozen member approval and separate supplied engine-default/member logging evidence. Category comparisons are limited to matched inventory and do not claim inheritance or explicit override. Denied, unsupported, missing, ambiguous and foreign claims retain independent coverage. Five synthetic scanner assertions; no daemon inspect, endpoints or payload reads. CI pending; native producer remains open, no criterion credit. Reservation released.

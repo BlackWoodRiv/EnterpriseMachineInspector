@@ -4,7 +4,10 @@ using EMI.Domain;
 namespace EMI.Application.Analysis;
 
 public sealed record ApprovedContainerInventoryScope(Guid Scope, Guid Snapshot, LocalContainerEngine Engine,
-    DateTimeOffset StartsAt, DateTimeOffset ExpiresAt);
+    DateTimeOffset StartsAt, DateTimeOffset ExpiresAt)
+{
+    public IReadOnlyList<Guid>? ApprovedLoggingMembers { get; init; }
+}
 
 /// <summary>One already supplied local evidence source, not a connection or a request to discover an engine.</summary>
 public sealed record SuppliedContainerCapture<T>(Guid Scope, Guid Snapshot, LocalContainerEngine Engine,
@@ -21,11 +24,18 @@ public readonly record struct SuppliedContainerMetadata(Guid Reference, int? Cpu
 public sealed record SuppliedContainerMetadataInventory(ContainerInventoryCoverage Coverage,
     IReadOnlyList<SuppliedContainerMetadata> Rows);
 
+public readonly record struct SuppliedContainerLoggingDeclaration(Guid Reference, ContainerInventoryCoverage Coverage,
+    ScopedContainerLogging? Category);
+public sealed record SuppliedContainerLoggingInventory(ContainerInventoryCoverage Coverage,
+    IReadOnlyList<SuppliedContainerLoggingDeclaration> Rows);
+
 public sealed record SuppliedContainerInputs(
     SuppliedContainerCapture<EngineVersionEvidence>? EngineVersion = null,
     SuppliedContainerCapture<EngineDaemonAccess>? Daemon = null,
     SuppliedContainerCapture<SuppliedContainerInventory>? Containers = null,
-    SuppliedContainerCapture<SuppliedContainerMetadataInventory>? Metadata = null);
+    SuppliedContainerCapture<SuppliedContainerMetadataInventory>? Metadata = null,
+    SuppliedContainerCapture<ScopedContainerLogging>? EngineDefaultLogging = null,
+    SuppliedContainerCapture<SuppliedContainerLoggingInventory>? MemberLogging = null);
 
 /// <summary>Standard module 29 adapter for explicitly injected aggregate evidence. No native or network provider is registered.</summary>
 public sealed class ScopedContainerInventoryCollector(ApprovedContainerInventoryScope? approval,
@@ -37,6 +47,7 @@ public sealed class ScopedContainerInventoryCollector(ApprovedContainerInventory
     private const long MaximumMemoryLimit = 1L << 50;
     private const string Entity = "container.approved";
     private const string Summary = "Explicitly supplied local container metadata only; no engine invocation, endpoint or workload access.";
+    private readonly ApprovedContainerInventoryScope? frozenApproval = Freeze(approval);
     private readonly Func<ApprovedContainerInventoryScope, CancellationToken, ValueTask<SuppliedContainerInputs>> read =
         provider ?? throw new ArgumentNullException(nameof(provider));
     private readonly TimeProvider time = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -47,7 +58,7 @@ public sealed class ScopedContainerInventoryCollector(ApprovedContainerInventory
     {
         cancellationToken.ThrowIfCancellationRequested();
         var started = time.GetUtcNow();
-        if (approval is not { } allowed || allowed.Scope == Guid.Empty || allowed.Snapshot == Guid.Empty ||
+        if (frozenApproval is not { } allowed || allowed.Scope == Guid.Empty || allowed.Snapshot == Guid.Empty ||
             allowed.StartsAt == default || !Enum.IsDefined(allowed.Engine) || started < allowed.StartsAt || started >= allowed.ExpiresAt)
             return new(RunStatus.Skipped, Summary, [], "ContainerEvidenceScopeNotApproved");
         var supplied = await read(allowed, cancellationToken).ConfigureAwait(false);
@@ -181,6 +192,88 @@ public sealed class ScopedContainerInventoryCollector(ApprovedContainerInventory
             metadataGap = bad > 0 ? "PartialEvidence" : samples.Length == 0 ? "ObservedEmpty" : "Observed";
         }
         Add("containerMetadataCoverage", metadataGap, asOf, metadataSource);
+
+        if (allowed.ApprovedLoggingMembers is { } approvedMembers)
+        {
+            const string loggingSource = "Explicitly approved supplied per-container logging categories";
+            var defaultCapture = supplied.EngineDefaultLogging;
+            string? defaultGap = Reject(defaultCapture);
+            if (defaultGap is null && (!Enum.IsDefined(defaultCapture!.Evidence) ||
+                defaultCapture.Evidence == ScopedContainerLogging.Unknown))
+                defaultGap = "InvalidEvidence";
+            ScopedContainerLogging? defaultCategory = defaultGap is null ? defaultCapture!.Evidence : null;
+            Add("approvedDefaultLoggingCoverage", defaultGap ?? "Observed", asOf, loggingSource);
+            if (defaultCategory.HasValue)
+                Add("approvedDefaultLoggingCategory", defaultCategory.Value.ToString(), defaultCapture!.CapturedAt, loggingSource);
+
+            var memberCapture = supplied.MemberLogging;
+            string? memberGap = Reject(memberCapture);
+            if (memberGap is null)
+                memberGap = memberCapture!.Evidence is { } evidence ? RejectRows(evidence.Coverage, evidence.Rows) : "InvalidEvidence";
+            var members = memberGap is null ? memberCapture!.Evidence.Rows.Take(MaximumRows + 1).ToArray() : [];
+            if (memberGap is null && members.Length != memberCapture!.Evidence.Rows.Count)
+                memberGap = "InvalidEvidence";
+            if (members.Length > MaximumRows) memberGap = "OutsideSourceBudget";
+            if (memberGap is null)
+            {
+                var approvedSet = approvedMembers.ToHashSet();
+                int rejected = members.Count(row => !approvedSet.Contains(row.Reference));
+                int observed = 0, sameCategory = 0, differentCategory = 0, denied = 0,
+                    unsupported = 0, notCollected = 0, ambiguous = 0, unmatched = 0;
+                foreach (var member in approvedMembers)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var claims = members.Where(row => row.Reference == member).Distinct().Take(2).ToArray();
+                    if (claims.Length == 0) { notCollected++; continue; }
+                    if (claims.Length != 1) { ambiguous++; continue; }
+                    var claim = claims[0];
+                    switch (claim)
+                    {
+                        case { Coverage: ContainerInventoryCoverage.AccessDenied, Category: null }: denied++; break;
+                        case { Coverage: ContainerInventoryCoverage.Unsupported, Category: null }: unsupported++; break;
+                        case { Coverage: ContainerInventoryCoverage.NotCollected, Category: null }: notCollected++; break;
+                        case { Coverage: ContainerInventoryCoverage.Observed, Category: { } category }
+                            when Enum.IsDefined(category) && category != ScopedContainerLogging.Unknown:
+                            observed++;
+                            if (!trustedInventory.Contains(member)) { unmatched++; break; }
+                            if (defaultCategory.HasValue)
+                            {
+                                if (category == defaultCategory.Value) sameCategory++;
+                                else differentCategory++;
+                            }
+                            break;
+                        default: ambiguous++; break;
+                    }
+                }
+                Add("approvedLoggingMemberCount", approvedMembers.Count, asOf, loggingSource, unit: "count");
+                Add("observedLoggingMemberCount", observed, asOf, loggingSource, unit: "count");
+                Add("loggingMemberDeniedCount", denied, asOf, loggingSource, unit: "count");
+                Add("loggingMemberUnsupportedCount", unsupported, asOf, loggingSource, unit: "count");
+                Add("loggingMemberUncollectedCount", notCollected, asOf, loggingSource, unit: "count");
+                Add("loggingMemberAmbiguousCount", ambiguous, asOf, loggingSource, unit: "count");
+                Add("loggingMemberUnmatchedInventoryCount", unmatched, asOf, loggingSource, unit: "count");
+                Add("loggingMemberRejectedCount", rejected, asOf, loggingSource, unit: "count");
+                // Category differences are not proof of an explicit override or inheritance.
+                if (defaultCategory.HasValue && observed > unmatched)
+                {
+                    Add("loggingMemberSameDefaultCategoryCount", sameCategory, asOf, loggingSource, unit: "count");
+                    Add("loggingMemberDifferentDefaultCategoryCount", differentCategory, asOf, loggingSource, unit: "count");
+                }
+                memberGap = observed == approvedMembers.Count && rejected == 0 && unmatched == 0
+                    ? "Observed" : "PartialEvidence";
+            }
+            Add("perContainerLoggingCoverage", memberGap, asOf, loggingSource);
+        }
         return new(RunStatus.Partial, Summary, rows.AsReadOnly());
+    }
+
+    private static ApprovedContainerInventoryScope? Freeze(ApprovedContainerInventoryScope? scope)
+    {
+        if (scope?.ApprovedLoggingMembers is not { } members) return scope;
+        int declared = members.Count;
+        if (declared is <= 0 or > MaximumRows) return null;
+        var copy = members.Take(MaximumRows + 1).ToArray();
+        if (copy.Length != declared || copy.Contains(Guid.Empty) || copy.Distinct().Count() != declared) return null;
+        return scope with { ApprovedLoggingMembers = Array.AsReadOnly(copy) };
     }
 }
