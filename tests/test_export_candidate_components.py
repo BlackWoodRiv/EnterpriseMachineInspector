@@ -176,6 +176,56 @@ class CandidateComponentTests(unittest.TestCase):
         self.assertEqual(empty.returncode, 0)
         self.assertEqual(json.loads(empty.stdout)["dependencies"], [])
 
+    def test_reconciled_license_source_conflicts_and_missing_coverage(self):
+        declared = {"source": "package-metadata", "status": "declared", "id": "MIT"}
+        agreeing = {"source": "supplied-review", "status": "declared", "id": "MIT"}
+        different = {**agreeing, "id": "Apache-2.0"}
+        denied = {"source": "lock-metadata", "status": "access-denied"}
+        missing = {"source": "lock-metadata", "status": "missing"}
+        not_collected = {"source": "supplied-review", "status": "not-collected"}
+        unsupported = {"source": "supplied-review", "status": "unsupported"}
+        for records, expected, identifier in (
+            ([declared, agreeing], "declared", "MIT"),
+            ([declared, denied], "declared", "MIT"),
+            ([declared, different, denied], "conflicting", None),
+            ([denied, unsupported], "unsupported", None),
+            ([denied, not_collected], "access-denied", None),
+            ([missing, not_collected], "not-collected", None),
+            ([missing], "missing", None),
+        ):
+            with self.subTest(records=records):
+                document = {"schema_version": 3, "edges": [], "packages": [
+                    dict(package(), license_sources=records)]}
+                result = self.cli(document)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                bom = json.loads(result.stdout)
+                component = bom["components"][0]
+                self.assertIn({"name": "emi:license:coverage", "value": expected}, component["properties"])
+                self.assertIn({"name": "emi:license:source", "value": "reconciled-supplied-sources;not-verified"},
+                              component["properties"])
+                self.assertEqual(sum(p["name"] == "emi:license:source-record" for p in component["properties"]), len(records))
+                if identifier:
+                    self.assertEqual(component["licenses"], [{"license": {"id": identifier}}])
+                else:
+                    self.assertNotIn("licenses", component)
+                document["packages"][0]["license_sources"] = records[::-1]
+                self.assertEqual(result.stdout, self.cli(document).stdout)
+
+        for records in (
+            [], [declared, declared], [declared] * 4,
+            [{**declared, "source": "unknown"}],
+            [{**declared, "id": "unrecognized"}],
+            [{**denied, "id": "MIT"}],
+            [{"source": "package-metadata", "status": "conflicting"}],
+            [{"source": [], "status": "missing"}],
+            [dict(declared, path="not-allowed")],
+        ):
+            self.rejected({"schema_version": 3, "edges": [], "packages": [
+                dict(package(), license_sources=records)]})
+        self.rejected({"schema_version": 3, "edges": [], "packages": [
+            dict(package(), license={"status": "missing"}, license_sources=[declared])]})
+        self.rejected({"schema_version": 2, "packages": [dict(package(), license_sources=[declared])]})
+
     def test_limits_input_bytes_and_package_count(self):
         self.rejected(b" " * (4 * 1024 * 1024 + 1))
         self.rejected(inventory(*([package()] * 25_001)))
