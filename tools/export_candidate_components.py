@@ -40,6 +40,51 @@ LICENSE_STATES = frozenset({"declared", "missing", "not-collected", "access-deni
 MAX_GRAPH_COMPONENTS = 512
 MAX_GRAPH_EDGES = 2048
 EDGE_SOURCES = frozenset({"declared", "observed", "both"})
+LICENSE_SOURCES = frozenset({"package-metadata", "lock-metadata", "supplied-review"})
+
+
+def reconcile_license_sources(component, records):
+    """Compare supplied source records without asserting legal or runtime truth."""
+    if not isinstance(records, list) or not 1 <= len(records) <= len(LICENSE_SOURCES):
+        raise ValueError("Invalid license source count")
+    indexed = {}
+    ids = set()
+    states = set()
+    for record in records:
+        check_object(record, ("source", "status"), ("id",))
+        source, status = record["source"], record["status"]
+        if (not isinstance(source, str) or source not in LICENSE_SOURCES or source in indexed or
+                not isinstance(status, str) or status not in LICENSE_STATES):
+            raise ValueError("Invalid or duplicate license source")
+        identifier = record.get("id")
+        if status == "declared":
+            if not isinstance(identifier, str) or identifier not in SUPPORTED_LICENSE_IDS:
+                raise ValueError("Invalid license source ID")
+            ids.add(identifier)
+        elif "id" in record:
+            raise ValueError("License ID contradicts source coverage")
+        indexed[source] = (status, identifier)
+        states.add(status)
+    if len(ids) > 1:
+        resolved = {"status": "conflicting"}
+    elif ids:
+        resolved = {"status": "declared", "id": next(iter(ids))}
+    elif "unsupported" in states:
+        resolved = {"status": "unsupported"}
+    elif "access-denied" in states:
+        resolved = {"status": "access-denied"}
+    elif states == {"missing"}:
+        resolved = {"status": "missing"}
+    else:
+        resolved = {"status": "not-collected"}
+    status = apply_license_evidence(component, resolved, allow_conflict=True)
+    component["properties"][-1]["value"] = "reconciled-supplied-sources;not-verified"
+    for source, (coverage, identifier) in sorted(indexed.items()):
+        component["properties"].append({
+            "name": "emi:license:source-record",
+            "value": "|".join((source, coverage, identifier or "")),
+        })
+    return status
 
 
 def apply_license_evidence(component, evidence, allow_conflict=False):
@@ -91,9 +136,14 @@ def component_evidence(inventory, candidate_version):
     license_counts = dict.fromkeys(sorted(states), 0)
     for package in packages:
         required = ("id", "version", "relationships")
-        if schema >= 2:
-            required += ("license",)
-        check_object(package, required)
+        if schema == 3:
+            check_object(package, required, ("license", "license_sources"))
+            if ("license" in package) == ("license_sources" in package):
+                raise ValueError("Expected exactly one license evidence representation")
+        else:
+            if schema == 2:
+                required += ("license",)
+            check_object(package, required)
         package_id, version = package_identity({
             "id": package["id"], "resolvedVersion": package["version"],
         })
@@ -119,7 +169,10 @@ def component_evidence(inventory, candidate_version):
                 "name": "emi:nuget:relationship-source",
                 "value": "supplied-aggregate-package-labels;edges-not-established",
             })
-            status = apply_license_evidence(component, package["license"], allow_conflict=schema == 3)
+            if schema == 3 and "license_sources" in package:
+                status = reconcile_license_sources(component, package["license_sources"])
+            else:
+                status = apply_license_evidence(component, package["license"], allow_conflict=schema == 3)
             license_counts[status] += 1
 
     # CycloneDX v1.6: https://cyclonedx.org/docs/1.6/json/
