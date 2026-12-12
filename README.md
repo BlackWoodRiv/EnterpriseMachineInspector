@@ -253,6 +253,10 @@ Use `emi scan --module 08 --portable-app-root "D:\Portable" --portable-app-marke
 
 Pipe a single, explicitly selected manifest into `emi inspect-msix-manifest`. The command accepts up to 64 KiB of XML and returns version, architecture and declaration counts in collection JSON on stdout. It reports empty, malformed, unsupported and over-limit input separately. It does not open a package, enumerate installed software, resolve dependencies, or output package names, publishers or executable paths. Exit code 0 means the supplied input was evaluated; an input error or timeout returns 2.
 
+### Check the current-user WinINet manual proxy declaration (module 06)
+
+`emi scan --module 06 --confirm-current-user-proxy --dry-run` previews a read-only query of the current user's `ProxyEnable` DWORD. Remove `--dry-run` to include the boolean declaration and its coverage in the report. An unavailable value is not reported as disabled. This does not read proxy addresses, PAC content, machine policy, VPN settings or remote-access settings, and does not determine the effective route or send traffic. See the [WinINet registry behavior](https://learn.microsoft.com/en-us/windows/desktop/WinInet/enabling-internet-functionality).
+
 ### Supplied inventory snapshots
 
 `emi inspect-supplied-inventory --module 06|08|09|14|29` (choose one module) accepts one JSON document on redirected stdin and returns the standard collection JSON on stdout. The importer accepts at most 64 KiB, 128 members, a supplied ISO-8601 capture timestamp within the past 24 hours, and only the documented exact categorical fields. It performs no host scan, elevation, daemon inspection, or log retrieval. Capture times and categories are caller assertions, not independently verified. The command returns 0 for an evaluated input (including partial coverage), or 2 for invalid or unavailable input. Generated opaque references are not exported.

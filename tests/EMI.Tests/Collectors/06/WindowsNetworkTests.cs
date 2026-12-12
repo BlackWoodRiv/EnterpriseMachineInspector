@@ -12,9 +12,39 @@ using Address = EMI.Infrastructure.Windows.Collectors.WindowsNetworkCollector.Ad
 
 internal static class WindowsNetworkTests
 {
+    private static async Task CheckCurrentUserProxyAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var baseline = new WindowsNetworkCollector(() => true, () => []);
+        foreach (var (error, length, value, status, enabled) in new (int, uint, uint, string, bool?)[]
+        {
+            (0, 4, 0, "Present", false), (0, 4, 2, "Present", true), (2, 4, 0, "Missing", null),
+            (5, 4, 0, "NotAccessible", null), (0, 2, 0, "Unresolved", null), (1630, 4, 0, "Unresolved", null)
+        })
+        {
+            var collector = new ApprovedCurrentUserProxyCollector(baseline, now, new ProxyClock(now),
+                () => ApprovedCurrentUserProxyCollector.Interpret(error, length, value));
+            var result = await collector.CollectAsync(default);
+            check(result.Observations.Any(o => o.Field == "manualProxyDeclaredEnabled" &&
+                o.ValueStatus == status && object.Equals(o.Value, enabled)),
+                "Current-user proxy declaration does not conflate zero with missing or inaccessible evidence");
+        }
+        int reads = 0;
+        var expired = await new ApprovedCurrentUserProxyCollector(baseline, now.AddMinutes(-2),
+            new ProxyClock(now), () => { reads++; return new("Present", true); }).CollectAsync(default);
+        check(reads == 0 && expired.Observations.Any(o => o is { Field: "manualProxyDeclaredEnabled",
+            Value: null, ValueStatus: "NotCollected" }), "Expired proxy scope does not query the registry");
+    }
+
+    private sealed class ProxyClock(DateTimeOffset at) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => at;
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedNetworkContext(check);
+        await CheckCurrentUserProxyAsync(check);
         await CheckScopedNetworkConfigurationAsync(check);
         await CheckScopedLocalEndpointAsync(check);
         CheckPassiveRouteCoverage(check);

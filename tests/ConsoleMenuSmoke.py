@@ -535,6 +535,17 @@ def main():
                       [*winrm, "--confirm-winrm-metadata"]):
         assert subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, timeout=10).returncode == 2
 
+    proxy = ["scan", "--module", "06", "--confirm-current-user-proxy"]
+    proxy_preview = subprocess.run([*command, *proxy, "--dry-run"], capture_output=True, text=True, timeout=10)
+    assert proxy_preview.returncode == 0, proxy_preview.stderr
+    proxy_plan = json.loads(proxy_preview.stdout)["currentUserProxy"]
+    assert proxy_plan["manualFlagOnly"] and proxy_plan["currentUserOnly"] and proxy_plan["readOnly"]
+    assert not proxy_plan["effectiveRouting"] and not proxy_plan["networkRequests"]
+    for args in (["scan", "--profile", "full", "--confirm-current-user-proxy"],
+                 ["scan", "--module", "08", "--confirm-current-user-proxy"],
+                 [*proxy, "--confirm-current-user-proxy"]):
+        assert subprocess.run([*command, *args, "--dry-run"], capture_output=True, timeout=10).returncode == 2
+
     features = ["scan", "--module", "08", "--confirm-windows-features"]
     feature_plan = subprocess.run([*command, *features, "--dry-run"], capture_output=True, text=True, timeout=10)
     assert feature_plan.returncode == 0

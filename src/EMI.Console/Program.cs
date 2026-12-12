@@ -45,6 +45,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 29 --confirm-local-docker [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 22 --confirm-platform-posture [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 27 --confirm-winrm-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 06 --confirm-current-user-proxy [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 08 --confirm-windows-features [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 08 --portable-app-root LOCAL_DIRECTORY --portable-app-marker NAME.exe --confirm-portable-app-markers [--dry-run]
       emi scan --module 08 --confirm-appx-current-user [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
@@ -207,6 +208,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool applicationEvents = false;
     int eventLevel = 0;
     bool confirmDriverPackages = false, presentDevices = false, includeDeviceIdentifiers = false, includeDriverSigners = false;
+    bool confirmCurrentUserProxy = false;
     bool confirmAppxCurrentUser = false, confirmPortableMarkers = false;
     string? portableMarkerRoot = null;
     var portableMarkers = new List<string>();
@@ -396,6 +398,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--confirm-portable-app-markers" when command == "scan" && !confirmPortableMarkers:
                 confirmPortableMarkers = true;
                 break;
+            case "--confirm-current-user-proxy" when command == "scan" && !confirmCurrentUserProxy:
+                confirmCurrentUserProxy = true;
+                break;
             case "--confirm-appx-current-user" when command == "scan" && !confirmAppxCurrentUser:
                 confirmAppxCurrentUser = true;
                 break;
@@ -481,6 +486,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     if (confirmLocalDocker && (modules is not ["29"] || profile is not null))
         return InvalidArguments();
     if (confirmPlatformPosture && (modules is not ["22"] || profile is not null))
+        return InvalidArguments();
+    if (confirmCurrentUserProxy && (modules is not ["06"] || profile is not null))
         return InvalidArguments();
     if (confirmWinRmMetadata && (modules is not ["27"] || profile is not null))
         return InvalidArguments();
@@ -704,6 +711,15 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                     remediation = false, recoveryMaterial = false }
             }, ReportWriter.Json));
         }
+        else if (confirmCurrentUserProxy)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                modules = availability,
+                currentUserProxy = new { approved = true, readOnly = true, currentUserOnly = true,
+                    manualFlagOnly = true, effectiveRouting = false, networkRequests = false }
+            }, ReportWriter.Json));
+        }
         else if (confirmWinRmMetadata)
         {
             Console.WriteLine(JsonSerializer.Serialize(new
@@ -808,6 +824,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             registry = new CollectorRegistry([new ApprovedDockerInventoryCollector(DateTimeOffset.UtcNow)]);
         if (confirmPlatformPosture)
             registry = new CollectorRegistry([new ApprovedPlatformPostureCollector(DateTimeOffset.UtcNow)]);
+        if (confirmCurrentUserProxy)
+            registry = new CollectorRegistry([new ApprovedCurrentUserProxyCollector(DateTimeOffset.UtcNow)]);
         if (confirmWinRmMetadata)
             registry = new CollectorRegistry([new ApprovedWinRmCollector(DateTimeOffset.UtcNow)]);
         if (confirmPortableMarkers || confirmAppxCurrentUser || confirmWindowsFeatures)
