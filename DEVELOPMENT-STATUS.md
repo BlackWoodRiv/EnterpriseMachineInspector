@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-19-PROJECT-CONSENT-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/19/ProjectInspection.cs, tests/EMI.Tests/DataDrivePickerTests.cs; shared: src/EMI.Console/Program.cs, ConsoleMenu.cs, DEVELOPMENT-STATUS.md, README.md, ModuleProgressCriteria01To20.cs, docs/project-status.md | Other modules may proceed. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-19-PROJECT-CONSENT-01 | In progress | Criterion 19.5: explicit project metadata approval and bounded traversal, operator budget preview | Metadata only, no implicit content approval. |
 | WIN-19-BUDGET-01 | Implemented (partial criterion 19.5; CI pending) | Operator reductions to metadata per-root entries, depth and cooperative elapsed-time limits; exact metadata scope binds type/depth/time and cumulative items, approvals frozen before traversal; exact-file content has a cooperative 30-second deadline in addition to prior byte allowance | Six synthetic assertions added. Custom metadata limits cannot be combined with independent project discovery. Remaining work: unify project-discovery authorization and operator budget preview; no expansion of content access. Local SDK unavailable; Windows acceptance separate. |
 | WIN-19-CONTENT-CONSENT-01 | Implemented (partial criterion 19.5; CI pending) | Enforce exact explicit file and format, cumulative byte authorization at the content I/O boundary, expiry and cancellation; project discovery remains metadata-only rather than implicitly authorizing content reads; verify file timestamps as well as length | Nine portable assertions added. CLI exact-file approvals expire after two minutes and permit one bounded read. No expansion of content access. Broader operator-declared metadata/time/depth policy still open. Local SDK unavailable; Windows acceptance separate. |
 | WIN-28-HYPERV-01 | Implemented (criterion 28.3; CI pending) | Explicit standalone module-28 local Hyper-V V2 provider inventory of VM state, processor quantity, allocated memory and realized-configuration virtual disk/network association counts | Eleven synthetic assertions added. Bounded non-atomic provider snapshots; no guest names, paths, network addresses, guest access, remote reference traversal or VM actions. CLI opt-in only; default profiles unchanged. SDK unavailable locally; native acceptance separate. |
