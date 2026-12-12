@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [e1485f1a](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/e1485f1aa0db444a7f050c5b857ff7c076f5fb21).
+Ledger snapshot **2026-12-12 UTC** · SHA-256 `cb87dc073e10b4f9f431d9760e4a0af9b57e577a442c5fe40707439bc01e860f`
 
-**Implementation coverage: 209/232 criteria (90.1%).**
-Modules: 27 complete, 13 partial, 0 not started, out of 40.
+**Implementation coverage: 210/232 criteria (90.5%).**
+Modules: 28 complete, 12 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -41,7 +41,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 15 | [Dependencies and packages](#module-15) | 6/6 (100%) | Complete | Portable fixtures |
 | 16 | [Application logs](#module-16) | 7/8 (87%) | Partial | Portable fixtures |
 | 17 | [Certificates and PKI](#module-17) | 10/10 (100%) | Complete | Scoped Windows |
-| 18 | [Windows event logs](#module-18) | 4/5 (80%) | Partial | Scoped Windows |
+| 18 | [Windows event logs](#module-18) | 5/5 (100%) | Complete | Scoped Windows |
 | 19 | [File system](#module-19) | 5/7 (71%) | Partial | Scoped Windows |
 | 20 | [Scheduled tasks](#module-20) | 5/5 (100%) | Complete | Scoped Windows |
 | 21 | [Startup](#module-21) | 4/4 (100%) | Complete | Scoped Windows |
@@ -281,7 +281,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 **Windows event logs** · Scoped Windows
 
-- Open: Query the authorized Application channel over a 30-day UTC window, with explicit event-level selection.
+- Delivered (WIN-18-UTC): Query the authorized Application channel over a 30-day UTC window, with explicit event-level selection.
 - Delivered (MODULE-18AB): Use bounded server-side filtering and preserve structured fields when message rendering fails.
 - Delivered (MODULE-18AC): Record requested and actual time range, retention coverage and denied channels distinctly.
 - Delivered (MOD-H13): Derive bounded source and event trends and correlations without implying causes.
@@ -501,8 +501,9 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 ## Updating this page
 
-After updating the rubric and its evidence, regenerate from a clean GitHub `main` checkout. Use the commit that contains the verified inputs, not the subsequent docs-only commit:
+For an atomic code and docs change, fingerprint the ledger and regenerate the page. Use the same UTC date for verification. A separate verified source commit can be referenced with `--source-commit`.
 
 ```bash
-python3 tools/generate_project_status.py --source-commit "$(git rev-parse HEAD)" --as-of "$(git show -s --format=%cs HEAD)"
+python3 tools/generate_project_status.py --as-of "$(date -u +%F)"
+python3 tools/generate_project_status.py --as-of "$(date -u +%F)" --check
 ```

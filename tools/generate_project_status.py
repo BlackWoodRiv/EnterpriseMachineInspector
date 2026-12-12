@@ -1,6 +1,7 @@
 """Generate the public status snapshot from the same ledger as the console menu."""
 
 import argparse
+import hashlib
 from collections import Counter
 from datetime import date
 import json
@@ -57,6 +58,12 @@ def escape_cell(value):
 
 
 def render_status(modules, source_commit, as_of):
+    if source_commit is None:
+        canonical = json.dumps(modules, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        snapshot = f"Ledger snapshot **{as_of} UTC** · SHA-256 `{hashlib.sha256(canonical).hexdigest()}`"
+    else:
+        snapshot = (f"Evidence snapshot: **{as_of} UTC** at [{source_commit[:8]}]"
+                    f"(https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/{source_commit}).")
     totals = Counter()
     coverage = Counter()
     module_states = Counter()
@@ -74,7 +81,7 @@ def render_status(modules, source_commit, as_of):
     lines = [
         "# Project status",
         "",
-        f"Evidence snapshot: **{as_of} UTC** at [{source_commit[:8]}](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/{source_commit}).",
+        snapshot,
         "",
         f"**Implementation coverage: {totals['done']}/{totals['total']} criteria ({ratio:.1f}%).**",
         f"Modules: {module_states['Complete']} complete, {module_states['Partial']} partial, "
@@ -117,22 +124,23 @@ def render_status(modules, source_commit, as_of):
             lines.append(f"- {'Delivered (' + evidence + ')' if evidence else 'Open'}: {title}")
         lines.append("")
     lines.extend(["## Updating this page", "",
-                  "After updating the rubric and its evidence, regenerate from a clean GitHub `main` checkout. "
-                  "Use the commit that contains the verified inputs, not the subsequent docs-only commit:", "",
+                  "For an atomic code and docs change, fingerprint the ledger and regenerate the page. "
+                  "Use the same UTC date for verification. A separate verified source commit can be "
+                  "referenced with `--source-commit`.", "",
                   "```bash",
-                  'python3 tools/generate_project_status.py --source-commit "$(git rev-parse HEAD)" '
-                  '--as-of "$(git show -s --format=%cs HEAD)"',
+                  'python3 tools/generate_project_status.py --as-of "$(date -u +%F)"',
+                  'python3 tools/generate_project_status.py --as-of "$(date -u +%F)" --check',
                   "```", ""])
     return "\n".join(lines)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source-commit", required=True, help="Full verified SHA of the input ledger")
+    parser.add_argument("--source-commit", help="Optional verified SHA. Otherwise fingerprint the canonical ledger.")
     parser.add_argument("--as-of", required=True, type=date.fromisoformat, help="UTC evidence date")
     parser.add_argument("--check", action="store_true", help="Fail if the current page differs")
     args = parser.parse_args()
-    if not re.fullmatch(r"[a-f0-9]{40}", args.source_commit):
+    if args.source_commit is not None and not re.fullmatch(r"[a-f0-9]{40}", args.source_commit):
         parser.error("Expected a complete lowercase Git commit SHA")
     root = Path(__file__).resolve().parents[1]
     app = root / "src" / "EMI.Application"

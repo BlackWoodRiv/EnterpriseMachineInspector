@@ -36,6 +36,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
       emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] [--iis-peer-parent LOCAL_DIRECTORY] [--iis-topology-stdin] --confirm-iis-metadata [--confirm-iis-config-content] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 02 --confirm-os-identity [--os-servicing-channel ga|ltsc|unknown] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 18 --confirm-application-events --event-level 1|2|3|4|5 [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 26 --confirm-driver-packages [--present-devices] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 02 --confirm-os-posture [--os-recovery-config enabled|disabled] [--os-recovery-availability available|unavailable] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 08 --confirm-windows-features [--output EXISTING_LOCAL_DIRECTORY]
@@ -187,6 +188,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool confirmDataMetadata = false;
     int? dataMaxEntries = null, dataMaxDepth = null, dataMaxSeconds = null;
     bool confirmOsIdentity = false, confirmOsPosture = false;
+    bool applicationEvents = false;
+    int eventLevel = 0;
     bool confirmDriverPackages = false, presentDevices = false;
     bool confirmWindowsFeatures = false;
     bool? osRecoveryConfigured = null;
@@ -281,6 +284,13 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--confirm-data-metadata" when command == "scan" && !confirmDataMetadata:
                 confirmDataMetadata = true;
                 break;
+            case "--confirm-application-events" when command == "scan" && !applicationEvents:
+                applicationEvents = true;
+                break;
+            case "--event-level" when command == "scan" && eventLevel == 0 && i + 1 < args.Length:
+                if (args[++i] is not [>= '1' and <= '5']) return InvalidArguments();
+                eventLevel = args[i][0] - '0';
+                break;
             case "--present-devices" when command == "scan" && !presentDevices:
                 presentDevices = true;
                 break;
@@ -342,6 +352,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         (confirmOsIdentity || confirmOsPosture) && (modules is not ["02"] || profile is not null))
         return InvalidArguments();
 
+    if (applicationEvents != (eventLevel != 0) ||
+        applicationEvents && (modules is not ["18"] || profile is not null))
+        return InvalidArguments();
     if (presentDevices && !confirmDriverPackages) return InvalidArguments();
     if (confirmDriverPackages && (modules is not ["26"] || profile is not null))
         return InvalidArguments();
@@ -460,7 +473,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             return new
             {
                 descriptor.Id, descriptor.Name, descriptor.Version,
-                availability = registered is not null || iisFolders.Count > 0 ||
+                availability = registered is not null || applicationEvents || iisFolders.Count > 0 ||
                     module.Id == "19" && (dataRoots.Count > 0 || selectedFiles.Count > 0) ? "Partial" : "NotSupported"
             };
         });
@@ -474,6 +487,15 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             if (selectedFiles.Count > 0)
                 Console.WriteLine(FormattableString.Invariant(
                     $"  Exact-file content: {selectedFiles.Count} selected file(s), up to {ExplicitTextSelectionLimits.MaximumFileBytes} bytes and {WindowsExplicitDataText.MaximumReadSeconds} seconds each."));
+        }
+        else if (applicationEvents)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                modules = availability,
+                applicationEvents = new { channel = "Application", level = eventLevel, daysUtc = 30,
+                    maxRecords = ApprovedApplicationEvents.Limit, payloads = false }
+            }, ReportWriter.Json));
         }
         else if (confirmDriverPackages)
         {
@@ -536,6 +558,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     try
     {
         var parent = ValidateOutputParent(output ?? AppContext.BaseDirectory);
+        if (applicationEvents)
+            registry = new CollectorRegistry([new ApprovedApplicationEvents(eventLevel, DateTimeOffset.UtcNow)]);
         if (confirmDriverPackages)
             registry = new CollectorRegistry([new WindowsDriverCollector(DateTimeOffset.UtcNow, presentDevices)]);
         if (confirmWindowsFeatures)

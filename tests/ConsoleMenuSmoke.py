@@ -392,6 +392,18 @@ def main():
         denied = subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, text=True, timeout=10)
         assert denied.returncode == 2
 
+    events = ["scan", "--module", "18", "--confirm-application-events"]
+    for level in range(1, 6):
+        result = subprocess.run([*command, *events, "--event-level", str(level), "--dry-run"],
+                                capture_output=True, text=True, timeout=10)
+        assert result.returncode == 0
+        assert json.loads(result.stdout)["applicationEvents"] == {
+            "channel": "Application", "level": level, "daysUtc": 30, "maxRecords": 10000, "payloads": False}
+    for invalid in (events, [*events[:-1], "--event-level", "2"], [*events, "--event-level", "0"],
+                    [*events, "--event-level", "6"], [*events, "--event-level", "2", "--event-level", "3"],
+                    [*events, "--event-level", "2", "--module", "19"]):
+        assert subprocess.run([*command, *invalid, "--dry-run"], capture_output=True, timeout=10).returncode == 2
+
     packages = ["scan", "--module", "26", "--confirm-driver-packages"]
     preview = subprocess.run([*command, *packages, "--dry-run"], capture_output=True, text=True, timeout=10)
     assert preview.returncode == 0

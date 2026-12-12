@@ -149,3 +149,14 @@ No instance identifiers, binaries or signature checks are requested.
 Omit `--present-devices` to review class registry records which may include older installations.
 Omit both flags for the default service-only view. The optional switch requires explicit package
 approval and module 26 alone. Invalid combinations return exit code 2.
+
+### Application event totals (module 18)
+
+Preview with `emi scan --module 18 --confirm-application-events --event-level 2 --dry-run`.
+Remove `--dry-run` for a local read. Choose one numeric level (1 critical, 2 error,
+3 warning, 4 information, 5 verbose). The fixed Application query covers the 30 UTC days
+before approval, start inclusive and end exclusive. No message text or event XML is rendered.
+The read stops at 10,000 rows, a ten-second polling budget or approval expiry.
+Counts after interruption are lower bounds. Only an exhausted empty cursor reports zero.
+Even exhaustion does not establish retention, so a successful read yields partial coverage
+(exit 1). Invalid combinations return 2. Profiles and other modules cannot share this approval.

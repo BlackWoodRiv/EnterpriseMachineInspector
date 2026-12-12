@@ -153,7 +153,7 @@ public static class ModuleProgressCriteria01To20
                 new("Separate expiry from chain trust and preserve explicitly unchecked revocation coverage.", "MOD-G55"),
                 new("Verify authorized local binding associations and offline behavior without private key access.", "APP-17C")),
             new("18", ModulePlatformValidation.WindowsPartial,
-                new("Query the authorized Application channel over a 30-day UTC window, with explicit event-level selection."),
+                new("Query the authorized Application channel over a 30-day UTC window, with explicit event-level selection.", "WIN-18-UTC"),
                 new("Use bounded server-side filtering and preserve structured fields when message rendering fails.", "MODULE-18AB"),
                 new("Record requested and actual time range, retention coverage and denied channels distinctly.", "MODULE-18AC"),
                 new("Derive bounded source and event trends and correlations without implying causes.", "MOD-H13"),

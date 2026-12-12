@@ -1329,6 +1329,19 @@ public static class EmiWindowsSmokeVolumeProbe
     }
     Write-Host 'Verified source report identity and artifact bytes after opt-in workbook export.'
 
+    $stage = 'Selected Application event aggregate'
+    $eventJson = & $Executable scan --module 18 --confirm-application-events --event-level 2 --output $root.FullName
+    if ($LASTEXITCODE -ne 1) { throw 'Application aggregate should report partial retention.' }
+    $eventOutput = ($eventJson | ConvertFrom-Json).output
+    $eventReport = Get-Content -Raw (Join-Path $eventOutput 'summary.json') | ConvertFrom-Json
+    $eventRows = $eventReport.runs[0].result.observations
+    if ($eventReport.runs[0].collector.id -ne '18' -or
+        ($eventRows | Where-Object field -eq 'queryCoverage').value -notin @('Exhausted','LimitReached') -or
+        @($eventRows | Where-Object field -eq 'observedCount').Count -ne 1 -or
+        @($eventRows | Where-Object { $_.field -notin @('level','startInclusiveUtc','endExclusiveUtc','queryCoverage','observedCount') }).Count) {
+        throw 'Unexpected Application aggregate shape or query failure.'
+    }
+
     $stage = 'Reject changed report'
     Add-Content -LiteralPath (Join-Path $result.output 'index.html') -Value 'Windows smoke integrity fixture'
     $rejected = & $Executable validate --report $result.output

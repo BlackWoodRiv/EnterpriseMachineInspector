@@ -26,3 +26,18 @@ class ProjectStatusTests(unittest.TestCase):
     def test_unrecognized_criterion_never_silently_disappears(self):
         with self.assertRaisesRegex(ValueError, "Unrecognized module criterion"):
             MOD.parse_ledger(['new("01", ModulePlatformValidation.NotVerified,', 'new("broken", 17),'], [])
+
+    def test_snapshot_binds_each_criterion_even_if_totals_do_not_change(self):
+        modules = [("01", "Example", "PortableFixtures", [("First", "A"), ("Second", None)])]
+        before = MOD.render_status(modules, None, "2026-12-12")
+        modules[0][3][0] = ("First", "B")
+        after = MOD.render_status(modules, None, "2026-12-12")
+        self.assertNotEqual(before.splitlines()[2], after.splitlines()[2])
+
+    def test_checked_in_status_matches_all_module_rows(self):
+        app = ROOT / "src/EMI.Application"
+        modules = MOD.parse_ledger([(app / name).read_text(encoding="utf-8") for name in MOD.LEDGERS],
+                                   MOD.module_names((app / "Catalog.cs").read_text(encoding="utf-8")))
+        page = (ROOT / "docs/project-status.md").read_text(encoding="utf-8")
+        expected = MOD.render_status(modules, None, "2000-01-01")
+        self.assertEqual(page.splitlines()[4:], expected.splitlines()[4:])
