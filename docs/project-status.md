@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [6a5fc892](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/6a5fc89257ea8702122f1b5e9fbbb7e1b2078faa).
+Evidence snapshot: **2026-12-12 UTC** at [d178c779](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/d178c7795239ceb6261dc13800bea99af209ad7e).
 
-**Implementation coverage: 195/232 criteria (84.1%).**
+**Implementation coverage: 196/232 criteria (84.5%).**
 Modules: 22 complete, 18 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
@@ -24,7 +24,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 | ID | Module | Criteria | Implementation | Platform evidence |
 | --- | --- | ---: | --- | --- |
-| 01 | [Execution context](#module-01) | 3/6 (50%) | Partial | Scoped Windows |
+| 01 | [Execution context](#module-01) | 4/6 (66%) | Partial | Scoped Windows |
 | 02 | [Operating system](#module-02) | 5/7 (71%) | Partial | Scoped Windows |
 | 03 | [Hardware](#module-03) | 10/12 (83%) | Partial | Scoped Windows |
 | 04 | [Storage](#module-04) | 6/9 (66%) | Partial | Scoped Windows |
@@ -74,7 +74,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-01A): Report token elevation type and integrity label, preserving unavailable evidence.
 - Delivered (WIN-01B): Report bounded read-only capability observations for the registry, SCM, and machine root store.
 - Open: Document and verify normal versus elevated and service-account execution with no automatic elevation.
-- Open: Report allowed machine and account context, session, architecture, locale, and timezone.
+- Delivered (WIN-01-LOCAL-CONTEXT-01): Report allowed machine and account context, session, architecture, locale, and timezone.
 - Open: Show available and enabled privileges and output ACL context.
 - Delivered (MOD-G41): Distinguish permission denial, unavailable platform capability, and required consent for supported collectors.
 
