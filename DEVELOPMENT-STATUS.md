@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
+| LOG-16-CONFIG-PROVENANCE-01 | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/ApprovedLogConfigurationEvidence.cs; src/EMI.Console/Program.cs; src/EMI.Console/ScopedLogSourceScan.cs; tests/EMI.Tests/Analysis/LogSourceManifestTests.cs; tests/ConsoleMenuSmoke.py; README.md; DEVELOPMENT-STATUS.md | Independent modules may proceed. |
 
 
 
@@ -78,6 +79,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| LOG-16-CONFIG-PROVENANCE-01 | In progress | Classify explicitly supplied Serilog, NLog and log4net file-sink declarations against the exact approved log resource | Bounded inert configuration input; no config discovery, path expansion, raw values or log payloads. |
 | LOG-16-DIRECTORY-01 | Implemented (CI pending) | Bounded approved immediate directory metadata enumeration and lexical configured/framework/rolled candidates with CLI preview | Five portable assertions and CLI smoke preview/four refusals; SDK and Windows unrun. Configured source declaration acquisition and framework-specific provenance remain open for 16.4. |
 | LOG-16-CLI-01 | Implemented (CI pending) | Module 16 exact-file metadata CLI, explicit category and confirmation, no-I/O preview and scanner registration | CLI smoke preview plus five rejection cases; local SDK unrun; automatic discovery remains open for criterion 16.4. |
 | FIX-16-CONTRACT-LAYER-01 | Implemented (CI rerun pending) | Move shared source approval and declaration contracts to Domain; retain manifest in Application and native provider in Infrastructure | [Hosted build failure](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48999139208) CS0234/CS0246 addressed without adding a project dependency. |
