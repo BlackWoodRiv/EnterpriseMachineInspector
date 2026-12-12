@@ -326,7 +326,7 @@ public static class ConfigurationInference
         var levels = new Stack<(int Indent, int Scope)>();
         levels.Push((0, 0));
         int nextScope = 0, first = 0, duplicate = 0, unsupported = 0;
-        bool canNest = false;
+        bool canNest = false, hasTomlMultiline = false;
         for (int i = 0; i < lines.Length; i++)
         {
             string raw = lines[i];
@@ -362,7 +362,14 @@ public static class ConfigurationInference
             string value = line[positionAfterKey..].TrimStart();
             bool nested = yaml && CommentOrEmpty(value);
             int declarationLine = i + 1;
-            if (!nested && !(yaml ? SimpleScalar(value, true) : ConfigurationTomlScalar.IsSupported(value)))
+            if (!yaml && IsTomlMultiline(value))
+            {
+                hasTomlMultiline = true;
+                if (!TryReadTomlMultiline(lines, i, value, out int end))
+                { unsupported = declarationLine; break; }
+                i = end;
+            }
+            else if (!nested && !(yaml ? SimpleScalar(value, true) : ConfigurationTomlScalar.IsSupported(value)))
             {
                 if (yaml || !value.StartsWith('[') || !TryReadTomlArray(lines, i, value, out int end))
                 { unsupported = declarationLine; break; }
@@ -392,7 +399,9 @@ public static class ConfigurationInference
         }
 
         // Generic text matches are supplemental: nested or dialect-specific semantics are not established.
-        var findings = primary.Findings.Where(f => f.Id is not ("T08" or "T09"))
+        // Line-oriented heuristics cannot distinguish multiline string contents from
+        // declarations or comments. Withhold them rather than report misleading evidence.
+        var findings = primary.Findings.Where(f => !hasTomlMultiline && f.Id is not ("T08" or "T09"))
             .Select(f => f.Outcome == "Commented" ? f : f with { Outcome = "SupplementalEvidence" }).ToList();
         string format = yaml ? "YAML" : "TOML";
         if (first != 0 || duplicate != 0 || unsupported != 0)
@@ -409,6 +418,54 @@ public static class ConfigurationInference
             Coverage = duplicate != 0 || unsupported != 0 ? "PartialCoverage" : primary.Coverage,
             Findings = findings.AsReadOnly()
         };
+
+        static bool IsTomlMultiline(string value) =>
+            value.Length >= 3 && (value[0] is '"' or '\'') &&
+            value[1] == value[0] && value[2] == value[0];
+
+        // Validate only the bounded string shape, without decoding or returning its contents.
+        static bool TryReadTomlMultiline(string[] source, int start, string value, out int end)
+        {
+            end = start;
+            char quote = value[0];
+            int total = 0;
+            for (int line = start; line < source.Length && line - start < 64; line++)
+            {
+                string current = line == start ? value : source[line];
+                if (current.Length > MaximumBytes - total) return false;
+                total += current.Length;
+                int p = line == start ? 3 : 0;
+                while (p < current.Length)
+                {
+                    char c = current[p++];
+                    if (c == quote)
+                    {
+                        int run = 1;
+                        while (p < current.Length && current[p] == quote) { p++; run++; }
+                        if (run < 3) continue;
+                        if (run > 5 || !CommentOrEmpty(current[p..])) return false;
+                        end = line;
+                        return true;
+                    }
+                    if (c < ' ' && c != '\t' || c == '\u007f') return false;
+                    if (quote == '\'' || c != '\\') continue;
+                    // A basic-string continuation may end in horizontal whitespace.
+                    if (p == current.Length || current.AsSpan(p).Trim(" \t".AsSpan()).IsEmpty)
+                        break;
+                    c = current[p++];
+                    if (c is 'b' or 't' or 'n' or 'f' or 'r' or '"' or '\\') continue;
+                    int digits = c == 'u' ? 4 : c == 'U' ? 8 : 0;
+                    if (digits == 0 || digits > current.Length - p ||
+                        !uint.TryParse(current.AsSpan(p, digits), System.Globalization.NumberStyles.AllowHexSpecifier,
+                            System.Globalization.CultureInfo.InvariantCulture, out uint code) ||
+                        code > 0x10ffff || code is >= 0xd800 and <= 0xdfff) return false;
+                    p += digits;
+                }
+                if (total == MaximumBytes) return false;
+                total++; // Account for the physical newline.
+            }
+            return false;
+        }
 
         static bool TryReadTomlArray(string[] source, int start, string value, out int end)
         {
