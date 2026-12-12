@@ -142,10 +142,12 @@ internal static class ModuleProgressLedgerTests
         check(database.Criteria.Count(item => item.EvidenceTask == "MOD-G52") == 1 &&
             database.Criteria.Count(item => item.EvidenceTask == "MOD-H41B") == 1 &&
             database.Criteria.Count(item => item.EvidenceTask == "APP-14G") == 1 &&
+            database.Criteria.Count(item => item.EvidenceTask == "DB-14-METADATA-IMPLEMENTATION-01") == 1 &&
+            database.Criteria.Count(item => item.EvidenceTask is null) == 1 &&
             dependency.Criteria.Count(item => item.EvidenceTask == "MOD-G15") == 1 &&
             dependency.Criteria.Count(item => item.EvidenceTask == "MOD-H43") == 1 &&
             dependency.Criteria.Count(item => item.EvidenceTask == "APP-15H") == 1 &&
-            ModuleDeliveryProgress.Calculate(database) is { DeliveredCriteria: 5, TotalCriteria: 7,
+            ModuleDeliveryProgress.Calculate(database) is { DeliveredCriteria: 6, TotalCriteria: 7,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures } &&
             dependency.Criteria.Count(item => item.EvidenceTask == "MOD15-SBOM-PRODUCT-07") == 1 &&
             ModuleDeliveryProgress.Calculate(dependency) is { DeliveredCriteria: 6, TotalCriteria: 6,

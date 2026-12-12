@@ -1,8 +1,8 @@
 # Project status
 
-Ledger snapshot **2026-12-12 UTC** · SHA-256 `54122b5ba3cfe7383a6f734fd04b1967c0bc42ba62edac9e64784c749a99003e`
+Ledger snapshot **2026-12-12 UTC** · SHA-256 `c9ecbee1dd6a4dc30ff7ad427a17e792c1c8720c31110359988d54dc24c93420`
 
-**Implementation coverage: 223/232 criteria (96.1%).**
+**Implementation coverage: 224/232 criteria (96.6%).**
 Modules: 33 complete, 7 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
@@ -37,7 +37,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 11 | [IIS infrastructure](#module-11) | 6/7 (85%) | Partial | Scoped Windows |
 | 12 | [Application discovery](#module-12) | 5/5 (100%) | Complete | Portable fixtures |
 | 13 | [Application configuration](#module-13) | 6/6 (100%) | Complete | Scoped Windows |
-| 14 | [Databases](#module-14) | 5/7 (71%) | Partial | Portable fixtures |
+| 14 | [Databases](#module-14) | 6/7 (85%) | Partial | Portable fixtures |
 | 15 | [Dependencies and packages](#module-15) | 6/6 (100%) | Complete | Portable fixtures |
 | 16 | [Application logs](#module-16) | 7/8 (87%) | Partial | Portable fixtures |
 | 17 | [Certificates and PKI](#module-17) | 10/10 (100%) | Complete | Scoped Windows |
@@ -233,7 +233,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (APP-14A): Classify explicit normalized provider identifiers without claiming a deployed or reachable engine.
 - Delivered (APP-14B): Summarize supported, unknown and absent provider hints without returning raw identifiers.
 - Delivered (MOD-H41B): Parse authorized passive connection metadata across the specified provider cases while keeping credentials excluded.
-- Open: Inventory approved local engine, instance and database-file metadata and relate it to application evidence.
+- Delivered (DB-14-METADATA-IMPLEMENTATION-01): Inventory approved local engine, instance and database-file metadata and relate it to application evidence.
 - Open: Verify explicit approval gates, failure distinctions and read-only catalog adapters for required disposable engines.
 - Delivered (MOD-G52): Preserve backup and health coverage, measurement windows, and cancellation without assuming missing evidence is zero.
 - Delivered (APP-14G): Verify database coverage, authorized metadata output and relationship accuracy without touching user data.

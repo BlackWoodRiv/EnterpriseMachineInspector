@@ -121,7 +121,7 @@ public static class ModuleProgressCriteria01To20
                 new("Classify explicit normalized provider identifiers without claiming a deployed or reachable engine.", "APP-14A"),
                 new("Summarize supported, unknown and absent provider hints without returning raw identifiers.", "APP-14B"),
                 new("Parse authorized passive connection metadata across the specified provider cases while keeping credentials excluded.", "MOD-H41B"),
-                new("Inventory approved local engine, instance and database-file metadata and relate it to application evidence."),
+                new("Inventory approved local engine, instance and database-file metadata and relate it to application evidence.", "DB-14-METADATA-IMPLEMENTATION-01"),
                 new("Verify explicit approval gates, failure distinctions and read-only catalog adapters for required disposable engines."),
                 new("Preserve backup and health coverage, measurement windows, and cancellation without assuming missing evidence is zero.", "MOD-G52"),
                 new("Verify database coverage, authorized metadata output and relationship accuracy without touching user data.", "APP-14G")),
