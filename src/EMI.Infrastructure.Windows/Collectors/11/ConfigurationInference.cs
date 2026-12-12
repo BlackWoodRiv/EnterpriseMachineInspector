@@ -177,6 +177,81 @@ public static class ConfigurationInference
         }
     }
 
+    // INI dialects vary. Recognize only simple sections and single-line assignments;
+    // never expose section names, keys, or values in structural evidence.
+    internal static InferenceResult CheckIniExplicitFile(ReadOnlyMemory<byte> bytes)
+    {
+        var primary = CheckWithBound(InferenceInput.Text, bytes, ExplicitTextSelectionLimits.MaximumFileBytes);
+        if (primary.Coverage != "Evaluated") return primary;
+        var sections = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string section = string.Empty;
+        int firstSection = 0, firstAssignment = 0, repeatedSection = 0, repeatedKey = 0, unsupported = 0;
+        var lines = DecodeText(bytes.Span).TrimStart('\uFEFF').ReplaceLineEndings("\n").Split('\n');
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string line = lines[i].Trim();
+            if (line.Length == 0 || line[0] is ';' or '#') continue;
+            if (line[0] == '[')
+            {
+                int close = line.IndexOf(']');
+                if (close <= 1 || line[(close + 1)..].TrimStart() is { Length: > 0 } tail &&
+                    tail[0] is not (';' or '#'))
+                {
+                    if (unsupported == 0) unsupported = i + 1;
+                    continue;
+                }
+                string name = line[1..close].Trim();
+                if (name.Length == 0 || name.Contains('[') || name.Any(char.IsControl))
+                {
+                    if (unsupported == 0) unsupported = i + 1;
+                    continue;
+                }
+                section = name;
+                if (firstSection == 0) firstSection = i + 1;
+                if (!sections.Add(section) && repeatedSection == 0) repeatedSection = i + 1;
+                continue;
+            }
+            int separator = line.IndexOf('=');
+            string key = separator > 0 ? line[..separator].TrimEnd() : string.Empty;
+            if (key.Length == 0 || key.Any(c => char.IsControl(c) || c is '[' or ']' or ':' or '#' or ';'))
+            {
+                if (unsupported == 0) unsupported = i + 1;
+                continue;
+            }
+            if (firstAssignment == 0) firstAssignment = i + 1;
+            if (!keys.Add(section + "\0" + key) && repeatedKey == 0) repeatedKey = i + 1;
+        }
+        var findings = primary.Findings.Where(f => f.Id is not ("T08" or "T09")).ToList();
+        if (unsupported != 0 || repeatedSection != 0 || repeatedKey != 0)
+        {
+            for (int i = 0; i < findings.Count; i++)
+                if (findings[i].Outcome is not ("Commented" or "AmbiguousDeclaration"))
+                    findings[i] = findings[i] with { Outcome = "SupplementalEvidence" };
+        }
+        AddStructure("T08", firstSection, repeatedSection, "INI section header recognized.",
+            "Repeated INI section; effective structure is uncertain.");
+        AddStructure("T09", firstAssignment, repeatedKey, "INI assignment recognized within its section.",
+            "Repeated INI assignment within one section; effective setting is uncertain.");
+        return primary with
+        {
+            Coverage = unsupported != 0 || repeatedSection != 0 || repeatedKey != 0 ? "PartialCoverage" : primary.Coverage,
+            Findings = findings.AsReadOnly()
+        };
+
+        void AddStructure(string id, int first, int duplicate, string description, string ambiguous)
+        {
+            if (first == 0) return;
+            var criterion = Catalog.Single(c => c.Id == id);
+            string basis = FormattableString.Invariant($"INI structure at line {(duplicate != 0 ? duplicate : first)}.");
+            if (unsupported != 0)
+                basis += FormattableString.Invariant($" Unsupported syntax at line {unsupported}; dialect not resolved.");
+            findings.Add(new(id, criterion.Category, duplicate != 0 ? "AmbiguousDeclaration" :
+                unsupported != 0 ? "SupplementalEvidence" : "InferredFromStructure",
+                duplicate != 0 ? ambiguous : description) { Basis = basis });
+        }
+    }
+
     private static InferenceResult CheckWithBound(InferenceInput format, ReadOnlyMemory<byte> bytes, int maximumBytes)
     {
         if (!Enum.IsDefined(format)) throw new ArgumentOutOfRangeException(nameof(format));
