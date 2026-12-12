@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SW-08-PORTABLE-LOCAL-01 | Jarvis | 2026-12-12 18:40 | Module 08 native marker provider, scoped CLI and tests; additive attributes-only file boundary overload | Exact approved markers, no discovery or native fixture execution |
 
 
 
