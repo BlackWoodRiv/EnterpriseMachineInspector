@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
+| FIX-16-CONTRACT-LAYER-01 | Jarvis | 2026-12-12 | src/EMI.Domain/LogSourceEvidence.cs; src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs; src/EMI.Infrastructure.Windows/Collectors/16/WindowsLogSourceMetadataProvider.cs; DEVELOPMENT-STATUS.md | Other modules may proceed. |
 
 
 
@@ -78,6 +79,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| FIX-16-CONTRACT-LAYER-01 | In progress | Move log source approval/declaration contracts to Domain to resolve infrastructure build errors | Hosted CI failure 48999139208; no new native access. |
 | LOG-16-EXACT-METADATA-01 | Implemented (CI pending) | Exact operator-mapped local log source attributes provider using pinned Windows handles and separate one-item module-16 metadata consent | Six portable assertions; SDK and native Windows unrun; automatic source discovery and CLI integration remain open for 16.4. |
 | MOD29-STATS-COVERAGE-02 | Implemented (CI pending) | Separate attempted and complete Docker resource samples; reject negative counters and incomplete coverage | Two portable regression assertions; local SDK and Windows unrun; no new API access or criterion credit. |
 | MOD09-ORIGIN-BOUNDS-02 | Implemented (CI pending) | Freeze bounded approved service scope and reject declared/enumerated source cardinality mismatches independently | Three synthetic regression assertions added; local SDK and Windows unrun; criterion 09.9 remains open. |
