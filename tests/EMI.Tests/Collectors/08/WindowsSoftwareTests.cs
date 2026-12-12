@@ -276,6 +276,23 @@ internal static class WindowsSoftwareTests
             _ => []).CollectAsync(default);
         check(empty.Observations.Any(row => row is { Field: "enabledFeatureCount", Value: 0, ValueStatus: "Present" }),
             "A complete empty provider sample is distinct from denial");
+        var selectedFeatures = new ApprovedWindowsFeatureCollector(baseline, now, now.AddMinutes(2), clock, _ =>
+        [
+            new ApprovedWindowsFeatureCollector.FeatureRow("IIS-WebServerRole", 1u),
+            new ApprovedWindowsFeatureCollector.FeatureRow("iis-webserverrole", 1),
+            new ApprovedWindowsFeatureCollector.FeatureRow("NetFx3", 2),
+            new ApprovedWindowsFeatureCollector.FeatureRow("NetFx3", 3),
+            new ApprovedWindowsFeatureCollector.FeatureRow("NetFx3", 2),
+            new ApprovedWindowsFeatureCollector.FeatureRow("VirtualMachinePlatform", 4),
+            new ApprovedWindowsFeatureCollector.FeatureRow("SyntheticCustomFeature", 1)
+        ]);
+        var selectedRows = (await selectedFeatures.CollectAsync(default)).Observations;
+        check(selectedRows.Any(o => o is { Field: "iisWebServerRoleState", Value: "Enabled" }) &&
+            selectedRows.Any(o => o is { Field: "dotNetFramework35State", Value: "ConflictingRows" }) &&
+            selectedRows.Any(o => o is { Field: "windowsSubsystemForLinuxState", Value: "NotInSource" }) &&
+            selectedRows.Any(o => o is { Field: "virtualMachinePlatformState", Value: "Unknown" }) &&
+            selectedRows.All(o => !o.Field.Contains("SyntheticCustomFeature", StringComparison.Ordinal)),
+            "Only fixed known feature states leave the provider; missing, unknown and conflicting rows remain distinct");
         var exceeded = ApprovedWindowsFeatureCollector.Count(Enumerable.Repeat<object?>(1, 8193), default, () => true);
         check(exceeded.Coverage == "LimitExceeded", "Native feature enumeration has a hard row ceiling");
         var refused = await new ApprovedWindowsFeatureCollector(baseline, now.AddMinutes(-2), now, clock, Read).CollectAsync(default);

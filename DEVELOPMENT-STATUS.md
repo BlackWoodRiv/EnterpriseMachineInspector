@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| SW-08-KNOWN-FEATURES-01 | Jarvis | 2026-12-12 21:30 UTC | Existing opt-in feature collector and module 08 tests; no new query provider or workflow | No overlap with log work |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| LOG-16-EXACT-OBSERVATION-01 | Implemented (CI pending) | Compare active and archive literal declarations against the same explicitly selected source's attributes-only observation | Portable exact, relative, access-denied and invalid-config cases; no runtime binding, new file reads or criterion closure. |
+| SW-08-KNOWN-FEATURES-01 | Implemented (CI pending) | Report the states of four known Windows features under the existing opt-in, read-only local feature scan | Portable fixtures distinguish duplicate, conflicting, absent-from-source and unknown states; no arbitrary names exported, no native acceptance. |
+| LOG-16-EXACT-OBSERVATION-01 | Verified (ordinary push CI) | Compare active and archive literal declarations against the same explicitly selected source's attributes-only observation | Portable exact, relative, access-denied and invalid-config cases; no runtime binding, new file reads or criterion closure. |
 | LOG-16-SERILOG-AUDIT-01 | Verified (ordinary push CI) | Report supplied Serilog AuditTo file declarations and exact approved matches separately from regular sinks and rotation | Portable audit array/named group, unresolved and invalid-shape tests; no native access or criterion closure. |
 | SW-08-APPX-ARCH-01 | Verified (ordinary push CI) | Current-user AppX registration counts broken down by declared architecture, using the existing bounded query; no package identifiers exported | Portable positive, zero, inconsistent and over-budget regression cases; no native acceptance or criterion closure. |
 | LOG-16-SERILOG-KEYS-01 | Verified (ordinary push CI) | Accept Serilog named and numeric keyed WriteTo groups in supplied configuration; preserve path/rolling categories and valid empty groups | Portable regression cases for array equivalence, empty groups and malformed shape; no native access or criterion closure. |

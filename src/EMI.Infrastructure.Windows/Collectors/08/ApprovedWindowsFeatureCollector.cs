@@ -5,12 +5,19 @@ using EMI.Domain;
 
 namespace EMI.Infrastructure.Windows.Collectors;
 
-/// <summary>Explicitly approved local Windows optional-feature state counts.
+/// <summary>Explicitly approved local Windows optional-feature totals and selected states.
 /// Does not install features, enumerate feature descriptions, or query remote computers.</summary>
 public sealed class ApprovedWindowsFeatureCollector : ICollector
 {
     internal const int MaximumRows = 8192;
-    private const string Source = "Local Win32_OptionalFeature.InstallState";
+    private const string Source = "Local Win32_OptionalFeature name and install state";
+    private static readonly (string Name, string Field)[] KnownFeatures =
+    [
+        ("IIS-WebServerRole", "iisWebServerRoleState"),
+        ("NetFx3", "dotNetFramework35State"),
+        ("Microsoft-Windows-Subsystem-Linux", "windowsSubsystemForLinuxState"),
+        ("VirtualMachinePlatform", "virtualMachinePlatformState")
+    ];
     private readonly ICollector baseline;
     private readonly DateTimeOffset startsAt, expiresAt;
     private readonly TimeProvider clock;
@@ -87,17 +94,26 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
                 rows.Add(new(entity, field, state == "CompleteSourceSample" ? count : null, Source,
                     at.ToUniversalTime(), "count", ValueStatus: status, EvidenceType: "Inferred",
                     Classification: DataClassification.Restricted));
+            for (int i = 0; i < KnownFeatures.Length; i++)
+            {
+                string? value = state == "CompleteSourceSample" ? counts?.KnownStates?[i] ?? "NotInSource" : null;
+                rows.Add(new(entity, KnownFeatures[i].Field, value, Source, at.ToUniversalTime(),
+                    ValueStatus: status, EvidenceType: "Observed", Classification: DataClassification.Restricted));
+            }
             return result with { Status = RunStatus.Partial, Observations = rows.AsReadOnly(),
-                Coverage = result.Coverage + " Approved local optional-feature state counts; no installation or feature changes." };
+                Coverage = result.Coverage + " Approved local optional-feature totals and selected feature states; no installation or feature changes." };
         }
     }
 
     internal sealed record Sample(string Coverage, int Enabled = 0, int Disabled = 0,
-        int Absent = 0, int Unknown = 0, int Total = 0);
+        int Absent = 0, int Unknown = 0, int Total = 0, string?[]? KnownStates = null);
+
+    internal readonly record struct FeatureRow(string? Name, object? State);
 
     internal static Sample Count(IEnumerable<object?> values, CancellationToken token, Func<bool> active)
     {
         int enabled = 0, disabled = 0, absent = 0, unknown = 0, total = 0;
+        var known = new string?[KnownFeatures.Length];
         using var iterator = values.GetEnumerator();
         while (true)
         {
@@ -106,7 +122,18 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
             if (!iterator.MoveNext()) break;
             token.ThrowIfCancellationRequested();
             if (++total > MaximumRows) return new("LimitExceeded");
-            uint? state = iterator.Current switch { uint u => u, int i when i >= 0 => (uint)i, _ => null };
+            object? item = iterator.Current;
+            object? rawState = item is FeatureRow row ? row.State : item;
+            uint? state = rawState switch { uint u => u, int i when i >= 0 => (uint)i, _ => null };
+            if (item is FeatureRow { Name: { } name })
+            {
+                int slot = Array.FindIndex(KnownFeatures, entry => StringComparer.OrdinalIgnoreCase.Equals(entry.Name, name));
+                if (slot >= 0)
+                {
+                    string value = state switch { 1 => "Enabled", 2 => "Disabled", 3 => "Absent", _ => "Unknown" };
+                    known[slot] = known[slot] is null || known[slot] == value ? value : "ConflictingRows";
+                }
+            }
             switch (state)
             {
                 case 1: enabled++; break;
@@ -115,7 +142,7 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
                 default: unknown++; break;
             }
         }
-        return new("CompleteSourceSample", enabled, disabled, absent, unknown, total);
+        return new("CompleteSourceSample", enabled, disabled, absent, unknown, total, known);
     }
 
     private static IEnumerable<object?> ReadLocal(CancellationToken token)
@@ -136,11 +163,17 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
             services = ((dynamic)locator).ConnectServer(".", @"root\cimv2");
             token.ThrowIfCancellationRequested();
             // https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-optionalfeature
-            results = ((dynamic)services!).ExecQuery("SELECT InstallState FROM Win32_OptionalFeature", "WQL", 48);
+            results = ((dynamic)services!).ExecQuery("SELECT Name, InstallState FROM Win32_OptionalFeature", "WQL", 48);
             foreach (object row in (System.Collections.IEnumerable)results!)
             {
-                object? value;
-                try { token.ThrowIfCancellationRequested(); value = ((dynamic)row).InstallState; }
+                FeatureRow value;
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    object? name = ((dynamic)row).Name;
+                    object? state = ((dynamic)row).InstallState;
+                    value = new(name as string, state);
+                }
                 finally { Release(row); }
                 yield return value;
             }
