@@ -263,11 +263,16 @@ internal static class ConfigurationScaleTests
             "Empty intermediate flow sequence entries stay partial.");
         check(Structure("items:\n  - one\n  key: two", true).Coverage == "PartialCoverage",
             "A structural scope cannot mix mapping and sequence items.");
+        check(Structure("unsupported syntax\n# Debug=true\nnote: |\n  # Debug=true", true).Findings.All(f => f.Id == "T09"),
+            "Unresolved YAML structure cannot establish subsequent comment boundaries.");
         var malformedEmbedded = ConfigurationInference.CheckExplicitFile(InferenceInput.Text,
             Encoding.UTF8.GetBytes("header\n{\"DetailedErrors\":true, invalid}\nfooter"));
         check(malformedEmbedded.Coverage == "PartialCoverage" &&
             malformedEmbedded.Findings.Any(f => f.Id == "J23" && f.Location is { Line: 2 }),
             "Malformed balanced embedded JSON retains only supplemental parse diagnostics with rebased location.");
+        check(malformedEmbedded.CriteriaAvailable == ConfigurationInference.Catalog.Count(c =>
+            c.Format is InferenceInput.Json or InferenceInput.Text),
+            "Malformed balanced fragments account for attempted JSON diagnostic criteria.");
         static InferenceResult Properties(string content) =>
             ConfigurationInference.CheckPropertiesFile(Encoding.UTF8.GetBytes(content));
         var properties = Properties("one:alpha\ntwo beta\nthree=gamma");
@@ -407,6 +412,16 @@ internal static class ConfigurationScaleTests
         var docker = Docker("# syntax=docker/dockerfile:1\nARG MODE=fixture\nFROM scratch AS first\nENV MODE=fixture \\\n  OTHER=synthetic\nFROM scratch\nCOPY [\"input\", \"output\"]\nCMD [\"sample\"]");
         check(docker.Coverage == "Evaluated" && docker.Findings is [{ Id: "T09", Outcome: "InferredFromStructure", Location.Line: 2 }] &&
             !System.Text.Json.JsonSerializer.Serialize(docker).Contains("synthetic"), "Dockerfile review recognizes static assignment structure without retaining arguments.");
+        check(Docker("FROM scratch AS first\nFROM scratch AS FIRST").Coverage == "PartialCoverage",
+            "Repeated Dockerfile stage aliases are unresolved.");
+        check(Docker("FROM --platform= scratch").Coverage == "Malformed",
+            "An empty platform selector is malformed.");
+        check(Docker("FROM scratch\nCOPY [\"only-source\"]").Coverage == "Malformed" &&
+            Docker("FROM scratch\nRUN []").Coverage == "Malformed" &&
+            Docker("FROM scratch\nSHELL []").Coverage == "Malformed",
+            "Exec-form instructions enforce the minimum argument shape.");
+        check(Docker("FROM scratch\nRUN " + new string('x', ConfigurationInference.MaximumBytes)).Coverage == "PartialCoverage",
+            "Logical instructions have an independent structural budget.");
         check(Docker("# FROM scratch\nENV MODE=fixture").Coverage == "Malformed",
             "A commented FROM cannot establish a build stage.");
         check(Docker("FROM scratch\nRUN <<EOF\nFROM fake\nEOF").Coverage == "PartialCoverage",
@@ -442,6 +457,9 @@ internal static class ConfigurationScaleTests
             "External CONF includes are not opened or treated as established declarations.");
         check(Conf("[section]\nmode=\"unterminated").Findings.Any(f => f.Id == "T09" && f.Location is { Line: 2 }),
             "An unterminated quoted declaration is unresolved.");
+        check(Conf("# Debug=true\n[section]\nmode=fixture").Findings.Any(f =>
+            f.Id == "T16" && f.Outcome == "Commented"),
+            "CONF comment evidence remains distinct from structural declarations.");
         check(Conf("# [fake]\n; mode=ignored").Findings.All(f => f.Id is not ("T08" or "T09")),
             "Whole-line CONF comments are not active structures.");
         check(ConfigurationInference.CheckConfFile(new byte[cap + 1]).Coverage == "LimitExceeded",
