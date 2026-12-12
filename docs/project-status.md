@@ -1,9 +1,9 @@
 # Project status
 
-Ledger snapshot **2026-12-12 UTC** · SHA-256 `3a9952bae1e1778968802c2bd600478b94bf92c3b682ef25b3024695eb9fa8c9`
+Ledger snapshot **2026-12-12 UTC** · SHA-256 `f76add15f5b423cc1a63cc692dd24974f85886b83f636c6a796ee96aa4b50b14`
 
-**Implementation coverage: 213/232 criteria (91.8%).**
-Modules: 30 complete, 10 partial, 0 not started, out of 40.
+**Implementation coverage: 216/232 criteria (93.1%).**
+Modules: 31 complete, 9 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -45,7 +45,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 19 | [File system](#module-19) | 5/7 (71%) | Partial | Scoped Windows |
 | 20 | [Scheduled tasks](#module-20) | 5/5 (100%) | Complete | Scoped Windows |
 | 21 | [Startup](#module-21) | 4/4 (100%) | Complete | Scoped Windows |
-| 22 | [Security posture](#module-22) | 1/4 (25%) | Partial | Scoped Windows |
+| 22 | [Security posture](#module-22) | 4/4 (100%) | Complete | Scoped Windows |
 | 23 | [Windows Update](#module-23) | 4/4 (100%) | Complete | Scoped Windows |
 | 24 | [Shared folders](#module-24) | 4/4 (100%) | Complete | Scoped Windows |
 | 25 | [NTFS permissions](#module-25) | 4/4 (100%) | Complete | Scoped Windows |
@@ -323,9 +323,9 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 **Security posture** · Scoped Windows
 
 - Delivered (WIN-22A): Report selected UAC settings and the registry Secure Boot indicator with explicit unknown and source coverage
-- Open: Collect Defender or supported security-provider status, version and signature age without remediation
-- Open: Report supported TPM, BitLocker and VBS posture
-- Open: Distinguish local security policy evidence and unsupported providers across applicable environments
+- Delivered (WIN-22-POSTURE-NATIVE-01): Collect Defender or supported security-provider status, version and signature age without remediation
+- Delivered (WIN-22-POSTURE-NATIVE-01): Report supported TPM, BitLocker and VBS posture
+- Delivered (WIN-22-POSTURE-NATIVE-01): Distinguish local security policy evidence and unsupported providers across applicable environments
 
 ### Module 23
 

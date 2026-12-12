@@ -16,9 +16,9 @@ internal static class ModuleProgressCriteria21To40
 
         new("22", ModulePlatformValidation.WindowsPartial,
             new("Report selected UAC settings and the registry Secure Boot indicator with explicit unknown and source coverage", "WIN-22A"),
-            new("Collect Defender or supported security-provider status, version and signature age without remediation"),
-            new("Report supported TPM, BitLocker and VBS posture"),
-            new("Distinguish local security policy evidence and unsupported providers across applicable environments")),
+            new("Collect Defender or supported security-provider status, version and signature age without remediation", "WIN-22-POSTURE-NATIVE-01"),
+            new("Report supported TPM, BitLocker and VBS posture", "WIN-22-POSTURE-NATIVE-01"),
+            new("Distinguish local security policy evidence and unsupported providers across applicable environments", "WIN-22-POSTURE-NATIVE-01")),
 
         new("23", ModulePlatformValidation.WindowsPartial,
             new("Report selected Windows restart-marker presence by source without starting an update operation", "WIN-23A"),

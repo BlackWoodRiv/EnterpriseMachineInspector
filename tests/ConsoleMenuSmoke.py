@@ -435,6 +435,17 @@ def main():
                     [*packages, packages[-1]]):
         assert subprocess.run([*command, *invalid, "--dry-run"], capture_output=True, timeout=10).returncode == 2
 
+    platform_posture = ["scan", "--module", "22", "--confirm-platform-posture"]
+    posture_plan = subprocess.run([*command, *platform_posture, "--dry-run"], capture_output=True, text=True, timeout=10)
+    assert posture_plan.returncode == 0
+    posture_scope = json.loads(posture_plan.stdout)["platformPosture"]
+    assert posture_scope["localOnly"] and posture_scope["readOnly"]
+    assert not posture_scope["remediation"] and not posture_scope["recoveryMaterial"]
+    for arguments in (["scan", "--module", "02", "--confirm-platform-posture"],
+                      ["scan", "--profile", "full", "--confirm-platform-posture"],
+                      [*platform_posture, "--confirm-platform-posture"]):
+        assert subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, timeout=10).returncode == 2
+
     winrm = ["scan", "--module", "27", "--confirm-winrm-metadata"]
     winrm_plan = subprocess.run([*command, *winrm, "--dry-run"], capture_output=True, text=True, timeout=10)
     assert winrm_plan.returncode == 0

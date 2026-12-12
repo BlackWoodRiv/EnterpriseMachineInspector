@@ -13,8 +13,81 @@ using Protection = EMI.Infrastructure.Windows.Collectors.WindowsSecurityPostureC
 
 internal static class WindowsSecurityPostureTests
 {
+    private static async Task CheckApprovedPlatformAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var clock = new PlatformFixtureClock(now);
+        var baseline = new WindowsSecurityPostureCollector(() => true, (_, _) => null);
+        int reads = 0;
+        ApprovedPlatformPostureCollector.Sample Read(ApprovedPlatformPostureCollector.Channel channel, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            reads++;
+            return channel switch
+            {
+                ApprovedPlatformPostureCollector.Channel.Defender => new("Observed", [true, "1.2.3.4", 2u]),
+                ApprovedPlatformPostureCollector.Channel.Tpm => new("Observed", [true, true, false]),
+                ApprovedPlatformPostureCollector.Channel.BitLocker => new("Observed", [1u, 1u]),
+                ApprovedPlatformPostureCollector.Channel.Vbs => new("Observed", [2u]),
+                ApprovedPlatformPostureCollector.Channel.DefenderPolicy => new("Observed", [0]),
+                _ => new("NotCollected")
+            };
+        }
+
+        var collector = new ApprovedPlatformPostureCollector(baseline, now, clock, Read);
+        var report = await collector.CollectAsync(default);
+        check(report.Observations.Any(r => r is { Field: "reportedAntivirusEnabled", Value: true }) &&
+            report.Observations.Any(r => r is { Field: "reportedEngineVersion", Value: "1.2.3.4" }) &&
+            report.Observations.Any(r => r is { Field: "reportedSignatureAgeDays", Value: 2u, Unit: "days" }),
+            "The local provider reports independent bounded state, version and age");
+        check(report.Observations.Any(r => r is { Field: "reportedTpmActivated", Value: false }) &&
+            report.Observations.Any(r => r is { Field: "reportedOsVolumeProtection", Value: "OnReported" }) &&
+            report.Observations.Any(r => r is { Field: "reportedVbsState", Value: "EnabledAndRunning" }),
+            "Platform states retain distinct provider provenance");
+        check(report.Observations.Any(r => r is { Field: "declaredRealtimeMonitoringRequired", Value: true, EvidenceType: "Configured" }) &&
+            report.Observations.Any(r => r is { Field: "declaredVbsEnabled", Value: null, ValueStatus: "NotCollected" }) &&
+            report.Observations.All(r => r.Classification == DataClassification.Restricted),
+            "Policy declarations are separate and missing policy is not false");
+
+        var denied = await new ApprovedPlatformPostureCollector(baseline, now, clock,
+            (channel, token) => channel == ApprovedPlatformPostureCollector.Channel.Defender
+                ? throw new UnauthorizedAccessException() : Read(channel, token)).CollectAsync(default);
+        check(denied.Observations.Any(r => r is { Field: "reportedAntivirusEnabled", Value: null, ValueStatus: "NotAccessible" }) &&
+            denied.Observations.Any(r => r is { Field: "reportedVbsState", Value: "EnabledAndRunning" }),
+            "Denied provider does not erase independent platform evidence");
+
+        var invalid = ApprovedPlatformPostureCollector.Project(ApprovedPlatformPostureCollector.Channel.Defender,
+            new("Observed", [false, "bad", uint.MaxValue]), now);
+        check(invalid.Any(r => r is { Field: "reportedAntivirusEnabled", Value: false }) &&
+            invalid.Any(r => r is { Field: "reportedSignatureAgeDays", Value: null, ValueStatus: "Unresolved" }),
+            "Invalid version and unknown age do not erase a valid flag");
+        foreach (string state in new[] { "NoRecords", "NotSupported", "Ambiguous" })
+        {
+            var fields = ApprovedPlatformPostureCollector.Project(ApprovedPlatformPostureCollector.Channel.Vbs, new(state), now);
+            check(fields.Any(r => r.Field == "reportedVbsState" && r.Value is null && r.ValueStatus == state),
+                "Unavailable platform evidence does not imply a disabled feature");
+        }
+
+        var foreign = ApprovedPlatformPostureCollector.Project(ApprovedPlatformPostureCollector.Channel.Tpm,
+            new("NotAccessible", [true, true, true]), now);
+        check(foreign.Where(r => r.Field != "sourceCoverage").All(r => r.Value is null && r.ValueStatus == "InvalidEvidence"),
+            "Contradictory status with values fails closed");
+        int before = reads;
+        clock.Utc = now.AddMinutes(2);
+        var expired = await collector.CollectAsync(default);
+        check(reads == before && expired.Observations.Count(r => r is { Field: "sourceCoverage", Value: "ApprovalExpired" }) == 6,
+            "An expired approval never invokes optional providers");
+    }
+
+    private sealed class PlatformFixtureClock(DateTimeOffset utc) : TimeProvider
+    {
+        public DateTimeOffset Utc { get; set; } = utc;
+        public override DateTimeOffset GetUtcNow() => Utc;
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        await CheckApprovedPlatformAsync(check);
         var policy = new WindowsSecurityPostureCollector(() => true, (path, name) => (path, name) switch
         {
             (WindowsSecurityPostureCollector.UacSettings, "EnableLUA") => 0,
