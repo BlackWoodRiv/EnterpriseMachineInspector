@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SW-08-COMBINE-SOURCES-01 | Jarvis | 2026-12-12 18:43 | Console and software collector composition; tests and README; no shared file boundary changes | Report independently approved module 08 sources together |
 
 
 
