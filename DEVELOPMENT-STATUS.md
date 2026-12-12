@@ -30,7 +30,8 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 ## Active reservations
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|
+|---|---|---|---|---|
+| PKG03-DATABASE-IMPORT-02 | Dot | 2026-12-12 | SuppliedInventoryImport.cs, Program.cs (supplied command only), ConsoleMenuSmoke.py; preserve existing importers. | Inert aggregate input; no engine, network or file access. |
 
 
 
