@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| DB-14-METADATA-IMPLEMENTATION-01 | Jarvis | 2026-12-12 19:13 | Database rubric, generated docs and rubric tests after targeted CI | Scope local SQL registration, exact file attributes and application declarations; no catalog acceptance |
 
 
 
