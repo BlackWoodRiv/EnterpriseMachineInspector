@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-04-ACTIVITY-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/04/WindowsStorageActivity.cs, WindowsVolumeCollector.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared: DEVELOPMENT-STATUS.md, README.md, ModuleProgressCriteria01To20.cs, ModuleProgressLedgerTests.cs, docs/project-status.md | Other modules may proceed. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-04-ACTIVITY-01 | In progress | Criterion 04.9: bounded passive storage performance sampling and existing snapshot metadata | Portable fixtures; Windows acceptance separate; no generated workload or snapshot operations. |
 | WIN-04-POSTURE-02 | Implemented (criterion 04.8; CI pending) | Add independent Win32_Volume availability snapshot and Win32_EncryptableVolume conversion snapshot to filesystem, associated partition state and protection metadata from WIN-04-POSTURE-01 | Seven synthetic assertions added. Provider RunningOrFullPower is not proof of mounting or caller access; offline reported only from explicit availability code. No encryption changes, key queries, or volume-content reads. Windows runtime acceptance deferred. |
 | WIN-04-POSTURE-01 | Implemented (partial criterion 04.8; CI pending) | Native MSFT_Volume filesystem and associated MSFT_Partition.IsOffline evidence; independent provider-snapshot BitLocker protection status, bounded GUID-only in-memory joins, missing/denied/ambiguous states | Ten synthetic assertions added. No protector, recovery information, encryption operations or volume-content reads. Partition online state does not establish volume accessibility; conversion state not collected. Native acceptance pending. |
 | WIN-04-BACKING-01 | Implemented (criterion 04.5; CI pending) | Extend native disk/partition/volume layout with bounded physical disk inventory, MSFT_VirtualDiskToDisk and MSFT_VirtualDiskToPhysicalDisk association joins, and exact shared provider identity evidence for directly exposed disks | Ten synthetic assertions added. Native acceptance pending; opaque RAID/controller topology remains explicitly unknown. No device opens, remote reference traversal, raw correlation keys, or storage changes. |
