@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SW-08-PORTABLE-SLOTS-01 | Jarvis | 2026-12-12 22:00 UTC | Local CLI portable marker projection, scoped software report and module 08 tests; no new I/O or special workflow | Other collectors independent |
 
 
 
