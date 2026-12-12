@@ -568,6 +568,28 @@ internal static class WindowsHardwareTests
             Get(oldMode, graphics, "dedicatedMemoryBytes") is { Value: 0UL, ValueStatus: "Present" },
             "An invalid display field or out-of-window display leaves sibling measurements intact.");
         var budget = Project(Enumerable.Repeat(memory, 129).ToArray(), [mode, inactive]);
+        var modeBudget = Project([memory], Enumerable.Repeat(mode, 129).ToArray());
+        var bothBudget = Project(Enumerable.Repeat(memory, 129).ToArray(), Enumerable.Repeat(mode, 129).ToArray());
+        var exactBudget = Project(Enumerable.Repeat(memory, 128).ToArray(),
+            [.. Enumerable.Repeat(mode, 127), inactive]);
+        var absent = Project([], []);
+        check(budget.ErrorCode == "GraphicsEvidenceLimitExceeded" &&
+            Get(budget, graphics, "dedicatedMemoryBytes") is { Value: null, ValueStatus: "Unresolved" } &&
+            Get(budget, display1, "modeWidth") is { Value: 1920u, ValueStatus: "Present" },
+            "An exceeded graphics budget is distinct from absent evidence and preserves display observations.");
+        check(modeBudget.Status == RunStatus.Partial && modeBudget.ErrorCode == "DisplayEvidenceLimitExceeded" &&
+            Get(modeBudget, graphics, "dedicatedMemoryBytes") is { Value: 0UL, ValueStatus: "Present" } &&
+            Get(modeBudget, display1, "modeWidth") is { Value: null, ValueStatus: "Unresolved" } &&
+            Get(modeBudget, display2, "modeHeight") is { Value: null, ValueStatus: "Unresolved" },
+            "An exceeded display budget invalidates only display evidence.");
+        check(bothBudget.Status == RunStatus.Partial && bothBudget.ErrorCode == "GraphicsAndDisplayEvidenceLimitExceeded" &&
+            Get(bothBudget, graphics, "dedicatedMemoryBytes").ValueStatus == "Unresolved" &&
+            Get(bothBudget, display1, "modeWidth").ValueStatus == "Unresolved",
+            "Both exceeded budgets remain explicit.");
+        check(exactBudget.Status == RunStatus.Success && exactBudget.ErrorCode is null &&
+            absent.Status == RunStatus.Partial && absent.ErrorCode is null &&
+            Get(absent, graphics, "dedicatedMemoryBytes").ValueStatus == "NotCollected",
+            "Exactly 128 supplied records are accepted; no supplied records are not a budget error.");
         var withoutScope = HardwareDisplayEvidenceReport.Project(scope, snapshot, now, [first, first], [memory], [mode]);
         string text = System.Text.Json.JsonSerializer.Serialize(full);
         check(budget.Status == RunStatus.Partial && Get(budget, display1, "modeWidth").Value is 1920u &&

@@ -27,8 +27,8 @@ public static class HardwareDisplayEvidenceReport
             return new(RunStatus.Skipped, description, [], "DisplayEvidenceScopeInvalid");
 
         var adapters = approvedPairs.Select(pair => pair.Adapter).Distinct().ToArray();
-        var byAdapter = Index(memory, adapters.ToHashSet(), row => (row.Scope, row.Snapshot, row.Adapter), scope, snapshot);
-        var byPair = Index(modes, approvedPairs.ToHashSet(), row => (row.Scope, row.Snapshot, row.Pair), scope, snapshot);
+        var byAdapter = Index(memory, adapters.ToHashSet(), row => (row.Scope, row.Snapshot, row.Adapter), scope, snapshot, out bool memoryLimitExceeded);
+        var byPair = Index(modes, approvedPairs.ToHashSet(), row => (row.Scope, row.Snapshot, row.Pair), scope, snapshot, out bool modeLimitExceeded);
         bool complete = true;
         var rows = new List<Observation>();
         for (int i = 0; i < adapters.Length; i++)
@@ -36,7 +36,7 @@ public static class HardwareDisplayEvidenceReport
             string entity = FormattableString.Invariant($"hardware.approvedGraphics:{i + 1}");
             var sample = byAdapter.GetValueOrDefault(adapters[i]);
             var row = sample.Row;
-            string status = sample.Conflict ? "Unresolved" : row is null ? "NotCollected" :
+            string status = memoryLimitExceeded || sample.Conflict ? "Unresolved" : row is null ? "NotCollected" :
                 Status(row.Coverage, row.CapturedAt, row.DedicatedBytes.HasValue, row.DedicatedBytes.HasValue);
             Add(entity, "dedicatedMemoryBytes", row?.DedicatedBytes, status,
                 "Supplied graphics memory", row?.CapturedAt, "bytes");
@@ -60,7 +60,7 @@ public static class HardwareDisplayEvidenceReport
 
             void AddModeField(string field, uint? value, uint maximum, string unit)
             {
-                string status = sample.Conflict ? "Unresolved" : row is null ? "NotCollected" :
+                string status = modeLimitExceeded || sample.Conflict ? "Unresolved" : row is null ? "NotCollected" :
                     row.Coverage == SuppliedGraphicsCoverage.Observed && value is null &&
                         row.CapturedAt != default && row.CapturedAt <= asOf && !(row.CapturedAt < windowStart)
                         ? "Missing" : Status(row.Coverage, row.CapturedAt, hasAny, value >= 1 && value <= maximum);
@@ -69,7 +69,14 @@ public static class HardwareDisplayEvidenceReport
             }
 
         }
-        return new(complete ? RunStatus.Success : RunStatus.Partial, description, rows.AsReadOnly());
+        string? error = (memoryLimitExceeded, modeLimitExceeded) switch
+        {
+            (true, true) => "GraphicsAndDisplayEvidenceLimitExceeded",
+            (true, false) => "GraphicsEvidenceLimitExceeded",
+            (false, true) => "DisplayEvidenceLimitExceeded",
+            _ => null
+        };
+        return new(complete ? RunStatus.Success : RunStatus.Partial, description, rows.AsReadOnly(), error);
 
         string Status(SuppliedGraphicsCoverage coverage, DateTimeOffset at, bool hasAny, bool valid) => coverage switch
         {
@@ -90,17 +97,24 @@ public static class HardwareDisplayEvidenceReport
 
     private static Dictionary<TKey, (TRow? Row, bool Conflict)> Index<TKey, TRow>(
         IReadOnlyList<TRow> rows, HashSet<TKey> allowed, Func<TRow, (Guid Scope, Guid Snapshot, TKey Key)> select,
-        Guid scope, Guid snapshot) where TKey : notnull where TRow : class
+        Guid scope, Guid snapshot, out bool limitExceeded) where TKey : notnull where TRow : class
     {
         var index = new Dictionary<TKey, (TRow? Row, bool Conflict)>();
-        if (rows is null || rows.Count > MaxRows)
+        limitExceeded = false;
+        if (rows is null)
             return index;
+        if (rows.Count > MaxRows)
+        {
+            limitExceeded = true;
+            return index;
+        }
         int seen = 0;
         foreach (var row in rows)
         {
             if (++seen > MaxRows)
             {
                 index.Clear();
+                limitExceeded = true;
                 break;
             }
             if (row is null)

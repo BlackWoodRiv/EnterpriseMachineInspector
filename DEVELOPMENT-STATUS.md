@@ -29,7 +29,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| MOD03-DISPLAY-BOUND-01 | ChatGPT | 2026-12-12 | src/EMI.Application/Analysis/HardwareDisplayEvidenceReport.cs, tests/EMI.Tests/Collectors/03/WindowsHardwareTests.cs; shared: DEVELOPMENT-STATUS.md | Other modules may proceed. |
 
 
 
@@ -71,7 +70,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD03-DISPLAY-BOUND-01 | In progress | Distinguish over-budget supplied display and graphics evidence from missing evidence | 03.11 portable slice only; no native access. |
+| MOD03-DISPLAY-BOUND-01 | Implemented; CI pending | Distinguish over-budget supplied display and graphics evidence from missing evidence; preserve the independent valid source | Four regression assertions cover separate and simultaneous limits, exact boundary and absent inputs. Build/tests not run locally; 03.11 native acceptance remains open. |
 | MOD03-TPM-CAPABILITIES-01 | Verified (portable partial) | Separate supplied readiness and reported specification family, with independent denied and missing evidence | Criterion 03.11 slice; no physical TPM operation or acceptance claim. |
 | MOD03-DISK-COVERAGE-01 | Verified (portable partial) | Distinguish approved physical, virtual and unclassified disks and retain independent sensor evidence | Criterion 03.12 still requires representative hardware. Scope is supplied evidence only; no native access or host-wide counts. |
 | MOD14-FILE-EVIDENCE-01 | Verified (portable partial) | Add an independent opt-in channel for normalized database-file metadata | Criterion 14.4 slice; no raw identifiers, file paths or live engine/IO. Native acceptance remains separate. |
