@@ -29,6 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| ANALYSIS-V2-28 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/11/ConfigurationInference.cs; tests/EMI.Tests/Analysis/ConfigurationScaleTests.cs; docs/config-analysis-v2-status.md; shared ledger | CA-R01 bounded YAML explicit indentation and TOML evidence correctness; no new content access. |
 
 
 
@@ -87,6 +88,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-V2-01 | Verified (portable) | Precision and evidence for project settings | Preserve menu |
 | ANALYSIS-V2-02 | Verified (portable) | Separate JSON comments and incomplete settings from active declarations | Preserve menu |
 | ANALYSIS-V2-03 | Verified (portable) | XML and text comment context | Preserve menu |
+| ANALYSIS-V2-28 | In progress | CA-R01: explicit YAML block indentation and conservative TOML malformed multiline evidence | Synthetic fixtures and hosted CI. |
 | ANALYSIS-V2-27 | Verified (hosted portable, Windows smoke, report review and browser) | Improve bounded format correctness, evidence precision and allocation regression coverage | [Hosted CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48963710430) passed; full grammar, specialized profiles, comparisons, memory benchmarks and native acceptance remain open. |
 | ANALYSIS-V2-26 | Verified (hosted portable, Windows smoke, report review and browser) | Expand bounded TOML and YAML structure, mixed recovery and allocation controls | [Hosted CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48963166464) passed; full grammar, measured memory and native acceptance remain open. |
 | ANALYSIS-V2-25 | Verified (hosted portable, Windows smoke, report review and browser) | Recognize bounded top-level TOML multiline strings and prevent generic text findings from misclassifying their contents | [Hosted CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48962800430) passed; native acceptance separate. |
