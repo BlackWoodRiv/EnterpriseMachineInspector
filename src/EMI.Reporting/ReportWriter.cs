@@ -596,7 +596,7 @@ public static partial class ReportWriter
                     item.Source == "Bounded configuration inference" && item.Classification == DataClassification.Restricted &&
                     item.Field == "configurationInferenceCoverage").Take(ExplicitTextSelectionLimits.MaximumFiles).ToArray();
             if (selectedChecks.Length == 0)
-                page.Append("<p><strong>File content:</strong> Not assessed by the drive scan. Only metadata was checked when roots were selected. To include criterion results in a new report, choose 7. Files &amp; folders, then 2. Check text file contents.</p>");
+                page.Append("<p><strong>File content:</strong> Not assessed by the drive scan. Only metadata was checked when roots were selected. To include criterion results in a new report, choose 1, then Full scan, select data roots and approve a list of files.</p>");
             else
             {
                 var selectedFindings = inference.Where(item => report.Runs[item.ModuleIndex].Collector.Id == "19")

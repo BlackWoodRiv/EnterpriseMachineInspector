@@ -40,7 +40,7 @@ def test_menu(command, *, progress_eof=False):
         home = expect("Select an option:")
         assert "EMI | Enterprise Machine Inspector" in home and "4. Module delivery progress" in home
         assert "\r\nScan\r\n" in home and "\r\nTools\r\n" in home
-        assert "1. Quick / Full scan" in home and "7. Files & folders" in home and "0. Exit" in home
+        assert "1. Quick / Full scan" in home and "7. Files & folders" not in home and "8. Check selected text files" not in home and "0. Exit" in home
         assert max(map(len, home.splitlines())) <= 56 and "\x1b[" not in home
         if progress_eof:
             enter("4")
@@ -55,38 +55,26 @@ def test_menu(command, *, progress_eof=False):
         enter("9")
         expect("06  Network infrastructure")
         expect("Select an option:")
-        enter("7")
-        menu = expect("Inspection type:")
-        assert "Inventory a drive or folder" in menu and "Check text file contents" in menu
+        for retired in ("7", "8"):
+            enter(retired)
+            expect("Choose a numbered option.")
+            expect("Select an option:")
         enter("1")
-        expect("20,000 entries and 12 levels at most per selected root.")
-        expect("Windows volume, links and protected folders are excluded.")
+        expect("Profile number")
+        enter("2")
+        expect("20,000 entries and 12 levels per root")
         expect("Data drive or folder (blank to finish):")
         enter(r"D:\FixtureData")
         expect("Data drive or folder (blank to finish):")
         enter("")
-        expect(r"Selected for metadata-only inspection: D:\FixtureData")
-        expect("Start metadata-only inspection of these data roots?")
+        expect("Paste file paths (blank line to finish):")
+        enter(r"D:\FixtureData\web.config")
+        expect("Paste file paths (blank line to finish):")
+        enter("")
+        expect("Check all listed files in this scan?")
         enter("n")
-        expect("Select an option:")
-        enter("7")
-        expect("Inspection type:")
-        enter("2")
-        expect("Enter up to 64 project folders")
-        expect("Project folder (blank to finish):")
-        enter(r"D:\ProjectA")
-        expect("Project folder (blank to finish):")
-        enter(r"E:\ProjectB")
-        expect("Project folder (blank to finish):")
-        enter("")
-        expect("Full path of an exact text file (blank to finish):")
-        enter(r"D:\ProjectA\appsettings.json")
-        expect("Full path of an exact text file (blank to finish):")
-        enter(r"E:\ProjectB\notes.txt")
-        expect("Full path of an exact text file (blank to finish):")
-        enter("")
-        preview = expect("Read these exact files and include only normalized criterion results?")
-        assert r"D:\ProjectA\appsettings.json" in preview and r"E:\ProjectB\notes.txt" in preview
+        expect("No content checks approved.")
+        expect("Start this local read-only scan?")
         enter("n")
         expect("Select an option:")
         enter("1")
@@ -115,17 +103,12 @@ def test_menu(command, *, progress_eof=False):
         expect("Skipped: expected a distinct supported text file")
         expect("Paste file paths (blank line to finish):")
         enter("")
-        prompt = "Read this exact file and add normalized results?"
-        assert r"File: D:\FullFixture\Project A\appsettings.json".casefold() in expect(prompt).casefold()
-        enter("y")
-        assert r"File: D:\FullFixture\Project B\notes.txt".casefold() in expect(prompt).casefold()
-        enter("n")
-        assert r"File: D:\FullFixture\Project B\web.config".casefold() in expect(prompt).casefold()
-        enter("y")
-        preview = expect("19  File system")
+        preview = expect("Check all listed files in this scan?")
         assert r"Selected file 1: D:\FullFixture\Project A\appsettings.json".casefold() in preview.casefold()
-        assert r"Selected file 2: D:\FullFixture\Project B\web.config".casefold() in preview.casefold()
-        assert "notes.txt" not in preview and "outside.config" not in preview and "manual.pdf" not in preview
+        assert r"Selected file 3: D:\FullFixture\Project B\web.config".casefold() in preview.casefold()
+        assert "notes.txt" in preview and "outside.config" not in preview and "manual.pdf" not in preview
+        enter("y")
+        expect("19  File system")
         expect("Start this local read-only scan?")
         enter("n")
         expect("Select an option:")
@@ -146,7 +129,7 @@ def test_menu(command, *, progress_eof=False):
         expect("Enter a two-digit module ID from 01 to 40.")
         expect("Module ID for evidence (blank to go back):")
         enter("19")
-        expect("Opt-in data drive inspection: use menu option 7")
+        expect("Opt-in data drive inspection: choose 1, then Full scan")
         expect("Module ID for evidence (blank to go back):")
         enter("01")
         detail = expect("Module ID for evidence (blank to go back):")
@@ -366,7 +349,7 @@ def test_colored_menu(command, *, term="xterm-256color"):
             assert any(value in styles for value in (b"36", b"96")), "title should be cyan"
             assert not any(value in styles for value in (b"33", b"93")), "yellow is reserved for cautions"
         plain = re.sub(rb"\x1b\[[0-9;]*m", b"", captured)
-        assert b"1. Quick / Full scan" in plain and b"8. Check selected text files" in plain
+        assert b"1. Quick / Full scan" in plain and b"8. Check selected text files" not in plain
         os.write(master, b"0\n")
         assert application.wait(timeout=10) == 0
     finally:

@@ -39,12 +39,6 @@ internal static class ConsoleMenu
                     if (Console.ReadLine()?.Trim() is { Length: > 0 } reportPath)
                         await runCommand(["validate", "--report", reportPath], true);
                     break;
-                case "7":
-                    await InspectFilesAndFoldersAsync(runCommand);
-                    break;
-                case "8":
-                    await ConfirmSelectedTextAsync(runCommand);
-                    break;
                 default:
                     ConsoleTheme.WriteLine("Choose a numbered option.", ConsoleColor.Yellow);
                     break;
@@ -62,8 +56,6 @@ internal static class ConsoleMenu
         Console.WriteLine("""
               2. Scan selected modules
               3. Preview a profile
-              7. Files & folders
-              8. Check selected text files
 
             Tools
               4. Module delivery progress
@@ -119,112 +111,6 @@ internal static class ConsoleMenu
         }
 
         return ids.SelectMany(id => new[] { "--module", id }).ToArray();
-    }
-
-    private static async Task InspectFilesAndFoldersAsync(Func<string[], bool, Task<int>> runCommand)
-    {
-        while (true)
-        {
-            Console.WriteLine();
-            ConsoleTheme.WriteLine("Files & folders | Module 19", ConsoleColor.Cyan);
-            Console.WriteLine("""
-                  1. Inventory a drive or folder (metadata only)
-                  2. Check text file contents (explicit files only)
-                  0. Back
-                """);
-            Console.Write("Inspection type: ");
-            switch (Console.ReadLine()?.Trim())
-            {
-                case "1":
-                    await ConfirmDataInventoryAsync(runCommand);
-                    return;
-                case "2":
-                    await ConfirmSelectedTextAsync(runCommand);
-                    return;
-                case null or "" or "0":
-                    return;
-                default:
-                    Console.WriteLine("Choose 1 for inventory, 2 for content checks, or 0 to go back.");
-                    break;
-            }
-        }
-    }
-
-    private static async Task ConfirmDataInventoryAsync(Func<string[], bool, Task<int>> runCommand)
-    {
-        Console.WriteLine(FormattableString.Invariant(
-            $"Module 19 - Data drive inspection: {WindowsDataMetadataInventory.MaximumEntries:N0} entries and {WindowsDataMetadataInventory.MaximumDepth} levels at most per selected root."));
-        Console.WriteLine("Windows volume, links and protected folders are excluded. File contents are never opened.");
-        string[]? roots = ReadDataRoots();
-        if (roots is not { Length: > 0 }) return;
-        string[] selection = ["--module", "19", .. roots];
-        if (await runCommand(["scan", .. selection, "--dry-run"], true) != 0)
-            return;
-        Console.Write("Start metadata-only inspection of these data roots? [y/N]: ");
-        if (!string.Equals(Console.ReadLine()?.Trim(), "y", StringComparison.OrdinalIgnoreCase))
-            return;
-        Console.Write("Existing output directory (Enter for the default): ");
-        string? output = Console.ReadLine()?.Trim();
-        if (output is null) return;
-        await runCommand(output.Length == 0
-            ? ["scan", .. selection, "--confirm-data-metadata"]
-            : ["scan", .. selection, "--confirm-data-metadata", "--output", output], true);
-    }
-
-    private static async Task ConfirmSelectedTextAsync(Func<string[], bool, Task<int>> runCommand)
-    {
-        Console.WriteLine(FormattableString.Invariant(
-            $"Enter up to {WindowsExplicitDataText.MaximumFolders} project folders, not entire drives. Only exact files entered below are read."));
-        var folders = new List<string>();
-        while (true)
-        {
-            Console.Write("Project folder (blank to finish): ");
-            var input = Console.ReadLine()?.Trim();
-            if (input is null) return;
-            if (input.Length == 0) break;
-            if (folders.Count >= WindowsExplicitDataText.MaximumFolders)
-            {
-                Console.WriteLine("Folder limit reached. Press Enter to continue or close the prompt to cancel.");
-                continue;
-            }
-            if (!WindowsDataMetadataInventory.TryNormalizeRoot(input, out var folder) || folder.Length <= 3 ||
-                folders.Contains(folder, StringComparer.OrdinalIgnoreCase))
-            {
-                Console.WriteLine("Enter a distinct, complete project folder path, not a drive letter.");
-                continue;
-            }
-            folders.Add(folder);
-        }
-        if (folders.Count == 0) return;
-        List<string> selection = ["--module", "19", .. folders.SelectMany(folder => new[] { "--data-config-folder", folder })];
-        var files = new List<string>();
-        for (int i = 0; i < WindowsExplicitDataText.MaximumFiles; i++)
-        {
-            Console.Write("Full path of an exact text file (blank to finish): ");
-            var path = Console.ReadLine()?.Trim();
-            if (path is null) return;
-            if (path.Length == 0) break;
-            files.Add(path);
-            selection.Add("--data-config-file");
-            selection.Add(path);
-        }
-        if (files.Count == 0)
-        {
-            Console.WriteLine("No files selected. No contents were checked.");
-            return;
-        }
-        selection.Add("--confirm-data-config-files");
-        if (await runCommand(["scan", .. selection, "--dry-run"], true) != 0) return;
-
-        Console.WriteLine(FormattableString.Invariant(
-            $"Only these file contents will be checked (up to {WindowsExplicitDataText.MaximumFiles} files, maximum {ExplicitTextSelectionLimits.MaximumFileBytes / 1024} KiB each):"));
-        foreach (var file in files) Console.WriteLine("  " + file);
-        Console.Write("Read these exact files and include only normalized criterion results? [y/N]: ");
-        if (!string.Equals(Console.ReadLine()?.Trim(), "y", StringComparison.OrdinalIgnoreCase)) return;
-        Console.Write("Existing output directory (Enter for the default): ");
-        var output = Console.ReadLine()?.Trim();
-        if (output is null) return;
-        await runCommand(output.Length == 0 ? ["scan", .. selection] : ["scan", .. selection, "--output", output], true);
     }
 
     private static string[]? ReadDataRoots()
@@ -296,28 +182,21 @@ internal static class ConsoleMenu
         }
         if (files.Count == 0) return [];
 
-        var approved = new List<string>();
-        foreach (var file in files)
-        {
-            Console.WriteLine("File: " + file);
-            Console.Write("Read this exact file and add normalized results? [y/N]: ");
-            var consent = Console.ReadLine()?.Trim();
-            if (consent is null) return null;
-            if (string.Equals(consent, "y", StringComparison.OrdinalIgnoreCase))
-                approved.Add(file);
-        }
-        if (approved.Count == 0)
+        Console.WriteLine("Review the batch. File numbers match the HTML report. Only normalized findings are exported.");
+        for (int i = 0; i < files.Count; i++)
+            Console.WriteLine(FormattableString.Invariant($"  Selected file {i + 1}: {files[i]}"));
+        Console.Write("Check all listed files in this scan? [y/N]: ");
+        var consent = Console.ReadLine();
+        if (consent is null) return null;
+        if (!string.Equals(consent.Trim(), "y", StringComparison.OrdinalIgnoreCase))
         {
             Console.WriteLine("No content checks approved. Full scan can continue with metadata only.");
             return [];
         }
 
-        Console.WriteLine("Match these numbers to the selected-file rows in the HTML report:");
-        for (int i = 0; i < approved.Count; i++)
-            Console.WriteLine(FormattableString.Invariant($"  Selected file {i + 1}: {approved[i]}"));
-        return [.. approved.Select(file => file[..file.LastIndexOf('\\')]).Distinct(StringComparer.Ordinal)
+        return [.. files.Select(file => file[..file.LastIndexOf('\\')]).Distinct(StringComparer.Ordinal)
                 .SelectMany(folder => new[] { "--data-config-folder", folder }),
-            .. approved.SelectMany(file => new[] { "--data-config-file", file }), "--confirm-data-config-files"];
+            .. files.SelectMany(file => new[] { "--data-config-file", file }), "--confirm-data-config-files"];
     }
 
     private static async Task ConfirmAndScanAsync(Func<string[], bool, Task<int>> runCommand, string[] selection)
@@ -329,7 +208,9 @@ internal static class ConsoleMenu
         if (selection is ["--profile", "full"])
         {
             ConsoleTheme.WriteLine("Full scan covers the catalog, not the entire disk or every system capability.", ConsoleColor.Yellow);
-            Console.WriteLine("Optional file and folder inventory: only selected non-Windows data roots; no contents. Leave blank to skip.");
+            Console.WriteLine("Module 19 | Optional recursive inventory on non-Windows data roots. Leave blank to skip.");
+            Console.WriteLine(FormattableString.Invariant(
+                $"Up to {WindowsDataMetadataInventory.MaximumEntries:N0} entries and {WindowsDataMetadataInventory.MaximumDepth} levels per root. Content checks require a separate file list."));
             var roots = ReadDataRoots();
             if (roots is null) return;
             if (roots.Length > 0)
