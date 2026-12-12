@@ -237,6 +237,34 @@ internal static class WindowsDriverTests
             result.Observations.All(item => !item.Field.StartsWith("driverPackage", StringComparison.Ordinal)),
             "Denied, malformed, missing and out-of-sample package metadata are not fabricated");
 
+        var suppliedSnapshot = new Snapshot([
+            new Entry("Known", "Known", 4, 0, ServiceType: 1),
+            new Entry("Independent", "Independent", 1, 0, ServiceType: 1)
+        ], clock, false);
+        var conflict = await new WindowsDriverCollector(() => true, _ => suppliedSnapshot,
+            new Dictionary<string, PackageEvidence>(StringComparer.Ordinal)
+            {
+                ["Known"] = new(PackageCoverage.Observed, new Version(1, 0)),
+                ["known"] = new(PackageCoverage.Observed, new Version(2, 0)),
+                ["independent"] = new(PackageCoverage.Observed, new Version(3, 0))
+            }).CollectAsync(default);
+        check(conflict.Observations.Any(r => r is { Entity: "driver:Known", Field: "driverPackageMatch", Value: "Conflicting" }) &&
+            conflict.Observations.All(r => r.Entity != "driver:Known" || r.Field != "driverPackageVersion") &&
+            conflict.Observations.Any(r => r is { Entity: "driver:Independent", Field: "driverPackageVersion", Value: "3.0" }),
+            "Case-insensitive conflicting package records do not erase independent matched metadata");
+        var oversized = Enumerable.Range(0, WindowsDriverCollector.MaximumPackageRows + 1)
+            .ToDictionary(i => $"fixture-{i}", _ => new PackageEvidence(PackageCoverage.Observed));
+        var limitedPackages = await new WindowsDriverCollector(() => true, _ => suppliedSnapshot, oversized).CollectAsync(default);
+        check(limitedPackages.Observations.Any(r => r is { Field: "driverPackageSampleStatus", Value: "LimitExceeded" }) &&
+            limitedPackages.Observations.Any(r => r is { Field: "observedDriverCount", Value: 2 }) &&
+            limitedPackages.Observations.All(r => r.Field != "driverPackageVersion"),
+            "Oversized package evidence leaves independent SCM observations intact");
+        var invalidPackages = await new WindowsDriverCollector(() => true, _ => suppliedSnapshot,
+            new Dictionary<string, PackageEvidence> { ["invalid/path"] = new(PackageCoverage.Observed) }).CollectAsync(default);
+        check(invalidPackages.Observations.Any(r => r is { Field: "driverPackageSampleStatus", Value: "InvalidEvidence" }) &&
+            invalidPackages.Observations.All(r => r.Entity != "driver:invalid/path"),
+            "Invalid package identities are rejected without exporting them");
+
         await CheckSignedDriverEvidenceAsync(clock, check);
         var unsupported = new WindowsDriverCollector(() => false, _ => throw new InvalidOperationException());
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
