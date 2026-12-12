@@ -256,9 +256,11 @@ internal static class ModuleProgressLedgerTests
 
         var processes = definitions.Single(item => item.Id == "10");
         check(processes.Criteria.Count(item => item.EvidenceTask == "MOD-H38C") == 1 &&
-            ModuleDeliveryProgress.Calculate(processes) is { DeliveredCriteria: 6, TotalCriteria: 8,
+            processes.Criteria.Count(item => item.EvidenceTask == "PROC-10-IDENTITY-IMPLEMENTATION-01") == 1 &&
+            processes.Criteria.Count(item => item.EvidenceTask is null) == 1 &&
+            ModuleDeliveryProgress.Calculate(processes) is { DeliveredCriteria: 7, TotalCriteria: 8,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
-            "Scoped process counters do not establish native endpoints, ETW or broader process access");
+            "One approved process identity does not establish native endpoints, ETW or broader process access");
 
         var os = definitions.Single(item => item.Id == "02");
         check(os.Criteria.Count(item => item.EvidenceTask == "MOD-H29B") == 1 &&

@@ -6,7 +6,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 CI passed. Module 03.10 CI passed. Module 04.6 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
 
-The [generated project status](docs/project-status.md) records **221/232 criteria (95.3%)**, **32/40 complete modules** and **11 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+The [generated project status](docs/project-status.md) records **222/232 criteria (95.7%)**, **32/40 complete modules** and **10 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
 - [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.
@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| PROC-10-IDENTITY-IMPLEMENTATION-01 | Jarvis | 2026-12-12 19:03 | Process rubric and generated documentation; no native acceptance credit | Record implemented 10.8 after portable CI |
 
 
 
@@ -79,8 +78,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| PROC-10-IDENTITY-IMPLEMENTATION-01 | Verified (implementation only) | Close 10.8 / W100-037 for one explicitly approved local process: architecture and coarse owner class with independent denial | Initial chronology error fixed; hosted CI 49013580863 and the other two workflows passed. Native W100-038 and endpoint/ETW criterion 10.7 remain open; the production adapter was not exercised by synthetic scenarios. |
 | NET-06-OWNER-CATEGORIES-01 | Implemented (CI pending; native provider not accepted) | Report distinct local owner counts by observed binding and TCP peer category in each table | Deduplicate only within one approved snapshot table, zero not counted as owner. No IDs are retained in the report or used to resolve process names; categories overlap. Static checks completed and portable tests extended. |
-| FIX-PROC-10-IDENTITY-CLOCK-01 | Verified (portable CI passed; Windows Smoke pending) | Correct the expired-process fixture so creation precedes authorization | Original CI 49013027015 portable job failed before the expected expiry check; Windows Smoke passed. This changes only the test input, not the production time or identity checks. |
+| FIX-PROC-10-IDENTITY-CLOCK-01 | Verified (all three hosted workflows passed) | Correct the expired-process fixture so creation precedes authorization | Original CI 49013027015 portable job failed before the expected expiry check; Windows Smoke passed. This changes only the test input, not the production time or identity checks. |
 | PROC-10-LOCAL-IDENTITY-01 | Implemented (initial fixture rejected; corrective CI pending) | Report architecture and coarse owner class for one expressly approved local Windows process instance | PID and exact UTC creation time must match the pinned query-only handle before identity projection. No exported PID, SID, token content, account name or process memory. Static checks completed, portable scope/CLI scenarios added. Native acceptance remains open. |
 | NET-06-LOCAL-TABLES-01 | Implemented (CI pending; native provider not accepted) | Add opt-in passive IPv4/IPv6 TCP/UDP owner-table summaries to module 06 | Fixed local IP Helper snapshot, per-family bounds and denial, no exported PID values, raw endpoint information or network traffic. Portable buffer and CLI scenarios added. Native acceptance remains open and no criterion credit yet. |
 | NET-06-CONFIG-IMPLEMENTATION-01 | Verified (implementation only) | Close 06.8 / W100-027: report local proxy, VPN and Remote Desktop configuration through separate opt-in flags, together or independently | Product path and portable projection are exercised by EMI CI 49012341068. No production system was tested. W100-028 native acceptance remains open and 06.7 endpoint ownership is still not implemented. |

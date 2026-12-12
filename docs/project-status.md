@@ -1,8 +1,8 @@
 # Project status
 
-Ledger snapshot **2026-12-12 UTC** · SHA-256 `dd69b091925bc443b76ef1c09c269c16a75bfe6f0df21a7a1a588d5b49071b30`
+Ledger snapshot **2026-12-12 UTC** · SHA-256 `8fc9e28053d00aea2bb0841d57f83dceec25e9961ac1e18a73ce15d0d8ccecf3`
 
-**Implementation coverage: 221/232 criteria (95.3%).**
+**Implementation coverage: 222/232 criteria (95.7%).**
 Modules: 32 complete, 8 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
@@ -33,7 +33,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 07 | [Windows Firewall](#module-07) | 5/5 (100%) | Complete | Scoped Windows |
 | 08 | [Installed software](#module-08) | 5/7 (71%) | Partial | Portable fixtures |
 | 09 | [Windows services](#module-09) | 8/9 (88%) | Partial | Scoped Windows |
-| 10 | [Processes and performance](#module-10) | 6/8 (75%) | Partial | Scoped Windows |
+| 10 | [Processes and performance](#module-10) | 7/8 (87%) | Partial | Scoped Windows |
 | 11 | [IIS infrastructure](#module-11) | 6/7 (85%) | Partial | Scoped Windows |
 | 12 | [Application discovery](#module-12) | 5/5 (100%) | Complete | Portable fixtures |
 | 13 | [Application configuration](#module-13) | 6/6 (100%) | Complete | Scoped Windows |
@@ -191,7 +191,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (MOD-H37): Verify PID reuse and short-lived process handling with bounded, monotonic sampling.
 - Delivered (MOD-H38C): Calculate timed CPU and I/O deltas without conflating totals, rates or physical disk I/O.
 - Open: Relate optional authorized endpoint and ETW evidence to supported processes with missing-event coverage.
-- Open: Report permitted additional process identity and ownership metadata without claiming inaccessible data.
+- Delivered (PROC-10-IDENTITY-IMPLEMENTATION-01): Report permitted additional process identity and ownership metadata without claiming inaccessible data.
 
 ### Module 11
 

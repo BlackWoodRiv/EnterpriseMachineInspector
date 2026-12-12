@@ -95,7 +95,7 @@ public static class ModuleProgressCriteria01To20
                 new("Verify PID reuse and short-lived process handling with bounded, monotonic sampling.", "MOD-H37"),
                 new("Calculate timed CPU and I/O deltas without conflating totals, rates or physical disk I/O.", "MOD-H38C"),
                 new("Relate optional authorized endpoint and ETW evidence to supported processes with missing-event coverage."),
-                new("Report permitted additional process identity and ownership metadata without claiming inaccessible data.")),
+                new("Report permitted additional process identity and ownership metadata without claiming inaccessible data.", "PROC-10-IDENTITY-IMPLEMENTATION-01")),
             new("11", ModulePlatformValidation.WindowsPartial,
                 new("Summarize synthetic opaque IIS site and app-pool relationship evidence, including missing and duplicate claims.", "IIS-11A"),
                 new("Evaluate expected pool assignments without turning missing or ambiguous evidence into readiness.", "IIS-11B"),
