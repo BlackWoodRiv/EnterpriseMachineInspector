@@ -449,7 +449,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 var file = selectedFiles[i];
                 review?.Files.Add(new(file.Root + "\\" + file.Name, result.Coverage,
                     result.Findings.Select(f => new ProjectFinding(f.Id, f.Description, f.Basis, f.Outcome)
-                    { EnvironmentHint = ProjectFinding.EnvironmentHintForFile(file.Name) }).ToArray(),
+                    { EnvironmentHint = ProjectFinding.EnvironmentHintForFile(file.Name), Location = f.Location }).ToArray(),
                     metadata?.Length, metadata?.Creation, metadata?.Modified)
                     { ComparableSettings = result.ComparableSettings, AvailableRules = result.CriteriaAvailable });
                 incompleteContent |= result.Coverage != "Evaluated";
