@@ -53,6 +53,26 @@ validation. Schema validation is not binary, license, relationship or
 release acceptance. The scoped product exporter and actual relationship
 evidence in [the SBOM proposal](sbom-approval-proposal.md) remain open.
 
+## Explicit partial dependency graph (inventory profile 3)
+
+Profile 3 uses the same package rows as profile 2 and a required `edges`
+array. It accepts up to 512 components and 2,048 directed edges. Each edge
+has exactly `from`, `to` and `source` fields, with normalized package URLs
+or the root `emi:candidate` as the source reference and an included package
+URL as the target. Source evidence is explicitly supplied as `declared`,
+`observed` or `both`; none of these labels verifies the underlying evidence.
+Duplicate pairs, self-edges, dangling references and other source labels
+are rejected. An omitted edge means unknown, not absent. Profile 3 also
+accepts a supplied license coverage status of `conflicting` without any
+license ID; it does not independently establish a conflict.
+
+Use `--inventory-schema 3` in the checksum and official schema validators
+when this profile is expected. Both validators reconstruct the graph and
+coverage from the canonical projection and reject inconsistent fields.
+The comparator still compares package version sets only. This is a
+synthetic/supplied-data projection, not live dependency discovery,
+complete graph coverage or final product acceptance.
+
 ## Compare two verified evidence sets
 
 Copy the two component files to distinct paths under your working directory
