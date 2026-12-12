@@ -97,11 +97,12 @@ public static partial class ReportWriter
         for (int i = 0; i < paths.Length; i++)
         {
             int separator = paths[i].LastIndexOf('\\');
-            if (!paths[i][(separator + 1)..].Equals("appsettings.json", StringComparison.OrdinalIgnoreCase))
-                continue;
-            string folder = paths[i][..(separator + 1)];
-            if (!baselines.TryGetValue(folder, out var matches))
-                baselines.Add(folder, matches = []);
+            string name = paths[i][(separator + 1)..];
+            if (!name.Equals("appsettings.json", StringComparison.OrdinalIgnoreCase) &&
+                !name.Equals("web.config", StringComparison.OrdinalIgnoreCase)) continue;
+            string identity = paths[i][..(separator + 1)] + name;
+            if (!baselines.TryGetValue(identity, out var matches))
+                baselines.Add(identity, matches = []);
             matches.Add(i);
         }
 
@@ -110,12 +111,16 @@ public static partial class ReportWriter
             var file = review.Files[i];
             int separator = paths[i].LastIndexOf('\\');
             string name = paths[i][(separator + 1)..];
-            if (file.Status != "Evaluated" || file.ComparableSettings is null || name.Length <= "appsettings..json".Length ||
-                !name.StartsWith("appsettings.", StringComparison.OrdinalIgnoreCase) ||
-                !name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) continue;
-            string folder = paths[i][..(separator + 1)];
+            if (file.Status != "Evaluated" || file.ComparableSettings is null) continue;
+            string? baseName = name.Length > "appsettings..json".Length &&
+                name.StartsWith("appsettings.", StringComparison.OrdinalIgnoreCase) &&
+                name.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? "appsettings.json" :
+                name.Length > "web..config".Length && name.StartsWith("web.", StringComparison.OrdinalIgnoreCase) &&
+                name.EndsWith(".config", StringComparison.OrdinalIgnoreCase) ? "web.config" : null;
+            if (baseName is null) continue;
+            string identity = paths[i][..(separator + 1)] + baseName;
             // Duplicate baseline records do not establish which declaration should be compared.
-            if (!baselines.TryGetValue(folder, out var matches) || matches.Count != 1) continue;
+            if (!baselines.TryGetValue(identity, out var matches) || matches.Count != 1) continue;
             int baseline = matches[0];
             if (review.Files[baseline].Status != "Evaluated" ||
                 review.Files[baseline].ComparableSettings is not { } settings) continue;
@@ -181,7 +186,7 @@ public static partial class ReportWriter
         var differences = CompareSettings(review).ToArray();
         if (differences.Length > 0)
         {
-            OpenGrid(page, "project-overrides", "Different setting declarations in sibling appsettings files. Runtime precedence unverified",
+            OpenGrid(page, "project-overrides", "Different literal declarations in sibling appsettings or web configuration files. Runtime precedence unverified",
                 ["Base file", "Variant file", "Setting"]);
             foreach (var item in differences)
                 page.Append("<tr><td>").Append(item.Baseline).Append("</td><td>").Append(item.Variant)
