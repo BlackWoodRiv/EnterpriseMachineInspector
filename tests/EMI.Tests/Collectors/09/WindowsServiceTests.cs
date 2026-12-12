@@ -298,6 +298,36 @@ internal static class WindowsServiceTests
             batchApproval with { AdditionalOriginServices = [other, other] }, Batch, clock);
         check((await badBatch.CollectAsync(default)).Status == RunStatus.Skipped && batchReads == 0,
             "Duplicate service references cannot invoke the origin provider.");
+        var invalidAccess = new ScopedServiceEvidenceCollector(
+            batchApproval with { EnumerationScopes = (ServiceEnumerationScopes)8 }, Batch, clock);
+        check((await invalidAccess.CollectAsync(default)).Status == RunStatus.Skipped && batchReads == 0,
+            "An unrecognized enumeration scope cannot invoke the provider.");
+        var enumerationScope = batchApproval with
+        { EnumerationScopes = ServiceEnumerationScopes.Standard | ServiceEnumerationScopes.Elevated };
+        var enumerationInput = batchInputs with
+        {
+            Enumeration =
+            [
+                new(scope, snapshot, service, now, ServiceEnumerationScopes.Standard, ServiceEnumerationOutcome.AccessDenied),
+                new(scope, snapshot, service, now, ServiceEnumerationScopes.Elevated, ServiceEnumerationOutcome.Visible),
+                new(scope, snapshot, other, now, ServiceEnumerationScopes.Standard, ServiceEnumerationOutcome.Missing),
+                new(scope, snapshot, other, now, ServiceEnumerationScopes.Elevated, ServiceEnumerationOutcome.Visible),
+                new(scope, snapshot, third, now, ServiceEnumerationScopes.Elevated, ServiceEnumerationOutcome.Visible)
+            ]
+        };
+        var enumeration = await new ScopedServiceEvidenceCollector(enumerationScope, (_, _) =>
+            ValueTask.FromResult(enumerationInput), clock).CollectAsync(default);
+        check(enumeration.Observations.Any(r => r is { Entity: "services.approvedEnumeration.Standard", Field: "AccessDeniedCount", Value: 1 }) &&
+            enumeration.Observations.Any(r => r is { Entity: "services.approvedEnumeration.Standard", Field: "NotCollectedCount", Value: 1 }) &&
+            enumeration.Observations.Any(r => r is { Entity: "services.approvedEnumeration.Elevated", Field: "VisibleCount", Value: 3 }) &&
+            enumeration.Observations.Any(r => r is { Field: "declaredOriginAssessment", Value: "BothReportWindowsOrigin" }),
+            "Access-scope coverage stays independent of origin declarations and distinguishes denied from missing.");
+        var standardOnly = await new ScopedServiceEvidenceCollector(enumerationScope with
+            { EnumerationScopes = ServiceEnumerationScopes.Standard }, (_, _) =>
+            ValueTask.FromResult(enumerationInput), clock).CollectAsync(default);
+        check(standardOnly.Observations.All(r => r.Entity != "services.approvedEnumeration.Elevated") &&
+            standardOnly.Observations.Any(r => r is { Field: "rejectedEvidenceCount", Value: 3 }),
+            "An unapproved access scope cannot publish enumeration evidence.");
         var batch = new ScopedServiceEvidenceCollector(batchApproval, Batch, clock);
         extra[0] = Guid.NewGuid();
         var batchScan = await new Scanner(new CollectorRegistry([batch]), clock)

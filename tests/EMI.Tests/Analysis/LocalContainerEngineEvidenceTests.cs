@@ -9,6 +9,7 @@ internal static class LocalContainerEngineEvidenceTests
     internal static void Run(Action<bool, string> check)
     {
         CheckNativeDockerAsync(check).GetAwaiter().GetResult();
+        CheckScopedLoggingDeclarationsAsync(check).GetAwaiter().GetResult();
         var id = Guid.Parse("247a0feb-42f3-4848-bccf-92397390d34b");
         var otherId = Guid.Parse("956e3194-b535-4029-a724-d5d37b049f6c");
         const LocalContainerEngine podman = LocalContainerEngine.Podman;
@@ -132,6 +133,45 @@ internal static class LocalContainerEngineEvidenceTests
         clock.Utc = now.AddMinutes(2);
         check((await collector.CollectAsync(default)).Status == RunStatus.Skipped && calls.Count == before,
             "Expired approval invokes no local daemon request");
+    }
+
+
+    private static async Task CheckScopedLoggingDeclarationsAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var clock = new DockerFixtureClock(now);
+        Guid first = Guid.NewGuid(), second = Guid.NewGuid();
+        var scope = new ApprovedContainerInventoryScope(Guid.NewGuid(), Guid.NewGuid(),
+            LocalContainerEngine.Docker, now.AddMinutes(-1), now.AddMinutes(1))
+        { ApprovedLoggingMembers = [first, second] };
+        SuppliedContainerCapture<T> Capture<T>(T evidence) => new(scope.Scope, scope.Snapshot, scope.Engine, now, evidence);
+        var inventory = Capture(new SuppliedContainerInventory(ContainerInventoryCoverage.Observed,
+            [new(first, ScopedContainerState.Running), new(second, ScopedContainerState.Running)]));
+        var overrideClaim = new SuppliedContainerLoggingDeclaration(first, ContainerInventoryCoverage.Observed, ScopedContainerLogging.File)
+        { DeclarationKind = ScopedLoggingDeclarationKind.ExplicitOverride };
+        var inheritedClaim = new SuppliedContainerLoggingDeclaration(second, ContainerInventoryCoverage.Observed, ScopedContainerLogging.File)
+        { DeclarationKind = ScopedLoggingDeclarationKind.InheritedDefault };
+        var input = new SuppliedContainerInputs(Containers: inventory,
+            EngineDefaultLogging: Capture(ScopedContainerLogging.File),
+            MemberLogging: Capture(new SuppliedContainerLoggingInventory(ContainerInventoryCoverage.Observed,
+                [overrideClaim, inheritedClaim])));
+        var collector = new ScopedContainerInventoryCollector(scope, (_, _) => ValueTask.FromResult(input), clock);
+        var result = await collector.CollectAsync(default);
+        check(result.Observations.Any(r => r is { Field: "loggingMemberDeclaredOverrideCount", Value: 1 }) &&
+            result.Observations.Any(r => r is { Field: "loggingMemberCorroboratedInheritanceCount", Value: 1 }) &&
+            result.Observations.Any(r => r is { Field: "loggingDeclarationCoverage", Value: "CompleteSourceSample" }),
+            "An explicitly declared override may equal the engine default without implying inheritance.");
+        input = input with { MemberLogging = Capture(new SuppliedContainerLoggingInventory(ContainerInventoryCoverage.Observed,
+            [overrideClaim, inheritedClaim with { Category = ScopedContainerLogging.Disabled }])) };
+        result = await collector.CollectAsync(default);
+        check(result.Observations.Any(r => r is { Field: "loggingMemberContradictoryDeclarationCount", Value: 1 }) &&
+            result.Observations.Any(r => r is { Field: "loggingDeclarationCoverage", Value: "PartialEvidence" }),
+            "An inherited category conflicting with the observed default cannot certify coverage.");
+        input = input with { EngineDefaultLogging = null };
+        result = await collector.CollectAsync(default);
+        check(result.Observations.Any(r => r is { Field: "loggingMemberUnresolvedDeclarationCount", Value: 1 }) &&
+            result.Observations.Any(r => r is { Field: "loggingMemberDeclaredOverrideCount", Value: 1 }),
+            "Missing default metadata preserves separately declared overrides.");
     }
 
     private sealed class DockerFixtureClock(DateTimeOffset utc) : TimeProvider

@@ -724,8 +724,8 @@ internal static class IisTopologyCoverageTests
         var directory = Directory.CreateTempSubdirectory("emi-approved-iis-configuration-");
         try
         {
-            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, joined.Status,
-                [new(Guid.NewGuid(), new("11", "IIS"), now, now, 0, joined)]);
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
+                [new(Guid.NewGuid(), new("11", "IIS"), now, now, 0, valid)]);
             ReportWriter.Write(scan, directory);
             var validator = ReportValidator.LoadSnapshot(directory);
             string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
@@ -819,8 +819,8 @@ internal static class IisTopologyCoverageTests
         var directory = Directory.CreateTempSubdirectory("emi-approved-iis-log-window-");
         try
         {
-            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
-                [new(Guid.NewGuid(), new("11", "IIS"), now, now, 0, valid)]);
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, joined.Status,
+                [new(Guid.NewGuid(), new("11", "IIS"), now, now, 0, joined)]);
             ReportWriter.Write(scan, directory);
             var validator = ReportValidator.LoadSnapshot(directory);
             string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));

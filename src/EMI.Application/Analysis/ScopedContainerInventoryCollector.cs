@@ -24,8 +24,12 @@ public readonly record struct SuppliedContainerMetadata(Guid Reference, int? Cpu
 public sealed record SuppliedContainerMetadataInventory(ContainerInventoryCoverage Coverage,
     IReadOnlyList<SuppliedContainerMetadata> Rows);
 
+public enum ScopedLoggingDeclarationKind { Unknown, ExplicitOverride, InheritedDefault }
 public readonly record struct SuppliedContainerLoggingDeclaration(Guid Reference, ContainerInventoryCoverage Coverage,
-    ScopedContainerLogging? Category);
+    ScopedContainerLogging? Category)
+{
+    public ScopedLoggingDeclarationKind DeclarationKind { get; init; }
+}
 public sealed record SuppliedContainerLoggingInventory(ContainerInventoryCoverage Coverage,
     IReadOnlyList<SuppliedContainerLoggingDeclaration> Rows);
 
@@ -122,6 +126,8 @@ public sealed class ScopedContainerInventoryCollector(ApprovedContainerInventory
             inventoryGap = inventory!.Evidence is { } evidence ? RejectRows(evidence.Coverage, evidence.Rows) : "InvalidEvidence";
         var states = inventoryGap is null ? inventory!.Evidence.Rows.Take(MaximumRows + 1).ToArray() : [];
         if (inventoryGap is null && states.Length > MaximumRows) inventoryGap = "OutsideSourceBudget";
+        else if (inventoryGap is null && states.Length != inventory!.Evidence.Rows.Count)
+            inventoryGap = "InvalidEvidence";
         if (inventoryGap is null)
         {
             int rejected = states.Count(s => s.Reference == Guid.Empty);
@@ -152,6 +158,8 @@ public sealed class ScopedContainerInventoryCollector(ApprovedContainerInventory
             metadataGap = metadata!.Evidence is { } evidence ? RejectRows(evidence.Coverage, evidence.Rows) : "InvalidEvidence";
         var samples = metadataGap is null ? metadata!.Evidence.Rows.Take(MaximumRows + 1).ToArray() : [];
         if (metadataGap is null && samples.Length > MaximumRows) metadataGap = "OutsideSourceBudget";
+        else if (metadataGap is null && samples.Length != metadata!.Evidence.Rows.Count)
+            metadataGap = "InvalidEvidence";
         if (metadataGap is null)
         {
             int bad = 0, cpu = 0, memory = 0, matched = 0, valid = 0;
@@ -220,6 +228,7 @@ public sealed class ScopedContainerInventoryCollector(ApprovedContainerInventory
                 int rejected = members.Count(row => !approvedSet.Contains(row.Reference));
                 int observed = 0, sameCategory = 0, differentCategory = 0, denied = 0,
                     unsupported = 0, notCollected = 0, ambiguous = 0, unmatched = 0;
+                int explicitOverrides = 0, inherited = 0, unresolvedDeclarations = 0, contradictoryDeclarations = 0;
                 foreach (var member in approvedMembers)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -227,6 +236,9 @@ public sealed class ScopedContainerInventoryCollector(ApprovedContainerInventory
                     if (claims.Length == 0) { notCollected++; continue; }
                     if (claims.Length != 1) { ambiguous++; continue; }
                     var claim = claims[0];
+                    if (!Enum.IsDefined(claim.DeclarationKind) ||
+                        claim.Coverage != ContainerInventoryCoverage.Observed && claim.DeclarationKind != ScopedLoggingDeclarationKind.Unknown)
+                    { ambiguous++; continue; }
                     switch (claim)
                     {
                         case { Coverage: ContainerInventoryCoverage.AccessDenied, Category: null }: denied++; break;
@@ -236,6 +248,17 @@ public sealed class ScopedContainerInventoryCollector(ApprovedContainerInventory
                             when Enum.IsDefined(category) && category != ScopedContainerLogging.Unknown:
                             observed++;
                             if (!trustedInventory.Contains(member)) { unmatched++; break; }
+                            switch (claim.DeclarationKind)
+                            {
+                                case ScopedLoggingDeclarationKind.ExplicitOverride:
+                                    explicitOverrides++; break;
+                                case ScopedLoggingDeclarationKind.InheritedDefault when defaultCategory.HasValue:
+                                    if (category == defaultCategory.Value) inherited++;
+                                    else contradictoryDeclarations++;
+                                    break;
+                                default:
+                                    unresolvedDeclarations++; break;
+                            }
                             if (defaultCategory.HasValue)
                             {
                                 if (category == defaultCategory.Value) sameCategory++;
@@ -253,13 +276,19 @@ public sealed class ScopedContainerInventoryCollector(ApprovedContainerInventory
                 Add("loggingMemberAmbiguousCount", ambiguous, asOf, loggingSource, unit: "count");
                 Add("loggingMemberUnmatchedInventoryCount", unmatched, asOf, loggingSource, unit: "count");
                 Add("loggingMemberRejectedCount", rejected, asOf, loggingSource, unit: "count");
+                Add("loggingMemberDeclaredOverrideCount", explicitOverrides, asOf, loggingSource, unit: "count");
+                Add("loggingMemberCorroboratedInheritanceCount", inherited, asOf, loggingSource, unit: "count");
+                Add("loggingMemberUnresolvedDeclarationCount", unresolvedDeclarations, asOf, loggingSource, unit: "count");
+                Add("loggingMemberContradictoryDeclarationCount", contradictoryDeclarations, asOf, loggingSource, unit: "count");
+                Add("loggingDeclarationCoverage", explicitOverrides + inherited == approvedMembers.Count &&
+                    rejected == 0 ? "CompleteSourceSample" : "PartialEvidence", asOf, loggingSource);
                 // Category differences are not proof of an explicit override or inheritance.
                 if (defaultCategory.HasValue && observed > unmatched)
                 {
                     Add("loggingMemberSameDefaultCategoryCount", sameCategory, asOf, loggingSource, unit: "count");
                     Add("loggingMemberDifferentDefaultCategoryCount", differentCategory, asOf, loggingSource, unit: "count");
                 }
-                memberGap = observed == approvedMembers.Count && rejected == 0 && unmatched == 0
+                memberGap = observed == approvedMembers.Count && rejected == 0 && unmatched == 0 && contradictoryDeclarations == 0
                     ? "Observed" : "PartialEvidence";
             }
             Add("perContainerLoggingCoverage", memberGap, asOf, loggingSource);

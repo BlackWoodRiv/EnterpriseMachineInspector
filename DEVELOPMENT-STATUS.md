@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
-| PKG02-SERVICE-CONTAINER-01 | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/ScopedServiceEvidenceCollector.cs; src/EMI.Application/Analysis/ScopedContainerInventoryCollector.cs; tests/EMI.Tests/Collectors/09/WindowsServiceTests.cs; tests/EMI.Tests/Analysis/LocalContainerEngineEvidenceTests.cs; tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs; DEVELOPMENT-STATUS.md | Independent modules may proceed. |
 
 
 
@@ -79,8 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| PKG02-SERVICE-CONTAINER-01 | In progress | Repair IIS test compilation; improve approved service enumeration provenance and explicit supplied container logging override evidence | Synthetic normalized evidence; no new native access or workload operations. |
-| PKG01-LOG-IIS-01 | Implemented (CI pending) | Exact typed log-source approval and manifest provenance joined to IIS correlation, independent observations preserved on failure | Five new portable regression assertions; existing legacy supplied-window contract preserved. Automatic configuration acquisition and native source/runtime integration remain open; no criterion credit. |
+| PKG02-SERVICE-CONTAINER-01 | Implemented (CI pending) | Separate approved access-scope service enumeration evidence, explicit container override/inheritance declarations and IIS test compile recovery | Six added main-suite regression assertions; native producers and acceptance criteria remain open. |
+| PKG01-LOG-IIS-01 | Implemented (previous CI failed; fixture repair in PKG02-SERVICE-CONTAINER-01) | Exact typed log-source approval and manifest provenance joined to IIS correlation, independent observations preserved on failure | Five new portable regression assertions; existing legacy supplied-window contract preserved. Automatic configuration acquisition and native source/runtime integration remain open; no criterion credit. |
 | MOD29-LOG-OVERRIDE-01 | Implemented (CI pending) | Exact member approval, supplied logging category comparison to independent engine default, distinct denied/ambiguous/foreign/unmatched coverage | Five scoped synthetic assertions; native per-container producer remains open; no criterion credit. |
 | LOG-16-PACKAGE-03 | Implemented (CI pending) | Restore valid parser syntax, bound XML depth, reject malformed section shapes and distinguish unmatched literal declarations | Three additional regression assertions; CI rerun pending; no new criterion credit. |
 | LOG-16-PROVENANCE-02 | Implemented (previous CI failed; repair in LOG-16-PACKAGE-03) | NLog JSON declaration support, per-framework exact-match counts, unresolved-path accounting, ambiguity and external-source rejection | Five new portable regression assertions; no additional host reads. Criterion 16.4 still awaits concrete configuration-source acquisition and broader discovery. |
@@ -2066,3 +2065,7 @@ Added explicit frozen member approval and separate supplied engine-default/membe
 ### PKG01-LOG-IIS-01 delivery (2026-12-12)
 
 Connected module 16 normalized source declarations to module 11 approved temporal correlation with exact scope, snapshot, source category and capture-time gates. Denied, missing, expired and foreign provenance cannot certify correlation; independent aggregate observations remain available. Existing supplied-window contract is unchanged when no source provenance is requested. Added five portable regression assertions and extended report fixture. No new host reads, raw log payloads, endpoints or runtime activation. CI pending. Actual configuration-source acquisition and native source/runtime integration remain open; no criterion credit or percentage change. Reservation released.
+
+### PKG02-SERVICE-CONTAINER-01 delivery (2026-12-12)
+
+Package 02: added separately approved standard/elevated supplied read-only enumeration coverage, exact opaque-member and snapshot validation, and distinction between denied/missing/ambiguous service samples. Added explicit normalized container logging override/inheritance claims independent of category similarity, default disagreement and malformed collection cardinality handling. Six new main-suite regression assertions. Fixed previous IIS fixture compilation failure (CI run 49001340909), and made the intended log correlation report fixture exercise joined provenance. No additional host reads, privilege changes, daemon inspect or log payloads. Hosted CI pending; actual native producers for criteria 09.9 and 29.4 remain open. No criterion credit. Reservation released.

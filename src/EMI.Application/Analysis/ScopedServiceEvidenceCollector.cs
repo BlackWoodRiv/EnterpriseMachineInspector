@@ -8,12 +8,24 @@ public sealed record ApprovedSuppliedServiceScope(Guid Scope, Guid Snapshot, Gui
 {
     /// <summary>Additional opaque services approved for origin evidence only, not configuration.</summary>
     public IReadOnlyList<Guid>? AdditionalOriginServices { get; init; }
+    public ServiceEnumerationScopes EnumerationScopes { get; init; }
 }
+[Flags]
+public enum ServiceEnumerationScopes { None = 0, Standard = 1, Elevated = 2 }
+public enum ServiceEnumerationOutcome { Visible, Missing, AccessDenied, Unsupported, NotCollected }
+
+/// <summary>Normalized result from an already authorized read-only sample, not a request for elevation.</summary>
+public readonly record struct SuppliedServiceEnumeration(Guid Scope, Guid Snapshot, Guid Service,
+    DateTimeOffset CapturedAt, ServiceEnumerationScopes AccessScope, ServiceEnumerationOutcome Outcome);
+
 public sealed record SuppliedServiceConfigurationSnapshot(Guid Snapshot, SuppliedServiceConfiguration Declaration);
 public readonly record struct SuppliedServiceScanInputs(
     IReadOnlyList<SuppliedServiceOrigin<bool>>? Catalog = null,
     IReadOnlyList<SuppliedServiceOrigin<SuppliedServicePublisher>>? Publishers = null,
-    SuppliedServiceConfigurationSnapshot? Configuration = null);
+    SuppliedServiceConfigurationSnapshot? Configuration = null)
+{
+    public IReadOnlyList<SuppliedServiceEnumeration>? Enumeration { get; init; }
+}
 
 /// <summary>Reports a supplied origin batch and configuration for its explicitly approved primary service. No live provider or service access.</summary>
 public sealed class ScopedServiceEvidenceCollector(ApprovedSuppliedServiceScope? approval,
@@ -46,6 +58,8 @@ public sealed class ScopedServiceEvidenceCollector(ApprovedSuppliedServiceScope?
         var rows = new List<Observation>();
         Add("origin", ApprovedServiceOriginReport.Project(approved.Scope, approved.Snapshot, approved.StartsAt, asOf,
             [approved.Service, .. approved.AdditionalOriginServices ?? []], supplied.Catalog, supplied.Publishers));
+        if (approved.EnumerationScopes != ServiceEnumerationScopes.None)
+            Add("enumeration", ProjectEnumeration(approved, supplied.Enumeration, asOf, cancellationToken));
         var config = supplied.Configuration;
         if (config is not null && (config.Snapshot != approved.Snapshot || config.Declaration is null ||
             config.Declaration.ObservedAt < approved.StartsAt))
@@ -65,17 +79,82 @@ public sealed class ScopedServiceEvidenceCollector(ApprovedSuppliedServiceScope?
         }
     }
 
+
+    private static Collection ProjectEnumeration(ApprovedSuppliedServiceScope scope,
+        IReadOnlyList<SuppliedServiceEnumeration>? input, DateTimeOffset asOf, CancellationToken token)
+    {
+        const string summary = "Supplied read-only service enumeration samples by explicitly approved access scope; no elevation or service access.";
+        if (input is null)
+            return new(RunStatus.Partial, summary, [], "ServiceEnumerationNotCollected");
+        int declared = input.Count;
+        if (declared < 0 || declared > MaximumOriginServices * 2)
+            return new(RunStatus.Partial, summary, [], "ServiceEnumerationEvidenceLimit");
+        var approvedMembers = new HashSet<Guid>(scope.AdditionalOriginServices ?? []) { scope.Service };
+        var accepted = new Dictionary<(ServiceEnumerationScopes, Guid), HashSet<ServiceEnumerationOutcome>>();
+        int seen = 0, rejected = 0;
+        foreach (var row in input)
+        {
+            token.ThrowIfCancellationRequested();
+            if (++seen > declared)
+                return new(RunStatus.Partial, summary, [], "ServiceEnumerationEvidenceInvalid");
+            if (row.Scope != scope.Scope || row.Snapshot != scope.Snapshot ||
+                !approvedMembers.Contains(row.Service) || row.CapturedAt < scope.StartsAt || row.CapturedAt > asOf ||
+                row.AccessScope is not (ServiceEnumerationScopes.Standard or ServiceEnumerationScopes.Elevated) ||
+                !scope.EnumerationScopes.HasFlag(row.AccessScope) || !Enum.IsDefined(row.Outcome))
+            { rejected++; continue; }
+            var key = (row.AccessScope, row.Service);
+            if (!accepted.TryGetValue(key, out var claims)) accepted.Add(key, claims = []);
+            claims.Add(row.Outcome);
+        }
+        if (seen != declared || input.Count != declared)
+            return new(RunStatus.Partial, summary, [], "ServiceEnumerationEvidenceInvalid");
+        var rows = new List<Observation>();
+        bool complete = rejected == 0;
+        foreach (var access in new[] { ServiceEnumerationScopes.Standard, ServiceEnumerationScopes.Elevated })
+        {
+            if (!scope.EnumerationScopes.HasFlag(access)) continue;
+            var counts = new Dictionary<ServiceEnumerationOutcome, int>();
+            int ambiguous = 0;
+            foreach (var member in approvedMembers)
+            {
+                if (!accepted.TryGetValue((access, member), out var claims))
+                { counts[ServiceEnumerationOutcome.NotCollected] = counts.GetValueOrDefault(ServiceEnumerationOutcome.NotCollected) + 1; continue; }
+                if (claims.Count != 1) { ambiguous++; continue; }
+                var outcome = claims.Single();
+                counts[outcome] = counts.GetValueOrDefault(outcome) + 1;
+            }
+            bool covered = ambiguous == 0 && counts.GetValueOrDefault(ServiceEnumerationOutcome.Visible) +
+                counts.GetValueOrDefault(ServiceEnumerationOutcome.Missing) == approvedMembers.Count;
+            complete &= covered;
+            string entity = "services.approvedEnumeration." + access;
+            rows.Add(new(entity, "enumerationCoverage", covered ? "CompleteSourceSample" : "Partial",
+                summary, asOf.ToUniversalTime(), EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+            AddCount(entity, "approvedMemberCount", approvedMembers.Count);
+            AddCount(entity, "ambiguousMemberCount", ambiguous);
+            foreach (var outcome in Enum.GetValues<ServiceEnumerationOutcome>())
+                AddCount(entity, outcome + "Count", counts.GetValueOrDefault(outcome));
+        }
+        AddCount("services.approvedEnumeration", "rejectedEvidenceCount", rejected);
+        return new(complete ? RunStatus.Success : RunStatus.Partial, summary, rows.AsReadOnly());
+
+        void AddCount(string entity, string field, int count) =>
+            rows.Add(new(entity, field, count, summary, asOf.ToUniversalTime(), Unit: "count",
+                EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+    }
+
     private static ApprovedSuppliedServiceScope? Freeze(ApprovedSuppliedServiceScope? scope)
     {
         if (scope is null || scope.Scope == Guid.Empty || scope.Snapshot == Guid.Empty ||
-            scope.Service == Guid.Empty || scope.StartsAt == default || scope.ExpiresAt <= scope.StartsAt)
+            scope.Service == Guid.Empty || scope.StartsAt == default || scope.ExpiresAt <= scope.StartsAt ||
+            (scope.EnumerationScopes & ~(ServiceEnumerationScopes.Standard | ServiceEnumerationScopes.Elevated)) != 0)
             return null;
         if (scope.AdditionalOriginServices is not { } extra)
             return scope;
-        if (extra.Count >= MaximumOriginServices)
+        int declared = extra.Count;
+        if (declared < 0 || declared >= MaximumOriginServices)
             return null;
         var copy = extra.Take(MaximumOriginServices).ToArray();
-        if (copy.Length >= MaximumOriginServices || copy.Any(id => id == Guid.Empty || id == scope.Service) ||
+        if (copy.Length != declared || extra.Count != declared || copy.Length >= MaximumOriginServices || copy.Any(id => id == Guid.Empty || id == scope.Service) ||
             copy.Distinct().Count() != copy.Length)
             return null;
         return scope with { AdditionalOriginServices = Array.AsReadOnly(copy) };
