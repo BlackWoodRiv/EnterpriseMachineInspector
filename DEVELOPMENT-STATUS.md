@@ -29,7 +29,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| ANALYSIS-V2-07 | ChatGPT | 2026-12-12 | src/EMI.Reporting/ProjectReview.cs, tests/EMI.Tests/ReportDashboardTests.cs; shared DEVELOPMENT-STATUS.md | Other modules and inference engine work may proceed |
 
 
 
@@ -86,7 +85,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-V2-01 | Verified (portable) | Precision and evidence for project settings | Preserve menu |
 | ANALYSIS-V2-02 | Verified (portable) | Separate JSON comments and incomplete settings from active declarations | Preserve menu |
 | ANALYSIS-V2-03 | Verified (portable) | XML and text comment context | Preserve menu |
-| ANALYSIS-V2-07 | In progress | Make sibling configuration comparison path-aware and reject ambiguous baselines | Portable report fixtures; native acceptance separate |
+| ANALYSIS-V2-07 | Implemented; CI pending | Make sibling configuration comparison path-aware and reject ambiguous baselines | Portable report fixtures; native acceptance separate |
 | ANALYSIS-V2-04 | Local verification | 300 catalog entries including 240 value profiles. Inline comments, multi-folder selection, appsettings comparison, report controls and supplemental integrity. | Native Windows acceptance and full format coverage pending. |
 | DATA-CONFIG-MULTIFOLDER-01 | Verified (portable partial) | Add menu option 8 and explicit file selection across up to eight folders | Exact immediate children only, at most eight files, read-only verified volume handles and normalized report results. |
 | DATA-INVENTORY-FAIR-01 | Verified (portable partial) | Add bounded per-folder fairness, prioritize configuration and text metadata, and show omissions | Keep the 20k root safety limit; attach normalized criteria for one explicit bounded text input to the same scan report. No automatic content discovery. |
@@ -1805,3 +1804,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-12 | ANALYSIS-V2-04 | Local working tree. Catalog contains 60 prior inference rules plus 80 JSON, 60 configuration XML, 60 MSBuild and 40 text profile checks. This mix differs from the original category targets. | Release build clean. Linux 3847 assertions, 30 bounded workload cases, interactive smoke, 10 HTML policy tests and both synthetic HTML checks passed. Chromium 158 passed project grid and full dashboard tests. Chromium 131 opened a disclosure on fragment navigation. Native Windows acceptance, richer parsers, broader cross-file comparisons and remaining domain checks are outstanding. |
 | 2026-12-12 | ANALYSIS-V2-05 | Preserve supplementary line-based findings for malformed XML and compare boolean strings across sibling appsettings. | Release build clean, 3849 assertions and console smoke passed. Windows acceptance remains open. |
 | 2026-12-12 | ANALYSIS-V2-06 | Compare additional Kestrel and logging declarations between sibling appsettings files. Track completed, partial and pending v2 work in the linked status document. | Release build clean, 3849 assertions and interactive console smoke passed on Linux. Windows acceptance pending. |
+| 2026-12-12 | ANALYSIS-V2-07 | Index sibling appsettings baselines using Windows-style case-insensitive paths; reject duplicate baselines. Added synthetic report regression cases. | Source and fixtures pushed; build and Windows acceptance not independently run. CI verification pending. |
