@@ -138,6 +138,70 @@ internal static class ConsoleMenu
         return selected.SelectMany(root => new[] { "--data-root", root }).ToArray();
     }
 
+    internal static string? ReadProjectFolder(string[] roots, Func<string, ProjectInspection.FolderList> list,
+        TextReader input, TextWriter output)
+    {
+        var history = new Stack<string[]>();
+        var choices = new List<string>();
+        foreach (var root in roots)
+        {
+            if (ProjectInspection.InScope(root, roots)) choices.Add(root);
+            choices.AddRange(Children(root));
+        }
+        string[] current = choices.ToArray();
+        while (true)
+        {
+            output.WriteLine("Project folders: number selects, +number opens subfolders, 0 goes back.");
+            for (int i = 0; i < current.Length; i++)
+                output.WriteLine(FormattableString.Invariant($"  {i + 1}. {current[i]}"));
+            if (current.Length == 0) output.WriteLine("No folders listed. Enter a full path or go back.");
+            while (true)
+            {
+                output.Write("Project folder under a selected root (number or full path, blank for metadata only): ");
+                var value = input.ReadLine()?.Trim();
+                if (value is null or "") return value;
+                var digits = new string(value.Select(c => c switch
+                {
+                    >= '۰' and <= '۹' => (char)('0' + c - '۰'),
+                    >= '٠' and <= '٩' => (char)('0' + c - '٠'),
+                    _ => c
+                }).ToArray());
+                if (digits == "0" && history.TryPop(out var previous))
+                {
+                    current = previous;
+                    break;
+                }
+                bool browse = digits.StartsWith('+');
+                if (int.TryParse(digits.AsSpan(browse ? 1 : 0), NumberStyles.None, CultureInfo.InvariantCulture,
+                        out int index) && index >= 1 && index <= current.Length)
+                {
+                    string selected = current[index - 1];
+                    if (!browse) return selected;
+                    var children = Children(selected);
+                    if (children.Length == 0)
+                    {
+                        output.WriteLine("No subfolders listed. The current numbers still apply.");
+                        continue;
+                    }
+                    history.Push(current);
+                    current = children;
+                    break;
+                }
+                if (WindowsDataMetadataInventory.TryNormalizeRoot(value.Trim('"'), out var folder) &&
+                    ProjectInspection.InScope(folder, roots)) return folder;
+                output.WriteLine("Choose a project directory inside a selected root by number or path.");
+            }
+        }
+
+        string[] Children(string parent)
+        {
+            var result = list(parent);
+            if (result.Unavailable) output.WriteLine("Cannot list folders under " + parent);
+            if (result.Limited) output.WriteLine("Partial list under " + parent + ". Enter a full path for missing folders.");
+            return result.Paths.Where(path => ProjectInspection.InScope(path, roots)).ToArray();
+        }
+    }
+
     private static async Task ConfirmAndScanAsync(Func<string[], bool, Task<int>> runCommand, string[] selection)
     {
         if (await runCommand(["plan", .. selection], true) != 0)
@@ -147,7 +211,7 @@ internal static class ConsoleMenu
         if (selection is ["--profile", "full"])
         {
             ConsoleTheme.WriteLine("Full scan covers the catalog, not the entire disk or every system capability.", ConsoleColor.Yellow);
-            Console.WriteLine("Module 19 | Optional recursive inventory on non-Windows data roots. Leave blank to skip.");
+            Console.WriteLine("Module 19 | Selected roots will list folder names for the picker. Leave blank to skip.");
             Console.WriteLine(FormattableString.Invariant(
                 $"Up to {WindowsDataMetadataInventory.MaximumEntries:N0} entries and {WindowsDataMetadataInventory.MaximumDepth} levels per root. Project content checks are optional."));
             var roots = ReadDataRoots();
@@ -160,20 +224,12 @@ internal static class ConsoleMenu
                 Console.WriteLine("Optional project analysis includes subfolders, up to 64 visible JSON, CONFIG, XML, INI, YAML or TXT files (100 KiB each).");
                 Console.WriteLine("Local reports include file paths and findings. Keep them private. Source values are excluded.");
                 var approvedRoots = roots.Where((_, i) => i % 2 == 1).ToArray();
-                while (true)
+                var folder = ReadProjectFolder(approvedRoots, ProjectInspection.ListFolders, Console.In, Console.Out);
+                if (folder is null) return;
+                if (folder.Length > 0)
                 {
-                    Console.Write("Project folder under a selected root (blank for metadata only): ");
-                    var input = Console.ReadLine()?.Trim().Trim('"');
-                    if (input is null) return;
-                    if (input.Length == 0) break;
-                    if (WindowsDataMetadataInventory.TryNormalizeRoot(input, out var folder) &&
-                        ProjectInspection.InScope(folder, approvedRoots))
-                    {
-                        Console.WriteLine("Project content scope: " + folder);
-                        selection = [.. selection, "--interactive-project", folder];
-                        break;
-                    }
-                    Console.WriteLine("Choose a project directory inside a selected root, not a whole drive.");
+                    Console.WriteLine("Project content scope: " + folder);
+                    selection = [.. selection, "--interactive-project", folder];
                 }
             }
         }

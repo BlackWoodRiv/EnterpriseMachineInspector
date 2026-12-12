@@ -27,7 +27,6 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| PICK-19 | Codex | 2026-12-12 | ConsoleMenu, ProjectInspection, picker tests and guides | Other collectors independent |
 
 
 
@@ -79,7 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | CONSOLE-MENU-COMPACT-01 | Verified (portable) | Group the compact console by Scan and Tools; keep accent colors semantic | Same option numbers, Full consent, redirected CLI and NO_COLOR/TERM=dumb fallback. |
 | FULL-MENU-19 | Verified (portable) | Consolidate Module 19 under Full scan | Maintain scoped batch validation |
 | FULL-PROJECT-19 | Verified (portable partial) | Replace interactive file lists with scoped project checks | Verify boundaries and reporting |
-| PICK-19 | In progress | Numbered project folder picker | Validate scope |
+| PICK-19 | Verified (portable) | Numbered project folder picker | Validate scope |
 | DATA-CONFIG-MULTIFOLDER-01 | Verified (portable partial) | Add menu option 8 and explicit file selection across up to eight folders | Exact immediate children only, at most eight files, read-only verified volume handles and normalized report results. |
 | DATA-INVENTORY-FAIR-01 | Verified (portable partial) | Add bounded per-folder fairness, prioritize configuration and text metadata, and show omissions | Keep the 20k root safety limit; attach normalized criteria for one explicit bounded text input to the same scan report. No automatic content discovery. |
 | REPORT-PRISM-NAV-02 | Verified (portable and Chromium) | Clarify Executive brief actions and add wider navigation, styled scrolling, and semantic offline icons | Preserve accessible names, mobile, print, offline CSP and recorded-evidence semantics. |
@@ -1789,3 +1788,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-10 | CONSOLE-MENU-COMPACT-01 | Simplify the menu and submenus with a cyan title, green primary actions and yellow warnings | Release, 2287 portable assertions, 101 Python tests and interactive PTY checks in colored, NO_COLOR and TERM=dumb modes. No collector, consent or status change. |
 | 2026-12-12 | FULL-MENU-19 | Retire shortcuts 7 and 8. Full previews an exact file batch under selected roots with one approval. | Release build -m:1 clean, 2287 assertions and ConsoleMenuSmoke.py passed on Linux. Windows runtime pending. No automatic drive-wide content reads. |
 | 2026-12-12 | FULL-PROJECT-19 | Full scan discovers bounded configuration inputs inside one approved project after confirmation. Private report paths, review advice and numbered finding summaries. | Release rebuild -m:1 clean, 2292 assertions and ConsoleMenuSmoke.py passed on Linux. Native Windows directory handling pending. Supplemental summaries outside main checksum set. |
+| 2026-12-12 | PICK-19 | Numbered single-project picker with child navigation, back, localized digits and manual path fallback. | Release build clean, 2296 assertions and ConsoleMenuSmoke.py passed on Linux. Native Windows browsing pending. |

@@ -12,6 +12,36 @@ public static class ProjectInspection
             folder.Equals(root, StringComparison.Ordinal) ||
             folder.StartsWith(root.TrimEnd('\\') + "\\", StringComparison.Ordinal));
 
+    public sealed record FolderList(string[] Paths, bool Limited = false, bool Unavailable = false);
+
+    public static FolderList ListFolders(string parent)
+    {
+        if (!WindowsDataMetadataInventory.TryNormalizeRoot(parent, out var root) || root != parent)
+            return new([], Unavailable: true);
+        try
+        {
+            using var boundary = WindowsDirectoryBoundary.OpenApprovedDataRoot(root);
+            if (boundary is null) return new([], Unavailable: true);
+            return VisibleFolders(root, boundary.ReadEntries(WindowsDataMetadataInventory.DirectoryCandidateBudget));
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or NotSupportedException or System.Security.SecurityException)
+        {
+            return new([], Unavailable: true);
+        }
+    }
+
+    public static FolderList VisibleFolders(string parent, WindowsDirectoryListing listing)
+    {
+        var folders = listing.Entries.Where(item => item.Attributes.HasFlag(FileAttributes.Directory) &&
+                (item.Attributes & (FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint)) == 0 &&
+                WindowsFileScope.IsSafeComponent(item.Name) && !item.Name.StartsWith('.') &&
+                !item.Name.Any(c => char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format))
+            .Select(item => parent.TrimEnd('\\') + "\\" + item.Name)
+            .Where(path => InScope(path, [parent]))
+            .Order(StringComparer.OrdinalIgnoreCase).ThenBy(path => path, StringComparer.Ordinal).ToArray();
+        return new(folders, listing.EntryLimitReached);
+    }
+
     public static Batch Discover(string folder, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
