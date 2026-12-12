@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [d178c779](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/d178c7795239ceb6261dc13800bea99af209ad7e).
+Evidence snapshot: **2026-12-12 UTC** at [c06551b8](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c06551b825bdcad099ebcdca620704eb23b04c5b).
 
-**Implementation coverage: 196/232 criteria (84.5%).**
+**Implementation coverage: 197/232 criteria (84.9%).**
 Modules: 22 complete, 18 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
@@ -26,7 +26,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | --- | --- | ---: | --- | --- |
 | 01 | [Execution context](#module-01) | 4/6 (66%) | Partial | Scoped Windows |
 | 02 | [Operating system](#module-02) | 5/7 (71%) | Partial | Scoped Windows |
-| 03 | [Hardware](#module-03) | 10/12 (83%) | Partial | Scoped Windows |
+| 03 | [Hardware](#module-03) | 11/12 (91%) | Partial | Scoped Windows |
 | 04 | [Storage](#module-04) | 6/9 (66%) | Partial | Scoped Windows |
 | 05 | [Windows users and groups](#module-05) | 5/5 (100%) | Complete | Scoped Windows |
 | 06 | [Network infrastructure](#module-06) | 6/8 (75%) | Partial | Scoped Windows |
@@ -105,7 +105,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-03K): Aggregate observed cache line-size range and distinct known types by cache level.
 - Delivered (WIN-03-CPU-DIMM-NATIVE-01): Inventory physical CPU topology, cache, clocks, and memory modules.
 - Open: Inventory GPUs and display, device, battery, sensor, and TPM evidence with unknowns preserved.
-- Open: Inventory physical disks and distinguish them from virtual devices without treating unsupported sensors as zero.
+- Delivered (WIN-03-DISK-INVENTORY-01): Inventory physical disks and distinguish them from virtual devices without treating unsupported sensors as zero.
 
 ### Module 04
 
