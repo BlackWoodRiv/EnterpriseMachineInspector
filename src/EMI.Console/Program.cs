@@ -448,7 +448,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { break; }
                 var file = selectedFiles[i];
                 review?.Files.Add(new(file.Root + "\\" + file.Name, result.Coverage,
-                    result.Findings.Select(f => new ProjectFinding(f.Id, f.Description, f.Basis, f.Outcome)).ToArray(),
+                    result.Findings.Select(f => new ProjectFinding(f.Id, f.Description, f.Basis, f.Outcome)
+                    { EnvironmentHint = ProjectFinding.EnvironmentHintForFile(file.Name) }).ToArray(),
                     metadata?.Length, metadata?.Creation, metadata?.Modified)
                     { ComparableSettings = result.ComparableSettings, AvailableRules = result.CriteriaAvailable });
                 incompleteContent |= result.Coverage != "Evaluated";
