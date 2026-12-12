@@ -71,10 +71,15 @@ public static class WindowsExplicitDataText
             int start = bytes.Span.StartsWith(new byte[] { 0xef, 0xbb, 0xbf }) ? 3 : 0;
             if (bytes.Span[start..].StartsWith("%PDF-"u8)) return Failure("UnsupportedFormat");
             token.ThrowIfCancellationRequested();
-            return selected.Format == InferenceInput.Text &&
-                Path.GetExtension(selected.Name).Equals(".ini", StringComparison.OrdinalIgnoreCase)
-                ? ConfigurationInference.CheckIniExplicitFile(bytes, projectFile)
-                : ConfigurationInference.CheckExplicitFile(selected.Format, bytes, projectFile);
+            if (selected.Format == InferenceInput.Text)
+                return Path.GetExtension(selected.Name).ToLowerInvariant() switch
+                {
+                    ".ini" => ConfigurationInference.CheckIniExplicitFile(bytes, projectFile),
+                    ".toml" => ConfigurationInference.CheckStructuredTextFile(bytes, yaml: false, projectFile: projectFile),
+                    ".yaml" or ".yml" => ConfigurationInference.CheckStructuredTextFile(bytes, yaml: true, projectFile: projectFile),
+                    _ => ConfigurationInference.CheckExplicitFile(selected.Format, bytes, projectFile)
+                };
+            return ConfigurationInference.CheckExplicitFile(selected.Format, bytes, projectFile);
         }
         catch (UnauthorizedAccessException) { return Failure("AccessDenied"); }
         catch (IOException) { return Failure("UnavailableOrExcluded"); }
