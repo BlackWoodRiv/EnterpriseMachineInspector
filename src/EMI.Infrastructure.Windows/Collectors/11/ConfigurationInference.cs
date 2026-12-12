@@ -253,6 +253,110 @@ public static class ConfigurationInference
         }
     }
 
+    // Conservative structural subset only; no external references, tags, or evaluation.
+    internal static InferenceResult CheckStructuredTextFile(ReadOnlyMemory<byte> bytes, bool yaml, bool projectFile = false)
+    {
+        int limit = projectFile ? ExplicitTextSelectionLimits.MaximumProjectFileBytes : ExplicitTextSelectionLimits.MaximumFileBytes;
+        var primary = CheckWithBound(InferenceInput.Text, bytes, limit);
+        if (primary.Coverage != "Evaluated") return primary;
+        var lines = DecodeText(bytes.Span).TrimStart('\uFEFF').ReplaceLineEndings("\n").Split('\n');
+        var tables = new HashSet<string>(StringComparer.Ordinal);
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        var levels = new Stack<(int Indent, int Scope)>();
+        levels.Push((0, 0));
+        int nextScope = 0, first = 0, duplicate = 0, unsupported = 0;
+        bool canNest = false;
+        string table = string.Empty;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string raw = lines[i];
+            string line = raw.Trim();
+            if (line.Length == 0 || line.StartsWith('#')) continue;
+            if (!yaml && line.StartsWith('['))
+            {
+                int end = line.IndexOf(']');
+                if (end <= 1 || !CommentOrEmpty(line[(end + 1)..]) ||
+                    !line[1..end].Split('.').All(BareKey))
+                { unsupported = i + 1; break; }
+                table = line[1..end];
+                if (!tables.Add(table)) { duplicate = i + 1; break; }
+                continue;
+            }
+            int separator = line.IndexOf(yaml ? ':' : '=');
+            if (separator <= 0 || !BareKey(line[..separator].TrimEnd()) ||
+                yaml && separator + 1 < line.Length && !char.IsWhiteSpace(line[separator + 1]))
+            { unsupported = i + 1; break; }
+            string key = line[..separator].TrimEnd();
+            string value = line[(separator + 1)..].TrimStart();
+            bool nested = yaml && CommentOrEmpty(value);
+            if (!nested && !SimpleScalar(value, yaml)) { unsupported = i + 1; break; }
+            string scope = table;
+            if (yaml)
+            {
+                int indent = raw.Length - raw.TrimStart(' ').Length;
+                if (indent < raw.Length && raw[indent] == '\t') { unsupported = i + 1; break; }
+                if (indent > levels.Peek().Indent)
+                {
+                    if (!canNest) { unsupported = i + 1; break; }
+                    levels.Push((indent, ++nextScope));
+                }
+                else
+                {
+                    while (levels.Count > 1 && levels.Peek().Indent > indent) levels.Pop();
+                    if (levels.Peek().Indent != indent) { unsupported = i + 1; break; }
+                }
+                canNest = nested;
+                scope = levels.Peek().Scope.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+            if (first == 0) first = i + 1;
+            if (!keys.Add(scope + "\0" + key)) { duplicate = i + 1; break; }
+        }
+
+        // Generic text matches are supplemental: nested or dialect-specific semantics are not established.
+        var findings = primary.Findings.Where(f => f.Id is not ("T08" or "T09"))
+            .Select(f => f with { Outcome = "SupplementalEvidence" }).ToList();
+        string format = yaml ? "YAML" : "TOML";
+        if (first != 0 || duplicate != 0 || unsupported != 0)
+        {
+            int line = duplicate != 0 ? duplicate : unsupported != 0 ? unsupported : first;
+            findings.Add(new("T09", "Format hints",
+                duplicate != 0 ? "AmbiguousDeclaration" : unsupported != 0 ? "SupplementalEvidence" : "InferredFromStructure",
+                duplicate != 0 ? "Repeated declaration in one structural scope." :
+                unsupported != 0 ? "Syntax outside the supported structural subset." : "Scoped key assignment recognized.")
+                { Basis = FormattableString.Invariant($"{format} structure at line {line}. Effective settings not verified.") });
+        }
+        return primary with
+        {
+            Coverage = duplicate != 0 || unsupported != 0 ? "PartialCoverage" : primary.Coverage,
+            Findings = findings.AsReadOnly()
+        };
+
+        static bool BareKey(string key) => key.Length is > 0 and <= 128 &&
+            key.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
+        static bool CommentOrEmpty(string value) => value.TrimStart() is { } trimmed &&
+            (trimmed.Length == 0 || trimmed.StartsWith('#'));
+        static bool SimpleScalar(string value, bool yaml)
+        {
+            if (value.Length == 0 || value.StartsWith('#')) return false;
+            if (value[0] is '"' or '\'')
+            {
+                if (value.Length < 2 || value[1] == value[0] && value.Length > 2 && value[2] == value[0]) return false;
+                int close = value.IndexOf(value[0], 1);
+                return close >= 1 && !value[1..close].Contains('\\') && CommentOrEmpty(value[(close + 1)..]);
+            }
+            int comment = value.IndexOf('#');
+            if (comment >= 0)
+            {
+                if (comment == 0 || !char.IsWhiteSpace(value[comment - 1])) return false;
+                value = value[..comment].TrimEnd();
+            }
+            if (value.Length == 0 || value.Any(c => char.IsControl(c) || c is '[' or ']' or '{' or '}' or '|' or '>' or '&' or '*' or '!' or '"' or '\'' or '\\' or ':' or '=')) return false;
+            // TOML bare values are restricted here to simple numeric and boolean shapes.
+            return yaml || value is "true" or "false" || value.Any(char.IsAsciiDigit) &&
+                value.All(c => char.IsAsciiDigit(c) || c is '+' or '-' or '.' or '_');
+        }
+    }
+
     private static InferenceResult CheckWithBound(InferenceInput format, ReadOnlyMemory<byte> bytes, int maximumBytes)
     {
         if (!Enum.IsDefined(format)) throw new ArgumentOutOfRangeException(nameof(format));
