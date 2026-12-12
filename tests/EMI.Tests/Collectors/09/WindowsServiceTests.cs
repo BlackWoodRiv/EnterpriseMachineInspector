@@ -418,6 +418,31 @@ internal static class WindowsServiceTests
             Value(overPublisher, "publisherCoverage") is "OutsideSourceBudget" && Value(overPublisher, "catalogListed") is true &&
             new[] {scope, snapshot, service, foreign}.All(item => !json.Contains(item.ToString(), StringComparison.OrdinalIgnoreCase)),
             "Budget and scope failures do not expose service identities or raw publisher data.");
+
+        var extraCatalog = ApprovedServiceOriginReport.Project(scope, snapshot, now, now, [service],
+            new DeclaredCountList<SuppliedServiceOrigin<bool>>(0, [catalog]), [publisher]);
+        var shortPublisher = ApprovedServiceOriginReport.Project(scope, snapshot, now, now, [service],
+            [catalog], new DeclaredCountList<SuppliedServiceOrigin<SuppliedServicePublisher>>(2, [publisher]));
+        var badScope = ApprovedServiceOriginReport.Project(scope, snapshot, now, now,
+            new DeclaredCountList<Guid>(1, [service, foreign]), [catalog], [publisher]);
+        check(extraCatalog.Status == RunStatus.Partial && extraCatalog.ErrorCode == "ServiceOriginEvidenceInvalid" &&
+            Value(extraCatalog, "catalogSourceCoverage") is "InvalidSourceCardinality" &&
+            Value(extraCatalog, "reportedPublisherCategory") is "Windows",
+            "An underdeclared catalog cannot contribute origin evidence or erase independent publisher evidence.");
+        check(shortPublisher.Status == RunStatus.Partial && shortPublisher.ErrorCode == "ServiceOriginEvidenceInvalid" &&
+            Value(shortPublisher, "publisherCoverage") is "InvalidSourceCardinality" &&
+            Value(shortPublisher, "catalogListed") is true,
+            "An overdeclared publisher feed cannot silently establish complete coverage.");
+        check(badScope.Status == RunStatus.Skipped && badScope.Observations.Count == 0,
+            "A mismatched approved service scope is rejected before projecting observations.");
+    }
+
+    private sealed class DeclaredCountList<T>(int declaredCount, T[] items) : IReadOnlyList<T>
+    {
+        public int Count => declaredCount;
+        public T this[int index] => items[index];
+        public IEnumerator<T> GetEnumerator() => ((IEnumerable<T>)items).GetEnumerator();
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     private static void CheckScopedServiceDeclarations(Action<bool, string> check)

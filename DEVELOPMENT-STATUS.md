@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
-| MOD09-ORIGIN-BOUNDS-02 | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/ApprovedServiceOriginReport.cs; tests/EMI.Tests/Collectors/09/WindowsServiceTests.cs; DEVELOPMENT-STATUS.md | Other modules may proceed. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD09-ORIGIN-BOUNDS-02 | In progress | Validate bounded supplied service origin list cardinality and freeze approved scope | Portable regression; no native access or new criterion credit. |
+| MOD09-ORIGIN-BOUNDS-02 | Implemented (CI pending) | Freeze bounded approved service scope and reject declared/enumerated source cardinality mismatches independently | Three synthetic regression assertions added; local SDK and Windows unrun; criterion 09.9 remains open. |
 | WIN-19-HASH-PAIR-01 | Implemented (criterion 19.7; CI pending) | Exact-file opt-in bounded double-read SHA-256 comparison, change detection and separately authorized existing parser outcome | Eight synthetic assertions and CLI preview/denial checks; no raw hashes, paths or content emitted. Native acceptance unrun. Module 19 implementation 7/7. |
 | FIX-LEDGER-RECENT-01 | Implemented (CI rerun pending) | Align stale 18, 27 and 29 expectations with exact evidence keys and add 19/22/26 implementation versus platform-grade assertions | Build passed and old WinRM assertion failed on hosted portable run 48996661097. No criterion change; rerun pending. |
 | WIN-19-IDENTITY-CLI-01 | Implemented (criterion 19.6; CI pending) | Operator CLI exact-file pair selection, preview and expiring metadata-only consent for existing pinned identity/ACL native provider | Existing synthetic provider tests plus CLI preview and five denial cases. Native Windows and local SDK execution unrun. Criterion 19.7 remains open. |
@@ -2002,3 +2001,7 @@ Hosted [CI 48996661097](https://github.com/BlackWoodRiv/EnterpriseMachineInspect
 ### WIN-19-HASH-PAIR-01 delivery (2026-12-12)
 
 Implemented criterion 19.7 with separate exact-file content budgets for bounded double-pass SHA-256 and existing bounded parser outcome. Pinned local handles, length/timestamp/digest change detection, explicit missing/denied/unsupported evidence and digest/buffer zeroing. Eight synthetic assertions and CLI preview/denial cases added. No raw digests, paths, parser findings or contents exported in this mode. Double-read stability is not an immutable-file guarantee. Local SDK and native Windows execution unrun per owner direction; hosted CI pending. Module 19 implementation 7/7. Reservation released.
+
+### MOD09-ORIGIN-BOUNDS-02 delivery (2026-12-12)
+
+Freeze the approved service set before projection and reject inconsistent enumerated source counts without losing independent source evidence. Added three synthetic regression assertions for extra rows, missing rows and mismatched scope. Source reviewed; local SDK and Windows acceptance unrun; hosted CI pending. No new native collection or rubric credit. Reservation released.

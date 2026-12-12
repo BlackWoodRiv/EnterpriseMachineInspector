@@ -19,10 +19,21 @@ public static class ApprovedServiceOriginReport
     {
         const string guidance = "Supplied service-origin evidence only. No service access, trust verification, or identity disclosure.";
         if (scope == Guid.Empty || snapshot == Guid.Empty || from == default || asOf < from ||
-            services is not { Count: > 0 and <= MaxServices } || services.Any(service => service == Guid.Empty) ||
-            services.Distinct().Count() != services.Count)
+            services is null)
             return new(RunStatus.Skipped, guidance, [], "ServiceOriginScopeInvalid");
-        var approved = services.ToHashSet();
+        int serviceCount = services.Count;
+        if (serviceCount is <= 0 or > MaxServices)
+            return new(RunStatus.Skipped, guidance, [], "ServiceOriginScopeInvalid");
+        var approved = new HashSet<Guid>();
+        var frozenServices = new List<Guid>(serviceCount);
+        foreach (var service in services)
+        {
+            if (frozenServices.Count >= serviceCount || service == Guid.Empty || !approved.Add(service))
+                return new(RunStatus.Skipped, guidance, [], "ServiceOriginScopeInvalid");
+            frozenServices.Add(service);
+        }
+        if (frozenServices.Count != serviceCount)
+            return new(RunStatus.Skipped, guidance, [], "ServiceOriginScopeInvalid");
         var rows = new List<Observation>();
         var declared = Index(catalog);
         var publisher = Index(publishers);
@@ -30,9 +41,9 @@ public static class ApprovedServiceOriginReport
         var catalogStatuses = new HashSet<string>();
         var publisherStatuses = new HashSet<string>();
 
-        for (int i = 0; i < services.Count; i++)
+        for (int i = 0; i < frozenServices.Count; i++)
         {
-            var service = services[i];
+            var service = frozenServices[i];
             string entity = FormattableString.Invariant($"services.approvedOrigin:{i + 1}");
             var catalogClaim = Resolve(declared, service, _ => true);
             var publisherClaim = Resolve(publisher, service, p => Enum.IsDefined(p));
@@ -77,13 +88,17 @@ public static class ApprovedServiceOriginReport
         complete &= declared.ScopeRejected == 0 && declared.WindowRejected == 0 &&
             publisher.ScopeRejected == 0 && publisher.WindowRejected == 0;
         return new(complete ? RunStatus.Success : RunStatus.Partial, guidance, rows.AsReadOnly(),
-            declared.LimitExceeded || publisher.LimitExceeded ? "ServiceOriginEvidenceLimit" : null);
+            declared.LimitExceeded || publisher.LimitExceeded ? "ServiceOriginEvidenceLimit" :
+            declared.InvalidCardinality || publisher.InvalidCardinality ? "ServiceOriginEvidenceInvalid" : null);
 
         OriginSource<T> Index<T>(IReadOnlyList<SuppliedServiceOrigin<T>>? input) where T : struct
         {
             if (input is null)
                 return new(Missing: true);
-            if (input.Count > MaxRows)
+            int declaredCount = input.Count;
+            if (declaredCount < 0)
+                return new(InvalidCardinality: true);
+            if (declaredCount > MaxRows)
                 return new(LimitExceeded: true);
             var source = new OriginSource<T>();
             int seen = 0;
@@ -91,6 +106,8 @@ public static class ApprovedServiceOriginReport
             {
                 if (++seen > MaxRows)
                     return new(LimitExceeded: true);
+                if (seen > declaredCount)
+                    return new(InvalidCardinality: true);
                 if (row.Scope != scope || row.Snapshot != snapshot || !approved.Contains(row.Service))
                 {
                     source.ScopeRejected++;
@@ -109,19 +126,20 @@ public static class ApprovedServiceOriginReport
                 if (!claims.TryGetValue(key, out var previous) || row.CapturedAt > previous.CapturedAt)
                     claims[key] = row;
             }
-            return source;
+            return seen == declaredCount ? source : new(InvalidCardinality: true);
         }
 
         void AddSourceSummary<T>(string name, OriginSource<T> source, HashSet<string> states) where T : struct
         {
-            string status = source.LimitExceeded ? "OutsideSourceBudget" : source.Missing ? "NotSupplied" :
+            string status = source.LimitExceeded ? "OutsideSourceBudget" : source.InvalidCardinality ? "InvalidSourceCardinality" :
+                source.Missing ? "NotSupplied" :
                 source.ScopeRejected != 0 || source.WindowRejected != 0 ? "Partial" :
                 states.Count == 1 && states.Single() is "NotSupported" or "NotAccessible" or "NotCollected" ? states.Single() :
                 states.All(state => state is "Present" or "NotSupported") ? "Complete" : "Partial";
             Add(name + "SourceCoverage", status);
             if (source.LimitExceeded)
                 Add(name + "SourceLimit", "OutsideSourceBudget");
-            else if (!source.Missing)
+            else if (!source.Missing && !source.InvalidCardinality)
             {
                 Add(name + "ScopeRejectedCount", source.ScopeRejected, "count");
                 Add(name + "WindowRejectedCount", source.WindowRejected, "count");
@@ -138,6 +156,8 @@ public static class ApprovedServiceOriginReport
     {
         if (source.LimitExceeded)
             return ("OutsideSourceBudget", default);
+        if (source.InvalidCardinality)
+            return ("InvalidSourceCardinality", default);
         if (!source.Rows.TryGetValue(service, out var candidates))
             return (source.OutsideWindow.Contains(service) ? "OutsideCaptureWindow" : "NotCollected", default);
         if (candidates.Count != 1)
@@ -154,7 +174,7 @@ public static class ApprovedServiceOriginReport
         return (status, row);
     }
 
-    private sealed record OriginSource<T>(bool Missing = false, bool LimitExceeded = false) where T : struct
+    private sealed record OriginSource<T>(bool Missing = false, bool LimitExceeded = false, bool InvalidCardinality = false) where T : struct
     {
         public Dictionary<Guid, Dictionary<(ServiceOriginCoverage, T?), SuppliedServiceOrigin<T>>> Rows { get; } = new();
         public HashSet<Guid> OutsideWindow { get; } = [];
