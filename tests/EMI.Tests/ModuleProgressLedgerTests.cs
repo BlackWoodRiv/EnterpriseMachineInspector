@@ -65,7 +65,7 @@ internal static class ModuleProgressLedgerTests
         };
         check(moduleSlices.All(slice => definitions.Single(module => module.Id == slice.Module) is { } definition &&
             definition.Criteria.Count(criterion => criterion.EvidenceTask == slice.Evidence) == 1 &&
-            (slice.Module is "03" or "04" || definition.Criteria.Any(criterion => criterion.EvidenceTask is null)) &&
+            (slice.Module is "03" or "04" or "06" || definition.Criteria.Any(criterion => criterion.EvidenceTask is null)) &&
             definition.Validation != ModulePlatformValidation.WindowsComplete),
             "Exact verified subfeatures retain their evidence without claiming full Windows acceptance");
 
@@ -77,10 +77,10 @@ internal static class ModuleProgressLedgerTests
         var network = definitions.Single(item => item.Id == "06");
         check(network.Criteria.Count(item => item.EvidenceTask == "WIN-06K") == 1 &&
             network.Criteria.Count(item => item.EvidenceTask == "NET-06-CONFIG-IMPLEMENTATION-01") == 1 &&
-            network.Criteria.Count(item => item.EvidenceTask is null) == 1 &&
-            ModuleDeliveryProgress.Calculate(network) is { DeliveredCriteria: 7, TotalCriteria: 8,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
-            "Scoped proxy, VPN and Remote Desktop implementation does not complete endpoint ownership or native acceptance");
+            network.Criteria.Count(item => item.EvidenceTask == "NET-06-OWNERSHIP-IMPLEMENTATION-01") == 1 &&
+            ModuleDeliveryProgress.Calculate(network) is { DeliveredCriteria: 8, TotalCriteria: 8,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial },
+            "Scoped endpoint ownership and network declarations complete implementation, not native acceptance");
 
         var followupSlices = new (string Module, string Evidence)[]
         {
@@ -91,7 +91,7 @@ internal static class ModuleProgressLedgerTests
         };
         check(followupSlices.All(slice => definitions.Single(module => module.Id == slice.Module) is { } definition &&
             definition.Criteria.Count(criterion => criterion.EvidenceTask == slice.Evidence) == 1 &&
-            (slice.Module is "02" or "03" or "04" || definition.Criteria.Any(criterion => criterion.EvidenceTask is null)) &&
+            (slice.Module is "02" or "03" or "04" or "06" || definition.Criteria.Any(criterion => criterion.EvidenceTask is null)) &&
             definition.Validation != ModulePlatformValidation.WindowsComplete),
             "New implementation criteria cite exact evidence without closing Windows gates");
 

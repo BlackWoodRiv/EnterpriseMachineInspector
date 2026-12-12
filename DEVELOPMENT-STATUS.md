@@ -6,7 +6,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 CI passed. Module 03.10 CI passed. Module 04.6 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
 
-The [generated project status](docs/project-status.md) records **222/232 criteria (95.7%)**, **32/40 complete modules** and **10 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+The [generated project status](docs/project-status.md) records **223/232 criteria (96.1%)**, **33/40 complete modules** and **9 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
 - [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.
@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| NET-06-OWNERSHIP-IMPLEMENTATION-01 | Jarvis | 2026-12-12 19:06 | Network rubric, generated docs and rubric tests after ownership CI | Implementation credit only, no native acceptance claim |
 
 
 
@@ -79,6 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| NET-06-OWNERSHIP-IMPLEMENTATION-01 | Verified (implementation only) | Close 06.7 / W100-025 through approved passive owner counts per IPv4/IPv6 TCP/UDP table and wildcard, loopback and peer categories | Exact hosted development CI 49013765664 and companion checks passed; no PID, endpoints or network traffic. Module 06 is implementation-complete, while W100-026/028 native acceptance remains separate and open. |
 | DB-14-LOCAL-FILE-METADATA-01 | Implemented (CI pending; native provider not accepted) | Report observed presence and aggregate size for exact scoped database-file markers using attributes-only Windows handles | Named direct files only, separate missing/denied/unsupported/uncollected coverage, no raw paths or contents, no engine connections. Extension role is a hint, not an engine or app association; 14.4 and 14.5 remain open. |
 | PROC-10-IDENTITY-IMPLEMENTATION-01 | Verified (implementation only) | Close 10.8 / W100-037 for one explicitly approved local process: architecture and coarse owner class with independent denial | Initial chronology error fixed; hosted CI 49013580863 and the other two workflows passed. Native W100-038 and endpoint/ETW criterion 10.7 remain open; the production adapter was not exercised by synthetic scenarios. |
 | NET-06-OWNER-CATEGORIES-01 | Implemented (all three hosted workflows passed; native provider not accepted) | Report distinct local owner counts by observed binding and TCP peer category in each table | Deduplicate only within one approved snapshot table, zero not counted as owner. No IDs are retained in the report or used to resolve process names; categories overlap. Static checks completed and portable tests extended. |

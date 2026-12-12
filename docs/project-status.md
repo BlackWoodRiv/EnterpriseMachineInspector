@@ -1,9 +1,9 @@
 # Project status
 
-Ledger snapshot **2026-12-12 UTC** · SHA-256 `8fc9e28053d00aea2bb0841d57f83dceec25e9961ac1e18a73ce15d0d8ccecf3`
+Ledger snapshot **2026-12-12 UTC** · SHA-256 `54122b5ba3cfe7383a6f734fd04b1967c0bc42ba62edac9e64784c749a99003e`
 
-**Implementation coverage: 222/232 criteria (95.7%).**
-Modules: 32 complete, 8 partial, 0 not started, out of 40.
+**Implementation coverage: 223/232 criteria (96.1%).**
+Modules: 33 complete, 7 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -29,7 +29,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 03 | [Hardware](#module-03) | 12/12 (100%) | Complete | Scoped Windows |
 | 04 | [Storage](#module-04) | 9/9 (100%) | Complete | Scoped Windows |
 | 05 | [Windows users and groups](#module-05) | 5/5 (100%) | Complete | Scoped Windows |
-| 06 | [Network infrastructure](#module-06) | 7/8 (87%) | Partial | Scoped Windows |
+| 06 | [Network infrastructure](#module-06) | 8/8 (100%) | Complete | Scoped Windows |
 | 07 | [Windows Firewall](#module-07) | 5/5 (100%) | Complete | Scoped Windows |
 | 08 | [Installed software](#module-08) | 5/7 (71%) | Partial | Portable fixtures |
 | 09 | [Windows services](#module-09) | 8/9 (88%) | Partial | Scoped Windows |
@@ -141,7 +141,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-06F): Count observed local unicast families, adapter states and incomplete addressing coverage.
 - Delivered (WIN-06H): Separate observed DHCP modes and unavailable local IPv4 properties in the bounded adapter sample.
 - Delivered (WIN-06K): Report additional interface identity, protocol configuration, routes and neighbor evidence with source limitations.
-- Open: Report authorized local TCP and UDP endpoint ownership, distinguishing wildcard, loopback and remote peers.
+- Delivered (NET-06-OWNERSHIP-IMPLEMENTATION-01): Report authorized local TCP and UDP endpoint ownership, distinguishing wildcard, loopback and remote peers.
 - Delivered (NET-06-CONFIG-IMPLEMENTATION-01): Report optional local proxy, VPN, and remote-access configuration with an explicit read scope.
 
 ### Module 07
