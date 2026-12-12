@@ -29,7 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| ANALYSIS-V2-16 | ChatGPT | 2026-12-12 | src/EMI.Reporting/ProjectReview.cs, src/EMI.Reporting/ProjectFindingRecommendations.cs, tests/EMI.Tests/ReportDashboardTests.cs, docs/config-analysis-v2-status.md; shared DEVELOPMENT-STATUS.md | Other module-owned tasks may proceed |
+| ANALYSIS-V2-16 | ChatGPT | 2026-12-12 | src/EMI.Reporting/ProjectReview.cs, src/EMI.Reporting/ProjectFindingRecommendations.cs, tests/EMI.Tests/ReportDashboardTests.cs, tests/ReportDashboardBrowserSmoke.cjs (navigation fixture), docs/config-analysis-v2-status.md; shared DEVELOPMENT-STATUS.md | Other module-owned tasks may proceed |
 
 
 
