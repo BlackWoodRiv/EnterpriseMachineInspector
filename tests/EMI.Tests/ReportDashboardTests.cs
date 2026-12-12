@@ -316,6 +316,19 @@ internal static class ReportDashboardTests
                 check((productionFinding with { Outcome = "Commented" }).Priority == "Information" &&
                     (productionFinding with { Outcome = "SupplementalEvidence" }).Priority == "Review",
                     "Commented and supplemental evidence never inherits active production priority.");
+                foreach (var criterion in ConfigurationInference.Catalog)
+                {
+                    bool profile = criterion.Id.StartsWith("V", StringComparison.Ordinal);
+                    var finding = new ProjectFinding(criterion.Id, criterion.Description, "Synthetic evidence",
+                        profile ? "ProfileMismatch" : "SignalObserved");
+                    check(!string.IsNullOrWhiteSpace(finding.Recommendation) &&
+                        finding.Recommendation != "Compare this declaration with effective deployment settings before changing it." &&
+                        finding.Recommendation != "Check the expected type or range against the deployed application schema.",
+                        "Catalog recommendation exists for " + criterion.Id);
+                    check((finding with { Outcome = "Commented" }).Recommendation.Contains("do not establish active") &&
+                        (finding with { Outcome = "SupplementalEvidence" }).Recommendation.Contains("Confirm the source format"),
+                        "Evidence precedence for " + criterion.Id);
+                }
                 var reviewed = many.CreateSubdirectory("review-fixture");
                 var review = new ProjectReview(project, "CompletedWithinScope",
                     [new(@"D:\Fixture\A&B.json", "Evaluated", [new("J12", "Detailed errors enabled", "JSON") { Location = new(7, 3, "Utf8Byte") },
