@@ -415,6 +415,119 @@ public static class ConfigurationInference
         }
     }
 
+    // Java-style Properties logical lines: separators, escapes and continuations.
+    // Retain normalized structure only; never export the source keys or values.
+    internal static InferenceResult CheckPropertiesFile(ReadOnlyMemory<byte> bytes, bool projectFile = false)
+    {
+        int limit = projectFile ? ExplicitTextSelectionLimits.MaximumProjectFileBytes : ExplicitTextSelectionLimits.MaximumFileBytes;
+        var primary = CheckWithBound(InferenceInput.Text, bytes, limit);
+        if (primary.Coverage != "Evaluated") return primary;
+        string[] lines = DecodeText(bytes.Span).TrimStart('\uFEFF').ReplaceLineEndings("\n").Split('\n');
+        var comments = new string[lines.Length];
+        Array.Fill(comments, string.Empty);
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        int first = 0, duplicate = 0, unsupported = 0;
+        var logical = new StringBuilder();
+        for (int i = 0; i < lines.Length; i++)
+        {
+            int start = i + 1;
+            string line = lines[i].TrimStart(' ', '\t', '\f');
+            if (line.Length == 0) continue;
+            if (line[0] is '#' or '!')
+            {
+                comments[i] = "#" + line[1..];
+                continue;
+            }
+            logical.Clear();
+            while (true)
+            {
+                int slashes = 0;
+                for (int j = line.Length - 1; j >= 0 && line[j] == '\\'; j--) slashes++;
+                bool continued = (slashes & 1) != 0;
+                logical.Append(line.AsSpan(0, line.Length - (continued ? 1 : 0)));
+                if (!continued) break;
+                if (++i >= lines.Length)
+                {
+                    if (unsupported == 0) unsupported = start;
+                    break;
+                }
+                line = lines[i].TrimStart(' ', '\t', '\f');
+            }
+            string text = logical.ToString();
+            int split = 0;
+            while (split < text.Length)
+            {
+                char c = text[split];
+                if (c == '\\' && split + 1 < text.Length) { split += 2; continue; }
+                if (c is '=' or ':' or ' ' or '\t' or '\f') break;
+                split++;
+            }
+            int valueStart = split;
+            while (valueStart < text.Length && text[valueStart] is ' ' or '\t' or '\f') valueStart++;
+            if (valueStart < text.Length && text[valueStart] is '=' or ':') valueStart++;
+            while (valueStart < text.Length && text[valueStart] is ' ' or '\t' or '\f') valueStart++;
+            if (!TryPropertyEscapes(text.AsSpan(0, split), decode: true, out string key) ||
+                !TryPropertyEscapes(text.AsSpan(valueStart), decode: false, out _))
+            {
+                if (unsupported == 0) unsupported = start;
+                continue;
+            }
+            if (first == 0) first = start;
+            if (!keys.Add(key) && duplicate == 0) duplicate = start;
+        }
+        var findings = primary.Findings.Where(f => f.Id is not ("T08" or "T09") && f.Outcome != "Commented")
+            .Select(f => f with { Outcome = "SupplementalEvidence" }).ToList();
+        var commentIds = new HashSet<string>(StringComparer.Ordinal);
+        CheckTextComments(comments, (id, line) =>
+        {
+            if (!commentIds.Add(id)) return;
+            var criterion = Catalog.Single(c => c.Id == id);
+            findings.Add(new(id, criterion.Category, "Commented", criterion.Description)
+            { Basis = FormattableString.Invariant($"Properties comment at line {line}.") });
+        });
+        if (first != 0 || unsupported != 0)
+        {
+            int line = duplicate != 0 ? duplicate : unsupported != 0 ? unsupported : first;
+            findings.Add(new("T09", "Format hints",
+                duplicate != 0 ? "AmbiguousDeclaration" : unsupported != 0 ? "SupplementalEvidence" : "InferredFromStructure",
+                duplicate != 0 ? "Repeated Properties key; effective setting is uncertain." :
+                unsupported != 0 ? "Incomplete or invalid Properties escape sequence." : "Properties logical assignment recognized.")
+            { Basis = FormattableString.Invariant($"Properties structure at line {line}.") });
+        }
+        return primary with
+        {
+            Coverage = duplicate != 0 || unsupported != 0 ? "PartialCoverage" : primary.Coverage,
+            Findings = findings.AsReadOnly()
+        };
+    }
+
+    private static bool TryPropertyEscapes(ReadOnlySpan<char> text, bool decode, out string key)
+    {
+        key = string.Empty;
+        StringBuilder? result = decode ? new StringBuilder(text.Length) : null;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c == '\\')
+            {
+                if (++i >= text.Length) return false;
+                c = text[i];
+                if (c == 'u')
+                {
+                    if (i + 4 >= text.Length ||
+                        !ushort.TryParse(text.Slice(i + 1, 4), System.Globalization.NumberStyles.AllowHexSpecifier,
+                            System.Globalization.CultureInfo.InvariantCulture, out ushort code)) return false;
+                    c = (char)code;
+                    i += 4;
+                }
+                else c = c switch { 't' => '\t', 'n' => '\n', 'r' => '\r', 'f' => '\f', _ => c };
+            }
+            result?.Append(c);
+        }
+        if (result is not null) key = result.ToString();
+        return true;
+    }
+
     private static InferenceResult CheckWithBound(InferenceInput format, ReadOnlyMemory<byte> bytes, int maximumBytes)
     {
         if (!Enum.IsDefined(format)) throw new ArgumentOutOfRangeException(nameof(format));
