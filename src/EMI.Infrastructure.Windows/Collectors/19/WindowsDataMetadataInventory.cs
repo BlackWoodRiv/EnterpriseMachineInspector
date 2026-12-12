@@ -78,14 +78,21 @@ public static class WindowsDataMetadataInventory
     public static DataMetadataSummary Summarize(
         Func<string, int, CancellationToken, IEnumerable<WindowsDirectoryEntry>> enumerate,
         int maximumDepth, int maximumEntries, CancellationToken token = default,
-        Action<DataMetadataProgress>? progress = null)
+        Action<DataMetadataProgress>? progress = null,
+        TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(enumerate);
         if (maximumDepth is < 1 or > MaximumDepth || maximumEntries is < 1 or > MaximumEntries)
             throw new ArgumentOutOfRangeException(nameof(maximumEntries), "Expected bounded traversal limits.");
         int protectedCount = 0;
         int examinedCandidates = 0, omittedFiles = 0, saturatedWindows = 0;
-        var sample = WindowsFileTraversal.Walk((path, limit, ct) => Guarded(path, limit, ct), maximumDepth, maximumEntries, token, progress);
+        int denied = 0, missing = 0, ioFailure = 0;
+        var clock = timeProvider ?? TimeProvider.System;
+        long started = clock.GetTimestamp();
+        bool timeLimited = false;
+        bool Expired() => timeLimited |= clock.GetElapsedTime(started) >= TimeSpan.FromSeconds(MaximumTraversalSeconds);
+        var sample = WindowsFileTraversal.Walk((path, limit, ct) => Guarded(path, limit, ct),
+            maximumDepth, maximumEntries, token, progress, timeProvider: clock);
         int files = 0, folders = 0;
         var counts = new Dictionary<IisEntryPurpose, (int Files, int Folders)>();
         foreach (var row in sample.Entries)
@@ -99,7 +106,7 @@ public static class WindowsDataMetadataInventory
             else { files++; counts[purpose] = (fileCount + 1, folderCount); }
         }
 
-        return new(sample.ExaminedEntries, files, folders, sample.UnreadableDirectories,
+        return new(sample.ExaminedEntries, files, folders, sample.UnreadableDirectories + denied + missing + ioFailure,
             sample.RejectedNames - protectedCount, sample.ReparsePoints, protectedCount,
             sample.DepthLimitedDirectories, sample.EntryLimitReached || examinedCandidates == maximumEntries,
             Array.AsReadOnly(counts.OrderBy(pair => pair.Key)
@@ -108,39 +115,55 @@ public static class WindowsDataMetadataInventory
             CandidateEntriesExamined = examinedCandidates,
             KnownOmittedFileEntries = omittedFiles,
             SaturatedDirectoryCandidateWindows = saturatedWindows,
-            DeniedDirectories = sample.DeniedDirectories,
-            MissingDirectories = sample.MissingDirectories,
-            IoFailureDirectories = sample.IoFailureDirectories,
-            TimeLimitReached = sample.TimeLimitReached
+            DeniedDirectories = sample.DeniedDirectories + denied,
+            MissingDirectories = sample.MissingDirectories + missing,
+            IoFailureDirectories = sample.IoFailureDirectories + ioFailure,
+            TimeLimitReached = sample.TimeLimitReached || timeLimited
         };
 
         IEnumerable<FileTraversalEntry> Guarded(string relative, int walkerLimit, CancellationToken ct)
         {
             int cap = Math.Min(DirectoryCandidateBudget, Math.Min(walkerLimit, maximumEntries - examinedCandidates));
-            if (cap <= 0) yield break; // No more provider calls after exhausting the root's authorized budget.
+            if (cap <= 0 || Expired()) yield break; // No more provider calls after exhausting the root's authorized budget.
             var structural = new List<(FileTraversalEntry Entry, bool Protected)>();
             var candidates = new List<(FileTraversalEntry Entry, int Rank)>();
             int fetched = 0;
-            foreach (var entry in enumerate(relative, cap, ct).Take(cap))
+            try
             {
-                ct.ThrowIfCancellationRequested();
-                examinedCandidates++;
-                ++fetched;
-                bool directory = entry.Attributes.HasFlag(FileAttributes.Directory);
-                bool reparse = entry.Attributes.HasFlag(FileAttributes.ReparsePoint);
-                if (directory && IsProtected(entry.Name))
+                using var reader = enumerate(relative, cap, ct).GetEnumerator();
+                while (fetched < cap && !Expired())
                 {
-                    structural.Add((new(string.Empty, true), true)); // Keep the existing rejected-path sentinel.
-                }
-                else if (directory || reparse || !WindowsFileScope.IsSafeComponent(entry.Name))
-                {
-                    structural.Add((new(entry.Name, directory, reparse), false));
-                }
-                else
-                {
-                    candidates.Add((new(entry.Name, false), FilePriority(entry.Name)));
+                    ct.ThrowIfCancellationRequested();
+                    if (!reader.MoveNext()) break;
+                    ct.ThrowIfCancellationRequested();
+                    var entry = reader.Current;
+                    examinedCandidates++;
+                    ++fetched;
+                    bool directory = entry.Attributes.HasFlag(FileAttributes.Directory);
+                    bool reparse = entry.Attributes.HasFlag(FileAttributes.ReparsePoint);
+                    if (directory && IsProtected(entry.Name))
+                    {
+                        structural.Add((new(string.Empty, true), true)); // Keep the existing rejected-path sentinel.
+                    }
+                    else if (directory || reparse || !WindowsFileScope.IsSafeComponent(entry.Name))
+                    {
+                        structural.Add((new(entry.Name, directory, reparse), false));
+                    }
+                    else
+                    {
+                        candidates.Add((new(entry.Name, false), FilePriority(entry.Name)));
+                    }
                 }
             }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                // Preserve the observations already obtained from this bounded window.
+                if (ex is UnauthorizedAccessException or System.Security.SecurityException) denied++;
+                else if (ex is DirectoryNotFoundException or FileNotFoundException) missing++;
+                else ioFailure++;
+            }
+            ct.ThrowIfCancellationRequested();
+            Expired();
 
             // Equality is intentionally conservative: no extra read is allowed to prove end of directory.
             if (fetched == cap) saturatedWindows++;
