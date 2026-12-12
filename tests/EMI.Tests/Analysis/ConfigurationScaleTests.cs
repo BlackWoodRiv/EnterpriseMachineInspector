@@ -71,6 +71,32 @@ internal static class ConfigurationScaleTests
         var projectIni = ConfigurationInference.CheckIniExplicitFile(largerIni, projectFile: true);
         check(projectIni.Coverage == "Evaluated" && projectIni.Findings.Any(f => f.Id == "T09"),
             "Automatic project INI analysis accepts files beyond the former threshold.");
+        static InferenceResult Structure(string input, bool yaml) =>
+            ConfigurationInference.CheckStructuredTextFile(Encoding.UTF8.GetBytes(input), yaml);
+        var toml = Structure("[one]\nmode=true\n[two]\nmode=false", false);
+        check(toml.Coverage == "Evaluated" && toml.Findings.Any(f => f.Id == "T09" && f.Outcome == "InferredFromStructure"),
+            "TOML assignment names may repeat in different tables.");
+        var tomlDuplicate = Structure("[one]\nmode=true\nmode=false", false);
+        check(tomlDuplicate.Coverage == "PartialCoverage" && tomlDuplicate.Findings.Any(f => f.Id == "T09" &&
+            f.Outcome == "AmbiguousDeclaration" && f.Basis.Contains("line 3")), "TOML duplicate assignment is ambiguous.");
+        check(Structure("[one]\nmode=true\n[one]", false).Coverage == "PartialCoverage",
+            "TOML repeated table is partial coverage.");
+        check(Structure("items=[1, 2]", false).Coverage == "PartialCoverage",
+            "TOML arrays are outside the structural subset.");
+        var yaml = Structure("one:\n  mode: true\ntwo:\n  mode: false", true);
+        check(yaml.Coverage == "Evaluated" && yaml.Findings.Any(f => f.Id == "T09" && f.Outcome == "InferredFromStructure"),
+            "YAML indentation creates independent mapping scopes.");
+        var yamlDuplicate = Structure("one:\n  mode: true\n  mode: false", true);
+        check(yamlDuplicate.Coverage == "PartialCoverage" && yamlDuplicate.Findings.Any(f => f.Id == "T09" &&
+            f.Outcome == "AmbiguousDeclaration"), "YAML duplicate mapping key is ambiguous.");
+        check(Structure("one: true\n  mode: false", true).Coverage == "PartialCoverage",
+            "YAML scalar cannot introduce a nested mapping in this subset.");
+        check(Structure("one: |\n  mode: true", true).Coverage == "PartialCoverage",
+            "YAML block scalar is not treated as active configuration.");
+        check(Structure("# mode: true", true).Findings.All(f => f.Id != "T09"),
+            "YAML comments are not structural assignments.");
+        check(Structure("one: &anchor true", true).Coverage == "PartialCoverage",
+            "YAML anchors are not evaluated.");
         if (Environment.GetEnvironmentVariable("EMI_SCALE_RESULTS") == "1")
             Console.Error.WriteLine($"Configuration scale: {inspected} inputs, {stopwatch.ElapsedMilliseconds} ms, {GC.GetAllocatedBytesForCurrentThread() - allocated} allocated bytes.");
     }
