@@ -82,7 +82,7 @@ internal static class ConfigurationJson5
         {
             while (!End)
             {
-                if (char.IsWhiteSpace(Current) || Current == '\uFEFF') { index++; continue; }
+                if (Json5Whitespace(Current) || LineEnd(Current)) { index++; continue; }
                 SyncLines();
                 if (Current != '/' || index + 1 >= source.Length) return;
                 if (source[index + 1] == '/')
@@ -136,6 +136,11 @@ internal static class ConfigurationJson5
             }
         }
 
+        // ECMAScript whitespace is narrower than .NET's IsWhiteSpace (e.g. NEL).
+        private static bool Json5Whitespace(char c) =>
+            c is '\t' or '\v' or '\f' or '\uFEFF' ||
+            char.GetUnicodeCategory(c) == UnicodeCategory.SpaceSeparator;
+
         private static bool LineEnd(char c) => c is '\r' or '\n' or '\u2028' or '\u2029';
         private bool Take(char c)
         {
@@ -184,7 +189,7 @@ internal static class ConfigurationJson5
                 }
             }
             int start = index;
-            while (!End && !char.IsWhiteSpace(Current) && Current is not (',' or ']' or '}' or '/' or '\uFEFF'))
+            while (!End && !Json5Whitespace(Current) && !LineEnd(Current) && Current is not (',' or ']' or '}' or '/'))
             {
                 if (index - start >= 256) throw new BudgetExceeded();
                 index++;
@@ -280,8 +285,10 @@ internal static class ConfigurationJson5
 
         private char Hex(int count)
         {
-            if (count > source.Length - index ||
-                !ushort.TryParse(source.AsSpan(index, count), NumberStyles.AllowHexSpecifier,
+            if (count > source.Length - index) throw new FormatException();
+            for (int i = 0; i < count; i++)
+                if (!char.IsAsciiHexDigit(source[index + i])) throw new FormatException();
+            if (!ushort.TryParse(source.AsSpan(index, count), NumberStyles.AllowHexSpecifier,
                     CultureInfo.InvariantCulture, out ushort code)) throw new FormatException();
             index += count;
             return (char)code;
