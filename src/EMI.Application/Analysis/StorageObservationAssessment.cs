@@ -104,7 +104,8 @@ public static class StorageObservationAssessment
             ref DateTimeOffset observedAt)
         {
             if (seen || evidence.Source != DriveInfoSource || evidence.Unit != "bytes"
-                || evidence.EvidenceType != "Observed" || evidence.ObservedAtUtc == default)
+                || evidence.EvidenceType != "Observed" || evidence.ObservedAtUtc == default
+                || (reference is DateTimeOffset referenceTime && evidence.ObservedAtUtc > referenceTime))
             {
                 state = StorageSampleFreshness.Invalid;
                 seen = true;
@@ -117,7 +118,6 @@ public static class StorageObservationAssessment
                 bytes = count;
                 observedAt = evidence.ObservedAtUtc;
                 state = reference is not DateTimeOffset now ? StorageSampleFreshness.Fresh
-                    : evidence.ObservedAtUtc > now ? StorageSampleFreshness.Invalid
                     : now - evidence.ObservedAtUtc > maximumAge ? StorageSampleFreshness.Stale
                     : StorageSampleFreshness.Fresh;
                 return;

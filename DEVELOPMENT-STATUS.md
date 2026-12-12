@@ -29,7 +29,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| MOD04-STORAGE-TIME-01 | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/StorageObservationAssessment.cs, tests/EMI.Tests/StorageObservationAssessmentTests.cs; shared: DEVELOPMENT-STATUS.md | Other modules may proceed |
 
 
 
@@ -71,7 +70,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| MOD04-STORAGE-TIME-01 | In progress | Reject future-dated missing or inaccessible storage evidence | Portable evidence only; no native access or new rubric credit. |
+| MOD04-STORAGE-TIME-01 | Implemented; CI pending | Reject future-dated storage status declarations before classifying values | Three synthetic regression checks added. Local build/tests not run; no native acceptance or rubric credit. |
 | MOD03-CPU-CACHE-01 | Implemented; CI pending | Reject empty supplied CPU cache inventory as complete; preserve independent core and clock evidence | Three regression checks added to the CPU fixture. Build and tests not run locally; criterion 03.10 remains open. |
 | MOD04-STORAGE-FRESHNESS-01 | Implemented; CI pending | Separate stale capacity/free pairs from intrinsically invalid individual samples | Four regression assertions cover both stale directions, impossible individual values and fresh contradictions. Build/tests not run locally; no native access or new rubric credit. |
 | MOD03-DISPLAY-BOUND-01 | Implemented; CI pending | Distinguish over-budget supplied display and graphics evidence from missing evidence; preserve the independent valid source | Four regression assertions cover separate and simultaneous limits, exact boundary and absent inputs. Build/tests not run locally; 03.11 native acceptance remains open. |
@@ -1882,3 +1881,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-12 | ANALYSIS-V2-25 | Added bounded top-level TOML basic/literal multiline structural validation with supported escapes, continuation, closing delimiter checks, source-line preservation, 64-line/32 Ki-character limits and conservative suppression of line-oriented findings. Synthetic fixtures cover valid, malformed, duplicate, nested-unsupported and budget cases; `c28f7e47` isolates the internal character budget from the explicit-file limit. | Implementation and tests pushed; [CI 48962800430](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48962800430) passed; report review and dashboard checks also passed. No new I/O, value output or rubric credit. Local .NET SDK unavailable; reservation released. |
 | 2026-12-12 | ANALYSIS-V2-24 | Added bounded TOML dotted/quoted key parsing with normalized internal identities, table namespace conflict detection, and inline-table key-path validation. Added regression checks for equivalent escaped keys, implicit parent headers and scalar/table collisions. CI 1850, browser 511 and report review 556 verified ANALYSIS-V2-23. | Hosted [CI 48962102851](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48962102851) on `0b60cd46` passed the [portable build and tests](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48962102851/job/150593440562) and [Windows package smoke](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48962102851/job/150593440349). This is scoped fixture evidence, not full TOML or native project acceptance. Multiline strings, arrays of tables and remaining grammar coverage stay open. Reservation released. |
 | 2026-12-12 | MOD03-CPU-CACHE-01 | Corrected empty cache inventory coverage and added three synthetic regression assertions covering empty, unavailable and independent observations. | CI pending; no new native access, no rubric credit. Reservation released. |
+| 2026-12-12 | MOD04-STORAGE-TIME-01 | Applied reference-time validation to both numeric and unavailable storage observations. Added three synthetic tests for future-denied, future-missing and exact reference boundary. | CI pending; no new native access or rubric credit. Reservation released. |

@@ -88,6 +88,19 @@ internal static class StorageObservationAssessmentTests
             { Free: StorageSampleFreshness.Invalid, Health.Status: StorageCapacityStatus.InvalidEvidence },
             "A sample from the future is invalid and not classified as fresh");
 
+        check(Freshness(capacity, free with { Value = null, ValueStatus = "NotAccessible",
+            ObservedAtUtc = observedAt.AddMinutes(3) }) is
+            { Free: StorageSampleFreshness.Invalid, Health.Status: StorageCapacityStatus.InvalidEvidence },
+            "A future-dated access denial is invalid, not missing evidence");
+        check(Freshness(capacity with { Value = null, ValueStatus = "NotCollected",
+            ObservedAtUtc = observedAt.AddMinutes(3) }, free) is
+            { Capacity: StorageSampleFreshness.Invalid, Health.Status: StorageCapacityStatus.InvalidEvidence },
+            "A future-dated missing capacity declaration is invalid");
+        check(Freshness(capacity, free with { Value = null, ValueStatus = "NotAccessible",
+            ObservedAtUtc = observedAt.AddMinutes(2) }) is
+            { Free: StorageSampleFreshness.Missing, Health.Status: StorageCapacityStatus.Unknown },
+            "An inaccessible declaration at the reference instant remains missing");
+
         StorageFreshnessAssessment Timed(params Observation[] evidence) =>
             StorageObservationAssessment.AssessContemporaneous(volume, evidence, 20, 10,
                 observedAt.AddMinutes(2), TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(30));
