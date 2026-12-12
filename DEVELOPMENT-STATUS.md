@@ -991,6 +991,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | COORD-01A | Verified (coordination) | Reconcile completed Jarvis reservations restored by concurrent status edits | Keep other owners and active work; each cleared task independently confirmed |
 | APP-14A | Verified (portable) | Classify explicit database provider identifiers without parsing connection strings | Synthetic allowlisted provider labels only; no endpoints, credentials or connectivity |
 | IIS-11A | Verified (portable) | Summarize synthetic IIS site and app-pool relationship coverage by opaque IDs | Synthetic normalized labels; no IIS config reads, bindings or live inspection |
+| FS-19-HASH-TIME | In progress | Check supplied hash completion skew independently of capture skew | Portable fixtures only. |
 | FS-19D | Verified (portable) | Classify explicit bounded byte-prefix evidence for file type independently of extension | Synthetic prefixes for benign formats only; no filesystem or binaries |
 | CORE-03C | Verified (portable) | Evaluate cooperative budget preset limits for profile planning with no I/O | Explicit caller policies; not scheduler or hard timeout |
 | REP-03F | Verified (portable CLI) | Exercise review text export fail-closed behavior in the hosted synthetic CLI test | Synthetic reports; depends on REP-03E published CLI |
