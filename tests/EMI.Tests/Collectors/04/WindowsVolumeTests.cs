@@ -7,11 +7,83 @@ using EMI.Infrastructure.Windows.Collectors;
 
 internal static class WindowsVolumeTests
 {
+    private static async Task CheckNativeStorageLayoutAsync(Action<bool, string> check)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var key = Guid.NewGuid();
+        string path = @"\\?\Volume{" + key.ToString("D") + @"}\";
+        check(WindowsStorageLayout.VolumeKey(path) == key &&
+            WindowsStorageLayout.VolumeKey(@"C:\private") is null &&
+            WindowsStorageLayout.VolumeKeys(new[] { path, @"C:\", path }) is { Count: 1 },
+            "Only exact volume GUID roots are used as in-memory association keys");
+        check(WindowsStorageLayout.Offset(0UL) == 0 && WindowsStorageLayout.Offset("0") == 0 &&
+            WindowsStorageLayout.Offset(-1) is null && WindowsStorageLayout.VolumeKeys(new string[33]) is null,
+            "Zero offsets are valid, invalid offsets and over-budget path arrays remain unknown");
+
+        var disks = new WindowsCpuDimmInventory.Sample<WindowsStorageLayout.Disk>("Observed", [new(0, 1000, 2)]);
+        var partition = new WindowsStorageLayout.Partition(0, 1, 0, 400, [key]);
+        var parts = new WindowsCpuDimmInventory.Sample<WindowsStorageLayout.Partition>("Observed", [partition]);
+        var volumes = new WindowsCpuDimmInventory.Sample<WindowsStorageLayout.Volume>("Observed", [new(key)]);
+        IReadOnlyList<Observation> Project(WindowsCpuDimmInventory.Sample<WindowsStorageLayout.Disk> d,
+            WindowsCpuDimmInventory.Sample<WindowsStorageLayout.Partition> p,
+            WindowsCpuDimmInventory.Sample<WindowsStorageLayout.Volume> v) =>
+            WindowsStorageLayout.Project(d, p, v, now, now, now, default);
+        Observation Find(IReadOnlyList<Observation> rows, string entity, string field) =>
+            rows.Single(row => row.Entity == entity && row.Field == field);
+        const string entity = "storage:layout:partition:1";
+        var good = Project(disks, parts, volumes);
+        check(Find(good, "storage:layout:disk:1", "partitionStyle").Value is "GPT" &&
+            Find(good, entity, "diskAssociationState").Value is "Resolved" &&
+            Find(good, entity, "diskOrdinal").Value is 1 &&
+            Find(good, entity, "associatedVolumeOrdinals").Value is "1",
+            "A unique disk and fitting partition extent correlate with an exact observed volume");
+        check(good.All(row => !Convert.ToString(row.Value)!.Contains(key.ToString("D"), StringComparison.OrdinalIgnoreCase)) &&
+            good.All(row => row.Classification == DataClassification.Restricted),
+            "Raw correlation keys never enter report observations");
+        var denied = Project(new("AccessDenied", []), parts, volumes);
+        check(Find(denied, "storage:layout:disks", "observedRecordCount") is { Value: null, ValueStatus: "NotAccessible" } &&
+            Find(denied, entity, "diskAssociationState").Value is "PartialSource" &&
+            Find(denied, entity, "lengthBytes").Value is 400UL,
+            "Denied disk metadata does not discard observed partition extents or manufacture a link");
+        var duplicate = Project(new("Observed", [new(0, 1000, 2), new(0, 1000, 2)]), parts, volumes);
+        check(Find(duplicate, entity, "diskAssociationState").Value is "DiskNotUniquelyObserved" &&
+            duplicate.All(row => row.Field != "diskOrdinal"), "Duplicate disk keys cannot resolve an association");
+        var overlap = Project(disks, new("Observed", [partition, new(0, 2, 300, 400, [])]), volumes);
+        check(Find(overlap, entity, "diskAssociationState").Value is "OverlappingExtent" &&
+            overlap.All(row => row.Field != "diskOrdinal"), "Overlapping extents are not trusted as flat layout");
+        var invalid = Project(disks, new("Observed", [partition with { Offset = 999 }]), volumes);
+        check(Find(invalid, entity, "diskAssociationState").Value is "InvalidOrUnverifiedExtent",
+            "Extents cannot extend beyond the observed disk");
+        var missing = Project(disks, parts, new("Observed", []));
+        check(Find(missing, entity, "volumeAssociationState").Value is "IncompleteAssociations" &&
+            missing.All(row => row.Field != "associatedVolumeOrdinals"),
+            "Missing volumes do not produce guessed links");
+        var stale = WindowsStorageLayout.Project(disks, parts, volumes, now, now.AddMinutes(3), now, default);
+        check(Find(stale, entity, "diskAssociationState").Value is "OutsideComparisonWindow",
+            "Non-atomic samples outside the comparison window cannot establish links");
+        var bounded = Project(new("Observed", Enumerable.Repeat(new WindowsStorageLayout.Disk(0, 1000, 2),
+            WindowsCpuDimmInventory.MaximumRows + 1).ToArray()), parts, volumes);
+        check(Find(bounded, "storage:layout:disks", "inventoryCoverage").Value is "Partial" &&
+            bounded.Count(row => row.Field == "partitionStyle") == WindowsCpuDimmInventory.MaximumRows,
+            "Disk layout inventory retains explicit bounded coverage");
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+        bool cancelled = false;
+        try { WindowsStorageLayout.Project(disks, parts, volumes, now, now, now, cancel.Token); }
+        catch (OperationCanceledException) { cancelled = true; }
+        check(cancelled, "Layout projection observes cancellation");
+        var integrated = await new WindowsVolumeCollector(() => true, () => [], readLayout: _ => good).CollectAsync(default);
+        check(integrated.Observations.Any(row => row.Field == "associatedVolumeOrdinals") &&
+            integrated.Observations.Any(row => row.Field == "driveCandidateCoverage"),
+            "Native layout evidence integrates independently of existing drive-letter coverage");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedStorageTopology(check);
         CheckApprovedVolumeMounts(check);
         await CheckNativeVolumeMountsAsync(check);
+        await CheckNativeStorageLayoutAsync(check);
         await CheckScopedStorageScan(check);
         CheckApprovedVolumeProtection(check);
         CheckApprovedStorageActivity(check);

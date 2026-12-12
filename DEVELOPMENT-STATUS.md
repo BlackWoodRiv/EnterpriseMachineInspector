@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-04-LAYOUT-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/04/WindowsStorageLayout.cs, WindowsVolumeCollector.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared: DEVELOPMENT-STATUS.md | Other modules may proceed. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-04-LAYOUT-01 | In progress | Criterion 04.5: bounded local disk/partition/volume layout metadata and association projection | Portable fixtures; Windows acceptance separate; no storage changes. |
+| WIN-04-LAYOUT-01 | Implemented (partial criterion 04.5; CI pending) | Add bounded native MSFT_Disk, MSFT_Partition and MSFT_Volume metadata with report-local ordinal joins, extent validation, duplicate and overlap handling, independent source coverage and capture-window checks | Thirteen synthetic assertions added; local SDK unavailable. OS-visible disk layout does not establish physical backing associations on Storage Spaces/RAID or all volume types. Criterion remains open; no raw volume keys, disk handles or storage changes. |
 | WIN-03-COMPONENTS-01 | Implemented (criterion 03.11; CI pending) | Add independently bounded local GPU, monitor, PnP class, battery energy, ACPI thermal-zone and TPM specification/initial-state providers; aggregate power status already integrated | Eleven synthetic assertions added. Local SDK unavailable; Windows acceptance deferred. GPU RAM is a 32-bit provider declaration, not verified dedicated VRAM; thermal zones are not attributed to components, TPM initial state is not readiness, and no raw device identifiers or TPM operations are used. |
 | WIN-03-DISK-INVENTORY-01 | Implemented (criterion 03.12; CI pending) | Separate bounded native MSFT_PhysicalDisk and MSFT_Disk inventories with bus, virtual classification, size, media, health, independent coverage and explicit uncollected temperature | Nine synthetic assertions added; SDK unavailable locally. Provider-reported physical records are not proof of bare metal; no raw identifiers, per-disk reliability measurement, or device operations. Native acceptance deferred. |
 | WIN-01-LOCAL-CONTEXT-01 | Implemented (criterion 01.4; CI pending) | Current local coarse machine/account/session categories, interactive flag, process/OS architecture, culture/UI culture, time zone and offset. Independent error states, no raw identifiers or other-account enumeration | Eight synthetic regression assertions added; local SDK unavailable. Windows acceptance deferred; unknown account type is not inferred, session zero is not proof of service identity. |

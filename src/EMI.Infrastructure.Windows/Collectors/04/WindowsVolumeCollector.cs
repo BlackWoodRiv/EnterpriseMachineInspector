@@ -20,17 +20,20 @@ public sealed partial class WindowsVolumeCollector : ICollector
     private readonly Func<bool> isSupported;
     private readonly Func<IEnumerable<VolumeProbe>> enumerate;
     private readonly Func<CancellationToken, IReadOnlyList<Observation>> readVolumeMounts;
+    private readonly Func<CancellationToken, IReadOnlyList<Observation>> readLayout;
 
-    public WindowsVolumeCollector() : this(OperatingSystem.IsWindows, EnumerateDriveLetters, WindowsVolumeMountInventory.Read)
+    public WindowsVolumeCollector() : this(OperatingSystem.IsWindows, EnumerateDriveLetters, WindowsVolumeMountInventory.Read, WindowsStorageLayout.Read)
     {
     }
 
     internal WindowsVolumeCollector(Func<bool> isSupported, Func<IEnumerable<VolumeProbe>> enumerate,
-        Func<CancellationToken, IReadOnlyList<Observation>>? readVolumeMounts = null)
+        Func<CancellationToken, IReadOnlyList<Observation>>? readVolumeMounts = null,
+        Func<CancellationToken, IReadOnlyList<Observation>>? readLayout = null)
     {
         this.isSupported = isSupported;
         this.enumerate = enumerate;
         this.readVolumeMounts = readVolumeMounts ?? (_ => []);
+        this.readLayout = readLayout ?? (_ => []);
     }
 
     public CollectorDescriptor Descriptor { get; } = new("04", "Storage");
@@ -240,8 +243,10 @@ public sealed partial class WindowsVolumeCollector : ICollector
 
         cancellationToken.ThrowIfCancellationRequested();
         observations.AddRange(readVolumeMounts(cancellationToken));
+        cancellationToken.ThrowIfCancellationRequested();
+        observations.AddRange(readLayout(cancellationToken));
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Mapped drive letters and types are listed; fixed-root details and bounded local volume mount metadata are separate sources. No folder traversal or physical disk association.", observations));
+            "Mapped drive letters and types are listed; fixed-root details and bounded local volume mount metadata are separate sources. Bounded OS disk layout and volume path associations are separate evidence; no folder traversal or physical backing topology inference.", observations));
     }
 
     private static (List<VolumeProbe> Sampled, string Coverage) SampleDriveCandidates(
