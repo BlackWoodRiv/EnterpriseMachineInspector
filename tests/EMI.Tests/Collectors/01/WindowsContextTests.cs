@@ -117,9 +117,67 @@ internal static class WindowsContextTests
         public override DateTimeOffset GetUtcNow() => Utc;
     }
 
+    private static async Task CheckNativeMetadataAsync(Action<bool, string> check)
+    {
+        var now = DateTimeOffset.UtcNow;
+        check(WindowsLocalExecutionMetadata.MachineCategory("WinNT") == "Client" &&
+            WindowsLocalExecutionMetadata.MachineCategory("ServerNT") == "Server" &&
+            WindowsLocalExecutionMetadata.MachineCategory("LanmanNT") == "Server" &&
+            WindowsLocalExecutionMetadata.MachineCategory("unknown") is null,
+            "Machine role is derived from product type only");
+        check(WindowsLocalExecutionMetadata.AccountCategory(true, false, false) == "System" &&
+            WindowsLocalExecutionMetadata.AccountCategory(false, true, false) == "Service" &&
+            WindowsLocalExecutionMetadata.AccountCategory(false, false, true) == "Service" &&
+            WindowsLocalExecutionMetadata.AccountCategory(false, false, false) == "OtherAccount",
+            "Unclassified accounts are not inferred to be interactive users or service accounts");
+        check(WindowsLocalExecutionMetadata.SessionCategory(0, false) == "SessionZero" &&
+            WindowsLocalExecutionMetadata.SessionCategory(1, true) == "Interactive" &&
+            WindowsLocalExecutionMetadata.SessionCategory(2, false) == "NonInteractive" &&
+            WindowsLocalExecutionMetadata.SessionCategory(null, true) is null,
+            "Session zero does not establish service-account identity");
+        check(WindowsLocalExecutionMetadata.ArchitectureLabel(System.Runtime.InteropServices.Architecture.X64) == "X64" &&
+            WindowsLocalExecutionMetadata.ArchitectureLabel((System.Runtime.InteropServices.Architecture)99) is null &&
+            WindowsLocalExecutionMetadata.CultureLabel(System.Globalization.CultureInfo.InvariantCulture) == "Invariant",
+            "Unknown architecture and invariant culture are distinct");
+        var rows = WindowsLocalExecutionMetadata.Project(
+        [
+            new("machineCategory", "fixture", () => throw new UnauthorizedAccessException("private")),
+            new("accountCategory", "fixture", () => null),
+            new("sessionCategory", "fixture", () => throw new PlatformNotSupportedException()),
+            new("processArchitecture", "fixture", () => "X86"),
+            new("osArchitecture", "fixture", () => "X64"),
+            new("culture", "fixture", () => "fa-IR"),
+            new("timeZone", "fixture", () => throw new InvalidTimeZoneException()),
+            new("utcOffsetMinutes", "fixture", () => 210, "minutes")
+        ], now, default);
+        Observation Find(string name) => rows.Single(row => row.Field == name);
+        check(Find("machineCategory").ValueStatus == "NotAccessible" &&
+            Find("accountCategory").ValueStatus == "Unresolved" &&
+            Find("sessionCategory").ValueStatus == "NotSupported" &&
+            Find("timeZone").ValueStatus == "Unresolved",
+            "Metadata preserves independently denied, unsupported and unresolved fields");
+        check(Find("processArchitecture").Value is "X86" && Find("osArchitecture").Value is "X64" &&
+            Find("culture").Value is "fa-IR" &&
+            Find("utcOffsetMinutes") is { Value: 210, Unit: "minutes" } &&
+            rows.All(row => row.Classification == DataClassification.Restricted && row.ObservedAtUtc == now),
+            "Independent regional and architecture evidence retains scope and capture time");
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        bool observedCancellation = false;
+        try { WindowsLocalExecutionMetadata.Project([new("fixture", "fixture", () => throw new Exception())], now, cancelled.Token); }
+        catch (OperationCanceledException) { observedCancellation = true; }
+        check(observedCancellation, "Cancellation occurs before metadata reads");
+        var integrated = await new WindowsExecutionContextCollector(
+            () => new Context(15, false, false, 1, 0x2000, now), readMetadata: _ => rows).CollectAsync(default);
+        check(integrated.Observations.Any(row => row.Field == "culture" && Equals(row.Value, "fa-IR")) &&
+            integrated.Observations.Any(row => row.Field == "effectiveAdministrator" && Equals(row.Value, false)),
+            "Live execution collector retains token evidence alongside local context");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         await CheckScopedExecutionContextAsync(check);
+        await CheckNativeMetadataAsync(check);
         var time = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
 
         async Task<Dictionary<string, Observation>> Read(Context fixture)

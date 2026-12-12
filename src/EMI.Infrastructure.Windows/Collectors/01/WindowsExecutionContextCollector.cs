@@ -25,20 +25,23 @@ public sealed partial class WindowsExecutionContextCollector : ICollector
 
     private readonly Func<ContextSnapshot?> read;
     private readonly IReadOnlyList<CapabilityProbe> probes;
+    private readonly Func<CancellationToken, IReadOnlyList<Observation>> readMetadata;
 
     public WindowsExecutionContextCollector() : this(ReadContext,
     [
         new("registryRead", $@"Registry:HKLM\{RegistryProbePath}", ProbeRegistryRead),
         new("serviceEnumeration", "OpenSCManagerW(SC_MANAGER_ENUMERATE_SERVICE)", WindowsServiceCollector.ProbeEnumerationAccess),
         new("machineRootStoreRead", "X509Store:LocalMachine/Root", ProbeMachineRootStore)
-    ])
+    ], WindowsLocalExecutionMetadata.Read)
     {
     }
 
-    internal WindowsExecutionContextCollector(Func<ContextSnapshot?> read, IReadOnlyList<CapabilityProbe>? probes = null)
+    internal WindowsExecutionContextCollector(Func<ContextSnapshot?> read, IReadOnlyList<CapabilityProbe>? probes = null,
+        Func<CancellationToken, IReadOnlyList<Observation>>? readMetadata = null)
     {
         this.read = read;
         this.probes = probes ?? [];
+        this.readMetadata = readMetadata ?? (_ => []);
     }
 
     public CollectorDescriptor Descriptor { get; } = new("01", "Execution context");
@@ -81,6 +84,9 @@ public sealed partial class WindowsExecutionContextCollector : ICollector
                 context.IntegrityRid.HasValue ? "Unresolved" : "NotAccessible")
         };
 
+        cancellationToken.ThrowIfCancellationRequested();
+        observations.AddRange(readMetadata(cancellationToken));
+
         foreach (var probe in probes)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -89,7 +95,7 @@ public sealed partial class WindowsExecutionContextCollector : ICollector
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Current effective token and selected local read probes. A probe covers only the named resource and access.", observations));
+            "Current effective token, coarse local execution metadata and selected local read probes. A probe covers only the named resource and access.", observations));
 
         Observation Observed(string field, object? value, string source, string missingStatus = "NotAccessible") =>
             new("process", field, value, source, context.ObservedAtUtc,

@@ -14,7 +14,7 @@ public static class ModuleProgressCriteria01To20
                 new("Report token elevation type and integrity label, preserving unavailable evidence.", "WIN-01A"),
                 new("Report bounded read-only capability observations for the registry, SCM, and machine root store.", "WIN-01B"),
                 new("Document and verify normal versus elevated and service-account execution with no automatic elevation."),
-                new("Report allowed machine and account context, session, architecture, locale, and timezone."),
+                new("Report allowed machine and account context, session, architecture, locale, and timezone.", "WIN-01-LOCAL-CONTEXT-01"),
                 new("Show available and enabled privileges and output ACL context."),
                 new("Distinguish permission denial, unavailable platform capability, and required consent for supported collectors.", "MOD-G41")),
             new("02", ModulePlatformValidation.WindowsPartial,
