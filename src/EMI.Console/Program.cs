@@ -444,7 +444,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 display?.SetStage($"Checking text file {i + 1}/{selectedFiles.Count}...");
                 InferenceResult result;
                 WindowsExplicitDataText.Metadata? metadata;
-                try { result = WindowsExplicitDataText.Read(selectedFiles[i], cancellation.Token, out metadata); }
+                try { result = WindowsExplicitDataText.Read(selectedFiles[i], cancellation.Token, out metadata, projectFile: review is not null); }
                 catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { break; }
                 var file = selectedFiles[i];
                 review?.Files.Add(new(file.Root + "\\" + file.Name, result.Coverage,
