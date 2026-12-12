@@ -29,7 +29,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| ANALYSIS-V2-21 | ChatGPT | 2026-12-12 | ConfigurationJson5.cs, ConfigurationInference.cs, tests/EMI.Tests/Analysis/ConfigurationScaleTests.cs, docs/config-analysis-v2-status.md, docs/data-volume-metadata-inventory.md; shared DEVELOPMENT-STATUS.md | No scope or metadata changes |
 
 
 
@@ -88,8 +87,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-V2-01 | Verified (portable) | Precision and evidence for project settings | Preserve menu |
 | ANALYSIS-V2-02 | Verified (portable) | Separate JSON comments and incomplete settings from active declarations | Preserve menu |
 | ANALYSIS-V2-03 | Verified (portable) | XML and text comment context | Preserve menu |
-| ANALYSIS-V2-21 | In progress | Preserve JSON5 source line positions and fixed comment signals across normalization | Portable fixtures; native acceptance separate |
-| ANALYSIS-V2-20 | Implemented; CI pending | Add bounded static CONF/CNF section, directive and comment review with explicit dialect uncertainty | Portable fixtures; native acceptance separate |
+| ANALYSIS-V2-21 | Implemented; CI pending | Preserve JSON5 source line positions and fixed comment signals across normalization | Portable fixtures; native acceptance separate |
+| ANALYSIS-V2-20 | Verified (hosted portable and Windows smoke; CONF/CNF structural subset) | Add bounded static CONF/CNF section, directive and comment review with explicit dialect uncertainty | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-19 | Verified (hosted portable, Windows smoke and browser; static Dockerfile subset) | Add bounded read-only Dockerfile structural review and approved name recognition without building or executing content | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-18 | Verified (hosted portable, Windows smoke and browser; finite JSON5 subset) | Add bounded JSON5 configuration normalization, selection and synthetic fixtures | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-17 | Verified (hosted portable and Windows smoke; synthetic exact-size boundary) | Verify exact 100 MiB project byte boundary with synthetic JSON and reduce unnecessary text comment allocations | Portable fixtures; native and large-report acceptance separate |
@@ -1837,3 +1836,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-12 | ANALYSIS-V2-18 | Added bounded JSON5 data normalization, fixed-rule inference, approved selection and synthetic tests covering finite numeric extensions, strings, identifiers, arrays, duplicate declarations, malformed input and size/depth budgets. CI 1803 verified ANALYSIS-V2-17 exact synthetic 100 MiB boundary. | Implementation pushed; JSON5 CI pending. Non-finite values, source coordinates, comment findings and remaining grammar edge cases are not claimed complete; native reads and memory acceptance separate. Reservation released. |
 | 2026-12-12 | ANALYSIS-V2-19 | Added static Dockerfile stage/instruction, continuation, assignment and exec-array structural review with approved filename dispatch and synthetic fixtures. CI 1811, browser 492 and report review 537 verified JSON5 delivery. | Implementation pushed; Dockerfile CI pending. Custom frontend, flags, ONBUILD, heredocs and semantic build validation are not claimed complete; no execution or external I/O. Reservation released. |
 | 2026-12-12 | ANALYSIS-V2-20 | Added bounded CONF/CNF section, assignment, brace and angle block recognition with duplicate and unresolved syntax evidence. Retains generic checks as supplemental only and does not resolve includes. Added nine portable regression checks. CI 1820/1823, browser 497 and review 542 verified Dockerfile delivery. | Implementation pushed; CONF/CNF exact CI pending. Application-specific dialect and effective settings are not established. Reservation released. |
+| 2026-12-12 | ANALYSIS-V2-21 | Preserved JSON5 logical source lines across normalization and retained only canonical fixed J21/J22 comment signals. Source byte columns and ambiguous locations remain unknown. Added four regression checks and updated the existing location expectation. CI 1832 confirmed CONF/CNF structural delivery. | Implementation pushed; JSON5 line/comment CI pending. Remaining grammar and broader comment coverage stay open. Reservation released. |
