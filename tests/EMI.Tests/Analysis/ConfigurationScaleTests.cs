@@ -148,6 +148,27 @@ internal static class ConfigurationScaleTests
             "A double slash in YAML is not a comment delimiter.");
         check(Structure("mode=\"value # Debug=true\"", false).Findings.All(f => f.Id != "T16"),
             "A hash inside a TOML quoted value is not a comment.");
+        var jsonPosition = ConfigurationInference.CheckExplicitFile(InferenceInput.Json,
+            Encoding.UTF8.GetBytes("{\n  \"DetailedErrors\":true\n}")).Findings.Single(f => f.Id == "J12");
+        check(jsonPosition.Location is { Line: 2, Column: 3, ColumnUnit: "Utf8Byte" },
+            "JSON evidence points to the property in UTF-8 byte coordinates.");
+        var nestedPosition = ConfigurationInference.CheckExplicitFile(InferenceInput.Json,
+            Encoding.UTF8.GetBytes("{\"Logging\":{\"LogLevel\":{\n  \"Default\":\"Debug\"}}}")).Findings.Single(f => f.Id == "J01");
+        check(nestedPosition.Location is { Line: 2, Column: 3 }, "Nested JSON paths retain their property position.");
+        var duplicatePosition = ConfigurationInference.CheckExplicitFile(InferenceInput.Json,
+            Encoding.UTF8.GetBytes("{\"DetailedErrors\":true,\"DetailedErrors\":false}")).Findings.Single(f => f.Id == "J12");
+        check(duplicatePosition.Location is null, "Ambiguous JSON declarations have no single claimed location.");
+        var xmlPosition = ConfigurationInference.CheckExplicitFile(InferenceInput.Xml,
+            Encoding.UTF8.GetBytes("<configuration><system.web>\n<compilation debug=\"true\"/>\n</system.web></configuration>"))
+            .Findings.Single(f => f.Id == "X01");
+        check(xmlPosition.Location is { Line: 2, Column: > 0, ColumnUnit: "XmlReaderCharacter" },
+            "XML coordinates distinguish reader characters from UTF-8 bytes.");
+        var embeddedPosition = ConfigurationInference.CheckExplicitFile(InferenceInput.Text,
+            Encoding.UTF8.GetBytes("prefix\n{\n\"DetailedErrors\":true\n}\nsuffix")).Findings.Single(f => f.Id == "J12");
+        check(embeddedPosition.Location is { Line: 3, Column: null },
+            "Embedded normalized JSON is rebased to the original source line without a misleading byte column.");
+        check(Properties("one=1\none=2").Findings.Single(f => f.Id == "T09").Location is { Line: 2 },
+            "Properties duplicate evidence has a normalized logical-line position.");
         if (Environment.GetEnvironmentVariable("EMI_SCALE_RESULTS") == "1")
             Console.Error.WriteLine($"Configuration scale: {inspected} inputs, {stopwatch.ElapsedMilliseconds} ms, {GC.GetAllocatedBytesForCurrentThread() - allocated} allocated bytes.");
     }
