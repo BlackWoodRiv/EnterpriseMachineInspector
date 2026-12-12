@@ -161,7 +161,10 @@ resource usage (up to 16 containers), and the engine-default logging driver. It 
 container inspect data, environment variables, logs, mount paths or endpoint addresses, or invoke
 workload actions. No remote endpoint or executable discovery. Each request is limited to five seconds
 and 4 MiB; container/image sources are bounded to 256 rows. Unsupported engines and per-container
-logging overrides are not assessed. Windows/Docker runtime validation is separate.
+logging overrides are not assessed. Windows commit and private working set are reported separately
+from usage/limit counters; missing limits are not treated as zero and mixed shapes do not overwrite
+valid CPU evidence. See [Docker's memory statistics schema](https://docs.docker.com/reference/api/engine/version/v1.57/schemas/ContainerMemoryStats/).
+Windows/Docker runtime validation is separate.
 
 ### Platform security posture (module 22)
 

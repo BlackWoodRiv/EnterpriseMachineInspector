@@ -81,16 +81,37 @@ public sealed class ApprovedDockerInventoryCollector : ICollector
                 expired = true;
                 break;
             }
-            long? memory = IntegerField(ObjectField(stats.Body, "memory_stats"), "usage");
-            long? limit = IntegerField(ObjectField(stats.Body, "memory_stats"), "limit");
+            var memoryStats = ObjectField(stats.Body, "memory_stats");
+            long? memory = IntegerField(memoryStats, "usage");
+            long? limit = IntegerField(memoryStats, "limit");
+            long? privateWorkingSet = IntegerField(memoryStats, "privateworkingset");
+            long? commit = IntegerField(memoryStats, "commitbytes");
+            long? peakCommit = IntegerField(memoryStats, "commitpeakbytes");
             long? cpu = IntegerField(ObjectField(ObjectField(stats.Body, "cpu_stats"), "cpu_usage"), "total_usage");
             bool observed = stats.Coverage == "Observed";
-            bool validMemory = observed && memory is >= 0;
-            bool validLimit = observed && limit is > 0;
+            bool usageShape = ObjectField(memoryStats, "usage") is not null || ObjectField(memoryStats, "limit") is not null;
+            bool windowsShape = ObjectField(memoryStats, "privateworkingset") is not null ||
+                ObjectField(memoryStats, "commitbytes") is not null || ObjectField(memoryStats, "commitpeakbytes") is not null;
+            bool validMemory = observed && !windowsShape && memory is >= 0;
+            bool validLimit = observed && !windowsShape && limit is > 0;
+            bool validWorkingSet = observed && !usageShape && privateWorkingSet is >= 0;
+            bool validCommit = observed && !usageShape && commit is >= 0;
+            bool validPeak = observed && !usageShape && peakCommit is >= 0 &&
+                (!validCommit || peakCommit >= commit);
             bool validCpu = observed && cpu is >= 0;
-            bool complete = validMemory && validLimit && validCpu;
+            bool complete = validCpu && ((validMemory && validLimit) || (validWorkingSet && validCommit));
+            Add(entity, "reportedMemoryCounterShape", observed ? (usageShape, windowsShape) switch
+            {
+                (true, true) => "ConflictingCounterShapes",
+                (true, false) => "UsageAndLimitCounters",
+                (false, true) => "WindowsCommitAndWorkingSetCounters",
+                _ => "Unresolved"
+            } : null);
             Add(entity, "memoryUsageBytes", validMemory ? memory : null, "bytes");
             Add(entity, "reportedMemoryLimitBytes", validLimit ? limit : null, "bytes");
+            Add(entity, "privateWorkingSetBytes", validWorkingSet ? privateWorkingSet : null, "bytes");
+            Add(entity, "committedMemoryBytes", validCommit ? commit : null, "bytes");
+            Add(entity, "peakCommittedMemoryBytes", validPeak ? peakCommit : null, "bytes");
             Add(entity, "reportedCpuUsageCounter", validCpu ? cpu : null);
             Add(entity, "resourceUsageCoverage", observed && !complete ? "Partial" : stats.Coverage);
             attempted++;

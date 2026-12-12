@@ -121,6 +121,31 @@ internal static class LocalContainerEngineEvidenceTests
             incomplete.Observations.Any(r => r is { Field: "resourceSamplingCompleteCount", Value: 0 }) &&
             incomplete.Observations.Any(r => r is { Field: "reportedCpuUsageCounter", Value: 3L }),
             "Invalid memory counters do not certify a complete sample or erase valid CPU evidence");
+        var windows = await new ApprovedDockerInventoryCollector(now, clock,
+            (path, token) => path.EndsWith("/stats?stream=false&one-shot=true", StringComparison.Ordinal)
+                ? Task.FromResult(new ApprovedDockerInventoryCollector.Reply("Observed",
+                    JsonSerializer.SerializeToElement(new { memory_stats = new { privateworkingset = 0L,
+                        commitbytes = 11L, commitpeakbytes = 21L },
+                        cpu_stats = new { cpu_usage = new { total_usage = 3L } } })))
+                : Read(path, token), () => true).CollectAsync(default);
+        check(windows.Observations.Any(r => r is { Field: "privateWorkingSetBytes", Value: 0L }) &&
+            windows.Observations.Any(r => r is { Field: "committedMemoryBytes", Value: 11L }) &&
+            windows.Observations.Any(r => r is { Field: "peakCommittedMemoryBytes", Value: 21L }) &&
+            windows.Observations.Any(r => r is { Field: "reportedMemoryLimitBytes", Value: null }) &&
+            windows.Observations.Any(r => r is { Field: "resourceSamplingCompleteCount", Value: 1 }),
+            "Windows memory counters retain measured zero and do not invent a limit");
+        var conflicting = await new ApprovedDockerInventoryCollector(now, clock,
+            (path, token) => path.EndsWith("/stats?stream=false&one-shot=true", StringComparison.Ordinal)
+                ? Task.FromResult(new ApprovedDockerInventoryCollector.Reply("Observed",
+                    JsonSerializer.SerializeToElement(new { memory_stats = new { usage = 1L, limit = 2L,
+                        privateworkingset = 0L, commitbytes = 11L, commitpeakbytes = 21L },
+                        cpu_stats = new { cpu_usage = new { total_usage = 3L } } })))
+                : Read(path, token), () => true).CollectAsync(default);
+        check(conflicting.Observations.Any(r => r is { Field: "reportedMemoryCounterShape", Value: "ConflictingCounterShapes" }) &&
+            conflicting.Observations.Any(r => r is { Field: "memoryUsageBytes", Value: null }) &&
+            conflicting.Observations.Any(r => r is { Field: "committedMemoryBytes", Value: null }) &&
+            conflicting.Observations.Any(r => r is { Field: "reportedCpuUsageCounter", Value: 3L }),
+            "Mixed memory counter shapes are not merged and do not hide CPU evidence");
         var inaccessible = await new ApprovedDockerInventoryCollector(now, clock,
             (path, token) => path.EndsWith("/stats?stream=false&one-shot=true", StringComparison.Ordinal)
                 ? Task.FromResult(new ApprovedDockerInventoryCollector.Reply("NotAccessible"))

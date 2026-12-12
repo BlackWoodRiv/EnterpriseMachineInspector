@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| CT-29-WINDOWS-RESOURCE-STATS-01 | Jarvis | 2026-12-12 19:15 | Module 29 existing Docker stats projection, synthetic tests and docs | Same authorized GETs; add Windows counters with no fabricated limits |
 
 
 
@@ -79,8 +78,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| CT-29-WINDOWS-RESOURCE-STATS-01 | Implemented (CI pending; native provider not accepted) | Project Windows Docker private working set, commit and peak commit separately from usage and limit counters | Same existing opt-in GET scope; preserve valid CPU evidence, report zero vs missing independently, reject ambiguous mixed memory shapes. No limit fabricated; no criterion credit yet. |
 | DB-14-METADATA-IMPLEMENTATION-01 | Verified (implementation only) | Close 14.4 / W100-049 for approved local SQL Database Engine registration counts, exact database-file attributes, and declared application/file association | Evidence: 49014467527 SQL registration CI and 49014692891 portable association CI. No active engine or real usage inferred. Scoped native acceptance W100-050 and read-only catalog adapters 14.5 remain open. |
-| DB-14-FILE-APP-ASSOCIATION-01 | Implemented (CI pending; native provider not accepted) | Join bounded operator-declared application and provider slots to exact approved database-file observations | Report compatible/conflicting filename hints, observed unknown format and unobserved evidence separately; no raw identifiers, file contents or real runtime-use claim. Static checks completed, portable validation and CLI scenarios added. |
+| DB-14-FILE-APP-ASSOCIATION-01 | Implemented (all four hosted workflows passed; native provider not accepted) | Join bounded operator-declared application and provider slots to exact approved database-file observations | Report compatible/conflicting filename hints, observed unknown format and unobserved evidence separately; no raw identifiers, file contents or real runtime-use claim. Static checks completed, portable validation and CLI scenarios added. |
 | DB-14-SQL-REGISTRATION-01 | Implemented (all four hosted workflows passed; native provider not accepted) | Report SQL Server Database Engine registration entry counts in independent fixed 32-bit and 64-bit local views | No names or values queried; no active engine, availability, service or application relation inferred. Can compose with explicitly approved file metadata. Portable scenarios and static checks; 14.4/14.5 remain open. |
 | NET-06-OWNERSHIP-IMPLEMENTATION-01 | Verified (implementation only) | Close 06.7 / W100-025 through approved passive owner counts per IPv4/IPv6 TCP/UDP table and wildcard, loopback and peer categories | Exact hosted development CI 49013765664 and companion checks passed; no PID, endpoints or network traffic. Module 06 is implementation-complete, while W100-026/028 native acceptance remains separate and open. |
 | DB-14-LOCAL-FILE-METADATA-01 | Implemented (all four hosted workflows passed; native provider not accepted) | Report observed presence and aggregate size for exact scoped database-file markers using attributes-only Windows handles | Named direct files only, separate missing/denied/unsupported/uncollected coverage, no raw paths or contents, no engine connections. Extension role is a hint, not an engine or app association; 14.4 and 14.5 remain open. |
