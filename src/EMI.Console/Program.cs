@@ -40,6 +40,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --profile full --data-config-folder LOCAL_PROJECT_FOLDER --data-config-file EXACT_FILE --confirm-data-config-files
       emi inspect-config --format json|xml|text [--output EXISTING_LOCAL_DIRECTORY]
       emi inspect-config --list-rules
+      emi export-sbom --candidate-version VERSION --nuget-lock-stdin
       emi validate --report DIRECTORY
       emi validate-workbook --export DIRECTORY
       emi review --report DIRECTORY [--format json|coverage-csv|coverage-text|coverage-ndjson]
@@ -124,6 +125,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
 
     if (args[0] == "inspect-config")
         return await InspectConfigurationAsync(args);
+
+    if (args[0] == "export-sbom")
+        return await ExportSbomAsync(args);
 
     string command = args[0];
     var registry = new CollectorRegistry(WindowsInventory.CreateCollectors());
@@ -501,6 +505,46 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     {
         Console.CancelKeyPress -= handler;
     }
+}
+
+static async Task<int> ExportSbomAsync(string[] args)
+{
+    if (args is not ["export-sbom", "--candidate-version", var version, "--nuget-lock-stdin"] ||
+        !Console.IsInputRedirected || !NuGetLockSbom.IsCandidateVersion(version))
+        return InvalidArguments();
+
+    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+    var buffer = new byte[NuGetArtifactParser.MaximumBytes + 1];
+    try
+    {
+        using var input = Console.OpenStandardInput();
+        int received = 0;
+        while (received < buffer.Length)
+        {
+            int read = await input.ReadAsync(buffer.AsMemory(received), deadline.Token);
+            if (read == 0) break;
+            received += read;
+        }
+        var document = NuGetLockSbom.Export(buffer.AsMemory(0, received), version);
+        if (document is null)
+        {
+            Console.Error.WriteLine("Supplied NuGet lock evidence is invalid, unsupported, ambiguous or exceeds the budget.");
+            return 2;
+        }
+        Console.WriteLine(document);
+        return 0;
+    }
+    catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+    {
+        Console.Error.WriteLine("Supplied SBOM input deadline exceeded.");
+        return 2;
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+    {
+        Console.Error.WriteLine("Supplied SBOM input or output is unavailable.");
+        return 4;
+    }
+    finally { CryptographicOperations.ZeroMemory(buffer); }
 }
 
 static async Task<int> InspectConfigurationAsync(string[] args)
