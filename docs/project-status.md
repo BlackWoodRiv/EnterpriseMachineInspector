@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [2e6644f5](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/2e6644f5823abb28b96e5239525b5832fb918b73).
+Evidence snapshot: **2026-12-12 UTC** at [2b3b0e1c](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/2b3b0e1c7129a0925a3f39558af887680554d083).
 
-**Implementation coverage: 190/232 criteria (81.9%).**
-Modules: 19 complete, 21 partial, 0 not started, out of 40.
+**Implementation coverage: 191/232 criteria (82.3%).**
+Modules: 20 complete, 20 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -43,7 +43,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 17 | [Certificates and PKI](#module-17) | 10/10 (100%) | Complete | Scoped Windows |
 | 18 | [Windows event logs](#module-18) | 4/5 (80%) | Partial | Scoped Windows |
 | 19 | [File system](#module-19) | 4/7 (57%) | Partial | Scoped Windows |
-| 20 | [Scheduled tasks](#module-20) | 4/5 (80%) | Partial | Scoped Windows |
+| 20 | [Scheduled tasks](#module-20) | 5/5 (100%) | Complete | Scoped Windows |
 | 21 | [Startup](#module-21) | 4/4 (100%) | Complete | Scoped Windows |
 | 22 | [Security posture](#module-22) | 1/4 (25%) | Partial | Scoped Windows |
 | 23 | [Windows Update](#module-23) | 3/4 (75%) | Partial | Scoped Windows |
@@ -304,7 +304,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 **Scheduled tasks** · Scoped Windows
 
 - Delivered (WIN-20A): Read visible task names and states in the scheduler root and the two fixed Windows folders.
-- Open: Traverse additional authorized task folders within limits and preserve hidden or denied coverage.
+- Delivered (WIN-20-FOLDER-NATIVE-01): Traverse additional authorized task folders within limits and preserve hidden or denied coverage.
 - Delivered (WIN-20G): Report enabled state, supported triggers and next/last run and result evidence.
 - Delivered (WIN-20H): Report allowed principal, action, settings and ownership metadata without executing tasks.
 - Delivered (MOD-G57): Verify disabled and hidden tasks, and status interpretation independent of localization.
