@@ -1,4 +1,5 @@
 using System.Globalization;
+using EMI.Domain;
 using System.Text.Json;
 using System.Xml;
 
@@ -69,7 +70,7 @@ internal static partial class ConfigurationValues
                 string detail = ambiguous ? "Repeated setting. Verify the effective declaration." :
                     FormattableString.Invariant($"Line {state.Line}. Literal differs from the review profile.");
                 findings.Add(new(spec.Id, spec.Category, ambiguous ? "AmbiguousDeclaration" : "ProfileMismatch",
-                    spec.Criterion.Description) { Basis = detail });
+                    spec.Criterion.Description) { Basis = detail, Location = ambiguous || state.Line <= 0 || spec.Category == "Data handling" ? null : new ConfigurationEvidenceLocation(state.Line) });
             }
         }
 
