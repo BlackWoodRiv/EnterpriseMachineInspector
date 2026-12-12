@@ -59,6 +59,8 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 
 
+| MOD03-CPU-CLOCK-02 | ChatGPT | 2026-12-12 | src/EMI.Application/Analysis/HardwareCpuEvidenceReport.cs; tests/EMI.HardwareCpu.Fixtures/Program.cs; DEVELOPMENT-STATUS.md | Other modules may proceed |
+
 ## Wave H module-completion queue
 
 [Wave H](docs/module-completion-wave-h.md) tracks 60 new tasks across all 39 unfinished modules: 33 ready to begin, 12 dependent, 13 gated, and 2 requiring decisions. The existing [Wave G checkpoint](docs/module-completion-wave-g-open-gates.md) is 111/120 delivered. The [evidence rubric](docs/project-status.md) is 183/232 (78.9%). Wave H has thirty-two finished tasks, sixty-eight newly credited criteria, and eleven partials. Modules 05, 21, 24, 25, 30, 31 and 38 are rubric-complete with scoped Windows evidence; modules 32, 33, 34, 35, 36 and 40 are rubric-complete with portable evidence only. The [40-task direct queue](docs/module-development-wave-j.md) records twenty-two completed criteria and six portable slices. The [H11 hosted fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48338557820/job/148426284072) verified the disposable synthetic channel only; no live collector claim.
@@ -72,6 +74,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
 | MOD37-ACTIVATION-STATE-01 | Implemented; CI pending | Normalize all seven documented product license status codes and preserve unknown, denied, contradictory and independent channel evidence | 12 new synthetic assertions added; local SDK unavailable. No native provider, product keys, or rubric credit; 37.2 remains open. |
+| MOD03-CPU-CLOCK-02 | In progress | Preserve rejected CPU clock samples and valid clock interval evidence separately by measurement kind | Supplied samples only; no native clock or criterion credit. |
 | MOD04-STORAGE-TIME-01 | Implemented; CI pending | Reject future-dated storage status declarations before classifying values | Three synthetic regression checks added. Local build/tests not run; no native acceptance or rubric credit. |
 | MOD03-CPU-CACHE-01 | Implemented; CI pending | Reject empty supplied CPU cache inventory as complete; preserve independent core and clock evidence | Three regression checks added to the CPU fixture. Build and tests not run locally; criterion 03.10 remains open. |
 | MOD04-STORAGE-FRESHNESS-01 | Implemented; CI pending | Separate stale capacity/free pairs from intrinsically invalid individual samples | Four regression assertions cover both stale directions, impossible individual values and fresh contradictions. Build/tests not run locally; no native access or new rubric credit. |
