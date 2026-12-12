@@ -50,6 +50,7 @@ internal sealed class ScopedDataMetadataScan : ICollector
             {
                 Add("entryBudget", WindowsDataMetadataInventory.MaximumEntries, "entries");
                 Add("depthBudget", WindowsDataMetadataInventory.MaximumDepth, "levels");
+                Add("traversalTimeBudget", WindowsDataMetadataInventory.MaximumTraversalSeconds, "seconds");
                 Add("directoryCandidateBudget", WindowsDataMetadataInventory.DirectoryCandidateBudget, "entries");
                 Add("directoryRetainedFileBudget", WindowsDataMetadataInventory.DirectoryRetainedFileBudget, "files");
                 Add("candidateEntriesExamined", sample.CandidateEntriesExamined, "count");
@@ -59,6 +60,10 @@ internal sealed class ScopedDataMetadataScan : ICollector
                 Add("observedFileCount", sample.Files, "count");
                 Add("observedFolderCount", sample.Folders, "count");
                 Add("unreadableDirectoryCount", sample.UnreadableDirectories, "count");
+                Add("deniedDirectoryCount", sample.DeniedDirectories, "count");
+                Add("missingDirectoryCount", sample.MissingDirectories, "count");
+                Add("ioFailureDirectoryCount", sample.IoFailureDirectories, "count");
+                Add("traversalTimeLimitReached", sample.TimeLimitReached);
                 Add("rejectedNameCount", sample.RejectedNames, "count");
                 Add("skippedReparseEntryCount", sample.SkippedReparsePoints, "count");
                 Add("protectedEntryCount", sample.ProtectedEntries, "count");
