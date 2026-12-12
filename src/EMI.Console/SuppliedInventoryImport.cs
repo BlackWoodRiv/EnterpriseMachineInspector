@@ -112,11 +112,16 @@ internal static class SuppliedInventoryImport
                 var defaultLogging = ReadEnum<ScopedContainerLogging>(root, "defaultLogging");
                 var states = new List<SuppliedContainerState>();
                 var logging = new List<SuppliedContainerLoggingDeclaration>();
+                var resources = new List<SuppliedContainerMetadata>();
                 int index = 0;
                 foreach (var member in members.EnumerateArray())
                 {
                     token.ThrowIfCancellationRequested();
-                    RequireShape(member, ["state", "coverage", "logging", "declaration"]);
+                    bool hasResources = member.ValueKind == JsonValueKind.Object &&
+                        member.TryGetProperty("resourceLimits", out _);
+                    RequireShape(member, hasResources
+                        ? ["state", "coverage", "logging", "declaration", "resourceLimits"]
+                        : ["state", "coverage", "logging", "declaration"]);
                     var id = ids[index++];
                     states.Add(new(id, ReadEnum<ScopedContainerState>(member, "state")));
                     var coverage = ReadEnum<ContainerInventoryCoverage>(member, "coverage");
@@ -128,6 +133,20 @@ internal static class SuppliedInventoryImport
                         throw new FormatException("Contradictory logging evidence.");
                     logging.Add(new(id, coverage, category == ScopedContainerLogging.Unknown ? null : category)
                     { DeclarationKind = declaration });
+                    if (hasResources)
+                    {
+                        var resourceLimits = member.GetProperty("resourceLimits");
+                        if (resourceLimits.ValueKind != JsonValueKind.Null)
+                        {
+                            RequireShape(resourceLimits, ["cpuMillicores", "memoryBytes"]);
+                            var cpu = ReadPositiveLimit(resourceLimits, "cpuMillicores", 1_024_000L);
+                            var memory = ReadPositiveLimit(resourceLimits, "memoryBytes", 1L << 50);
+                            if (!cpu.HasValue && !memory.HasValue)
+                                throw new FormatException("At least one resource limit must be supplied.");
+                            resources.Add(new(id, (int?)cpu, memory,
+                                coverage == ContainerInventoryCoverage.Observed ? category : ScopedContainerLogging.Unknown));
+                        }
+                    }
                 }
                 SuppliedContainerCapture<T> Capture<T>(T evidence) => new(scope, snapshot, engine, captured, evidence);
                 bool hasTopology = root.TryGetProperty("topology", out var topology);
@@ -139,6 +158,8 @@ internal static class SuppliedInventoryImport
                 };
                 var evidence = new SuppliedContainerInputs(
                     Containers: Capture(new SuppliedContainerInventory(ContainerInventoryCoverage.Observed, states.AsReadOnly())),
+                    Metadata: resources.Count == 0 ? null : Capture(new SuppliedContainerMetadataInventory(
+                        ContainerInventoryCoverage.Observed, resources.AsReadOnly())),
                     EngineDefaultLogging: defaultLogging == ScopedContainerLogging.Unknown ? null : Capture(defaultLogging),
                     MemberLogging: Capture(new SuppliedContainerLoggingInventory(ContainerInventoryCoverage.Observed, logging.AsReadOnly())))
                 {
@@ -146,6 +167,16 @@ internal static class SuppliedInventoryImport
                     BindingCounts = hasTopology ? ReadTopology(topology.GetProperty("bindings"), "tcp", "udp", "other") : null
                 };
                 return new ScopedContainerInventoryCollector(approval, (_, _) => ValueTask.FromResult(evidence), clock);
+
+                static long? ReadPositiveLimit(JsonElement limits, string name, long maximum)
+                {
+                    var value = limits.GetProperty(name);
+                    if (value.ValueKind == JsonValueKind.Null) return null;
+                    if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt64(out long units) ||
+                        units < 1 || units > maximum)
+                        throw new FormatException("Invalid supplied resource limit.");
+                    return units;
+                }
 
                 SuppliedContainerCapture<SuppliedContainerTopologyCounts>? ReadTopology(JsonElement source,
                     string first, string second, string other)

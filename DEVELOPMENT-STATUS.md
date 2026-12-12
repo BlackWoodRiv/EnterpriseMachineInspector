@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| CT-29-RESOURCE-IMPORT-01 | Jarvis | 2026-12-12 18:19 | `SuppliedInventoryImport.cs`, `ConsoleMenuSmoke.py`, `README.md`; continuation after NET-06 delivery; recheck main before delivery | Module 29 supplied resource limits only |
 
 
 
@@ -79,6 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| CT-29-RESOURCE-IMPORT-01 | Implemented (CI pending) | Accept bounded optional supplied CPU and memory limit evidence for container members | Report only matched-member and evidence counts; preserve independent logging coverage and legacy input. CLI cases cover omitted, valid and over-limit inputs. Static checks passed; no engine query, actual usage, or criterion credit. |
 | NET-06-OFFLINE-CONFIG-01 | Implemented (CI pending) | Accept independent, categorical proxy, VPN profile and remote-access policy declarations through the supplied inventory command | Observed absence/disabled, denial, unsupported and omitted channels remain distinct. No endpoints, machine access, or criterion credit. CLI assertions added; diff and Python syntax checked, awaiting hosted execution. |
 | LOG-16-ARCHIVE-PROVENANCE-01 | Implemented (CI pending) | Match literal supplied NLog XML and JSON archive declarations independently of active log paths; distinguish relative hints, unresolved patterns and unrelated literals | Adds summary fields and two portable fixture cases. Static diff validation passed; hosted CI pending. No template expansion, file opens, or criterion credit. |
 | PKG04-CONTAINER-TOPOLOGY-01 | Implemented (CI pending) | Optional module 29 offline topology input with independently bounded mount-mode and transport-binding counts, including observed zero and denied coverage | Static checks passed; CLI fixtures test compatible old input, zero, denied, budget and private-field rejection. No live engine acquisition, host data or new criterion credit. |

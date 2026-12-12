@@ -801,6 +801,25 @@ def main():
     container_rows = json.loads(supplied_containers.stdout)["observations"]
     assert any(r["field"] == "loggingMemberDeclaredOverrideCount" and r["value"] == 1 for r in container_rows)
     assert any(r["field"] == "loggingMemberDeniedCount" and r["value"] == 1 for r in container_rows)
+    resources = {"cpuMillicores": 250, "memoryBytes": None}
+    second = {"cpuMillicores": None, "memoryBytes": 987654321}
+    resource_result = imported("29", {**container, "members": [
+        {**container["members"][0], "resourceLimits": resources},
+        {**container["members"][1], "resourceLimits": second}]})
+    assert resource_result.returncode == 0, resource_result.stderr
+    resource_rows = {r["field"]: r.get("value") for r in json.loads(resource_result.stdout)["observations"]}
+    assert resource_rows["cpuLimitEvidenceCount"] == 1 and resource_rows["memoryLimitEvidenceCount"] == 1
+    assert resource_rows["inventoryMatchedMetadataCount"] == 2 and resource_rows["loggingMemberDeniedCount"] == 1
+    assert "987654321" not in resource_result.stdout
+    assert not any(r["field"] == "cpuLimitEvidenceCount" for r in container_rows)
+    for invalid_limits in ({"cpuMillicores": 0, "memoryBytes": None},
+                           {"cpuMillicores": 1024001, "memoryBytes": None},
+                           {"cpuMillicores": None, "memoryBytes": 2 ** 50 + 1},
+                           {"cpuMillicores": None, "memoryBytes": None},
+                           {**resources, "mountPath": "PRIVATE_CANARY"}):
+        rejected = imported("29", {**container, "members": [
+            {**container["members"][0], "resourceLimits": invalid_limits}]})
+        assert rejected.returncode == 2 and not rejected.stdout and "PRIVATE_CANARY" not in rejected.stderr
     topology = {"mounts": {"coverage": "Observed", "readOnly": 2, "writable": 0, "unknown": 1},
                 "bindings": {"coverage": "AccessDenied", "tcp": None, "udp": None, "other": None}}
     assert not any(r["entity"] == "container.approvedMounts" for r in container_rows)
