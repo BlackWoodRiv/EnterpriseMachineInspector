@@ -335,7 +335,7 @@ public static class ConfigurationInference
         var levels = new Stack<(int Indent, int Scope)>();
         levels.Push((0, 0));
         int nextScope = 0, first = 0, duplicate = 0, unsupported = 0;
-        bool canNest = false, hasTomlMultiline = false;
+        bool canNest = false, hasTomlMultiline = false, hasYamlBlockScalar = false;
         for (int i = 0; i < lines.Length; i++)
         {
             string raw = lines[i];
@@ -387,7 +387,39 @@ public static class ConfigurationInference
             if (!yaml && (value.Contains("\"\"\"", StringComparison.Ordinal) ||
                 value.Contains("'''", StringComparison.Ordinal))) hasTomlMultiline = true;
             int declarationLine = i + 1;
-            if (!yaml && IsTomlMultiline(value))
+            if (yaml && value.Length != 0 && (value[0] is '|' or '>'))
+            {
+                hasYamlBlockScalar = true;
+                int comment = value.IndexOf('#');
+                if (comment >= 0 && (comment == 0 || !char.IsWhiteSpace(value[comment - 1])))
+                { unsupported = declarationLine; break; }
+                string indicator = (comment >= 0 ? value[..comment] : value).TrimEnd();
+                // Only implicit indentation and optional chomp markers are supported.
+                if (indicator is not ("|" or ">" or "|+" or "|-" or ">+" or ">-"))
+                { unsupported = declarationLine; break; }
+                int parentIndent = raw.Length - raw.TrimStart(' ').Length;
+                int contentIndent = -1;
+                int end = i;
+                int characters = 0;
+                for (int j = i + 1; j < lines.Length; j++)
+                {
+                    string body = lines[j];
+                    bool blank = body.AsSpan().Trim().IsEmpty;
+                    int indent = body.Length - body.TrimStart(' ').Length;
+                    if (!blank && indent <= parentIndent) break;
+                    if (body.Length > MaximumBytes - characters || j - i > 64)
+                    { unsupported = declarationLine; break; }
+                    if (blank) { characters += body.Length; end = j; continue; }
+                    if (contentIndent < 0) contentIndent = indent;
+                    if (indent < contentIndent) { unsupported = j + 1; break; }
+                    characters += body.Length;
+                    end = j;
+                }
+                if (unsupported != 0) break;
+                i = end;
+                nested = false;
+            }
+            else if (!yaml && IsTomlMultiline(value))
             {
                 hasTomlMultiline = true;
                 if (!TryReadTomlMultiline(lines, i, value, out int end))
@@ -433,7 +465,7 @@ public static class ConfigurationInference
         // Generic text matches are supplemental: nested or dialect-specific semantics are not established.
         // Line-oriented heuristics cannot distinguish multiline string contents from
         // declarations or comments. Withhold them rather than report misleading evidence.
-        var findings = primary.Findings.Where(f => !hasTomlMultiline && f.Id is not ("T08" or "T09"))
+        var findings = primary.Findings.Where(f => !hasTomlMultiline && !hasYamlBlockScalar && f.Id is not ("T08" or "T09"))
             .Select(f => f.Outcome == "Commented" ? f : f with { Outcome = "SupplementalEvidence" }).ToList();
         string format = yaml ? "YAML" : "TOML";
         if (first != 0 || duplicate != 0 || unsupported != 0)
@@ -1281,7 +1313,7 @@ public static class ConfigurationInference
                 if (block)
                 {
                     int end = line.IndexOf("*/", j, StringComparison.Ordinal);
-                    Inspect(line[j..(end < 0 ? line.Length : end)].TrimStart().TrimStart('*'), i + 1);
+                    Inspect(line.AsSpan(j, (end < 0 ? line.Length : end) - j).TrimStart().TrimStart('*'), i + 1);
                     if (end < 0) break;
                     block = false;
                     j = end + 1;
@@ -1311,7 +1343,7 @@ public static class ConfigurationInference
                     if (!hashCommentsOnly && j == 0 && c == '#' && (line.StartsWith("#Fields:", StringComparison.OrdinalIgnoreCase) ||
                         line.StartsWith("#Version:", StringComparison.OrdinalIgnoreCase) ||
                         line.StartsWith("#Software:", StringComparison.OrdinalIgnoreCase))) active.Append(line);
-                    else Inspect(line[(j + (slash ? 2 : 1))..], i + 1);
+                    else Inspect(line.AsSpan(j + (slash ? 2 : 1)), i + 1);
                     break;
                 }
                 active.Append(c);
@@ -1319,12 +1351,12 @@ public static class ConfigurationInference
             lines[i] = active.ToString().TrimEnd();
         }
 
-        void Inspect(string body, int lineNumber)
+        void Inspect(ReadOnlySpan<char> body, int lineNumber)
         {
-            int split = body.IndexOfAny(['=', ':']);
+            int split = body.IndexOfAny('=', ':');
             if (split <= 0) return;
-            var key = body.AsSpan(0, split).Trim();
-            var value = body.AsSpan(split + 1).Trim();
+            var key = body[..split].Trim();
+            var value = body[(split + 1)..].Trim();
             if (key.Equals("debug", StringComparison.OrdinalIgnoreCase) &&
                 value.Equals("true", StringComparison.OrdinalIgnoreCase)) record("T16", lineNumber);
             if (key.Equals("detailederrors", StringComparison.OrdinalIgnoreCase) &&
