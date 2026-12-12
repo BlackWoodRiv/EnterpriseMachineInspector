@@ -39,6 +39,8 @@ public sealed partial class WindowsDriverCollector : ICollector
         {
             new("localDrivers", "observedDriverCount", snapshot.Services.Count, Source, snapshot.ObservedAtUtc, "count")
         };
+        var packages = packageEvidence is null ? null :
+            IndexPackages(packageEvidence, observations, snapshot.ObservedAtUtc, cancellationToken);
         var signed = signedDriverEvidence is null ? null :
             IndexSignedDrivers(signedDriverEvidence, observations, snapshot.ObservedAtUtc, cancellationToken);
         int supportedTypeCount = 0;
@@ -63,8 +65,16 @@ public sealed partial class WindowsDriverCollector : ICollector
             observations.Add(new Observation(entity, "stateCode", driver.State, Source, snapshot.ObservedAtUtc));
             observations.Add(new Observation(entity, "state", state, Source, snapshot.ObservedAtUtc,
                 ValueStatus: state is null ? "Unresolved" : "Present"));
-            if (packageEvidence?.TryGetValue(driver.Name, out var supplied) == true && supplied is not null)
-                AddPackageEvidence(observations, entity, supplied, snapshot.ObservedAtUtc);
+            if (packages?.TryGetValue(driver.Name, out var supplied) == true)
+            {
+                if (supplied.Conflicting)
+                {
+                    observations.Add(new(entity, "driverPackageMatch", "Conflicting",
+                        "Supplied normalized driver package declaration", snapshot.ObservedAtUtc,
+                        EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+                }
+                else AddPackageEvidence(observations, entity, supplied.Metadata, snapshot.ObservedAtUtc);
+            }
             if (signed is not null)
             {
                 signed.TryGetValue(driver.Name, out var match);
@@ -86,6 +96,40 @@ public sealed partial class WindowsDriverCollector : ICollector
             coverage += " Independently supplied signed-driver declaration evidence.";
         return Task.FromResult(new Collection(RunStatus.Partial, coverage,
             observations, snapshot.Truncated ? "DriverEnumerationLimit" : null));
+    }
+
+    internal const int MaximumPackageRows = 256;
+    private sealed record PackageMatch(DriverPackageEvidence Metadata, bool Conflicting = false);
+
+    private static Dictionary<string, PackageMatch>? IndexPackages(
+        IReadOnlyDictionary<string, DriverPackageEvidence> evidence, List<Observation> output,
+        DateTimeOffset observedAt, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        const string provenance = "Supplied normalized driver package declaration";
+        if (evidence.Count > MaximumPackageRows) return Finish("LimitExceeded", null);
+        var index = new Dictionary<string, PackageMatch>(StringComparer.OrdinalIgnoreCase);
+        int examined = 0;
+        foreach (var (name, metadata) in evidence)
+        {
+            token.ThrowIfCancellationRequested();
+            if (++examined > MaximumPackageRows) return Finish("LimitExceeded", null);
+            if (name is not { Length: > 0 and <= 256 } || name != name.Trim() ||
+                name.Any(char.IsControl) || name.IndexOfAny(['/', '\\']) >= 0 || metadata is null)
+                return Finish("InvalidEvidence", null);
+            if (!index.TryGetValue(name, out var prior))
+                index.Add(name, new(metadata));
+            else if (prior.Metadata != metadata)
+                index[name] = prior with { Conflicting = true };
+        }
+        return Finish(index.Values.Any(x => x.Conflicting) ? "Conflicting" : "Supplied", index);
+
+        Dictionary<string, PackageMatch>? Finish(string status, Dictionary<string, PackageMatch>? result)
+        {
+            output.Add(new("localDrivers:coverage", "driverPackageSampleStatus", status, provenance,
+                observedAt, EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+            return result;
+        }
     }
 
     private static void AddPackageEvidence(List<Observation> output, string entity,
