@@ -320,13 +320,13 @@ public static class ConfigurationInference
         var primary = CheckWithBound(InferenceInput.Text, bytes, limit, hashCommentsOnly: true, hashRequiresBoundary: yaml);
         if (primary.Coverage != "Evaluated") return primary;
         var lines = DecodeText(bytes.Span).TrimStart('\uFEFF').ReplaceLineEndings("\n").Split('\n');
-        var tables = new HashSet<string>(StringComparer.Ordinal);
+        var tomlRoot = new ConfigurationTomlKeys.Node();
+        var tomlTable = tomlRoot;
         var keys = new HashSet<string>(StringComparer.Ordinal);
         var levels = new Stack<(int Indent, int Scope)>();
         levels.Push((0, 0));
         int nextScope = 0, first = 0, duplicate = 0, unsupported = 0;
         bool canNest = false;
-        string table = string.Empty;
         for (int i = 0; i < lines.Length; i++)
         {
             string raw = lines[i];
@@ -334,20 +334,32 @@ public static class ConfigurationInference
             if (line.Length == 0 || line.StartsWith('#')) continue;
             if (!yaml && line.StartsWith('['))
             {
-                int end = line.IndexOf(']');
-                if (end <= 1 || !CommentOrEmpty(line[(end + 1)..]) ||
-                    !line[1..end].Split('.').All(BareKey))
+                int position = 1;
+                if (!ConfigurationTomlKeys.Read(line, ref position, ']', out var header) ||
+                    !CommentOrEmpty(line[position..]))
                 { unsupported = i + 1; break; }
-                table = line[1..end];
-                if (!tables.Add(table)) { duplicate = i + 1; break; }
+                if (!tomlRoot.Header(header, out tomlTable)) { duplicate = i + 1; break; }
                 continue;
             }
-            int separator = line.IndexOf(yaml ? ':' : '=');
-            if (separator <= 0 || !BareKey(line[..separator].TrimEnd()) ||
-                yaml && separator + 1 < line.Length && !char.IsWhiteSpace(line[separator + 1]))
-            { unsupported = i + 1; break; }
-            string key = line[..separator].TrimEnd();
-            string value = line[(separator + 1)..].TrimStart();
+            int positionAfterKey;
+            string key = string.Empty;
+            string[] tomlKey = [];
+            if (yaml)
+            {
+                int separator = line.IndexOf(':');
+                if (separator <= 0 || !BareKey(line[..separator].TrimEnd()) ||
+                    separator + 1 < line.Length && !char.IsWhiteSpace(line[separator + 1]))
+                { unsupported = i + 1; break; }
+                key = line[..separator].TrimEnd();
+                positionAfterKey = separator + 1;
+            }
+            else
+            {
+                positionAfterKey = 0;
+                if (!ConfigurationTomlKeys.Read(line, ref positionAfterKey, '=', out tomlKey))
+                { unsupported = i + 1; break; }
+            }
+            string value = line[positionAfterKey..].TrimStart();
             bool nested = yaml && CommentOrEmpty(value);
             int declarationLine = i + 1;
             if (!nested && !(yaml ? SimpleScalar(value, true) : ConfigurationTomlScalar.IsSupported(value)))
@@ -356,7 +368,7 @@ public static class ConfigurationInference
                 { unsupported = declarationLine; break; }
                 i = end;
             }
-            string scope = table;
+            string scope = string.Empty;
             if (yaml)
             {
                 int indent = raw.Length - raw.TrimStart(' ').Length;
@@ -375,7 +387,8 @@ public static class ConfigurationInference
                 scope = levels.Peek().Scope.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
             if (first == 0) first = declarationLine;
-            if (!keys.Add(scope + "\0" + key)) { duplicate = declarationLine; break; }
+            if (yaml ? !keys.Add(scope + "\0" + key) : !tomlTable.Assignment(tomlKey))
+            { duplicate = declarationLine; break; }
         }
 
         // Generic text matches are supplemental: nested or dialect-specific semantics are not established.
