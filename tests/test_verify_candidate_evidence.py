@@ -36,9 +36,11 @@ class CandidateEvidenceTests(unittest.TestCase):
         self.manifest.write_bytes(result.stdout)
 
     def verify(self, names=("fixture.exe", "components.json"), *,
-               manifest="checksums.json", components="components.json", version="0.1.0"):
+               manifest="checksums.json", components="components.json", version="0.1.0",
+               inventory_schema=None):
+        profile = [] if inventory_schema is None else ["--inventory-schema", str(inventory_schema)]
         return self.tool("verify_candidate_evidence", "--directory", str(self.directory),
-                         "--manifest", manifest, "--components", components, "--candidate-version", version, *names)
+                         "--manifest", manifest, "--components", components, "--candidate-version", version, *profile, *names)
 
     def rejected(self, result, code=1):
         self.assertEqual(result.returncode, code)
@@ -53,6 +55,52 @@ class CandidateEvidenceTests(unittest.TestCase):
         self.assertEqual(json.loads(verified.stdout), {"verified_artifacts": 2, "component_records": 1,
                                                        "scope": "checksum-and-component-evidence-only"})
         self.assertEqual(before, {p.name: (p.stat().st_mtime_ns, p.read_bytes()) for p in self.directory.iterdir()})
+
+    def write_v2(self, packages=None):
+        if packages is None:
+            packages = [
+                {"id": "test.library", "version": "1.0.0", "relationships": ["direct"],
+                 "license": {"status": "declared", "id": "MIT"}},
+                {"id": "unknown.library", "version": "2.0.0", "relationships": ["transitive"],
+                 "license": {"status": "access-denied"}},
+            ]
+        generated = self.tool("export_candidate_components", "--candidate-version", "0.1.0",
+                              data=json.dumps({"schema_version": 2, "packages": packages}).encode())
+        self.assertEqual(generated.returncode, 0)
+        self.components.write_bytes(generated.stdout)
+        self.update_manifest()
+        return json.loads(generated.stdout)
+
+    def test_version_two_end_to_end_and_explicit_profile(self):
+        self.rejected(self.verify(inventory_schema=2))
+        self.write_v2()
+        for profile in (None, 2):
+            verified = self.verify(inventory_schema=profile)
+            self.assertEqual(verified.returncode, 0, verified.stderr)
+            self.assertEqual(json.loads(verified.stdout)["component_records"], 2)
+        self.rejected(self.verify(inventory_schema=1))
+        self.write_v2([])
+        verified = self.verify(inventory_schema=2)
+        self.assertEqual(verified.returncode, 0, verified.stderr)
+        self.assertEqual(json.loads(verified.stdout)["component_records"], 0)
+
+    def test_version_two_rejects_tampered_coverage_even_with_updated_manifest(self):
+        original = self.write_v2()
+        mutations = (
+            lambda doc: doc["metadata"]["properties"][2].update(value="99"),
+            lambda doc: doc["components"][0]["properties"][1].update(value="verified-edges"),
+            lambda doc: doc["components"][1].update(licenses=[{"license": {"id": "MIT"}}]),
+            lambda doc: doc["components"][0]["licenses"][0]["license"].update(name="invented"),
+            lambda doc: doc.update(dependencies=[{"ref": "emi:candidate", "dependsOn": ["dangling"]}]),
+            lambda doc: doc["components"][0].update(extra="unexpected"),
+        )
+        for mutate in mutations:
+            with self.subTest(mutation=mutate):
+                changed = json.loads(json.dumps(original))
+                mutate(changed)
+                self.components.write_text(json.dumps(changed), encoding="utf-8")
+                self.update_manifest()
+                self.rejected(self.verify(inventory_schema=2))
 
     def test_exact_artifact_set_and_components_membership(self):
         self.rejected(self.verify(names=("components.json",)))
