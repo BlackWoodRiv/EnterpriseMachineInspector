@@ -62,7 +62,7 @@ internal static class ConfigurationTomlScalar
     // Repeated or conflicting keys make coverage incomplete, not successful.
     private static bool ReadInlineTable(string text, ref int p, int depth)
     {
-        int start = p++;
+        p++;
         var keys = new ConfigurationTomlKeys.Node();
         SkipSpace(text, ref p);
         if (p < text.Length && text[p] == '}') { p++; return true; }
@@ -71,8 +71,7 @@ internal static class ConfigurationTomlScalar
             if (!ConfigurationTomlKeys.Read(text, ref p, '=', out var key) ||
                 !keys.Assignment(key)) return false;
             if (!ReadValue(text, ref p, depth + 1)) return false;
-            // TOML 1.0 inline tables must be on one line.
-            if (text.AsSpan(start, p - start).IndexOfAny('\r', '\n') >= 0) return false;
+            // Newlines inside a value are permitted; separators remain horizontal-only.
             SkipSpace(text, ref p);
             if (p == text.Length) return false;
             if (text[p] == '}') { p++; return true; }
@@ -120,7 +119,10 @@ internal static class ConfigurationTomlScalar
     {
         char quote = text[p++];
         if (p + 1 < text.Length && text[p] == quote && text[p + 1] == quote)
-            return false; // Multiline strings require a separate grammar.
+        {
+            p += 2;
+            return ReadMultiline(text, ref p, quote);
+        }
         while (p < text.Length)
         {
             char c = text[p++];
@@ -128,6 +130,49 @@ internal static class ConfigurationTomlScalar
             if (c < ' ' && c != '\t' || c == '\u007f') return false;
             if (quote == '\'' || c != '\\') continue;
             if (p == text.Length) return false;
+            c = text[p++];
+            if (c is 'b' or 't' or 'n' or 'f' or 'r' or '"' or '\\') continue;
+            int digits = c == 'u' ? 4 : c == 'U' ? 8 : 0;
+            if (digits == 0 || digits > text.Length - p ||
+                !uint.TryParse(text.AsSpan(p, digits), NumberStyles.AllowHexSpecifier,
+                    CultureInfo.InvariantCulture, out uint code) ||
+                code > 0x10ffff || code is >= 0xd800 and <= 0xdfff) return false;
+            p += digits;
+        }
+        return false;
+    }
+
+    private static bool ReadMultiline(string text, ref int p, char quote)
+    {
+        int start = p, lines = 1;
+        while (p < text.Length)
+        {
+            if (p - start >= 32 * 1024 || lines > 64) return false;
+            char c = text[p++];
+            if (c == quote)
+            {
+                int run = 1;
+                while (p < text.Length && text[p] == quote) { p++; run++; }
+                if (run >= 3) return run <= 5 && p - start <= 32 * 1024;
+                continue;
+            }
+            if (c == '\n') { lines++; continue; }
+            if (c == '\r')
+            {
+                if (p == text.Length || text[p++] != '\n') return false;
+                lines++;
+                continue;
+            }
+            if (c < ' ' && c != '\t' || c == '\u007f') return false;
+            if (quote == '\'' || c != '\\') continue;
+            if (p == text.Length) return false;
+            int next = p;
+            SkipSpace(text, ref next);
+            if (next < text.Length && text[next] is '\n' or '\r')
+            {
+                p = next;
+                continue; // The following iteration validates and counts the newline.
+            }
             c = text[p++];
             if (c is 'b' or 't' or 'n' or 'f' or 'r' or '"' or '\\') continue;
             int digits = c == 'u' ? 4 : c == 'U' ? 8 : 0;
