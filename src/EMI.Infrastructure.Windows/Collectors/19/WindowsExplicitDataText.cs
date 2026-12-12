@@ -10,6 +10,11 @@ public static class WindowsExplicitDataText
     public const int MaximumFolders = ExplicitTextSelectionLimits.MaximumFolders;
     public sealed record Selection(string Root, string Name, InferenceInput Format);
 
+    internal static bool IsDockerfileName(string name) =>
+        name.Equals("Dockerfile", StringComparison.OrdinalIgnoreCase) ||
+        name.StartsWith("Dockerfile.", StringComparison.OrdinalIgnoreCase) ||
+        Path.GetExtension(name).Equals(".dockerfile", StringComparison.OrdinalIgnoreCase);
+
     public static bool TrySelect(string path, IReadOnlyList<string> roots, out Selection? selected)
     {
         selected = null;
@@ -20,7 +25,7 @@ public static class WindowsExplicitDataText
         string name = full[(split + 1)..];
         if (root.Length <= 3 || !roots.Contains(root, StringComparer.Ordinal) || name.StartsWith('.'))
             return false; // Exact, immediate child of an explicitly selected folder, never a drive root.
-        InferenceInput? format = Path.GetExtension(name).ToLowerInvariant() switch
+        InferenceInput? format = IsDockerfileName(name) ? InferenceInput.Text : Path.GetExtension(name).ToLowerInvariant() switch
         {
             ".json" or ".jsonc" or ".json5" => InferenceInput.Json,
             ".xml" or ".config" or ".csproj" or ".targets" or ".props" => InferenceInput.Xml,
@@ -71,6 +76,8 @@ public static class WindowsExplicitDataText
             int start = bytes.Span.StartsWith(new byte[] { 0xef, 0xbb, 0xbf }) ? 3 : 0;
             if (bytes.Span[start..].StartsWith("%PDF-"u8)) return Failure("UnsupportedFormat");
             token.ThrowIfCancellationRequested();
+            if (IsDockerfileName(selected.Name))
+                return ConfigurationInference.CheckDockerfile(bytes, projectFile);
             if (Path.GetExtension(selected.Name).Equals(".json5", StringComparison.OrdinalIgnoreCase))
                 return ConfigurationInference.CheckJson5File(bytes, projectFile);
             if (selected.Format == InferenceInput.Text)
