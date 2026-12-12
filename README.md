@@ -218,3 +218,13 @@ The read stops at 10,000 rows, a ten-second polling budget or approval expiry.
 Counts after interruption are lower bounds. Only an exhausted empty cursor reports zero.
 Even exhaustion does not establish retention, so a successful read yields partial coverage
 (exit 1). Invalid combinations return 2. Profiles and other modules cannot share this approval.
+
+### Explicit application log-source metadata
+
+Preview one explicitly selected local file without accessing it:
+
+```powershell
+emi scan --module 16 --log-source-folder 'D:\SyntheticApp' --log-source-file 'synthetic.log' --log-source-kind rolled --confirm-log-source-metadata --dry-run
+```
+
+Remove `--dry-run` to request attributes-only inspection on Windows. The source category (configured, framework, or rolled) is operator supplied; this does not verify active logging or discover other files. The report contains restricted aggregate counts, not paths or content. Approval expires after two minutes.

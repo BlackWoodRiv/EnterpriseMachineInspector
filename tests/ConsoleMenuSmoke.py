@@ -461,6 +461,24 @@ def main():
         [*identity, "--data-root", r"D:\ProjectA", "--confirm-data-metadata"]):
         assert subprocess.run([*command, *invalid], capture_output=True, timeout=10).returncode == 2
 
+    log_source = ["scan", "--module", "16", "--log-source-folder", r"D:\EMI-Synthetic",
+                  "--log-source-file", "synthetic.log", "--log-source-kind", "rolled",
+                  "--confirm-log-source-metadata"]
+    preview = subprocess.run([*command, *log_source, "--dry-run"], capture_output=True, text=True, timeout=10)
+    assert preview.returncode == 0
+    scope = json.loads(preview.stdout)["logSourceMetadata"]
+    assert scope["exactFiles"] == 1 and scope["category"] == "Rolled" and scope["localOnly"] and scope["readOnly"]
+    assert not scope["contentReads"] and not scope["directoryDiscovery"] and not scope["rawPaths"]
+    assert "EMI-Synthetic" not in preview.stdout and "synthetic.log" not in preview.stdout
+    for invalid in (
+        [item for item in log_source if item != "--confirm-log-source-metadata"],
+        ["02" if item == "16" else item for item in log_source],
+        [r"..\outside.log" if item == "synthetic.log" else item for item in log_source],
+        ["unknown" if item == "rolled" else item for item in log_source],
+        [*log_source, "--confirm-log-source-metadata"],
+    ):
+        assert subprocess.run([*command, *invalid, "--dry-run"], capture_output=True, timeout=10).returncode == 2
+
     docker = ["scan", "--module", "29", "--confirm-local-docker"]
     docker_plan = subprocess.run([*command, *docker, "--dry-run"], capture_output=True, text=True, timeout=10)
     assert docker_plan.returncode == 0

@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
-| LOG-16-CLI-01 | Jarvis | 2026-12-12 | src/EMI.Console/Program.cs; src/EMI.Console/ScopedLogSourceScan.cs; tests/ConsoleMenuSmoke.py; README.md; DEVELOPMENT-STATUS.md | Independent modules may proceed. |
 
 
 
@@ -79,7 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| LOG-16-CLI-01 | In progress | CLI opt-in exact log metadata scan and no-I/O dry-run preview | No content reads, directory discovery or profile-wide consent. |
+| LOG-16-CLI-01 | Implemented (CI pending) | Module 16 exact-file metadata CLI, explicit category and confirmation, no-I/O preview and scanner registration | CLI smoke preview plus five rejection cases; local SDK unrun; automatic discovery remains open for criterion 16.4. |
 | FIX-16-CONTRACT-LAYER-01 | Implemented (CI rerun pending) | Move shared source approval and declaration contracts to Domain; retain manifest in Application and native provider in Infrastructure | [Hosted build failure](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48999139208) CS0234/CS0246 addressed without adding a project dependency. |
 | LOG-16-EXACT-METADATA-01 | Implemented (CI pending) | Exact operator-mapped local log source attributes provider using pinned Windows handles and separate one-item module-16 metadata consent | Six portable assertions; SDK and native Windows unrun; automatic source discovery and CLI integration remain open for 16.4. |
 | MOD29-STATS-COVERAGE-02 | Implemented (CI pending) | Separate attempted and complete Docker resource samples; reject negative counters and incomplete coverage | Two portable regression assertions; local SDK and Windows unrun; no new API access or criterion credit. |
@@ -2031,3 +2030,7 @@ Implemented the concrete local attributes-only provider for an explicitly mapped
 ### FIX-16-CONTRACT-LAYER-01 delivery (2026-12-12)
 
 Hosted CI on `250688c4` failed compilation because Infrastructure does not reference Application. Moved the shared immutable source contracts to Domain, which is already referenced via Abstractions. The manifest algorithm, provider behavior and existing regression assertions are unchanged. No new dependency or criterion credit. Local SDK unrun; hosted rerun pending. Reservation released.
+
+### LOG-16-CLI-01 delivery (2026-12-12)
+
+Connected the exact log-source metadata provider to the standard module-16 CLI using a separate explicit confirmation and two-minute consent. Dry-run is lexical only, outputs no resource path, and rejects invalid category, traversal, missing or duplicate consent, and incompatible module. Added smoke tests and README usage. Local SDK and Windows unrun; hosted CI pending. No automatic discovery or content access; criterion 16.4 remains open. Reservation released.
