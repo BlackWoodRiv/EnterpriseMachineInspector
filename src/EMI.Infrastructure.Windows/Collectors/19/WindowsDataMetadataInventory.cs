@@ -13,8 +13,12 @@ public sealed record DataMetadataSummary(int Examined, int Files, int Folders, i
     public int CandidateEntriesExamined { get; init; }
     public int KnownOmittedFileEntries { get; init; }
     public int SaturatedDirectoryCandidateWindows { get; init; }
+    public int DeniedDirectories { get; init; }
+    public int MissingDirectories { get; init; }
+    public int IoFailureDirectories { get; init; }
+    public bool TimeLimitReached { get; init; }
 
-    public bool CoverageLimited => KnownOmittedFileEntries != 0 || SaturatedDirectoryCandidateWindows != 0 || EntryLimitReached || UnreadableDirectories != 0 || RejectedNames != 0 ||
+    public bool CoverageLimited => TimeLimitReached || KnownOmittedFileEntries != 0 || SaturatedDirectoryCandidateWindows != 0 || EntryLimitReached || UnreadableDirectories != 0 || RejectedNames != 0 ||
         SkippedReparsePoints != 0 || ProtectedEntries != 0 || DepthLimitedDirectories != 0;
 }
 
@@ -24,6 +28,7 @@ public static class WindowsDataMetadataInventory
     public const int MaximumRoots = 4;
     public const int MaximumEntries = 20_000;
     public const int MaximumDepth = 12;
+    public const int MaximumTraversalSeconds = WindowsFileTraversal.MaximumTraversalSeconds;
     public const int DirectoryCandidateBudget = 256;
     public const int DirectoryRetainedFileBudget = 64;
 
@@ -102,7 +107,11 @@ public static class WindowsDataMetadataInventory
         {
             CandidateEntriesExamined = examinedCandidates,
             KnownOmittedFileEntries = omittedFiles,
-            SaturatedDirectoryCandidateWindows = saturatedWindows
+            SaturatedDirectoryCandidateWindows = saturatedWindows,
+            DeniedDirectories = sample.DeniedDirectories,
+            MissingDirectories = sample.MissingDirectories,
+            IoFailureDirectories = sample.IoFailureDirectories,
+            TimeLimitReached = sample.TimeLimitReached
         };
 
         IEnumerable<FileTraversalEntry> Guarded(string relative, int walkerLimit, CancellationToken ct)
