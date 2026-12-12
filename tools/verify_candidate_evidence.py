@@ -66,35 +66,68 @@ def capture_small_entry(root, name, maximum):
     return data
 
 
-def verify_component_bytes(data, version):
-    """Accept the exact REL-05C evidence shape, not general CycloneDX documents."""
+def verify_component_bytes(data, version, expected_inventory_schema=None):
+    """Accept only the canonical EMI evidence profiles, not general CycloneDX."""
+    if len(data) > MAX_COMPONENT_BYTES:
+        raise ValueError("Component evidence byte limit exceeded")
     parsed = json.loads(data.decode("utf-8-sig"), object_pairs_hook=unique_object,
                         parse_constant=reject_constant)
     if not isinstance(parsed, dict) or type(parsed.get("version")) is not int:
         raise ValueError("Invalid component evidence format")
     components = parsed.get("components")
+    metadata = parsed.get("metadata")
     if not isinstance(components, list) or len(components) > MAX_PACKAGE_ENTRIES:
         raise ValueError("Invalid component list")
+    if not isinstance(metadata, dict):
+        raise ValueError("Invalid component metadata")
+    properties = metadata.get("properties")
+    if not isinstance(properties, list):
+        raise ValueError("Invalid metadata properties")
+    # The canonical v2 metadata contains the five aggregate license counts,
+    # including when there are no components. Exact reconstruction below
+    # verifies their names, values, order and all other output fields.
+    schema = 2 if any(isinstance(prop, dict) and
+                      isinstance(prop.get("name"), str) and
+                      prop["name"].startswith("emi:license:") for prop in properties) else 1
+    if expected_inventory_schema is not None and schema != expected_inventory_schema:
+        raise EvidenceMismatch("Component evidence profile does not match expected inventory schema")
+
     packages = []
     for component in components:
         if not isinstance(component, dict):
             raise ValueError("Invalid component")
         properties = component.get("properties")
-        if not isinstance(properties, list) or len(properties) != 1 or not isinstance(properties[0], dict):
+        expected_count = 4 if schema == 2 else 1
+        if (not isinstance(properties, list) or len(properties) != expected_count or
+                any(not isinstance(prop, dict) for prop in properties)):
             raise ValueError("Invalid component properties")
         relation = properties[0].get("value")
         if not isinstance(relation, str):
             raise ValueError("Invalid component relationship")
-        packages.append({"id": component.get("name"), "version": component.get("version"),
-                         "relationships": relation.split(",")})
+        package = {"id": component.get("name"), "version": component.get("version"),
+                   "relationships": relation.split(",")}
+        if schema == 2:
+            status = properties[2].get("value")
+            evidence = {"status": status}
+            if status == "declared":
+                licenses = component.get("licenses")
+                if (not isinstance(licenses, list) or len(licenses) != 1 or
+                        not isinstance(licenses[0], dict) or
+                        not isinstance(licenses[0].get("license"), dict)):
+                    raise ValueError("Invalid declared license")
+                evidence["id"] = licenses[0]["license"].get("id")
+            elif "licenses" in component:
+                raise EvidenceMismatch("License claim contradicts supplied coverage")
+            package["license"] = evidence
+        packages.append(package)
 
-    canonical = component_evidence({"schema_version": 1, "packages": packages}, version)
+    canonical = component_evidence({"schema_version": schema, "packages": packages}, version)
     if parsed != canonical:
         raise EvidenceMismatch("Component evidence does not match canonical shape or candidate version")
     return len(components)
 
 
-def verify_candidate(directory, manifest_name, component_name, version, names):
+def verify_candidate(directory, manifest_name, component_name, version, names, expected_inventory_schema=None):
     require_candidate_version(version)
     names = safe_names(names)
     safe_names([manifest_name, component_name])
@@ -115,7 +148,7 @@ def verify_candidate(directory, manifest_name, component_name, version, names):
                 actual = {"name": name, "size": len(data), "sha256": sha256(data).hexdigest()}
                 if actual != expected:
                     raise EvidenceMismatch("Component file does not match its checksum record")
-                component_count = verify_component_bytes(data, version)
+                component_count = verify_component_bytes(data, version, expected_inventory_schema)
             else:
                 actual = hash_entry(root, name, min(MAX_FILE_BYTES, expected["size"] + 1))
                 if actual != expected:
@@ -131,10 +164,13 @@ def main():
     parser.add_argument("--manifest", required=True, help="Checksum manifest basename in the directory")
     parser.add_argument("--components", required=True, help="CycloneDX component evidence basename")
     parser.add_argument("--candidate-version", required=True, help="Expected candidate SemVer")
+    parser.add_argument("--inventory-schema", type=int, choices=(1, 2),
+                        help="Require a specific EMI inventory profile; default detects canonical profile")
     parser.add_argument("names", metavar="NAME", nargs="+", help="Exact artifact names, including component evidence")
     args = parser.parse_args()
     try:
-        result = verify_candidate(args.directory, args.manifest, args.components, args.candidate_version, args.names)
+        result = verify_candidate(args.directory, args.manifest, args.components, args.candidate_version,
+                                  args.names, args.inventory_schema)
     except EvidenceMismatch:
         print("Candidate files, manifest, or component evidence do not agree.", file=sys.stderr)
         return 1
