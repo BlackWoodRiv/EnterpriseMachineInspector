@@ -318,7 +318,8 @@ internal static class ReportDashboardTests
                     "Commented and supplemental evidence never inherits active production priority.");
                 var reviewed = many.CreateSubdirectory("review-fixture");
                 var review = new ProjectReview(project, "CompletedWithinScope",
-                    [new(@"D:\Fixture\A&B.json", "Evaluated", [new("J12", "Detailed errors enabled", "JSON")])]);
+                    [new(@"D:\Fixture\A&B.json", "Evaluated", [new("J12", "Detailed errors enabled", "JSON") { Location = new(7, 3, "Utf8Byte") },
+                        new("J23", "Incomplete document", "JSON", "ParseFailure")])]);
                 static ProjectFile SettingsFile(string path, string json)
                 {
                     var value = ConfigurationInference.Check(InferenceInput.Json, Encoding.UTF8.GetBytes(json));
@@ -358,7 +359,9 @@ internal static class ReportDashboardTests
                 var htmlReview = File.ReadAllText(Path.Combine(reviewed.FullName, "index.html"));
                 var summary = File.ReadAllText(Path.Combine(reviewed.FullName, "InspectedFiles", "file-001.json"));
                 check(htmlReview.Contains("A&amp;B.json") && htmlReview.Contains("Return generic errors") &&
-                    summary.Contains("J12") && summary.Contains("environmentHint") && htmlReview.Contains("Environment hint:") && !summary.Contains("SYNTHETIC_TEXT_GRID_CANARY") &&
+                    summary.Contains("J12") && summary.Contains("environmentHint") && htmlReview.Contains("Environment hint:") &&
+                    summary.Contains("locationStatus") && htmlReview.Contains("Evidence location: Line 7, column 3 (Utf8Byte)") &&
+                    htmlReview.Contains("Evidence location: Unknown") && !summary.Contains("SYNTHETIC_TEXT_GRID_CANARY") &&
                     File.Exists(Path.Combine(reviewed.FullName, "InspectedFiles", "manifest.json")) &&
                     ReportValidator.Validate(reviewed).Valid, "Private project paths are encoded and review summaries validate.");
                 var crossPath = Path.Combine(reviewed.FullName, "Analysis", "CrossFile.json");
