@@ -281,6 +281,17 @@ public static class ConfigurationInference
                 continue;
             }
             int separator = line.IndexOf('=');
+            // Colon-delimited INI is dialect-dependent. Record its shape, but
+            // do not assert active settings or dialect conformance.
+            if (separator < 0)
+            {
+                int colon = line.IndexOf(':');
+                if (colon > 0 && colon + 1 < line.Length && char.IsWhiteSpace(line[colon + 1]))
+                {
+                    separator = colon;
+                    if (unsupported == 0) unsupported = i + 1;
+                }
+            }
             string key = separator > 0 ? line[..separator].TrimEnd() : string.Empty;
             if (key.Length is 0 or > 1024 || key.Any(c => char.IsControl(c) || c is '[' or ']' or ':' or '#' or ';'))
             {
