@@ -392,6 +392,16 @@ def main():
         denied = subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, text=True, timeout=10)
         assert denied.returncode == 2
 
+    features = ["scan", "--module", "08", "--confirm-windows-features"]
+    feature_plan = subprocess.run([*command, *features, "--dry-run"], capture_output=True, text=True, timeout=10)
+    assert feature_plan.returncode == 0
+    assert json.loads(feature_plan.stdout)["windowsFeatures"]["maximumRows"] == 8192
+    for arguments in (["scan", "--module", "02", "--confirm-windows-features"],
+                      ["scan", "--profile", "full", "--confirm-windows-features"],
+                      [*features, "--confirm-windows-features"]):
+        refused = subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, text=True, timeout=10)
+        assert refused.returncode == 2
+
     posture = ["scan", "--module", "02", "--confirm-os-posture"]
     posture_plan = subprocess.run([*command, *posture, "--os-recovery-config", "disabled",
                                    "--os-recovery-availability", "available", "--dry-run"],

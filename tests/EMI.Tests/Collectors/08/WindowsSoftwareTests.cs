@@ -187,10 +187,47 @@ internal static class WindowsSoftwareTests
         public override DateTimeOffset GetUtcNow() => Utc;
     }
 
+    private static async Task CheckNativeFeatureInventoryAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var clock = new SoftwareFixtureClock(now);
+        var baseline = new WindowsSoftwareCollector(() => true, () => []);
+        int reads = 0;
+        IEnumerable<object?> Read(CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            reads++;
+            return new object?[] { 1u, 2, 3u, 4, null, "invalid", 0 };
+        }
+        var approved = new ApprovedWindowsFeatureCollector(baseline, now.AddMinutes(-1), now.AddMinutes(1), clock, Read);
+        var result = await approved.CollectAsync(default);
+        check(result.Observations.Any(row => row is { Field: "enabledFeatureCount", Value: 1 }) &&
+            result.Observations.Any(row => row is { Field: "disabledFeatureCount", Value: 1 }) &&
+            result.Observations.Any(row => row is { Field: "absentFeatureCount", Value: 1 }) &&
+            result.Observations.Any(row => row is { Field: "unknownFeatureStateCount", Value: 4 }) &&
+            result.Observations.Any(row => row is { Field: "sampledFeatureCount", Value: 7 }) &&
+            result.Observations.Any(row => row.Field == "sameDisplayLabelCrossViewCandidateGroups"),
+            "Native feature projection distinguishes states while preserving ordinary software evidence");
+        var denied = await new ApprovedWindowsFeatureCollector(baseline, now.AddMinutes(-1), now.AddMinutes(1), clock,
+            _ => throw new UnauthorizedAccessException()).CollectAsync(default);
+        check(denied.Observations.Any(row => row is { Field: "enabledFeatureCount", Value: null, ValueStatus: "NotAccessible" }),
+            "Access denial is not an empty feature inventory");
+        var empty = await new ApprovedWindowsFeatureCollector(baseline, now.AddMinutes(-1), now.AddMinutes(1), clock,
+            _ => []).CollectAsync(default);
+        check(empty.Observations.Any(row => row is { Field: "enabledFeatureCount", Value: 0, ValueStatus: "Present" }),
+            "A complete empty provider sample is distinct from denial");
+        var exceeded = ApprovedWindowsFeatureCollector.Count(Enumerable.Repeat<object?>(1, 8193), default, () => true);
+        check(exceeded.Coverage == "LimitExceeded", "Native feature enumeration has a hard row ceiling");
+        var refused = await new ApprovedWindowsFeatureCollector(baseline, now.AddMinutes(-2), now, clock, Read).CollectAsync(default);
+        check(reads == 1 && refused.Observations.Any(row => row is { Field: "featureCoverage", Value: "OutsideApprovalWindow" }),
+            "Expired approval does not invoke feature provider");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckSuppliedArchitecture(check);
         await CheckScopedSoftwareInventoryAsync(check);
+        await CheckNativeFeatureInventoryAsync(check);
         await CheckSoftwareCoverageAsync(check);
         var collector = new WindowsSoftwareCollector(() => true, () =>
         [
