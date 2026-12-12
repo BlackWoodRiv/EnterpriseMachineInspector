@@ -209,6 +209,28 @@ internal static class ConfigurationScaleTests
             "JSON5 normalization enforces nesting limits.");
         check(ConfigurationInference.CheckJson5File(new byte[cap + 1]).Coverage == "LimitExceeded",
             "JSON5 preserves the explicit file byte limit.");
+        static InferenceResult Docker(string content) => ConfigurationInference.CheckDockerfile(Encoding.UTF8.GetBytes(content));
+        var docker = Docker("# syntax=docker/dockerfile:1\nARG MODE=fixture\nFROM scratch AS first\nENV MODE=fixture \\\n  OTHER=synthetic\nFROM scratch\nCOPY [\"input\", \"output\"]\nCMD [\"sample\"]");
+        check(docker.Coverage == "Evaluated" && docker.Findings is [{ Id: "T09", Outcome: "InferredFromStructure", Location.Line: 2 }] &&
+            !System.Text.Json.JsonSerializer.Serialize(docker).Contains("synthetic"), "Dockerfile review recognizes static assignment structure without retaining arguments.");
+        check(Docker("# FROM scratch\nENV MODE=fixture").Coverage == "Malformed",
+            "A commented FROM cannot establish a build stage.");
+        check(Docker("FROM scratch\nRUN <<EOF\nFROM fake\nEOF").Coverage == "PartialCoverage",
+            "A heredoc is never interpreted as a sequence of instructions.");
+        check(Docker("# syntax=other/frontend\nFROM scratch").Coverage == "PartialCoverage",
+            "Custom frontend syntax is never invoked or assumed.");
+        check(Docker("FROM scratch\nCMD [1]").Coverage == "Malformed" &&
+            Docker("FROM scratch\nSHELL not-json").Coverage == "Malformed",
+            "Exec-form instructions require JSON string arrays.");
+        check(Docker("FROM scratch\nUNKNOWN fixture").Coverage == "PartialCoverage" &&
+            Docker("FROM scratch\nRUN --mount=fixture echo demo").Coverage == "PartialCoverage",
+            "Unsupported instructions and frontend-specific flags are explicit partial coverage.");
+        check(Docker("FROM scratch\nRUN echo fixture\\").Coverage == "Malformed",
+            "An unfinished instruction continuation is rejected.");
+        check(Docker("# escape=\u0060\nFROM scratch\nENV MODE=fixture \u0060\n  OTHER=fixture").Coverage == "Evaluated",
+            "The supported alternate continuation directive is honored.");
+        check(ConfigurationInference.CheckDockerfile(new byte[cap + 1]).Coverage == "LimitExceeded",
+            "Dockerfile structural review retains the approved byte budget.");
         if (Environment.GetEnvironmentVariable("EMI_SCALE_RESULTS") == "1")
             Console.Error.WriteLine($"Configuration scale: {inspected} inputs, {stopwatch.ElapsedMilliseconds} ms, {GC.GetAllocatedBytesForCurrentThread() - allocated} allocated bytes.");
     }
