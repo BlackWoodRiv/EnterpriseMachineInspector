@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REPORT-05C-CONSISTENCY-01 | Jarvis | 2026-12-12 | src/EMI.Reporting/SnapshotCadencePolicy.cs, tests/EMI.Tests/Reporting/SnapshotCadencePolicyTests.cs; shared: DEVELOPMENT-STATUS.md (head-checked) | Other modules may proceed. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| REPORT-05C-CONSISTENCY-01 | In progress | Reject impossible supplied cadence aggregates before policy decisions | Portable synthetic boundary checks |
 | WIN-08-FEATURE-NATIVE-01 | Implemented (partial software criterion; CI pending) | Add explicitly selected local Win32_OptionalFeature state counts with bounded rows, approval window and independent uninstall inventory; CLI preview | Five portable assertions and CLI denial/preview checks. No feature changes, remote queries or descriptions. MSIX and approved portable application native inventory remain open; no criterion credit. |
 | WIN-02-LEDGER-REGRESSION-01 | Implemented (CI pending) | Permit completed module 02 in historical slice regression while retaining exact evidence and Windows gate assertions | Previous Windows smoke passed; portable suite failed on historical open-criterion assertion in run 48989322838. No new implementation credit. |
 | WIN-02-POSTURE-INTEGRATION-01 | Implemented (criterion 02.7 scoped delivery; CI pending) | Explicit module 02 CLI composes selected native security indicators, approved local stored update history, processor virtualization indicators and separately declared recovery evidence | Four portable composition checks and CLI preview/denial checks added. Recovery declarations are not native WinRE verification; broader provider/TPM/BitLocker/VBS and independent Windows acceptance remain separate. No update actions or recovery operations. |
