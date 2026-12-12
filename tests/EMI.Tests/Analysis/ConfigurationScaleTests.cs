@@ -183,6 +183,32 @@ internal static class ConfigurationScaleTests
             projectFile: true).Coverage == "Evaluated", "Long plain-text lines without comment delimiters remain evaluable.");
         check(ConfigurationInference.CheckExplicitFile(InferenceInput.Text, "/*\nDebug=true\n*/"u8.ToArray()).Findings
             .Any(f => f.Id == "T16" && f.Outcome == "Commented"), "The allocation fast path does not bypass an open block comment.");
+        static InferenceResult Json5(string content) => ConfigurationInference.CheckJson5File(Encoding.UTF8.GetBytes(content));
+        var json5 = Json5("{// note\nDetailedErrors:true, Logging:{LogLevel:{Default:'Debug',},}, note:'SYNTHETIC_NOTE',}");
+        check(json5.Coverage == "Evaluated" && json5.Findings.Any(f => f.Id == "J12") &&
+            json5.Findings.Any(f => f.Id == "J01") && json5.Findings.All(f => f.Location is null) &&
+            json5.ComparableSettings is null && !System.Text.Json.JsonSerializer.Serialize(json5).Contains("SYNTHETIC_NOTE"),
+            "JSON5 normalized findings retain only safe fixed evidence, without invented coordinates.");
+        check(Json5("{DetailedErrors:true,DetailedErrors:false}").Findings.Any(f =>
+            f.Id == "J12" && f.Outcome == "AmbiguousDeclaration"), "JSON5 preserves duplicate declarations.");
+        check(Json5("{Kestrel:{Limits:{MaxRequestBodySize:0x4000001}}}").Findings.Any(f => f.Id == "J09"),
+            "JSON5 hexadecimal numbers are normalized without changing their value.");
+        check(Json5("{\u006dode:'x', list:[+.5,1.,-0x2,true,null,],}").Coverage == "Evaluated",
+            "JSON5 supports finite number extensions and arrays.");
+        check(Json5("{\\u0044etailedErrors:true}").Findings.Any(f => f.Id == "J12"),
+            "JSON5 escaped identifiers are decoded before applying fixed rules.");
+        check(Json5("{note:'a\\\r\nb', other:'\\x41'}").Coverage == "Evaluated",
+            "JSON5 string continuations and hexadecimal escapes are accepted.");
+        check(Json5("{note:Infinity}").Coverage == "PartialCoverage" &&
+            Json5("{note:NaN}").Coverage == "PartialCoverage", "Non-finite numbers are never silently coerced.");
+        check(Json5("{note:01}").Coverage == "Malformed" && Json5("{note:1e}").Coverage == "Malformed" &&
+            Json5("{note:call()}").Coverage == "Malformed" && Json5("{note:'unfinished}").Coverage == "Malformed",
+            "JSON5 rejects malformed numbers, expressions and incomplete strings.");
+        check(Json5("{/*unfinished").Coverage == "Malformed", "Unterminated JSON5 comments are malformed.");
+        check(Json5(new string('[', 18) + "0" + new string(']', 18)).Coverage == "LimitExceeded",
+            "JSON5 normalization enforces nesting limits.");
+        check(ConfigurationInference.CheckJson5File(new byte[cap + 1]).Coverage == "LimitExceeded",
+            "JSON5 preserves the explicit file byte limit.");
         if (Environment.GetEnvironmentVariable("EMI_SCALE_RESULTS") == "1")
             Console.Error.WriteLine($"Configuration scale: {inspected} inputs, {stopwatch.ElapsedMilliseconds} ms, {GC.GetAllocatedBytesForCurrentThread() - allocated} allocated bytes.");
     }
