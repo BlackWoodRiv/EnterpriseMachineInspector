@@ -24,7 +24,7 @@ public static class ModuleProgressCriteria01To20
                 new("Cross-check build and architecture and distinguish upgrade-reported installation date from an original install date.", "MOD-H28"),
                 new("Report supported servicing lifecycle, activation metadata, and current device or domain join state.", "WIN-02-IDENTITY-INTEGRATION-01"),
                 new("Report applicable runtime and SDK, feature and role, regional, and system settings inventory.", "MOD-H29B"),
-                new("Report OS security, update history, virtualization, and recovery evidence with source limitations.")),
+                new("Report OS security, update history, virtualization, and recovery evidence with source limitations.", "WIN-02-POSTURE-INTEGRATION-01")),
             new("03", ModulePlatformValidation.WindowsPartial,
                 new("Report selected system board and firmware labels with provenance and missing evidence.", "WIN-03A"),
                 new("Read processor model and vendor labels for processor zero.", "WIN-03B"),

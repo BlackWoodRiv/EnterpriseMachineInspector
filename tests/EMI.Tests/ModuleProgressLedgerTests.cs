@@ -240,9 +240,10 @@ internal static class ModuleProgressLedgerTests
         var os = definitions.Single(item => item.Id == "02");
         check(os.Criteria.Count(item => item.EvidenceTask == "MOD-H29B") == 1 &&
             os.Criteria.Count(item => item.EvidenceTask == "WIN-02-IDENTITY-INTEGRATION-01") == 1 &&
-            ModuleDeliveryProgress.Calculate(os) is { DeliveredCriteria: 6, TotalCriteria: 7,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
-            "Approved OS identity and supplemental inventory cover their scoped criteria without claiming full Windows acceptance");
+            os.Criteria.Count(item => item.EvidenceTask == "WIN-02-POSTURE-INTEGRATION-01") == 1 &&
+            ModuleDeliveryProgress.Calculate(os) is { DeliveredCriteria: 7, TotalCriteria: 7,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial },
+            "Scoped OS identity and posture implementation is complete without claiming full Windows acceptance");
 
         var localGroups = definitions.Single(item => item.Id == "05");
         check(localGroups.Criteria.Count(item => item.EvidenceTask == "WIN-05B") == 1 &&

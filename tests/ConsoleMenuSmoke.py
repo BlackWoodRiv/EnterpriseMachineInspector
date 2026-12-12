@@ -392,6 +392,24 @@ def main():
         denied = subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, text=True, timeout=10)
         assert denied.returncode == 2
 
+    posture = ["scan", "--module", "02", "--confirm-os-posture"]
+    posture_plan = subprocess.run([*command, *posture, "--os-recovery-config", "disabled",
+                                   "--os-recovery-availability", "available", "--dry-run"],
+                                  capture_output=True, text=True, timeout=10)
+    assert posture_plan.returncode == 0
+    posture_preview = json.loads(posture_plan.stdout)["osPosture"]
+    assert posture_preview["declaredRecoveryConfiguration"] is False
+    assert posture_preview["declaredRecoveryAvailability"] == "Available"
+    combined_os = subprocess.run([*command, *posture, "--confirm-os-identity", "--dry-run"],
+                                 capture_output=True, text=True, timeout=10)
+    assert combined_os.returncode == 0 and json.loads(combined_os.stdout)["osIdentity"]["approved"]
+    for arguments in (["scan", "--module", "02", "--os-recovery-config", "enabled"],
+                      ["scan", "--module", "01", "--confirm-os-posture"],
+                      [*posture, "--os-recovery-config", "unknown"],
+                      [*posture, "--os-recovery-availability", "available", "--os-recovery-availability", "unavailable"]):
+        denied = subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, text=True, timeout=10)
+        assert denied.returncode == 2
+
     iis = ["scan", "--module", "11", "--iis-folder", r"C:\Sites\EMI_TEST_ROOT"]
     dry = subprocess.run([*command, *iis, "--iis-neighbor", r"C:\Sites\EMI_TEST_OTHER", "--dry-run"],
                          capture_output=True, text=True, timeout=10)

@@ -14,6 +14,7 @@ internal static class WindowsOsTests
         var now = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
         await CheckApprovedServicingAsync(check);
         await CheckApprovedIdentityIntegrationAsync(check);
+        await CheckApprovedPostureIntegrationAsync(check);
         CheckScopedSupplementalInventory(check);
         CheckApprovedRecoveryEvidence(check);
         await CheckScopedOsCollectorAsync(check);
@@ -779,6 +780,60 @@ internal static class WindowsOsTests
             WindowsDomainJoinEvidence.Interpret(0, 0) == (null, "Unresolved") &&
             WindowsDomainJoinEvidence.Interpret(5, 3) == (null, "NotAccessible"),
             "Native domain result codes do not confuse workgroup, domain, denial and unknown");
+    }
+
+    private static async Task CheckApprovedPostureIntegrationAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 12, 0, 0, TimeSpan.Zero);
+        var clock = new OsFixtureClock(now);
+        var baseline = new IdentityFixtureCollector("02", new(RunStatus.Partial, "Baseline", [
+            new("os", "version", "10.0.26100", "Fixture", now)
+        ]));
+        var security = new IdentityFixtureCollector("22", new(RunStatus.Partial, "Security", [
+            new("uac", "configuredEnableLua", true, "Fixture", now),
+            new("secureBoot", "registryReportedEnabled", null, "Fixture", now, ValueStatus: "NotAccessible")
+        ]));
+        var updates = new IdentityFixtureCollector("23", new(RunStatus.Success, "Updates", [
+            new("windowsUpdate.coverage", "historyCoverage", "CompleteSourceSample", "Fixture", now),
+            new("windowsUpdate.kb:123", "observedHistoryEvents", 2, "Fixture", now)
+        ]));
+        var virtualization = new IdentityFixtureCollector("28", new(RunStatus.Partial, "Virtualization", [
+            new("virtualization", "hypervisorPresentReported", true, "Fixture", now)
+        ]));
+        var approved = new ApprovedOsPostureCollector(baseline, security, updates, virtualization,
+            now.AddMinutes(-1), now.AddMinutes(1), true, RecoveryAvailability.Available, clock);
+        var report = await new Scanner(new CollectorRegistry([approved]), clock)
+            .ScanAsync("fixture", "custom", [approved.Descriptor], default);
+        var rows = report.Runs.Single().Result.Observations;
+        check(rows.Any(row => row is { Entity: "os", Field: "version" }) &&
+            rows.Any(row => row is { Entity: "os.uac", Field: "configuredEnableLua", Value: true }) &&
+            rows.Any(row => row is { Entity: "os.secureBoot", Value: null, ValueStatus: "NotAccessible" }) &&
+            rows.Any(row => row is { Entity: "os.windowsUpdate.kb:123", Field: "observedHistoryEvents", Value: 2 }) &&
+            rows.Any(row => row is { Entity: "os.virtualization", Field: "hypervisorPresentReported", Value: true }) &&
+            rows.Any(row => row is { Field: "declaredRecoveryConfiguration", Value: true, EvidenceType: "Configured" }) &&
+            rows.Any(row => row is { Field: "declaredRecoveryAvailability", Value: "Available", EvidenceType: "Configured" }),
+            "The explicit OS report composes all four posture sources and distinguishes declarations from native facts");
+        var expired = await new ApprovedOsPostureCollector(baseline, security, updates, virtualization,
+            now.AddMinutes(-2), now, true, RecoveryAvailability.Available, clock).CollectAsync(default);
+        check(expired.ErrorCode == "OsPostureScopeNotApproved" && expired.Observations.Count == 1 &&
+            security.Reads == 1 && updates.Reads == 1 && virtualization.Reads == 1,
+            "Expired approval preserves ordinary inventory without optional provider reads");
+        var denied = new IdentityFixtureCollector("22", new(RunStatus.AccessDenied, "Private failure", []));
+        var unknown = await new ApprovedOsPostureCollector(baseline, denied, updates, virtualization,
+            now.AddMinutes(-1), now.AddMinutes(1), null, null, clock).CollectAsync(default);
+        check(unknown.Observations.Any(row => row is { Entity: "os.postureCoverage", Field: "security", Value: "AccessDenied" }) &&
+            unknown.Observations.Any(row => row is { Field: "observedHistoryEvents", Value: 2 }) &&
+            unknown.Observations.Any(row => row is { Field: "declaredRecoveryAvailability", Value: null, ValueStatus: "NotCollected" }),
+            "Denied or unsupplied sources cannot erase independent update evidence or imply recovery availability");
+        var foreign = new IdentityFixtureCollector("23", new(RunStatus.Partial, "Fixture", [
+            new("windowsUpdate.kb:123", "rawTitle", "EMI_PRIVATE_TITLE", "Fixture", now)
+        ]));
+        var invalid = await new ApprovedOsPostureCollector(baseline, security, foreign, virtualization,
+            now.AddMinutes(-1), now.AddMinutes(1), null, null, clock).CollectAsync(default);
+        check(invalid.Observations.Any(row => row is { Entity: "os.postureCoverage", Field: "updates", Value: "InvalidEvidence" }) &&
+            invalid.Observations.All(row => row.Value is not "EMI_PRIVATE_TITLE") &&
+            invalid.Observations.Any(row => row is { Field: "hypervisorPresentReported", Value: true }),
+            "Unexpected provider fields are rejected without losing independent virtualization");
     }
 
     private sealed class IdentityFixtureCollector(string id, Collection result) : EMI.Abstractions.ICollector

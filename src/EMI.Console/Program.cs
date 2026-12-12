@@ -36,6 +36,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
       emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] [--iis-peer-parent LOCAL_DIRECTORY] [--iis-topology-stdin] --confirm-iis-metadata [--confirm-iis-config-content] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 02 --confirm-os-identity [--os-servicing-channel ga|ltsc|unknown] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 02 --confirm-os-posture [--os-recovery-config enabled|disabled] [--os-recovery-availability available|unavailable] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 28 --confirm-wsl-metadata [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 28 --confirm-hyperv-metadata [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 19 --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--data-max-entries N] [--data-max-depth N] [--data-max-seconds N] [--output EXISTING_LOCAL_DIRECTORY]
@@ -183,7 +184,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     var dataRoots = new List<string>();
     bool confirmDataMetadata = false;
     int? dataMaxEntries = null, dataMaxDepth = null, dataMaxSeconds = null;
-    bool confirmOsIdentity = false;
+    bool confirmOsIdentity = false, confirmOsPosture = false;
+    bool? osRecoveryConfigured = null;
+    RecoveryAvailability? osRecoveryAvailability = null;
     WindowsClientChannel? osServicingChannel = null;
     bool confirmWslMetadata = false;
     bool confirmHyperVMetadata = false;
@@ -274,6 +277,22 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--confirm-data-metadata" when command == "scan" && !confirmDataMetadata:
                 confirmDataMetadata = true;
                 break;
+            case "--confirm-os-posture" when command == "scan" && !confirmOsPosture:
+                confirmOsPosture = true;
+                break;
+            case "--os-recovery-config" when command == "scan" && osRecoveryConfigured is null && i + 1 < args.Length:
+                osRecoveryConfigured = args[++i] switch { "enabled" => true, "disabled" => false, _ => null };
+                if (osRecoveryConfigured is null) return InvalidArguments();
+                break;
+            case "--os-recovery-availability" when command == "scan" && osRecoveryAvailability is null && i + 1 < args.Length:
+                osRecoveryAvailability = args[++i] switch
+                {
+                    "available" => RecoveryAvailability.Available,
+                    "unavailable" => RecoveryAvailability.Unavailable,
+                    _ => null
+                };
+                if (osRecoveryAvailability is null) return InvalidArguments();
+                break;
             case "--confirm-os-identity" when command == "scan" && !confirmOsIdentity:
                 confirmOsIdentity = true;
                 break;
@@ -306,7 +325,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         return InvalidArguments();
 
     if (osServicingChannel is not null && !confirmOsIdentity ||
-        confirmOsIdentity && (modules is not ["02"] || profile is not null))
+        (osRecoveryConfigured.HasValue || osRecoveryAvailability.HasValue) && !confirmOsPosture ||
+        (confirmOsIdentity || confirmOsPosture) && (modules is not ["02"] || profile is not null))
         return InvalidArguments();
 
     if ((confirmWslMetadata || confirmHyperVMetadata) && (modules is not ["28"] || profile is not null ||
@@ -436,13 +456,17 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 Console.WriteLine(FormattableString.Invariant(
                     $"  Exact-file content: {selectedFiles.Count} selected file(s), up to {ExplicitTextSelectionLimits.MaximumFileBytes} bytes and {WindowsExplicitDataText.MaximumReadSeconds} seconds each."));
         }
-        else if (confirmOsIdentity)
+        else if (confirmOsIdentity || confirmOsPosture)
         {
             Console.WriteLine(JsonSerializer.Serialize(new
             {
                 modules = availability,
-                osIdentity = new { approved = true, localDomainJoin = true, productActivation = true,
-                    declaredServicingChannel = (osServicingChannel ?? WindowsClientChannel.Unknown).ToString() }
+                osIdentity = confirmOsIdentity ? new { approved = true, localDomainJoin = true, productActivation = true,
+                    declaredServicingChannel = (osServicingChannel ?? WindowsClientChannel.Unknown).ToString() } : null,
+                osPosture = confirmOsPosture ? new { approved = true, localSecurityIndicators = true,
+                    storedUpdateHistory = true, processorVirtualization = true,
+                    declaredRecoveryConfiguration = osRecoveryConfigured,
+                    declaredRecoveryAvailability = osRecoveryAvailability?.ToString() } : null
             }, ReportWriter.Json));
         }
         else if (dataRoots.Count > 0 || selectedFiles.Count > 0)
@@ -485,6 +509,15 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 WindowsLicenseCollector.ForApprovedActivation(approvedAt, expiresAt),
                 WindowsDomainJoinEvidence.Read, approval, osServicingChannel ?? WindowsClientChannel.Unknown,
                 TimeProvider.System)]);
+        }
+        if (confirmOsPosture)
+        {
+            var approvedAt = DateTimeOffset.UtcNow;
+            var expiresAt = approvedAt.AddMinutes(2);
+            registry = new CollectorRegistry([new ApprovedOsPostureCollector(registry.Find("02")!,
+                new WindowsSecurityPostureCollector(), new ApprovedWindowsUpdateCollector(approvedAt, expiresAt),
+                new WindowsVirtualizationCollector(), approvedAt, expiresAt, osRecoveryConfigured,
+                osRecoveryAvailability, TimeProvider.System)]);
         }
         InferenceResult? configuration = null;
         if (dataConfigurationFormat is { } format)
