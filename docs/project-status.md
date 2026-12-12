@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [ce58f2f2](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/ce58f2f2254672691052cbc8b4973ffc776f03bc).
+Evidence snapshot: **2026-12-12 UTC** at [2e6644f5](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/2e6644f5823abb28b96e5239525b5832fb918b73).
 
-**Implementation coverage: 189/232 criteria (81.5%).**
-Modules: 18 complete, 22 partial, 0 not started, out of 40.
+**Implementation coverage: 190/232 criteria (81.9%).**
+Modules: 19 complete, 21 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -60,7 +60,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 34 | [Vulnerabilities](#module-34) | 4/4 (100%) | Complete | Portable fixtures |
 | 35 | [System health](#module-35) | 6/6 (100%) | Complete | Portable fixtures |
 | 36 | [Configuration drift](#module-36) | 5/5 (100%) | Complete | Portable fixtures |
-| 37 | [Licenses](#module-37) | 2/3 (66%) | Partial | Scoped Windows |
+| 37 | [Licenses](#module-37) | 3/3 (100%) | Complete | Scoped Windows |
 | 38 | [Time synchronization](#module-38) | 6/6 (100%) | Complete | Scoped Windows |
 | 39 | [Report comparison](#module-39) | 6/6 (100%) | Complete | Scoped Windows |
 | 40 | [Compliance](#module-40) | 4/4 (100%) | Complete | Portable fixtures |
@@ -465,7 +465,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 **Licenses** · Scoped Windows
 
 - Delivered (WIN-37A): Report the observed Windows edition SKU without collecting product keys
-- Open: Report approved product activation and licensing metadata separately from edition
+- Delivered (WIN-37-ACTIVATION-NATIVE-01): Report approved product activation and licensing metadata separately from edition
 - Delivered (MOD-H59C): Present supplied entitlement evidence and visible expiry metadata without claiming legal compliance
 
 ### Module 38
