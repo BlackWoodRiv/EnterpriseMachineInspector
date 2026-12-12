@@ -334,10 +334,11 @@ public static class ConfigurationInference
         var keys = new HashSet<string>(StringComparer.Ordinal);
         var yamlKinds = new Dictionary<int, bool>();
         var anchors = new HashSet<string>(StringComparer.Ordinal);
+        var mappingAnchors = new HashSet<string>(StringComparer.Ordinal);
         var levels = new Stack<(int Indent, int Scope)>();
         levels.Push((0, 0));
         int nextScope = 0, first = 0, duplicate = 0, unsupported = 0;
-        bool canNest = false, hasTomlMultiline = false, hasYamlBlockScalar = false;
+        bool canNest = false, hasTomlMultiline = false, hasYamlBlockScalar = false, hasYamlMerge = false;
         for (int i = 0; i < lines.Length; i++)
         {
             string raw = lines[i];
@@ -355,22 +356,36 @@ public static class ConfigurationInference
                 continue;
             }
             int positionAfterKey;
-            bool sequence = false;
+            bool sequence = false, compactMapping = false;
+            int compactIndent = 0;
             string key = string.Empty;
             string[] tomlKey = [];
             if (yaml)
             {
                 sequence = line == "-" || line.StartsWith("- ", StringComparison.Ordinal);
-                if (sequence) positionAfterKey = 1;
-                else
+                int keyStart = 0;
+                if (sequence)
                 {
-                int separator = line.IndexOf(':');
-                if (separator <= 0 || !BareKey(line[..separator].TrimEnd()) ||
-                    separator + 1 < line.Length && !char.IsWhiteSpace(line[separator + 1]))
-                { unsupported = i + 1; break; }
-                key = line[..separator].TrimEnd();
-                positionAfterKey = separator + 1;
+                    keyStart = 1;
+                    while (keyStart < line.Length && line[keyStart] == ' ') keyStart++;
                 }
+                int separator = line.IndexOf(':', keyStart);
+                if (sequence && separator > keyStart &&
+                    BareKey(line[keyStart..separator].TrimEnd()) &&
+                    (separator + 1 == line.Length || char.IsWhiteSpace(line[separator + 1])))
+                {
+                    compactMapping = true;
+                    compactIndent = keyStart;
+                }
+                if (!sequence || compactMapping)
+                {
+                    if (separator <= keyStart || !YamlKey(line[keyStart..separator].TrimEnd()) ||
+                        separator + 1 < line.Length && !char.IsWhiteSpace(line[separator + 1]))
+                    { unsupported = i + 1; break; }
+                    key = line[keyStart..separator].TrimEnd();
+                    positionAfterKey = separator + 1;
+                }
+                else positionAfterKey = 1;
             }
             else
             {
@@ -385,6 +400,13 @@ public static class ConfigurationInference
                 if (!ReadYamlReference(value, '&', out string anchor, out value) || !anchors.Add(anchor))
                 { unsupported = i + 1; break; }
                 nested = CommentOrEmpty(value);
+                if (value.StartsWith('{')) mappingAnchors.Add(anchor);
+            }
+            if (yaml && key == "<<")
+            {
+                if (!YamlMerge(value, mappingAnchors))
+                { unsupported = i + 1; break; }
+                hasYamlMerge = true;
             }
             if (!yaml && (value.Contains("\"\"\"", StringComparison.Ordinal) ||
                 value.Contains("'''", StringComparison.Ordinal))) hasTomlMultiline = true;
@@ -412,7 +434,7 @@ public static class ConfigurationInference
                 }
                 if (!validIndicator)
                 { unsupported = declarationLine; break; }
-                int parentIndent = raw.Length - raw.TrimStart(' ').Length;
+                int parentIndent = raw.Length - raw.TrimStart(' ').Length + (compactMapping ? compactIndent : 0);
                 int contentIndent = explicitIndent == 0 ? -1 : parentIndent + explicitIndent;
                 int leadingBlankIndent = 0;
                 int end = i;
@@ -485,11 +507,18 @@ public static class ConfigurationInference
                 if (yamlKinds.TryGetValue(currentScope, out bool priorSequence) && priorSequence != sequence)
                 { unsupported = declarationLine; break; }
                 yamlKinds[currentScope] = sequence;
+                if (compactMapping)
+                {
+                    // A new sequence item owns a fresh mapping scope.
+                    int mappingScope = ++nextScope;
+                    levels.Push((indent + compactIndent, mappingScope));
+                    yamlKinds[mappingScope] = false;
+                }
                 canNest = nested;
                 scope = levels.Peek().Scope.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
             if (first == 0) first = declarationLine;
-            if (yaml ? !sequence && !keys.Add(scope + "\0" + key) : !tomlTable.Assignment(tomlKey))
+            if (yaml ? (!sequence || compactMapping) && !keys.Add(scope + "\0" + key) : !tomlTable.Assignment(tomlKey))
             { duplicate = declarationLine; break; }
         }
 
@@ -503,14 +532,14 @@ public static class ConfigurationInference
         {
             int line = duplicate != 0 ? duplicate : unsupported != 0 ? unsupported : first;
             findings.Add(new("T09", "Format hints",
-                duplicate != 0 ? "AmbiguousDeclaration" : unsupported != 0 ? "SupplementalEvidence" : "InferredFromStructure",
+                duplicate != 0 ? "AmbiguousDeclaration" : unsupported != 0 || hasYamlMerge ? "SupplementalEvidence" : "InferredFromStructure",
                 duplicate != 0 ? "Repeated declaration in one structural scope." :
-                unsupported != 0 ? "Syntax outside the supported structural subset." : "Scoped key assignment recognized.")
+                unsupported != 0 ? "Syntax outside the supported structural subset." : hasYamlMerge ? "Merge declaration recognized; effective values unresolved." : "Scoped key assignment recognized.")
                 { Basis = FormattableString.Invariant($"{format} structure at line {line}. Effective settings not verified."), Location = new(line) });
         }
         return primary with
         {
-            Coverage = duplicate != 0 || unsupported != 0 ? "PartialCoverage" : primary.Coverage,
+            Coverage = duplicate != 0 || unsupported != 0 || hasYamlMerge ? "PartialCoverage" : primary.Coverage,
             Findings = findings.AsReadOnly()
         };
 
@@ -670,6 +699,30 @@ public static class ConfigurationInference
             {
                 while (p < value.Length && value[p] is ' ' or '\t') p++;
             }
+        }
+
+        static bool YamlKey(string key) => key == "<<" || BareKey(key);
+
+        // Recognize merge declarations targeting already validated flow mappings.
+        // Never expand aliases, calculate precedence, or infer merged values.
+        static bool YamlMerge(string value, HashSet<string> mappingAnchors)
+        {
+            if (value.StartsWith('*'))
+                return ReadYamlReference(value, '*', out string name, out string rest) &&
+                    mappingAnchors.Contains(name) && CommentOrEmpty(rest);
+            if (!value.StartsWith('[') || value.Length > MaximumBytes) return false;
+            int end = value.IndexOf(']');
+            if (end < 0 || !CommentOrEmpty(value[(end + 1)..])) return false;
+            var parts = value[1..end].Split(',');
+            if (parts.Length is 0 or > 256) return false;
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string part = parts[i].Trim();
+                if (part.Length == 0 && i == parts.Length - 1 && i > 0) continue;
+                if (!ReadYamlReference(part, '*', out string name, out string rest) ||
+                    rest.Length != 0 || !mappingAnchors.Contains(name)) return false;
+            }
+            return true;
         }
 
         static bool BareKey(string key) => key.Length is > 0 and <= 128 &&
