@@ -536,7 +536,7 @@ public static class ConfigurationInference
         // Generic text matches are supplemental: nested or dialect-specific semantics are not established.
         // Line-oriented heuristics cannot distinguish multiline string contents from
         // declarations or comments. Withhold them rather than report misleading evidence.
-        var findings = primary.Findings.Where(f => !hasTomlMultiline && !hasYamlBlockScalar && (yaml || unsupported == 0) && f.Id is not ("T08" or "T09"))
+        var findings = primary.Findings.Where(f => !hasTomlMultiline && !hasYamlBlockScalar && unsupported == 0 && f.Id is not ("T08" or "T09"))
             .Select(f => f.Outcome == "Commented" ? f : f with { Outcome = "SupplementalEvidence" }).ToList();
         string format = yaml ? "YAML" : "TOML";
         if (first != 0 || duplicate != 0 || unsupported != 0)
@@ -901,6 +901,7 @@ public static class ConfigurationInference
         bool header = true, stage = false, partial = false, continuing = false;
         int assignment = 0, instructionLine = 0;
         var directives = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var stageNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var logical = new StringBuilder();
         for (int i = 0; i < lines.Length; i++)
         {
@@ -940,7 +941,9 @@ public static class ConfigurationInference
             int suffix = 0;
             for (int j = line.Length - 1; j >= 0 && line[j] == escape; j--) suffix++;
             continuing = (suffix & 1) != 0;
-            logical.Append(continuing ? line.AsSpan(0, line.Length - 1) : line.AsSpan());
+            int length = line.Length - (continuing ? 1 : 0);
+            if (length > MaximumBytes - logical.Length) return Result("PartialCoverage", assignment);
+            logical.Append(line.AsSpan(0, length));
             if (continuing) continue;
             string instruction = logical.ToString().Trim();
             logical.Clear();
@@ -958,8 +961,17 @@ public static class ConfigurationInference
                 if (parts.Length - start != 1 &&
                     (parts.Length - start != 3 || !parts[start + 1].Equals("AS", StringComparison.OrdinalIgnoreCase)))
                     return Result("PartialCoverage", assignment);
-                if (parts.Length <= start || parts[start].StartsWith("--", StringComparison.Ordinal))
+                if (parts.Length <= start || parts[start].StartsWith("--", StringComparison.Ordinal) ||
+                    start == 1 && parts[0].Length == "--platform=".Length)
                     return Result("Malformed");
+                if (parts.Length - start == 3)
+                {
+                    string alias = parts[start + 2];
+                    if (alias.Length is 0 or > 128 || !char.IsAsciiLetter(alias[0]) ||
+                        !alias.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.'))
+                        return Result("PartialCoverage", assignment);
+                    if (!stageNames.Add(alias)) return Result("PartialCoverage", assignment);
+                }
                 stage = true;
                 continue;
             }
@@ -996,6 +1008,10 @@ public static class ConfigurationInference
                         if (document.RootElement.ValueKind != JsonValueKind.Array ||
                             document.RootElement.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.String))
                             return Result("Malformed");
+                        int count = document.RootElement.GetArrayLength();
+                        if (verb is "COPY" or "ADD" && count < 2 ||
+                            verb is "RUN" or "SHELL" or "VOLUME" && count == 0)
+                            return Result("Malformed", assignment);
                     }
                     catch (JsonException) { return Result("Malformed"); }
                 }
@@ -1023,7 +1039,7 @@ public static class ConfigurationInference
         bool partial = structure.Duplicate != 0 || structure.Uncertain != 0;
         // Existing generic checks remain available as unverified, dialect-independent evidence.
         var findings = primary.Findings.Where(f => f.Id is not ("T08" or "T09"))
-            .Select(f => f with { Outcome = "SupplementalEvidence" }).ToList();
+            .Select(f => f.Outcome == "Commented" ? f : f with { Outcome = "SupplementalEvidence" }).ToList();
         if (structure.Section != 0)
             findings.Add(new("T08", "Format hints", "SupplementalEvidence",
                 "Configuration section or block shape recognized; dialect not established.")
