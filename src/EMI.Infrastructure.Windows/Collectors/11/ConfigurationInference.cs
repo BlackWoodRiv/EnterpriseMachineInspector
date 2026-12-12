@@ -671,9 +671,13 @@ public static class ConfigurationInference
         try { text = DecodeText(bytes.Span).TrimStart('\uFEFF'); }
         catch (DecoderFallbackException) { return Result("InvalidEncoding"); }
         if (!TrySplitTextLines(text, out string[] lines)) return Result("LimitExceeded");
+        var primary = CheckWithBound(InferenceInput.Text, bytes, limit);
+        if (primary.Coverage != "Evaluated") return primary;
         var structure = ConfigurationConf.Review(lines);
         bool partial = structure.Duplicate != 0 || structure.Uncertain != 0;
-        var findings = new List<InferenceFinding>();
+        // Existing generic checks remain available as unverified, dialect-independent evidence.
+        var findings = primary.Findings.Where(f => f.Id is not ("T08" or "T09"))
+            .Select(f => f with { Outcome = "SupplementalEvidence" }).ToList();
         if (structure.Section != 0)
             findings.Add(new("T08", "Format hints", "SupplementalEvidence",
                 "Configuration section or block shape recognized; dialect not established.")
@@ -692,8 +696,12 @@ public static class ConfigurationInference
                 });
         // Preserve the distinction between recognizing structure and evaluating
         // an application-specific grammar or profile.
-        return Result(partial || structure.Directive != 0 || structure.Section != 0 || structure.Assignment != 0
-            ? "PartialCoverage" : "Evaluated", findings);
+        return primary with
+        {
+            Coverage = partial || structure.Directive != 0 || structure.Section != 0 || structure.Assignment != 0
+                ? "PartialCoverage" : "Evaluated",
+            Findings = findings.AsReadOnly()
+        };
     }
 
     internal static InferenceResult CheckJson5File(ReadOnlyMemory<byte> bytes, bool projectFile = false)
