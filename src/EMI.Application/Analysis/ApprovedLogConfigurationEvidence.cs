@@ -10,6 +10,8 @@ public readonly record struct LogConfigurationEvidence(string Coverage, int Seri
     int NLogFileTargets, int Log4NetFileAppenders, int ExactPathMatches, int RelativePathHints, int RollingDeclarations)
 {
     public int SerilogExactMatches { get; init; }
+    public int SerilogAuditFileSinks { get; init; }
+    public int SerilogAuditExactMatches { get; init; }
     public int NLogExactMatches { get; init; }
     public int Log4NetExactMatches { get; init; }
     public int UnresolvedPathDeclarations { get; init; }
@@ -32,6 +34,7 @@ public static class ApprovedLogConfigurationEvidence
         if (bytes.Length > MaximumBytes) return Empty("LimitExceeded");
         int serilog = 0, nlog = 0, log4net = 0, exact = 0, relative = 0, rolling = 0;
         int serilogExact = 0, nlogExact = 0, log4netExact = 0, unresolved = 0, unmatched = 0;
+        int serilogAudit = 0, serilogAuditExact = 0;
         int archiveExact = 0, archiveRelative = 0, archiveUnresolved = 0, archiveUnmatched = 0;
         try
         {
@@ -46,24 +49,31 @@ public static class ApprovedLogConfigurationEvidence
                         if (doc.RootElement.TryGetProperty("Serilog", out var section) && section.ValueKind != JsonValueKind.Object ||
                             doc.RootElement.TryGetProperty("NLog", out var nlogShape) && nlogShape.ValueKind != JsonValueKind.Object)
                             return Empty("InvalidEvidence");
-                        if (doc.RootElement.TryGetProperty("Serilog", out section) &&
-                            section.TryGetProperty("WriteTo", out var sinks))
+                        if (doc.RootElement.TryGetProperty("Serilog", out section))
                         {
-                            if (sinks.ValueKind is not (JsonValueKind.Array or JsonValueKind.Object))
-                                return Empty("InvalidEvidence");
-                            IEnumerable<JsonElement> entries = sinks.ValueKind == JsonValueKind.Array
-                                ? sinks.EnumerateArray()
-                                : sinks.EnumerateObject().Select(property => property.Value);
-                            foreach (var sink in entries)
+                            foreach (var (group, audit) in new[] { ("WriteTo", false), ("AuditTo", true) })
                             {
-                                if (sink.ValueKind != JsonValueKind.Object || Text(sink, "Name") != "File") continue;
-                                if (++serilog > MaximumDeclarations) return Empty("LimitExceeded");
-                                if (!sink.TryGetProperty("Args", out var args) || args.ValueKind != JsonValueKind.Object)
-                                { unresolved++; continue; }
-                                if (Match(Text(args, "path"))) serilogExact++;
-                                if (Text(args, "rollingInterval") is "Year" or "Month" or "Day" or "Hour" or "Minute" ||
-                                    args.TryGetProperty("rollOnFileSizeLimit", out var roll) && roll.ValueKind == JsonValueKind.True)
-                                    rolling++;
+                                if (!section.TryGetProperty(group, out var sinks)) continue;
+                                if (sinks.ValueKind is not (JsonValueKind.Array or JsonValueKind.Object))
+                                    return Empty("InvalidEvidence");
+                                IEnumerable<JsonElement> entries = sinks.ValueKind == JsonValueKind.Array
+                                    ? sinks.EnumerateArray()
+                                    : sinks.EnumerateObject().Select(property => property.Value);
+                                foreach (var sink in entries)
+                                {
+                                    if (sink.ValueKind != JsonValueKind.Object || Text(sink, "Name") != "File") continue;
+                                    if (audit) serilogAudit++; else serilog++;
+                                    if (serilog + serilogAudit > MaximumDeclarations) return Empty("LimitExceeded");
+                                    if (!sink.TryGetProperty("Args", out var args) || args.ValueKind != JsonValueKind.Object)
+                                    { unresolved++; continue; }
+                                    if (Match(Text(args, "path")))
+                                    {
+                                        if (audit) serilogAuditExact++; else serilogExact++;
+                                    }
+                                    if (!audit && (Text(args, "rollingInterval") is "Year" or "Month" or "Day" or "Hour" or "Minute" ||
+                                        args.TryGetProperty("rollOnFileSizeLimit", out var roll) && roll.ValueKind == JsonValueKind.True))
+                                        rolling++;
+                                }
                             }
                         }
                         if (doc.RootElement.TryGetProperty("NLog", out var nlogSection) &&
@@ -79,7 +89,7 @@ public static class ApprovedLogConfigurationEvidence
                                 {
                                     var item = target.Value;
                                     if (item.ValueKind != JsonValueKind.Object || Text(item, "type") != "File") continue;
-                                    if (++nlog + serilog > MaximumDeclarations) return Empty("LimitExceeded");
+                                    if (++nlog + serilog + serilogAudit > MaximumDeclarations) return Empty("LimitExceeded");
                                     if (Match(Text(item, "fileName"))) nlogExact++;
                                     if (item.TryGetProperty("archiveFileName", out var archive))
                                         MatchArchive(archive.ValueKind == JsonValueKind.String ? archive.GetString() : null);
@@ -168,6 +178,7 @@ public static class ApprovedLogConfigurationEvidence
         return new("Evaluated", serilog, nlog, log4net, exact, relative, rolling)
         {
             SerilogExactMatches = serilogExact, NLogExactMatches = nlogExact,
+            SerilogAuditFileSinks = serilogAudit, SerilogAuditExactMatches = serilogAuditExact,
             Log4NetExactMatches = log4netExact, UnresolvedPathDeclarations = unresolved,
             UnmatchedLiteralDeclarations = unmatched,
             NLogArchiveExactMatches = archiveExact, NLogArchiveRelativeHints = archiveRelative,

@@ -70,6 +70,8 @@ internal static class ScopedLogSourceScan
                 Add("relativePathHintCount", evidence.RelativePathHints);
                 Add("rollingDeclarationCount", evidence.RollingDeclarations);
                 Add("serilogExactMatchCount", evidence.SerilogExactMatches);
+                Add("serilogAuditFileSinkCount", evidence.SerilogAuditFileSinks);
+                Add("serilogAuditExactMatchCount", evidence.SerilogAuditExactMatches);
                 Add("nlogExactMatchCount", evidence.NLogExactMatches);
                 Add("log4netExactMatchCount", evidence.Log4NetExactMatches);
                 Add("unresolvedPathDeclarationCount", evidence.UnresolvedPathDeclarations);

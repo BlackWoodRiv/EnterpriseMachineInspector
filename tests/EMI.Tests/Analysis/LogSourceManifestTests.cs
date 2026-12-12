@@ -225,6 +225,15 @@ internal static class LogSourceManifestTests
         check(Read(LogConfigurationFormat.Json, """{"Serilog":{"WriteTo":true}}""").Coverage == "InvalidEvidence" &&
             Read(LogConfigurationFormat.Json, """{"NLog":[]}""").Coverage == "InvalidEvidence",
             "Malformed recognized sections cannot report evaluated coverage");
+        var audit = Read(LogConfigurationFormat.Json,
+            """{"Serilog":{"WriteTo":[{"Name":"File","Args":{"path":"synthetic.log"}}],"AuditTo":{"InternalAudit":{"Name":"File","Args":{"path":"D:/EMI-Synthetic/synthetic.log","rollingInterval":"Day"}},"ConsoleSink":"Console"}}}""");
+        check(audit is { Coverage: "Evaluated", SerilogFileSinks: 1, SerilogExactMatches: 0,
+            SerilogAuditFileSinks: 1, SerilogAuditExactMatches: 1, ExactPathMatches: 1,
+            RelativePathHints: 1, RollingDeclarations: 0 }, "Audit file declarations are distinct from regular sinks and rollover");
+        check(Read(LogConfigurationFormat.Json, """{"Serilog":{"AuditTo":[{"Name":"File"}]}}""") is
+            { SerilogAuditFileSinks: 1, SerilogAuditExactMatches: 0, UnresolvedPathDeclarations: 1 } &&
+            Read(LogConfigurationFormat.Json, """{"Serilog":{"AuditTo":true}}""").Coverage == "InvalidEvidence",
+            "Audit supports array declarations, preserves unresolved paths and rejects malformed groups");
         string deepXml = string.Concat(Enumerable.Repeat("<a>", 40)) + string.Concat(Enumerable.Repeat("</a>", 40));
         check(Read(LogConfigurationFormat.Xml, deepXml).Coverage == "LimitExceeded",
             "XML depth is bounded before loading a document");

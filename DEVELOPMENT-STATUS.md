@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| LOG-16-SERILOG-AUDIT-01 | Jarvis | 2026-12-12 20:30 UTC | Supplied log configuration parser, report projection and portable tests only; no APP-16K acquisition or workflow overlap | Other collectors independent |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| SW-08-APPX-ARCH-01 | Implemented (CI pending) | Current-user AppX registration counts broken down by declared architecture, using the existing bounded query; no package identifiers exported | Portable positive, zero, inconsistent and over-budget regression cases; no native acceptance or criterion closure. |
+| LOG-16-SERILOG-AUDIT-01 | Implemented (CI pending) | Report supplied Serilog AuditTo file declarations and exact approved matches separately from regular sinks and rotation | Portable audit array/named group, unresolved and invalid-shape tests; no native access or criterion closure. |
+| SW-08-APPX-ARCH-01 | Verified (ordinary push CI) | Current-user AppX registration counts broken down by declared architecture, using the existing bounded query; no package identifiers exported | Portable positive, zero, inconsistent and over-budget regression cases; no native acceptance or criterion closure. |
 | LOG-16-SERILOG-KEYS-01 | Verified (ordinary push CI) | Accept Serilog named and numeric keyed WriteTo groups in supplied configuration; preserve path/rolling categories and valid empty groups | Portable regression cases for array equivalence, empty groups and malformed shape; no native access or criterion closure. |
 | CT-29-METADATA-IMPLEMENTATION-01 | Verified (implementation only) | Close 29.3 / W100-093 in the authorized Docker scope: ports, mount types, sampled resources and logging-driver metadata with separate declared limits and logging | Hosted synthetic CI 49015084180 and 49015308687 portable checks cover the product paths. No proof of runtime-effective settings, native engine acceptance, Podman support, log contents or workload actions. W100-094 remains open. |
 | CT-29-DECLARED-AND-OBSERVED-01 | Implemented (CI pending; native provider not accepted) | Add independently supplied Docker resource-limit and logging configuration counts to the authorized local inventory report | Fixed categorical projection distinguishes declared and observed sources; no member correlation, extra API calls, source trust or effective-setting claim. Portable preview and projection tests added. |
