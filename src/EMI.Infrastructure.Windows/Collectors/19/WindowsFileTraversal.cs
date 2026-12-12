@@ -13,10 +13,15 @@ internal sealed record FileTraversalResult(
     int RejectedNames, int ReparsePoints, int DepthLimitedDirectories, bool EntryLimitReached)
 {
     internal int ProtectedEntries { get; init; }
+    internal int DeniedDirectories { get; init; }
+    internal int MissingDirectories { get; init; }
+    internal int IoFailureDirectories { get; init; }
+    internal bool TimeLimitReached { get; init; }
 }
 
 internal static class WindowsFileTraversal
 {
+    internal const int MaximumTraversalSeconds = 30;
     internal static string[] FreezeExclusions(IReadOnlyCollection<string>? protectedRelativePaths)
     {
         var exclusions = new HashSet<string>(StringComparer.Ordinal);
@@ -54,11 +59,25 @@ internal static class WindowsFileTraversal
         Func<string, int, CancellationToken, IEnumerable<FileTraversalEntry>> enumerate,
         int maximumDepth, int maximumEntries, CancellationToken cancellationToken,
         Action<DataMetadataProgress>? progress = null,
-        IReadOnlyCollection<string>? protectedRelativePaths = null)
+        IReadOnlyCollection<string>? protectedRelativePaths = null,
+        TimeProvider? timeProvider = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumDepth);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumEntries);
         var exclusions = new HashSet<string>(FreezeExclusions(protectedRelativePaths), StringComparer.OrdinalIgnoreCase);
+
+        var clock = timeProvider ?? TimeProvider.System;
+        long started = clock.GetTimestamp();
+        bool timeLimited = false;
+        int denied = 0, missing = 0, ioFailure = 0;
+
+        // Cooperative deadline: never start another provider read after expiry.
+        // An already-running native call may return after the deadline.
+        bool Expired()
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return timeLimited |= clock.GetElapsedTime(started) >= TimeSpan.FromSeconds(MaximumTraversalSeconds);
+        }
 
         var pending = new Queue<(string Path, int EntryDepth)>();
         pending.Enqueue((string.Empty, 1));
@@ -66,17 +85,19 @@ internal static class WindowsFileTraversal
         int files = 0, folders = 0;
         int examined = 0, unreadable = 0, rejected = 0, reparse = 0, depthLimited = 0, protectedEntries = 0;
 
-        while (examined < maximumEntries && pending.TryDequeue(out var directory))
+        while (examined < maximumEntries && !Expired() && pending.TryDequeue(out var directory))
         {
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
                 using var children = enumerate(directory.Path, maximumEntries - examined, cancellationToken).GetEnumerator();
-                while (examined < maximumEntries)
+                while (examined < maximumEntries && !Expired())
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
                     if (!children.MoveNext())
+                    {
+                        Expired();
                         break;
+                    }
                     cancellationToken.ThrowIfCancellationRequested();
                     examined++;
 
@@ -117,15 +138,24 @@ internal static class WindowsFileTraversal
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
             {
                 unreadable++;
+                if (ex is UnauthorizedAccessException or SecurityException) denied++;
+                else if (ex is DirectoryNotFoundException or FileNotFoundException) missing++;
+                else ioFailure++;
             }
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
+        Expired();
         if (examined == 0 || examined % 128 != 0)
             progress?.Invoke(new(examined, files, folders));
         // Reaching the cap leaves coverage uncertain without another provider read.
         return new(entries, examined, unreadable, rejected, reparse, depthLimited, examined == maximumEntries)
-        { ProtectedEntries = protectedEntries };
+        {
+            ProtectedEntries = protectedEntries,
+            TimeLimitReached = timeLimited,
+            DeniedDirectories = denied,
+            MissingDirectories = missing,
+            IoFailureDirectories = ioFailure
+        };
 
         void NotifyProgress()
         {
