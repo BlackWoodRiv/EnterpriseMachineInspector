@@ -55,6 +55,22 @@ internal static class ConfigurationScaleTests
             "INI preserves the explicit file byte limit.");
         check(Ini(new string('\n', 2048)).Coverage == "LimitExceeded",
             "INI preserves the line limit.");
+        check(ExplicitTextSelectionLimits.MaximumProjectFileBytes == 100 * 1024 * 1024,
+            "Automatic project file limit is exactly 100 MiB.");
+        var largerJson = Encoding.UTF8.GetBytes("{\"padding\":\"" + new string('a', 150 * 1024) + "\",\"DetailedErrors\":true}");
+        var projectJson = ConfigurationInference.CheckExplicitFile(InferenceInput.Json, largerJson, projectFile: true);
+        check(projectJson.Coverage == "Evaluated" && projectJson.Findings.Any(f => f.Id == "J12"),
+            "Automatic project JSON assessment reads beyond the former 100 KiB threshold.");
+        check(ConfigurationInference.CheckExplicitFile(InferenceInput.Json, largerJson).Coverage == "LimitExceeded",
+            "The separate explicit-file CLI retains its original byte limit.");
+        var largerXml = Encoding.UTF8.GetBytes("<configuration><!--" + new string('a', 150 * 1024) + "--><system.web><compilation debug=\"true\"/></system.web></configuration>");
+        var projectXml = ConfigurationInference.CheckExplicitFile(InferenceInput.Xml, largerXml, projectFile: true);
+        check(projectXml.Coverage == "Evaluated" && projectXml.Findings.Any(f => f.Id == "X01"),
+            "Automatic project XML assessment reads beyond the former threshold.");
+        var largerIni = Encoding.UTF8.GetBytes(";" + new string('a', 150 * 1024) + "\n[Section]\nMode=one");
+        var projectIni = ConfigurationInference.CheckIniExplicitFile(largerIni, projectFile: true);
+        check(projectIni.Coverage == "Evaluated" && projectIni.Findings.Any(f => f.Id == "T09"),
+            "Automatic project INI analysis accepts files beyond the former threshold.");
         if (Environment.GetEnvironmentVariable("EMI_SCALE_RESULTS") == "1")
             Console.Error.WriteLine($"Configuration scale: {inspected} inputs, {stopwatch.ElapsedMilliseconds} ms, {GC.GetAllocatedBytesForCurrentThread() - allocated} allocated bytes.");
     }
