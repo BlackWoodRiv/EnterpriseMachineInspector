@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
+| MOD29-STATS-COVERAGE-02 | Jarvis | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/29/ApprovedDockerInventoryCollector.cs; tests/EMI.Tests/Analysis/LocalContainerEngineEvidenceTests.cs; DEVELOPMENT-STATUS.md | Other modules may proceed. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD29-STATS-COVERAGE-02 | In progress | Distinguish attempted and valid Docker statistics; preserve incomplete and invalid samples | Portable regression; no additional API access. |
 | MOD09-ORIGIN-BOUNDS-02 | Implemented (CI pending) | Freeze bounded approved service scope and reject declared/enumerated source cardinality mismatches independently | Three synthetic regression assertions added; local SDK and Windows unrun; criterion 09.9 remains open. |
 | WIN-19-HASH-PAIR-01 | Implemented (criterion 19.7; CI pending) | Exact-file opt-in bounded double-read SHA-256 comparison, change detection and separately authorized existing parser outcome | Eight synthetic assertions and CLI preview/denial checks; no raw hashes, paths or content emitted. Native acceptance unrun. Module 19 implementation 7/7. |
 | FIX-LEDGER-RECENT-01 | Implemented (CI rerun pending) | Align stale 18, 27 and 29 expectations with exact evidence keys and add 19/22/26 implementation versus platform-grade assertions | Build passed and old WinRM assertion failed on hosted portable run 48996661097. No criterion change; rerun pending. |
