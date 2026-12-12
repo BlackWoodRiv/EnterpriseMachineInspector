@@ -29,6 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| ANALYSIS-V2-08 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/11/ConfigurationInference.cs, src/EMI.Infrastructure.Windows/Collectors/19/WindowsExplicitDataText.cs, tests/EMI.Tests/Analysis/ConfigurationScaleTests.cs, docs/config-analysis-v2-status.md; shared DEVELOPMENT-STATUS.md | Other collectors and reporting work may proceed |
 
 
 
@@ -85,6 +86,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-V2-01 | Verified (portable) | Precision and evidence for project settings | Preserve menu |
 | ANALYSIS-V2-02 | Verified (portable) | Separate JSON comments and incomplete settings from active declarations | Preserve menu |
 | ANALYSIS-V2-03 | Verified (portable) | XML and text comment context | Preserve menu |
+| ANALYSIS-V2-08 | In progress | Bounded INI structural parsing with section-aware duplicate detection | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-07 | Implemented; CI pending | Make sibling configuration comparison path-aware and reject ambiguous baselines | Portable report fixtures; native acceptance separate |
 | ANALYSIS-V2-04 | Local verification | 300 catalog entries including 240 value profiles. Inline comments, multi-folder selection, appsettings comparison, report controls and supplemental integrity. | Native Windows acceptance and full format coverage pending. |
 | DATA-CONFIG-MULTIFOLDER-01 | Verified (portable partial) | Add menu option 8 and explicit file selection across up to eight folders | Exact immediate children only, at most eight files, read-only verified volume handles and normalized report results. |
