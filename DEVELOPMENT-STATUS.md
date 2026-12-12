@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
+| PKG02-COVERAGE-02 | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/ScopedServiceEvidenceCollector.cs; src/EMI.Application/Analysis/ScopedContainerInventoryCollector.cs; tests/EMI.Tests/Collectors/09/WindowsServiceTests.cs; tests/EMI.Tests/Analysis/LocalContainerEngineEvidenceTests.cs; DEVELOPMENT-STATUS.md | Independent modules may proceed. |
 
 
 
@@ -78,6 +79,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| PKG02-COVERAGE-02 | In progress | Compare separately approved service access-scope samples and enforce capture-time alignment for supplied container logging declarations | Normalized synthetic evidence only; no new native reads or privilege changes. |
 | PKG02-SERVICE-CONTAINER-01 | Implemented (CI pending) | Separate approved access-scope service enumeration evidence, explicit container override/inheritance declarations and IIS test compile recovery | Six added main-suite regression assertions; native producers and acceptance criteria remain open. |
 | PKG01-LOG-IIS-01 | Implemented (previous CI failed; fixture repair in PKG02-SERVICE-CONTAINER-01) | Exact typed log-source approval and manifest provenance joined to IIS correlation, independent observations preserved on failure | Five new portable regression assertions; existing legacy supplied-window contract preserved. Automatic configuration acquisition and native source/runtime integration remain open; no criterion credit. |
 | MOD29-LOG-OVERRIDE-01 | Implemented (CI pending) | Exact member approval, supplied logging category comparison to independent engine default, distinct denied/ambiguous/foreign/unmatched coverage | Five scoped synthetic assertions; native per-container producer remains open; no criterion credit. |
