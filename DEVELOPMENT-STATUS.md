@@ -29,6 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| ANALYSIS-V2-15 | ChatGPT | 2026-12-12 | src/EMI.Domain/ConfigurationEvidenceLocation.cs, ConfigurationInference.cs, ConfigurationValues.cs, ProjectReview.cs, Program.cs (CLI mapping), tests/EMI.Tests/ReportDashboardTests.cs, tests/EMI.Tests/Analysis/ConfigurationScaleTests.cs, docs/config-analysis-v2-status.md; shared reporting and CLI paths | Other module-owned tasks may proceed |
 
 
 
@@ -87,7 +88,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-V2-01 | Verified (portable) | Precision and evidence for project settings | Preserve menu |
 | ANALYSIS-V2-02 | Verified (portable) | Separate JSON comments and incomplete settings from active declarations | Preserve menu |
 | ANALYSIS-V2-03 | Verified (portable) | XML and text comment context | Preserve menu |
-| ANALYSIS-V2-14 | Implemented; CI pending | Bound line allocation before splitting and use dialect-specific comment handling for TOML and YAML | Portable fixtures; native acceptance separate |
+| ANALYSIS-V2-15 | In progress | Normalize known evidence coordinates and explicit unknown positions in project HTML and JSON | Portable fixtures; native acceptance separate |
+| ANALYSIS-V2-14 | Verified (hosted portable and Windows smoke; bounded line allocation and simple comments) | Bound line allocation before splitting and use dialect-specific comment handling for TOML and YAML | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-13 | Verified (hosted portable and Windows smoke; Properties structural fixtures) | Add bounded Properties grammar handling and preserve comment evidence | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-12 | Verified (hosted portable and Windows smoke; literal XML comparisons) | Compare allowlisted literal web.config settings with sibling environment variants, without interpreting transforms | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-11 | Verified (hosted portable and Windows smoke; bounded fragment recovery) | Recover bounded multiline JSON objects in mixed text without treating them as active configuration | Portable fixtures; native acceptance separate |
