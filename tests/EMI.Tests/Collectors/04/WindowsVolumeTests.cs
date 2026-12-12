@@ -11,6 +11,7 @@ internal static class WindowsVolumeTests
     {
         CheckApprovedStorageTopology(check);
         CheckApprovedVolumeMounts(check);
+        await CheckNativeVolumeMountsAsync(check);
         await CheckScopedStorageScan(check);
         CheckApprovedVolumeProtection(check);
         CheckApprovedStorageActivity(check);
@@ -754,5 +755,51 @@ internal static class WindowsVolumeTests
                 "Standard reports preserve bounded rates and snapshot evidence without emitting identifiers.");
         }
         finally { destination.Delete(recursive: true); }
+    }
+
+    private static async Task CheckNativeVolumeMountsAsync(Action<bool, string> check)
+    {
+        var id = Guid.NewGuid();
+        check(WindowsVolumeMountInventory.TryVolumeKey(
+            $@"\\?\Volume{{{id:D}}}\", out Guid parsed) && parsed == id &&
+            !WindowsVolumeMountInventory.TryVolumeKey(@"\\server\share\", out _),
+            "Only local volume GUID paths enter the metadata adapter.");
+        var mounts = WindowsVolumeMountInventory.ParseMounts("C:\\\0c:\\\0D:\\Owned\\\0\0");
+        var directoryOnly = WindowsVolumeMountInventory.ParseMounts("D:\\Owned\\\0\0");
+        check(mounts is { Coverage: "Complete", Letters: 1, Directories: 1 } &&
+            directoryOnly is { Coverage: "Complete", Letters: 0, Directories: 1 } &&
+            WindowsVolumeMountInventory.ParseMounts("\0") is { Coverage: "Complete", Letters: 0, Directories: 0 },
+            "A complete multi-string distinguishes unique drive letters, directory mounts and empty mount sets.");
+        check(WindowsVolumeMountInventory.ParseMounts("C:\\\0") is { Coverage: "InvalidEvidence", Letters: null } &&
+            WindowsVolumeMountInventory.ParseMounts("\\\\server\\share\\\0\0").Coverage == "InvalidEvidence" &&
+            WindowsVolumeMountInventory.ParseMounts("D:\\..\\\0\0").Coverage == "InvalidEvidence",
+            "Missing final terminator, remote names and unsafe components cannot prove a mount pattern.");
+        var excessive = string.Concat(Enumerable.Repeat("D:\\Owned\\\0", 257)) + "\0";
+        check(WindowsVolumeMountInventory.ParseMounts(excessive) is { Coverage: "Truncated", Directories: null },
+            "Mount count limits do not emit partial counts as complete.");
+        var at = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var snapshot = new WindowsVolumeMountInventory.Snapshot("Complete",
+            [new(id, DriveType.Fixed, directoryOnly), new(Guid.NewGuid(), DriveType.Removable, new("AccessDenied")),
+             new(Guid.NewGuid(), DriveType.CDRom, new("Complete", 1, 0))]);
+        var rows = WindowsVolumeMountInventory.Project(snapshot, at, default);
+        check(rows.Any(o => o is { Entity: "storage:localVolume:1", Field: "mountPattern", Value: "DirectoryMountOnly" }) &&
+            rows.Any(o => o is { Entity: "storage:localVolume:2", Field: "reportedVolumeType", Value: "Removable" }) &&
+            rows.Any(o => o is { Entity: "storage:localVolume:2", Field: "observedDriveLetterMountCount", Value: null }) &&
+            rows.Any(o => o is { Field: "sampledVolumeTypeCDRom", Value: 1 }),
+            "The volume type remains available independently of mount denial and mount-only coverage.");
+        var conflict = WindowsVolumeMountInventory.Project(new("Complete",
+            [snapshot.Volumes[0], snapshot.Volumes[0] with { Mounts = new("Complete", 1, 0) }]), at, default);
+        check(conflict.Any(o => o is { Field: "volumeEnumerationCoverage", Value: "Partial" }) &&
+            conflict.Any(o => o is { Field: "mountPattern", Value: "MountEvidenceIncomplete" }),
+            "Conflicting duplicate volume claims do not create extra volumes or prove mount-only evidence.");
+        var unavailable = WindowsVolumeMountInventory.Project(new("AccessDenied", []), at, default);
+        check(unavailable.Any(o => o is { Field: "observedDistinctVolumeCount", Value: null }) &&
+            !unavailable.Any(o => o.Field.StartsWith("sampledVolumeType", StringComparison.Ordinal)),
+            "A denied enumeration cannot become an observed empty disk inventory.");
+        var combined = await new WindowsVolumeCollector(() => true, () => [], _ => rows).CollectAsync(default);
+        check(combined.Observations.Any(o => o is { Field: "sampledDirectoryMountOnlyVolumeCount", Value: 1 }) &&
+            rows.All(o => o.Classification == DataClassification.Restricted) &&
+            !System.Text.Json.JsonSerializer.Serialize(rows).Contains(id.ToString(), StringComparison.OrdinalIgnoreCase),
+            "Standard collector retains the local mount inventory without publishing native GUIDs.");
     }
 }

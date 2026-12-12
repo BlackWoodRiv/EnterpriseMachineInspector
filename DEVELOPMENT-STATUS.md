@@ -4,7 +4,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 ## Current development checkpoint
 
-Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 is implemented; CI pending. Module 03.10 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
+Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 CI passed. Module 03.10 CI passed. Module 04.6 is implemented; new portable CI checks are pending. The generated snapshot below predates this delivery.
 
 The [generated project status](docs/project-status.md) records **194/232 criteria (83.6%)**, **22/40 complete modules** and **38 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
@@ -69,7 +69,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 
 
-| WIN-04-MOUNT-INVENTORY-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/04/WindowsVolumeMountInventory.cs; src/EMI.Infrastructure.Windows/Collectors/04/WindowsVolumeCollector.cs; tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; src/EMI.Application/ModuleProgressCriteria01To20.cs; DEVELOPMENT-STATUS.md | Other modules may proceed; coordinate ledger edits |
 
 ## Wave H module-completion queue
 
@@ -92,7 +91,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-23-LOCAL-KB-01 | Implemented (criterion 23.2; CI pending) | Add independently bounded local QFE inventory and WUA stored history sources with scoped expiration, KB normalization, independent failure and source-specific provenance | Seven portable regression assertions added; local build not run. CBS coverage only; title-derived history KBs are not authoritative identities, no negative installation inference. No update search, installation, network or raw title export. Windows acceptance deferred. |
 | APP-12-ROOT-NATIVE-01 | Implemented (criterion 12.2; CI pending) | Add consent-charged exact local application root metadata collector, normalized root deduplication, distinct .NET marker pairs, ambiguity and reparse coverage | Eight synthetic checks added; local build not run. No raw marker names, file contents, execution, or recursive traversal. Candidate evidence only; H39 native acceptance deferred. |
 | WIN-03-CPU-DIMM-NATIVE-01 | Implemented (criterion 03.10; CI pending) | Add bounded native WMI processor clock/core and DIMM capacity/configured-clock observations to standard hardware collector; independent failure coverage, no serials, numeric validation and overflow handling | Five regression checks added. Local build not run. Existing native topology/cache retained; firmware-reported MHz is not measured frequency or MT/s. Windows acceptance deferred. |
-| WIN-04-MOUNT-INVENTORY-01 | In progress | Discover bounded local volume GUIDs and mount patterns by type via read-only Win32 volume metadata | No mount changes, disk creation, folder traversal or raw folder paths in reports. Native fixture acceptance deferred. |
+| WIN-04-MOUNT-INVENTORY-01 | Implemented (criterion 04.6; CI pending) | Integrate bounded local volume enumeration and mount-only/letter-only/mixed/empty pattern evidence, per-type coverage, independent incomplete mount evidence and restricted report-local identifiers | Eight synthetic checks added; local build not run. Non-atomic metadata only, no folder access, disk creation or mount changes. Native fixture acceptance deferred. |
 | MOD04-STORAGE-TIME-01 | Implemented; CI pending | Reject future-dated storage status declarations before classifying values | Three synthetic regression checks added. Local build/tests not run; no native acceptance or rubric credit. |
 | MOD03-CPU-CACHE-01 | Implemented; CI pending | Reject empty supplied CPU cache inventory as complete; preserve independent core and clock evidence | Three regression checks added to the CPU fixture. Build and tests not run locally; criterion 03.10 remains open. |
 | MOD04-STORAGE-FRESHNESS-01 | Implemented; CI pending | Separate stale capacity/free pairs from intrinsically invalid individual samples | Four regression assertions cover both stale directions, impossible individual values and fresh contradictions. Build/tests not run locally; no native access or new rubric credit. |

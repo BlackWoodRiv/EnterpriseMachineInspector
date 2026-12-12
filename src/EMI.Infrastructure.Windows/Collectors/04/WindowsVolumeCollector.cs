@@ -19,15 +19,18 @@ public sealed partial class WindowsVolumeCollector : ICollector
 
     private readonly Func<bool> isSupported;
     private readonly Func<IEnumerable<VolumeProbe>> enumerate;
+    private readonly Func<CancellationToken, IReadOnlyList<Observation>> readVolumeMounts;
 
-    public WindowsVolumeCollector() : this(OperatingSystem.IsWindows, EnumerateDriveLetters)
+    public WindowsVolumeCollector() : this(OperatingSystem.IsWindows, EnumerateDriveLetters, WindowsVolumeMountInventory.Read)
     {
     }
 
-    internal WindowsVolumeCollector(Func<bool> isSupported, Func<IEnumerable<VolumeProbe>> enumerate)
+    internal WindowsVolumeCollector(Func<bool> isSupported, Func<IEnumerable<VolumeProbe>> enumerate,
+        Func<CancellationToken, IReadOnlyList<Observation>>? readVolumeMounts = null)
     {
         this.isSupported = isSupported;
         this.enumerate = enumerate;
+        this.readVolumeMounts = readVolumeMounts ?? (_ => []);
     }
 
     public CollectorDescriptor Descriptor { get; } = new("04", "Storage");
@@ -235,8 +238,10 @@ public sealed partial class WindowsVolumeCollector : ICollector
             observations.Add(new Observation(CoverageEntity, "allocationUnit" + status + "VolumeCount",
                 allocationCoverage.GetValueOrDefault(status), allocationSource, summaryTime, "count", EvidenceType: "Inferred"));
 
+        cancellationToken.ThrowIfCancellationRequested();
+        observations.AddRange(readVolumeMounts(cancellationToken));
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Mapped drive letters and types are listed; detailed metadata and root readiness are queried on fixed drives only. No file traversal, physical disk or mount-only coverage.", observations));
+            "Mapped drive letters and types are listed; fixed-root details and bounded local volume mount metadata are separate sources. No folder traversal or physical disk association.", observations));
     }
 
     private static (List<VolumeProbe> Sampled, string Coverage) SampleDriveCandidates(

@@ -44,7 +44,7 @@ public static class ModuleProgressCriteria01To20
                 new("Report selected basic file-system feature flags for fixed volumes with explicit unreadable evidence.", "WIN-04F"),
                 new("Calculate reported allocation-unit bytes for supported sampled fixed roots with independent availability.", "WIN-04K"),
                 new("Inventory physical disks, partition layout, and physical-to-volume associations."),
-                new("Discover mount-only and other supported volume types, with coverage by type."),
+                new("Discover mount-only and other supported volume types, with coverage by type.", "WIN-04-MOUNT-INVENTORY-01"),
                 new("Expose free bytes, GiB, and percentage separately; preserve missing and inconsistent capacity.", "MOD-G04"),
                 new("Report applicable filesystem, online state and BitLocker metadata."),
                 new("Report bounded optional storage performance and existing snapshot metadata without creating snapshots.")),
