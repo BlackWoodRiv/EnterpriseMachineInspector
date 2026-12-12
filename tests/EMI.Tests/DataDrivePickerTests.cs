@@ -28,6 +28,12 @@ internal static class DataDrivePickerTests
             new("CompletedWithinScope", [new(@"E:\Tools", "config.json", InferenceInput.Json)])]);
         check(shared.Coverage == "CompletedWithinScope" && shared.Files.Count == 65 && shared.Files[1].Root == @"E:\Tools",
             "Projects retain all discovered files in round-robin order.");
+        var json5Files = ProjectInspection.Select(@"D:\Api", (_, _, _) => new([
+            new("config.JSON5", FileAttributes.Normal),
+            new("hidden.json5", FileAttributes.Hidden),
+            new("linked.json5", FileAttributes.ReparsePoint)], false), CancellationToken.None);
+        check(json5Files.Coverage == "CompletedWithinScope" && json5Files.Files is [{ Name: "config.JSON5", Format: InferenceInput.Json }],
+            "JSON5 selection retains existing visible scoped file boundaries.");
         var roots = DataDrivePicker.SelectCandidates([
             (@"e:\", DriveType.Fixed), (@"C:\", DriveType.Fixed), (@"D:\", DriveType.Fixed),
             (@"Z:\", DriveType.Network), (@"F:\", DriveType.Removable), (@"E:\", DriveType.Fixed),
