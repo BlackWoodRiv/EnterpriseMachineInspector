@@ -29,6 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| ANALYSIS-V2-11 | ChatGPT | 2026-12-12 | ConfigurationInference.cs, tests/EMI.Tests/Analysis/ValueProfileTests.cs, docs/config-analysis-v2-status.md; shared DEVELOPMENT-STATUS.md | Other module-owned tasks may proceed |
 
 
 
@@ -87,6 +88,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-V2-01 | Verified (portable) | Precision and evidence for project settings | Preserve menu |
 | ANALYSIS-V2-02 | Verified (portable) | Separate JSON comments and incomplete settings from active declarations | Preserve menu |
 | ANALYSIS-V2-03 | Verified (portable) | XML and text comment context | Preserve menu |
+| ANALYSIS-V2-11 | In progress | Recover bounded multiline JSON objects in mixed text without treating them as active configuration | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-10 | Implemented; CI pending | Make project review priorities aware of explicit filename environment hints and evidence quality | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-09 | Implemented; CI pending | Repair manifest regression and add conservative TOML and YAML structure checks | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-08 | Implemented; CI pending | Bounded INI structural parsing with section-aware duplicate detection | Portable fixtures; native acceptance separate |
