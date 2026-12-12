@@ -269,7 +269,7 @@ public static class ConfigurationInference
                     continue;
                 }
                 string name = line[1..close].Trim();
-                if (name.Length == 0 || name.Contains('[') || name.Any(char.IsControl))
+                if (name.Length is 0 or > 1024 || name.Contains('[') || name.Any(char.IsControl))
                 {
                     if (unsupported == 0) unsupported = i + 1;
                     continue;
@@ -281,7 +281,7 @@ public static class ConfigurationInference
             }
             int separator = line.IndexOf('=');
             string key = separator > 0 ? line[..separator].TrimEnd() : string.Empty;
-            if (key.Length == 0 || key.Any(c => char.IsControl(c) || c is '[' or ']' or ':' or '#' or ';'))
+            if (key.Length is 0 or > 1024 || key.Any(c => char.IsControl(c) || c is '[' or ']' or ':' or '#' or ';'))
             {
                 if (unsupported == 0) unsupported = i + 1;
                 continue;
@@ -533,32 +533,79 @@ public static class ConfigurationInference
             if (value.StartsWith('*'))
                 return ReadYamlReference(value, '*', out string name, out string rest) &&
                     anchors.Contains(name) && CommentOrEmpty(rest);
-            if (!value.StartsWith('[')) return SimpleScalar(value, true);
-            // Bounded single-line flow sequence of simple scalars; no tag or alias expansion.
+            if (!value.StartsWith('[') && !value.StartsWith('{')) return SimpleScalar(value, true);
             if (value.Length > MaximumBytes) return false;
-            int start = 1, items = 0;
-            char quote = '\0';
-            for (int p = 1; p < value.Length; p++)
+            int p = 0, items = 0;
+            return Collection(0) && CommentOrEmpty(value[p..]);
+
+            // Recognize a bounded single-line subset only. No expansion or value export.
+            bool Collection(int depth)
             {
-                char c = value[p];
-                if (quote != '\0')
+                if (depth >= 16 || p >= value.Length) return false;
+                bool mapping = value[p++] == '{';
+                char close = mapping ? '}' : ']';
+                var names = mapping ? new HashSet<string>(StringComparer.Ordinal) : null;
+                Space();
+                if (p < value.Length && value[p] == close) { p++; return true; }
+                while (p < value.Length && ++items <= 256)
                 {
-                    if (c == quote) quote = '\0';
-                    continue;
+                    if (mapping)
+                    {
+                        int keyStart = p;
+                        while (p < value.Length && (char.IsAsciiLetterOrDigit(value[p]) || value[p] is '_' or '-')) p++;
+                        if (p == keyStart || p - keyStart > 128 || !names!.Add(value[keyStart..p])) return false;
+                        Space();
+                        if (p >= value.Length || value[p++] != ':') return false;
+                        if (p >= value.Length || !char.IsWhiteSpace(value[p])) return false;
+                        Space();
+                    }
+                    if (p >= value.Length) return false;
+                    if (value[p] is '[' or '{')
+                    {
+                        if (!Collection(depth + 1)) return false;
+                    }
+                    else
+                    {
+                        int start = p;
+                        char quote = '\0';
+                        while (p < value.Length)
+                        {
+                            char c = value[p];
+                            if (quote != '\0')
+                            {
+                                if (c == quote) quote = '\0';
+                                p++;
+                                continue;
+                            }
+                            if (c is '"' or '\'') { quote = c; p++; continue; }
+                            if (c is ',' or ']' or '}') break;
+                            if (c is '[' or '{') return false;
+                            p++;
+                        }
+                        if (quote != '\0') return false;
+                        string atom = value[start..p].Trim();
+                        if (atom.Length == 0) return false;
+                        if (atom.StartsWith('*'))
+                        {
+                            if (!ReadYamlReference(atom, '*', out string name, out string rest) ||
+                                !anchors.Contains(name) || rest.Length != 0) return false;
+                        }
+                        else if (!SimpleScalar(atom, true)) return false;
+                    }
+                    Space();
+                    if (p >= value.Length) return false;
+                    if (value[p] == close) { p++; return true; }
+                    if (value[p++] != ',') return false;
+                    Space();
+                    if (p < value.Length && value[p] == close) { p++; return true; }
                 }
-                if (c is '"' or '\'') { quote = c; continue; }
-                if (c is '[' or '{' or '}') return false;
-                if (c is not (',' or ']')) continue;
-                string item = value[start..p].Trim();
-                if (item.Length != 0)
-                {
-                    if (++items > 256 || !SimpleScalar(item, true)) return false;
-                }
-                else if (c == ',') return false;
-                if (c == ']') return CommentOrEmpty(value[(p + 1)..]);
-                start = p + 1;
+                return false;
             }
-            return false;
+
+            void Space()
+            {
+                while (p < value.Length && value[p] is ' ' or '\t') p++;
+            }
         }
 
         static bool BareKey(string key) => key.Length is > 0 and <= 128 &&
@@ -1276,11 +1323,16 @@ public static class ConfigurationInference
         {
             int split = body.IndexOfAny(['=', ':']);
             if (split <= 0) return;
-            var key = body[..split].Trim().ToLowerInvariant();
-            var value = body[(split + 1)..].Trim().ToLowerInvariant();
-            if (key == "debug" && value == "true") record("T16", lineNumber);
-            if (key == "detailederrors" && value == "true") record("T17", lineNumber);
-            if (key == "loglevel" && value is "trace" or "verbose" or "debug") record("T18", lineNumber);
+            var key = body.AsSpan(0, split).Trim();
+            var value = body.AsSpan(split + 1).Trim();
+            if (key.Equals("debug", StringComparison.OrdinalIgnoreCase) &&
+                value.Equals("true", StringComparison.OrdinalIgnoreCase)) record("T16", lineNumber);
+            if (key.Equals("detailederrors", StringComparison.OrdinalIgnoreCase) &&
+                value.Equals("true", StringComparison.OrdinalIgnoreCase)) record("T17", lineNumber);
+            if (key.Equals("loglevel", StringComparison.OrdinalIgnoreCase) &&
+                (value.Equals("trace", StringComparison.OrdinalIgnoreCase) ||
+                 value.Equals("verbose", StringComparison.OrdinalIgnoreCase) ||
+                 value.Equals("debug", StringComparison.OrdinalIgnoreCase))) record("T18", lineNumber);
         }
     }
 
