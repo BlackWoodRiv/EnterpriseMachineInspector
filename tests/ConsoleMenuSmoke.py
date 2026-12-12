@@ -487,6 +487,42 @@ def main():
         "PotentiallySensitiveLabel", "DeclaredEncryptedUnverified"
     }
 
+    # Product SBOM output must match the independent canonical verifier.
+    lock = {"version": 1, "dependencies": {"net10.0": {
+        "Fixture.Root": {"type": "Direct", "resolved": "01.2.0.0+build", "dependencies": {"Fixture.Child": "2.0", "Unavailable": "1.0"}},
+        "Fixture.Child": {"type": "Transitive", "resolved": "2.0.0-PRE.1"},
+    }}}
+    sbom_args = [*command, "export-sbom", "--candidate-version", "0.1.0", "--nuget-lock-stdin"]
+    def export_sbom(value, args=sbom_args):
+        raw = value if isinstance(value, str) else json.dumps(value)
+        return subprocess.run(args, input=raw, capture_output=True, text=True, timeout=10)
+    exported = export_sbom(lock)
+    assert exported.returncode == 0, exported.stderr
+    bom = json.loads(exported.stdout)
+    assert bom["dependencies"] == [
+        {"ref": "emi:candidate", "dependsOn": ["pkg:nuget/fixture.root@1.2.0"]},
+        {"ref": "pkg:nuget/fixture.root@1.2.0", "dependsOn": ["pkg:nuget/fixture.child@2.0.0-pre.1"]},
+    ]
+    assert len(bom["components"]) == 2 and "Unavailable" not in exported.stdout
+    assert all("licenses" not in component for component in bom["components"])
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    from verify_candidate_evidence import verify_component_bytes
+    assert verify_component_bytes(exported.stdout.encode(), "0.1.0", 3) == 2
+    for invalid in (
+        {"version": 99, "dependencies": {}},
+        {"version": 1, "dependencies": {"net10.0": {}, "net9.0": {}}},
+        {"version": 1, "dependencies": {"net10.0": {"Self": {
+            "type": "Direct", "resolved": "1.0", "dependencies": {"Self": "1.0"}}}}},
+        {"version": 1, "dependencies": {"net10.0": {"Invalid..Name": {"type": "Direct", "resolved": "1.0"}}}},
+        '{"version":1,"version":1,"dependencies":{}}',
+        " " * (1024 * 1024 + 1),
+    ):
+        rejected = export_sbom(invalid)
+        assert rejected.returncode == 2 and not rejected.stdout, rejected.stderr
+    rejected = export_sbom(lock, [*command, "export-sbom", "--candidate-version", "01.0.0", "--nuget-lock-stdin"])
+    assert rejected.returncode == 2 and "Fixture.Root" not in rejected.stdout
+    assert export_sbom(lock, sbom_args[:-1]).returncode == 2
+
     print("Interactive menu and delivery evidence, input validation, redirected CLI behavior, and snapshot comparison passed.")
 
 
