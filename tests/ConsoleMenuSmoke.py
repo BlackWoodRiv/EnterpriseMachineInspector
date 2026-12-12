@@ -609,7 +609,8 @@ def main():
     assert db_file_preview.returncode == 0, db_file_preview.stderr
     db_file_scope = json.loads(db_file_preview.stdout)["databaseFileMetadata"]
     assert db_file_scope == {"approved": True, "count": 2, "maximumFiles": 16, "attributesOnly": True,
-                             "readContents": False, "connectToEngine": False}
+                             "readContents": False, "connectToEngine": False,
+                             "applicationAssociationsStdin": False}
     assert "SampleDatabases" not in db_file_preview.stdout and "sample.mdf" not in db_file_preview.stdout
     for extra in (["--db-file", r"sub\nested.mdf"], ["--db-file", "SAMPLE.LDF"], ["--db-file", "notes.txt"],
                   ["--db-file", "sample.db:stream"], ["--confirm-db-file-metadata"]):
@@ -617,6 +618,14 @@ def main():
                                  capture_output=True, timeout=10)
         assert refused.returncode == 2
     assert subprocess.run([*command, *db_files, "--dry-run"], capture_output=True, timeout=10).returncode == 2
+
+    association_args = [*db_files, "--confirm-db-file-metadata", "--db-app-associations-stdin"]
+    association_preview = subprocess.run([*command, *association_args, "--dry-run"], input="not-read",
+                                         capture_output=True, text=True, timeout=10)
+    assert association_preview.returncode == 0, association_preview.stderr
+    assert json.loads(association_preview.stdout)["databaseFileMetadata"]["applicationAssociationsStdin"]
+    assert subprocess.run([*command, *db_files, "--db-app-associations-stdin", "--dry-run"], input="[]",
+                          capture_output=True, text=True, timeout=10).returncode == 2
 
     sql_registration = ["scan", "--module", "14", "--confirm-local-sql-registrations"]
     sql_preview = subprocess.run([*command, *sql_registration, "--dry-run"], capture_output=True, text=True, timeout=10)

@@ -16,7 +16,26 @@ internal static class ScopedDatabaseFileScan
         return requests;
     }
 
-    internal static ICollector Create(string root, IReadOnlyList<string> files, TimeProvider clock)
+    internal static async Task<IReadOnlyList<DatabaseFileAssociation>> ReadAssociationsAsync(Stream input,
+        int fileCount, CancellationToken token)
+    {
+        var buffer = new byte[DatabaseFileAssociationEvidence.MaximumBytes + 1];
+        try
+        {
+            int length = 0;
+            while (length < buffer.Length)
+            {
+                int read = await input.ReadAsync(buffer.AsMemory(length), token);
+                if (read == 0) break;
+                length += read;
+            }
+            return DatabaseFileAssociationEvidence.Parse(buffer.AsMemory(0, length), fileCount);
+        }
+        finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(buffer); }
+    }
+
+    internal static ICollector Create(string root, IReadOnlyList<string> files, TimeProvider clock,
+        IReadOnlyList<DatabaseFileAssociation>? links = null)
     {
         var scope = Guid.NewGuid();
         var now = clock.GetUtcNow();
@@ -27,12 +46,12 @@ internal static class ScopedDatabaseFileScan
             new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, now, expires)).ToArray(), clock);
         var approval = new ApprovedScopedDatabaseInventory(scope, Guid.NewGuid(), now, expires,
             ScopedDatabaseChannels.FileMetadata);
-        return new Collector(names, approval, name => name.EndsWith(".ldf", StringComparison.OrdinalIgnoreCase)
+        return new Collector(names, links?.ToArray(), approval, name => name.EndsWith(".ldf", StringComparison.OrdinalIgnoreCase)
             ? ScopedDatabaseFileRole.TransactionLog : ScopedDatabaseFileRole.Data,
             (name, token) => WindowsDatabaseFileMetadataProvider.Read(scope, root, name, consent, token), clock);
     }
 
-    private sealed class Collector(string[] files, ApprovedScopedDatabaseInventory approval,
+    private sealed class Collector(string[] files, DatabaseFileAssociation[]? links, ApprovedScopedDatabaseInventory approval,
         Func<string, ScopedDatabaseFileRole> roleHint, Func<string, CancellationToken, WindowsDatabaseFileMetadataProvider.Sample> read,
         TimeProvider clock) : ICollector
     {
@@ -41,6 +60,7 @@ internal static class ScopedDatabaseFileScan
         public async Task<Collection> CollectAsync(CancellationToken token)
         {
             var states = new Dictionary<DatabaseFileMetadataStatus, int>();
+            var fileObservations = new List<DatabaseFileAssociationObservation>();
             var inner = new ScopedDatabaseInventoryCollector(approval, (_, cancellation) =>
             {
                 var observed = new List<ScopedDatabaseFileMetadata>();
@@ -49,6 +69,14 @@ internal static class ScopedDatabaseFileScan
                     cancellation.ThrowIfCancellationRequested();
                     var sample = read(file, cancellation);
                     states[sample.Status] = states.GetValueOrDefault(sample.Status) + 1;
+                    if (links is not null)
+                        fileObservations.Add(new(sample.Status == DatabaseFileMetadataStatus.Observed,
+                            Path.GetExtension(file).ToLowerInvariant() switch
+                            {
+                                ".mdf" or ".ndf" or ".ldf" => DatabaseFileProviderHint.SqlServer,
+                                ".sqlite" or ".sqlite3" => DatabaseFileProviderHint.Sqlite,
+                                _ => DatabaseFileProviderHint.Unknown
+                            }));
                     if (sample.Status == DatabaseFileMetadataStatus.Observed)
                         observed.Add(new(Guid.NewGuid(), roleHint(file), sample.Bytes));
                 }
@@ -73,13 +101,14 @@ internal static class ScopedDatabaseFileScan
             const string entity = "database.approvedLocalFileScope";
             const string sourceLabel = "Attributes-only check of exact approved database-file markers";
             var rows = result.Observations.Select(r => r with { Source = sourceLabel }).ToList();
+            if (links is not null) rows.AddRange(DatabaseFileAssociationEvidence.Project(links, fileObservations, at));
             int known = states.GetValueOrDefault(DatabaseFileMetadataStatus.Observed) +
                 states.GetValueOrDefault(DatabaseFileMetadataStatus.Missing);
             Add("fileScopeCoverage", known == files.Length ? "CompleteAuthorizedSample" : "PartialAuthorizedSample");
             foreach (var state in Enum.GetValues<DatabaseFileMetadataStatus>())
                 Add("file" + state + "Count", states.GetValueOrDefault(state), "count");
             return result with { Status = RunStatus.Partial, Observations = rows.AsReadOnly(),
-                Coverage = "Approved local database-file marker metadata. Role is an extension hint; no contents, engine or application association is inferred." };
+                Coverage = "Approved local database-file marker metadata. Roles and provider families are extension hints. Supplied associations are not proof that an application uses a file." };
 
             void Add(string field, object value, string? unit = null) =>
                 rows.Add(new(entity, field, value, sourceLabel, at.ToUniversalTime(), Unit: unit,

@@ -46,7 +46,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 22 --confirm-platform-posture [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 27 --confirm-winrm-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 14 --confirm-local-sql-registrations [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
-      emi scan --module 14 --db-file-root LOCAL_DIRECTORY --db-file EXACT_FILENAME --confirm-db-file-metadata [--dry-run]
+      emi scan --module 14 --db-file-root LOCAL_DIRECTORY --db-file EXACT_FILENAME --confirm-db-file-metadata [--db-app-associations-stdin] [--dry-run]
       emi scan --module 10 --process-id N --process-start-utc UTC_TIMESTAMP --confirm-process-identity [--dry-run]
       emi scan --module 06 --confirm-local-endpoint-tables [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 06 --confirm-current-user-vpn [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
@@ -214,7 +214,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool applicationEvents = false;
     int eventLevel = 0;
     bool confirmDriverPackages = false, presentDevices = false, includeDeviceIdentifiers = false, includeDriverSigners = false;
-    bool confirmDatabaseFiles = false, confirmSqlRegistrations = false;
+    bool confirmDatabaseFiles = false, confirmSqlRegistrations = false, databaseAssociationsStdin = false;
     string? databaseFileRoot = null;
     var databaseFiles = new List<string>();
     bool confirmProcessIdentity = false;
@@ -421,6 +421,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 i + 1 < args.Length:
                 databaseFiles.Add(args[++i]);
                 break;
+            case "--db-app-associations-stdin" when command == "scan" && !databaseAssociationsStdin:
+                databaseAssociationsStdin = true;
+                break;
             case "--confirm-db-file-metadata" when command == "scan" && !confirmDatabaseFiles:
                 confirmDatabaseFiles = true;
                 break;
@@ -539,6 +542,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     if (confirmLocalDocker && (modules is not ["29"] || profile is not null))
         return InvalidArguments();
     if (confirmPlatformPosture && (modules is not ["22"] || profile is not null))
+        return InvalidArguments();
+    if (databaseAssociationsStdin && (!confirmDatabaseFiles || !Console.IsInputRedirected || interactive ||
+            logConfigFormat is not null || dataConfigurationFormat is not null || iisTopologyStdin))
         return InvalidArguments();
     if (confirmSqlRegistrations && (modules is not ["14"] || profile is not null))
         return InvalidArguments();
@@ -784,7 +790,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 modules = availability,
                 databaseFileMetadata = confirmDatabaseFiles ? new { approved = true, count = databaseFiles.Count,
                     maximumFiles = WindowsDatabaseFileMetadataProvider.MaximumFiles, attributesOnly = true,
-                    readContents = false, connectToEngine = false } : null,
+                    readContents = false, connectToEngine = false, applicationAssociationsStdin = databaseAssociationsStdin } : null,
                 sqlServerRegistrations = confirmSqlRegistrations ? new { approved = true, readOnly = true,
                     localOnly = true, viewCount = 2, readNamesOrValues = false, connectToEngine = false } : null
             }, ReportWriter.Json));
@@ -923,8 +929,24 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             registry = new CollectorRegistry([new ApprovedPlatformPostureCollector(DateTimeOffset.UtcNow)]);
         if (confirmDatabaseFiles || confirmSqlRegistrations)
         {
+            IReadOnlyList<DatabaseFileAssociation>? links = null;
+            if (databaseAssociationsStdin)
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token);
+                deadline.CancelAfter(TimeSpan.FromSeconds(5));
+                try
+                {
+                    using var input = Console.OpenStandardInput();
+                    links = await ScopedDatabaseFileScan.ReadAssociationsAsync(input, databaseFiles.Count, deadline.Token);
+                }
+                catch (Exception ex) when (ex is IOException or FormatException or JsonException or OperationCanceledException)
+                {
+                    Console.Error.WriteLine("Supplied database association input was invalid or unavailable. No scan was started.");
+                    return cancellation.IsCancellationRequested ? 130 : 2;
+                }
+            }
             EMI.Abstractions.ICollector? database = confirmDatabaseFiles
-                ? ScopedDatabaseFileScan.Create(databaseFileRoot!, databaseFiles, TimeProvider.System) : null;
+                ? ScopedDatabaseFileScan.Create(databaseFileRoot!, databaseFiles, TimeProvider.System, links) : null;
             if (confirmSqlRegistrations)
                 database = new ApprovedSqlServerRegistrationCollector(database, DateTimeOffset.UtcNow);
             registry = new CollectorRegistry([database!]);
