@@ -84,6 +84,50 @@ internal static class WindowsLicenseTests
                 WindowsLicensingCoverage.NotCollected, null))) is { Value: null, ValueStatus: "NotCollected" },
             "Denied and uncollected numeric status remain distinct");
 
+        foreach (var (description, expected) in new (string, WindowsLicenseChannel)[]
+        {
+            ("Windows Operating System, RETAIL channel", WindowsLicenseChannel.Retail),
+            ("Windows Operating System, OEM_DM channel", WindowsLicenseChannel.Oem),
+            ("Windows Operating System, VOLUME_MAK channel", WindowsLicenseChannel.Volume)
+        })
+            check(WindowsLicenseCollector.NormalizeChannel(description) is
+                { Coverage: WindowsLicensingCoverage.Observed } value && value.Channel == expected,
+                "Only recognized product-channel declarations are projected.");
+        check(WindowsLicenseCollector.NormalizeChannel("arbitrary provider text") is
+                { Coverage: WindowsLicensingCoverage.Unavailable, Channel: null } &&
+            WindowsLicenseCollector.NormalizeChannel(new string('A', 513)).Channel is null,
+            "Unknown and oversized provider descriptions do not leak or imply a channel.");
+        var selected = WindowsLicenseCollector.SelectProductEvidence([(1u, approvedChannel)]);
+        check(selected.State == WindowsActivationState.Activated && selected.Licensing == approvedChannel &&
+            WindowsLicenseCollector.SelectProductEvidence([]).State is null &&
+            WindowsLicenseCollector.SelectProductEvidence([(1u, approvedChannel), (1u, approvedChannel)]).State is null,
+            "Zero or multiple matching licensing products do not establish current activation.");
+        var fixedClock = new LicensingFixtureClock(new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero));
+        var approvalStart = fixedClock.GetUtcNow();
+        var approvalEnd = approvalStart.AddMinutes(1);
+        int nativeCalls = 0;
+        WindowsActivationEvidence Provider(CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            nativeCalls++;
+            return selected;
+        }
+        check(WindowsLicenseCollector.ReadScopedActivation(approvalStart, approvalEnd, fixedClock, Provider, default)
+            .State == WindowsActivationState.Activated && nativeCalls == 1,
+            "An active approval permits the local metadata provider.");
+        fixedClock.Utc = approvalEnd;
+        check(WindowsLicenseCollector.ReadScopedActivation(approvalStart, approvalEnd, fixedClock, Provider, default)
+            .Coverage == WindowsLicensingCoverage.NotCollected && nativeCalls == 1,
+            "Expired approval does not call the metadata provider.");
+        fixedClock.Utc = approvalStart;
+        var late = WindowsLicenseCollector.ReadScopedActivation(approvalStart, approvalEnd, fixedClock, _ =>
+        {
+            fixedClock.Utc = approvalEnd;
+            return selected;
+        }, default);
+        check(late.Coverage == WindowsLicensingCoverage.NotCollected && late.State is null,
+            "Approval expiry during acquisition suppresses licensing results.");
+
         var channelWithoutActivation = await ReadActivation(null, new(WindowsLicensingCoverage.Unavailable,
             Licensing: new(WindowsLicensingCoverage.Observed, WindowsLicenseChannel.Volume)));
         check(Channel(channelWithoutActivation) is { Value: "Volume", ValueStatus: "Present",
@@ -206,5 +250,10 @@ internal static class WindowsLicenseTests
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "37") is WindowsLicenseCollector,
             "Module 37 is independently registered and platform-guarded");
+    }
+    private sealed class LicensingFixtureClock(DateTimeOffset utc) : TimeProvider
+    {
+        public DateTimeOffset Utc { get; set; } = utc;
+        public override DateTimeOffset GetUtcNow() => Utc;
     }
 }
