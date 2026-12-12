@@ -102,7 +102,8 @@ def verify_component_bytes(data, version, expected_inventory_schema=None):
             raise ValueError("Invalid component")
         properties = component.get("properties")
         expected_count = 4 if schema >= 2 else 1
-        if (not isinstance(properties, list) or len(properties) != expected_count or
+        if (not isinstance(properties, list) or
+                not expected_count <= len(properties) <= expected_count + (3 if schema == 3 else 0) or
                 any(not isinstance(prop, dict) for prop in properties)):
             raise ValueError("Invalid component properties")
         relation = properties[0].get("value")
@@ -122,7 +123,21 @@ def verify_component_bytes(data, version, expected_inventory_schema=None):
                 evidence["id"] = licenses[0]["license"].get("id")
             elif "licenses" in component:
                 raise EvidenceMismatch("License claim contradicts supplied coverage")
-            package["license"] = evidence
+            if schema == 3 and len(properties) > expected_count:
+                records = []
+                for prop in properties[expected_count:]:
+                    value = prop.get("value")
+                    if (prop.get("name") != "emi:license:source-record" or
+                            not isinstance(value, str) or value.count("|") != 2):
+                        raise ValueError("Invalid license source record")
+                    source, coverage, identifier = value.split("|")
+                    record = {"source": source, "status": coverage}
+                    if identifier:
+                        record["id"] = identifier
+                    records.append(record)
+                package["license_sources"] = records
+            else:
+                package["license"] = evidence
         packages.append(package)
 
     inventory = {"schema_version": schema, "packages": packages}
