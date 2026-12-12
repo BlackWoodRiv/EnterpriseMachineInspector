@@ -36,14 +36,15 @@ public static class WindowsExplicitDataText
 
     public static InferenceResult Read(Selection selected, CancellationToken token) => Read(selected, token, out _);
 
-    public static InferenceResult Read(Selection selected, CancellationToken token, out Metadata? metadata)
+    public static InferenceResult Read(Selection selected, CancellationToken token, out Metadata? metadata, bool projectFile = false)
     {
         metadata = null;
         var path = selected.Root + "\\" + selected.Name;
         if (!TrySelect(path, [selected.Root], out var verified) || verified != selected)
             return Failure("ScopeRejected");
         token.ThrowIfCancellationRequested();
-        byte[] buffer = new byte[ExplicitTextSelectionLimits.MaximumFileBytes + 1];
+        int limit = projectFile ? ExplicitTextSelectionLimits.MaximumProjectFileBytes : ExplicitTextSelectionLimits.MaximumFileBytes;
+        byte[] buffer = [];
         try
         {
             using var boundary = WindowsDirectoryBoundary.OpenApprovedDataRoot(selected.Root);
@@ -51,27 +52,29 @@ public static class WindowsExplicitDataText
             using var handle = boundary.OpenExplicitDataText(selected.Name);
             long length = WindowsDirectoryBoundary.ScopedIisConfigLength(handle);
             metadata = new(length, File.GetCreationTimeUtc(handle), File.GetLastWriteTimeUtc(handle));
-            if (length > ExplicitTextSelectionLimits.MaximumFileBytes) return Failure("FileSizeLimitExceeded");
+            if (length > limit) return Failure("FileSizeLimitExceeded");
             token.ThrowIfCancellationRequested();
+            buffer = new byte[checked((int)length + 1)];
             using var input = new FileStream(handle, FileAccess.Read);
             int consumed = 0;
             while (consumed < buffer.Length)
             {
                 token.ThrowIfCancellationRequested();
-                int read = input.Read(buffer.AsSpan(consumed));
+                int read = input.Read(buffer.AsSpan(consumed, Math.Min(64 * 1024, buffer.Length - consumed)));
                 if (read == 0) break;
                 consumed += read;
             }
-            if (consumed > ExplicitTextSelectionLimits.MaximumFileBytes) return Failure("FileSizeLimitExceeded");
+            if (consumed > limit) return Failure("FileSizeLimitExceeded");
             if (consumed != length || WindowsDirectoryBoundary.ScopedIisConfigLength(handle) != length)
                 return Failure("SourceChanged");
             var bytes = buffer.AsMemory(0, consumed);
             int start = bytes.Span.StartsWith(new byte[] { 0xef, 0xbb, 0xbf }) ? 3 : 0;
             if (bytes.Span[start..].StartsWith("%PDF-"u8)) return Failure("UnsupportedFormat");
+            token.ThrowIfCancellationRequested();
             return selected.Format == InferenceInput.Text &&
                 Path.GetExtension(selected.Name).Equals(".ini", StringComparison.OrdinalIgnoreCase)
-                ? ConfigurationInference.CheckIniExplicitFile(bytes)
-                : ConfigurationInference.CheckExplicitFile(selected.Format, bytes);
+                ? ConfigurationInference.CheckIniExplicitFile(bytes, projectFile)
+                : ConfigurationInference.CheckExplicitFile(selected.Format, bytes, projectFile);
         }
         catch (UnauthorizedAccessException) { return Failure("AccessDenied"); }
         catch (IOException) { return Failure("UnavailableOrExcluded"); }
