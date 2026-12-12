@@ -90,13 +90,32 @@ internal static class ConfigurationScaleTests
         check(Structure("mode='literal \\ value # inside'", false).Coverage == "Evaluated",
             "TOML literal strings preserve literal backslashes and comment-like characters.");
         foreach (string invalid in new[] { "01", "1__2", "1_", "+0x1", "0b2", "0x", "1.", ".5", "1e", "1 2",
-            "[1,,2]", "[1 2]", "[1,", "\"\\q\"", "\"\\uD800\"", "\"\\U00110000\"", "{a=1}" })
+            "[1,,2]", "[1 2]", "[1,", "\"\\q\"", "\"\\uD800\"", "\"\\U00110000\"", "{a=1,}", "{a=1,a=2}", "{a=}", "{a.b=1}" })
             check(Structure("mode=" + invalid, false).Coverage == "PartialCoverage",
                 "Invalid or unsupported TOML scalar is never treated as complete: " + invalid);
         check(Structure("mode=" + new string('[', 18) + "0" + new string(']', 18), false).Coverage == "PartialCoverage",
             "Nested TOML arrays respect the structural depth budget.");
-        check(Structure("mode=[\n  1,\n  2\n]", false).Coverage == "PartialCoverage",
-            "Multiline TOML arrays remain explicitly outside the single-line grammar.");
+        check(Structure("mode=[\n  1,\n  2\n]", false).Coverage == "Evaluated",
+            "Bounded multiline TOML arrays are recognized.");
+        check(Structure("mode=[ # start\n  1, # comment\n  [2,\n  3,],\n]\nnext=true", false).Coverage == "Evaluated",
+            "Multiline arrays support comments, nesting and a subsequent assignment.");
+        check(Structure("mode=[\n 1,\n]\nmode=false", false).Findings.Any(f => f.Id == "T09" &&
+            f.Outcome == "AmbiguousDeclaration" && f.Location is { Line: 4 }),
+            "The following declaration retains its source line for duplicate detection.");
+        check(Structure("mode=[\n1\nnext=true", false).Coverage == "PartialCoverage",
+            "An unfinished multiline array cannot consume a subsequent assignment.");
+        check(Structure("mode=[\n" + new string('\n', 64) + "1]", false).Coverage == "PartialCoverage",
+            "Multiline arrays remain bounded to 64 physical lines.");
+        check(Structure("mode={a=1,b={x=true},c=[2,3],d={}}", false).Coverage == "Evaluated",
+            "Single-line inline tables support independent nested bare keys.");
+        check(Structure("mode=[{a=1},{a=2}]", false).Coverage == "Evaluated",
+            "Inline table keys are independent between array elements.");
+        foreach (string temporal in new[] { "2024-02-29", "12:34:56.123456789", "2024-01-02T03:04:05Z",
+            "2024-01-02 03:04:05+05:30", "2024-01-02t03:04:05", "2024-01-02T03:04:05-03:00" })
+            check(Structure("mode=" + temporal, false).Coverage == "Evaluated", "TOML valid temporal literal.");
+        foreach (string temporal in new[] { "2023-02-29", "25:00:00", "12:60:00", "2024-01-02T03:04:05+24:00",
+            "2024-01-02T03:04:05+01:60", "2024-01-02T03:04", "2024-13-01" })
+            check(Structure("mode=" + temporal, false).Coverage == "PartialCoverage", "TOML invalid temporal literal.");
         check(Structure("mode=\"\"\"sample\"\"\"", false).Coverage == "PartialCoverage",
             "Multiline TOML string syntax is not interpreted as a simple scalar.");
         var yaml = Structure("one:\n  mode: true\ntwo:\n  mode: false", true);
