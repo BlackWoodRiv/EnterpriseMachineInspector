@@ -332,6 +332,24 @@ internal static class ReportDashboardTests
                 review.Files.Add(SettingsFile(@"d:/duplicate/APPSETTINGS.JSON", """{"DetailedErrors":false}"""));
                 review.Files.Add(SettingsFile(@"D:\Duplicate\appsettings.Production.json", """{"DetailedErrors":true}"""));
                 review.Files.Add(SettingsFile(@"D:\FixtureSibling\appsettings.Production.json", """{"DetailedErrors":true}"""));
+                static ProjectFile XmlSettingsFile(string path, string xml)
+                {
+                    var value = ConfigurationInference.Check(InferenceInput.Xml, Encoding.UTF8.GetBytes(xml));
+                    return new(path, value.Coverage, []) { ComparableSettings = value.ComparableSettings, AvailableRules = value.CriteriaAvailable };
+                }
+                review.Files.Add(XmlSettingsFile(@"D:\Fixture\web.config", """<configuration><system.web><compilation debug="false"/><customErrors mode="On"/></system.web></configuration>"""));
+                review.Files.Add(XmlSettingsFile(@"D:\Fixture\web.Production.config", """<configuration><system.web><compilation debug="true"/><customErrors mode="Off"/></system.web></configuration>"""));
+                var transform = XmlSettingsFile(@"D:\Fixture\web.Release.config", """<configuration xmlns:xdt="http://schemas.microsoft.com/XML-Document-Transform"><system.web><compilation debug="true" xdt:Transform="SetAttributes"/></system.web></configuration>""");
+                check(transform.ComparableSettings is null, "XML transforms cannot supply standalone comparison settings.");
+                review.Files.Add(transform);
+                var duplicateXml = XmlSettingsFile(@"D:\Fixture\web.Test.config", """<configuration><system.web><compilation debug="true"/><compilation debug="false"/></system.web></configuration>""");
+                check(duplicateXml.ComparableSettings is not null && !duplicateXml.ComparableSettings.ContainsKey("system.web/compilation@debug"),
+                    "Duplicate XML declarations are excluded from comparisons.");
+                review.Files.Add(duplicateXml);
+                var externalXml = XmlSettingsFile(@"D:\Fixture\web.QA.config", """<configuration><system.web configSource="fixture.config"><compilation debug="true"/></system.web></configuration>""");
+                check(externalXml.ComparableSettings is not null && !externalXml.ComparableSettings.ContainsKey("system.web/compilation@debug"),
+                    "External XML declarations are not compared.");
+                review.Files.Add(externalXml);
                 for (int n = review.Files.Count; n < 65; n++)
                     review.Files.Add(new($@"D:\Fixture\extra-{n}.txt", "Evaluated", []));
                 ReportWriter.Write(batch, reviewed, review);
@@ -346,9 +364,10 @@ internal static class ReportDashboardTests
                 var crossPath = Path.Combine(reviewed.FullName, "Analysis", "CrossFile.json");
                 var differences = File.ReadAllText(crossPath);
                 using (var diff = JsonDocument.Parse(differences))
-                    check(diff.RootElement.GetArrayLength() == 3 && diff.RootElement[0].GetProperty("variant").GetInt32() == 3 &&
+                    check(diff.RootElement.GetArrayLength() == 5 && diff.RootElement[0].GetProperty("variant").GetInt32() == 3 &&
                         differences.Contains("DetailedErrors") && differences.Contains("MaxConcurrentConnections") &&
-                        differences.Contains("Logging/LogLevel/Default") && !differences.Contains("53") && !differences.Contains("Warning") && !differences.Contains("PRIVATE_FIXTURE") &&
+                        differences.Contains("Logging/LogLevel/Default") && differences.Contains("system.web/compilation@debug") &&
+                        differences.Contains("system.web/customErrors@mode") && !differences.Contains("53") && !differences.Contains("Warning") && !differences.Contains("PRIVATE_FIXTURE") &&
                         htmlReview.Contains("project-overrides"), "Compare only known switches in sibling settings with unambiguous values.");
                 foreach (var child in new[] { "InspectedFiles", "Analysis" })
                     foreach (var file in Directory.GetFiles(Path.Combine(reviewed.FullName, child)))
