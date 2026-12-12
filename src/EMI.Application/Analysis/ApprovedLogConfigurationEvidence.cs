@@ -49,12 +49,12 @@ public static class ApprovedLogConfigurationEvidence
                         if (doc.RootElement.TryGetProperty("Serilog", out section) &&
                             section.TryGetProperty("WriteTo", out var sinks))
                         {
-                            if (sinks.ValueKind != JsonValueKind.Array) return Empty("InvalidEvidence");
-                        }
-                        if (doc.RootElement.TryGetProperty("Serilog", out section) &&
-                            section.TryGetProperty("WriteTo", out sinks))
-                        {
-                            foreach (var sink in sinks.EnumerateArray())
+                            if (sinks.ValueKind is not (JsonValueKind.Array or JsonValueKind.Object))
+                                return Empty("InvalidEvidence");
+                            IEnumerable<JsonElement> entries = sinks.ValueKind == JsonValueKind.Array
+                                ? sinks.EnumerateArray()
+                                : sinks.EnumerateObject().Select(property => property.Value);
+                            foreach (var sink in entries)
                             {
                                 if (sink.ValueKind != JsonValueKind.Object || Text(sink, "Name") != "File") continue;
                                 if (++serilog > MaximumDeclarations) return Empty("LimitExceeded");

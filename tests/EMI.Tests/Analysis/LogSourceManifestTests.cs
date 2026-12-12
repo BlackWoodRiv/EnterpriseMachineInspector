@@ -217,7 +217,12 @@ internal static class LogSourceManifestTests
             """{"Serilog":{"WriteTo":[{"Name":"File","Args":{"path":"other.log"}},{"Name":"File","Args":{"path":"%TEMP%/synthetic.log"}},{"Name":"File","Args":{"path":"synthetic.log"}},{"Name":"File","Args":{"path":"D:/EMI-Synthetic/synthetic.log"}}]}}""");
         check(unmatched is { SerilogFileSinks: 4, UnmatchedLiteralDeclarations: 1, UnresolvedPathDeclarations: 1,
             ExactPathMatches: 1, RelativePathHints: 1 }, "Every declared file sink retains distinct matching coverage");
-        check(Read(LogConfigurationFormat.Json, """{"Serilog":{"WriteTo":{}}}""").Coverage == "InvalidEvidence" &&
+        var named = Read(LogConfigurationFormat.Json,
+            """{"Serilog":{"WriteTo":{"FileSink":{"Name":"File","Args":{"path":"D:/EMI-Synthetic/synthetic.log","rollingInterval":"Day"}},"1":{"Name":"File","Args":{"path":"synthetic.log"}},"ConsoleSink":"Console"}}}""");
+        check(named == json, "Named Serilog sink keys and numeric object keys preserve array evidence without exporting aliases");
+        check(Read(LogConfigurationFormat.Json, """{"Serilog":{"WriteTo":{}}}""") is
+            { Coverage: "Evaluated", SerilogFileSinks: 0 }, "An empty keyed sink group is a valid zero");
+        check(Read(LogConfigurationFormat.Json, """{"Serilog":{"WriteTo":true}}""").Coverage == "InvalidEvidence" &&
             Read(LogConfigurationFormat.Json, """{"NLog":[]}""").Coverage == "InvalidEvidence",
             "Malformed recognized sections cannot report evaluated coverage");
         string deepXml = string.Concat(Enumerable.Repeat("<a>", 40)) + string.Concat(Enumerable.Repeat("</a>", 40));
