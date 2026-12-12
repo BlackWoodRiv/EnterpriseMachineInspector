@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SW-08-KNOWN-APPX-01 | Jarvis | 2026-12-12 22:30 UTC | Current-user AppX collector, its fixed query and module 08 tests; shared VPN query unchanged | Other collectors independent |
 
 
 
