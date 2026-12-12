@@ -37,6 +37,7 @@ internal static class LogSourceManifestTests
         CheckCollector(check, scope, now, sources, rows).GetAwaiter().GetResult();
         CheckExactMetadata(check, sources[0], now).GetAwaiter().GetResult();
         CheckDirectory(check, scope, now).GetAwaiter().GetResult();
+        CheckConfiguration(check);
     }
 
     private static async Task CheckCollector(Action<bool, string> check, Guid scope, DateTimeOffset now,
@@ -158,6 +159,34 @@ internal static class LogSourceManifestTests
             grant.ExpiresAt, new ScanOperationConsent(scope, [], clock), clock, Read, () => true);
         check((await denied.CollectAsync(default)).Status == RunStatus.Skipped && calls == 1,
             "No directory consent means no enumeration");
+    }
+
+    private static void CheckConfiguration(Action<bool, string> check)
+    {
+        const string approved = @"D:\EMI-Synthetic\synthetic.log";
+        const string relative = "synthetic.log";
+        LogConfigurationEvidence Read(LogConfigurationFormat format, string value) =>
+            ApprovedLogConfigurationEvidence.Analyze(format, System.Text.Encoding.UTF8.GetBytes(value), approved, relative);
+        var json = Read(LogConfigurationFormat.Json,
+            """{"Serilog":{"WriteTo":[{"Name":"File","Args":{"path":"D:/EMI-Synthetic/synthetic.log","rollingInterval":"Day"}},{"Name":"File","Args":{"path":"synthetic.log"}},{"Name":"Console"}]}}""");
+        check(json.Coverage == "Evaluated" && json.SerilogFileSinks == 2 && json.ExactPathMatches == 1 &&
+            json.RelativePathHints == 1 && json.RollingDeclarations == 1, "Serilog declaration evidence separates literal path and relative hints");
+        var xml = Read(LogConfigurationFormat.Xml,
+            """<configuration><nlog><targets><target type="File" fileName="synthetic.log" archiveEvery="Day"/></targets></nlog><log4net><appender type="log4net.Appender.RollingFileAppender"><file value="D:/EMI-Synthetic/synthetic.log"/></appender></log4net></configuration>""");
+        check(xml.NLogFileTargets == 1 && xml.Log4NetFileAppenders == 1 && xml.ExactPathMatches == 1 &&
+            xml.RelativePathHints == 1 && xml.RollingDeclarations == 2, "NLog and log4net declarations retain distinct provenance");
+        check(Read(LogConfigurationFormat.Json, """{"Serilog":{},"serilog":{}}""").Coverage == "InvalidEvidence",
+            "Ambiguous duplicate configuration properties are rejected");
+        check(Read(LogConfigurationFormat.Xml, """<!DOCTYPE nlog [<!ENTITY x SYSTEM "file:///never-open">]><nlog>&x;</nlog>""").Coverage == "InvalidEvidence",
+            "DTD and external entities are refused");
+        check(Read(LogConfigurationFormat.Json, """{"Serilog":{"WriteTo":[{"Name":"File","Args":{"path":"%TEMP%/synthetic.log"}}]}}""").ExactPathMatches == 0,
+            "Dynamic paths are never resolved");
+        check(!JsonSerializer.Serialize(json).Contains(relative, StringComparison.OrdinalIgnoreCase) &&
+            !JsonSerializer.Serialize(xml).Contains(approved, StringComparison.OrdinalIgnoreCase),
+            "No declared paths or configuration values leave the analyzer");
+        check(ApprovedLogConfigurationEvidence.Analyze(LogConfigurationFormat.Json,
+            new byte[ApprovedLogConfigurationEvidence.MaximumBytes + 1], approved, relative).Coverage == "LimitExceeded",
+            "Oversize supplied configuration is rejected");
     }
 
     private sealed class ManifestClock(DateTimeOffset utc) : TimeProvider

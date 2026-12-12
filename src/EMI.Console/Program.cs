@@ -40,7 +40,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 26 --confirm-driver-packages [--present-devices [--include-device-identifiers]] [--include-driver-signers] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 02 --confirm-os-posture [--os-recovery-config enabled|disabled] [--os-recovery-availability available|unavailable] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 19 --identity-folder LOCAL_FOLDER --identity-file EXACT_FILE --identity-file EXACT_FILE --confirm-file-identity [--confirm-file-hash] [--confirm-file-parser] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
-      emi scan --module 16 --log-source-folder LOCAL_FOLDER --log-source-file RELATIVE_FILE --log-source-kind configured|framework|rolled --confirm-log-source-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 16 --log-source-folder LOCAL_FOLDER --log-source-file RELATIVE_FILE --log-source-kind configured|framework|rolled --confirm-log-source-metadata [--log-config-stdin json|xml] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 16 --log-source-folder LOCAL_FOLDER --log-source-kind configured|framework|rolled --discover-log-sources --confirm-log-source-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 29 --confirm-local-docker [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 22 --confirm-platform-posture [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
@@ -213,6 +213,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool confirmConfigurationFiles = false;
     string? logSourceFolder = null, logSourceFile = null;
     ApplicationLogSourceKind? logSourceKind = null;
+    LogConfigurationFormat? logConfigFormat = null;
     bool confirmLogSourceMetadata = false, discoverLogSources = false;
     for (int i = 1; i < args.Length; i++)
     {
@@ -278,6 +279,15 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                     _ => null
                 };
                 if (logSourceKind is null) return InvalidArguments();
+                break;
+            case "--log-config-stdin" when command == "scan" && logConfigFormat is null && i + 1 < args.Length:
+                logConfigFormat = args[++i] switch
+                {
+                    "json" => LogConfigurationFormat.Json,
+                    "xml" => LogConfigurationFormat.Xml,
+                    _ => null
+                };
+                if (logConfigFormat is null) return InvalidArguments();
                 break;
             case "--discover-log-sources" when command == "scan" && !discoverLogSources:
                 discoverLogSources = true;
@@ -425,6 +435,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     if (includeDeviceIdentifiers && !presentDevices) return InvalidArguments();
     if (includeDriverSigners && !confirmDriverPackages) return InvalidArguments();
     if (confirmDriverPackages && (modules is not ["26"] || profile is not null))
+        return InvalidArguments();
+    if (logConfigFormat.HasValue && (!confirmLogSourceMetadata || discoverLogSources || !Console.IsInputRedirected || interactive))
         return InvalidArguments();
     if (confirmLogSourceMetadata || discoverLogSources || logSourceFolder is not null || logSourceFile is not null || logSourceKind.HasValue)
     {
@@ -633,7 +645,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 modules = availability,
                 logSourceMetadata = new { approved = true, exactFiles = discoverLogSources ? 0 : 1, category = logSourceKind!.Value.ToString(),
                     localOnly = true, readOnly = true, contentReads = false, directoryDiscovery = discoverLogSources, rawPaths = false,
-                    maximumEntries = discoverLogSources ? WindowsLogDirectoryCollector.MaximumEntries : 1, recursive = false }
+                    maximumEntries = discoverLogSources ? WindowsLogDirectoryCollector.MaximumEntries : 1, recursive = false,
+                    suppliedConfiguration = logConfigFormat?.ToString(), maximumConfigurationBytes = ApprovedLogConfigurationEvidence.MaximumBytes }
             }, ReportWriter.Json));
         }
         else if (confirmLocalDocker)
@@ -724,9 +737,32 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         if (confirmFileIdentity)
             registry = new CollectorRegistry([new ScopedFileIdentityScan(identityFiles[0], identityFiles[1], TimeProvider.System, confirmFileHash, confirmFileParser)]);
         if (confirmLogSourceMetadata)
-            registry = new CollectorRegistry([discoverLogSources
-                ? ScopedLogSourceScan.CreateDirectory(logSourceFolder!, logSourceKind!.Value, TimeProvider.System)
-                : ScopedLogSourceScan.Create(logSourceFolder!, logSourceFile!, logSourceKind!.Value, TimeProvider.System)]);
+        {
+            EMI.Abstractions.ICollector logCollector;
+            if (discoverLogSources)
+                logCollector = ScopedLogSourceScan.CreateDirectory(logSourceFolder!, logSourceKind!.Value, TimeProvider.System);
+            else if (logConfigFormat is { } logFormat)
+            {
+                using var input = Console.OpenStandardInput();
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token);
+                deadline.CancelAfter(TimeSpan.FromSeconds(5));
+                LogConfigurationEvidence evidence;
+                try
+                {
+                    evidence = await ScopedLogSourceScan.ReadConfigurationAsync(logSourceFolder!, logSourceFile!, logFormat, input, deadline.Token);
+                }
+                catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+                {
+                    Console.Error.WriteLine("Supplied log configuration input did not finish in time. No scan was started.");
+                    return cancellation.IsCancellationRequested ? 130 : 2;
+                }
+                logCollector = ScopedLogSourceScan.WithConfiguration(
+                    ScopedLogSourceScan.Create(logSourceFolder!, logSourceFile!, logSourceKind!.Value, TimeProvider.System),
+                    evidence, TimeProvider.System);
+            }
+            else logCollector = ScopedLogSourceScan.Create(logSourceFolder!, logSourceFile!, logSourceKind!.Value, TimeProvider.System);
+            registry = new CollectorRegistry([logCollector]);
+        }
         if (confirmLocalDocker)
             registry = new CollectorRegistry([new ApprovedDockerInventoryCollector(DateTimeOffset.UtcNow)]);
         if (confirmPlatformPosture)

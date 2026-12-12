@@ -479,6 +479,14 @@ def main():
     ):
         assert subprocess.run([*command, *invalid, "--dry-run"], capture_output=True, timeout=10).returncode == 2
 
+    config_preview = subprocess.run([*command, *log_source, "--log-config-stdin", "json", "--dry-run"],
+                                    input="{}", capture_output=True, text=True, timeout=10)
+    assert config_preview.returncode == 0
+    assert json.loads(config_preview.stdout)["logSourceMetadata"]["suppliedConfiguration"] == "Json"
+    for extra in (["--log-config-stdin", "unknown"], ["--log-config-stdin", "xml", "--log-config-stdin", "xml"]):
+        assert subprocess.run([*command, *log_source, *extra, "--dry-run"], input="{}", capture_output=True,
+                              text=True, timeout=10).returncode == 2
+
     discovery = ["scan", "--module", "16", "--log-source-folder", r"D:\EMI-Synthetic",
                  "--log-source-kind", "framework", "--discover-log-sources", "--confirm-log-source-metadata"]
     preview = subprocess.run([*command, *discovery, "--dry-run"], capture_output=True, text=True, timeout=10)
