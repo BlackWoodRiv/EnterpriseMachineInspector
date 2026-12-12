@@ -193,6 +193,46 @@ internal static class WindowsCertificateTests
                 { Value: null, ValueStatus: "Unresolved" },
             "Denied store access limits association coverage rather than certifying a zero match");
 
+        var approvedClock = new CertificateStoreFixtureClock(now);
+        var chosen = new[] { "WebHosting", "TrustedPeople", "CertificateAuthority" };
+        var accessed = new List<string>();
+        var scoped = new WindowsCertificateCollector(() => true, (string name, CancellationToken token) =>
+        {
+            token.ThrowIfCancellationRequested();
+            accessed.Add(name);
+            return name == "TrustedPeople" ? throw new UnauthorizedAccessException() : new Snapshot([firstMember]);
+        }, approvedClock, chosen, now.AddMinutes(-1), now.AddMinutes(1));
+        chosen[0] = "Root";
+        var expanded = await scoped.CollectAsync(default);
+        check(accessed.SequenceEqual(new[] { "WebHosting", "TrustedPeople", "CertificateAuthority" }) &&
+            Association(expanded, "certificateIdentitiesInMultipleObservedStores").Value is 1 &&
+            Association(expanded, "associationCoverage").Value is "ObservedSubset" &&
+            expanded.Observations.Any(item => item.Entity == "X509Store:LocalMachine/WebHosting/" + fingerprint) &&
+            expanded.Observations.Any(item => item.Entity == "X509Store:LocalMachine/CertificateAuthority/" + fingerprint) &&
+            expanded.Observations.Any(item => item is { Entity: "X509Store:LocalMachine/TrustedPeople",
+                Field: "storeReadable", ValueStatus: "NotAccessible" }),
+            "The exact frozen approved store selection preserves separate public memberships and denial.");
+        approvedClock.Utc = now.AddMinutes(1);
+        accessed.Clear();
+        check((await scoped.CollectAsync(default)) is { Status: RunStatus.Skipped, Observations.Count: 0 } &&
+            accessed.Count == 0, "Expired additional-store approval prevents all native reads.");
+        approvedClock.Utc = now;
+        var expiring = new WindowsCertificateCollector(() => true, (string name, CancellationToken _) =>
+        {
+            accessed.Add(name);
+            approvedClock.Utc = now.AddMinutes(1);
+            return new Snapshot([firstMember]);
+        }, approvedClock, new[] { "WebHosting", "TrustedPeople" }, now, now.AddMinutes(1));
+        check((await expiring.CollectAsync(default)) is { Status: RunStatus.Skipped, Observations.Count: 0 } &&
+            accessed.SequenceEqual(new[] { "WebHosting" }), "Approval expiry during reading suppresses output and further reads.");
+        foreach (var rejected in new[] { new[] { "UnknownStore" }, new[] { "WebHosting", "WebHosting" }, Array.Empty<string>() })
+        {
+            bool refused = false;
+            try { _ = WindowsCertificateCollector.ForApprovedStores(rejected, now, now.AddMinutes(1)); }
+            catch (ArgumentException) { refused = true; }
+            check(refused, "Unknown, duplicate and empty store selections cannot establish approval.");
+        }
+
         var flags = X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment;
         var extension = new X509KeyUsageExtension(flags, critical: true);
         var keyUsage = WindowsCertificateCollector.ReadKeyUsage([extension]);

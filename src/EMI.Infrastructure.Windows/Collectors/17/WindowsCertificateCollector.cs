@@ -10,23 +10,65 @@ namespace EMI.Infrastructure.Windows.Collectors;
 public sealed class WindowsCertificateCollector : ICollector
 {
     internal const int MaximumCertificatesPerStore = 1024;
-    private static readonly StoreName[] Stores = [StoreName.My, StoreName.CertificateAuthority, StoreName.Root];
+    private static readonly string[] DefaultStores = ["My", "CertificateAuthority", "Root"];
+    private static readonly string[] AllowedStores = [.. DefaultStores, "WebHosting", "TrustedPeople"];
+    private readonly string[] stores;
+    private readonly DateTimeOffset? startsAt;
+    private readonly DateTimeOffset? expiresAt;
 
     private readonly Func<bool> isSupported;
-    private readonly Func<StoreName, CancellationToken, StoreSnapshot> readStore;
+    private readonly Func<string, CancellationToken, StoreSnapshot> readStore;
     private readonly TimeProvider clock;
 
-    public WindowsCertificateCollector() : this(OperatingSystem.IsWindows, ReadStore, TimeProvider.System)
+    public WindowsCertificateCollector() : this(OperatingSystem.IsWindows, ReadStore, TimeProvider.System,
+        DefaultStores, null, null)
+    {
+    }
+
+    /// <summary>Creates a read-only collector for the exact explicitly approved LocalMachine store set.
+    /// The caller must establish the approval through its trusted workflow before invoking this factory.</summary>
+    public static WindowsCertificateCollector ForApprovedStores(IReadOnlyCollection<string> approvedStores,
+        DateTimeOffset approvedAt, DateTimeOffset expiresAt) =>
+        new(OperatingSystem.IsWindows, ReadStore, TimeProvider.System, approvedStores, approvedAt, expiresAt);
+
+    internal WindowsCertificateCollector(Func<bool> isSupported,
+        Func<StoreName, CancellationToken, StoreSnapshot> readStore, TimeProvider clock)
+        : this(isSupported, (name, token) => readStore(Enum.Parse<StoreName>(name), token),
+            clock, DefaultStores, null, null)
     {
     }
 
     internal WindowsCertificateCollector(Func<bool> isSupported,
-        Func<StoreName, CancellationToken, StoreSnapshot> readStore, TimeProvider clock)
+        Func<string, CancellationToken, StoreSnapshot> readStore, TimeProvider clock,
+        IReadOnlyCollection<string> approvedStores, DateTimeOffset? approvedAt, DateTimeOffset? expiry)
     {
+        ArgumentNullException.ThrowIfNull(approvedStores);
+        if (approvedStores.Count is < 1 or > 5)
+            throw new ArgumentException("Expected one to five approved machine stores.", nameof(approvedStores));
+        var selection = approvedStores.Take(6).ToArray();
+        if (selection.Length != approvedStores.Count ||
+            selection.Any(name => !AllowedStores.Contains(name, StringComparer.Ordinal)) ||
+            selection.Distinct(StringComparer.Ordinal).Count() != selection.Length)
+            throw new ArgumentException("Expected distinct allowlisted machine stores.", nameof(approvedStores));
+        if (approvedAt.HasValue != expiry.HasValue ||
+            (approvedAt.HasValue && (approvedAt == default(DateTimeOffset) || expiry <= approvedAt)))
+            throw new ArgumentException("Expected a valid approval window.");
+        if (!approvedAt.HasValue && !selection.SequenceEqual(DefaultStores))
+            throw new ArgumentException("Additional stores require an explicit approval window.");
         this.isSupported = isSupported;
         this.readStore = readStore;
         this.clock = clock;
+        stores = selection;
+        startsAt = approvedAt;
+        expiresAt = expiry;
     }
+
+    private bool WithinApproval(DateTimeOffset at) => !startsAt.HasValue ||
+        (at >= startsAt.Value && at < expiresAt!.Value);
+
+    private static Collection ExpiredApproval() => new(RunStatus.Skipped,
+        "An active approval is required for the selected machine certificate stores.",
+        [], "CertificateStoreScopeNotApproved");
 
     public CollectorDescriptor Descriptor { get; } = new("17", "Certificates and PKI");
 
@@ -36,16 +78,20 @@ public sealed class WindowsCertificateCollector : ICollector
         if (!isSupported())
             return Task.FromResult(new Collection(RunStatus.NotSupported, "Live collection requires Windows.", []));
 
+        if (!WithinApproval(clock.GetUtcNow()))
+            return Task.FromResult(ExpiredApproval());
         var observations = new List<Observation>();
         bool truncated = false;
         bool associationEvidenceIncomplete = false;
         int readableStores = 0;
-        var certificateStores = new Dictionary<string, HashSet<StoreName>>(StringComparer.OrdinalIgnoreCase);
-        foreach (var name in Stores)
+        var certificateStores = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in stores)
         {
             cancellationToken.ThrowIfCancellationRequested();
             string source = $"X509Store:LocalMachine/{name}";
             var observedAt = clock.GetUtcNow();
+            if (!WithinApproval(observedAt))
+                return Task.FromResult(ExpiredApproval());
             const string offlineScope = "EMI offline public-certificate inventory policy";
             observations.Add(new Observation(source, "chainTrustEvaluation", null, offlineScope, observedAt,
                 ValueStatus: "NotCollected", EvidenceType: "Configured"));
@@ -63,6 +109,9 @@ public sealed class WindowsCertificateCollector : ICollector
                 continue;
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!WithinApproval(clock.GetUtcNow()))
+                return Task.FromResult(ExpiredApproval());
             readableStores++;
             var entries = snapshot.Entries.Take(MaximumCertificatesPerStore).ToArray();
             bool limited = snapshot.Truncated || snapshot.Entries.Count > entries.Length;
@@ -192,8 +241,10 @@ public sealed class WindowsCertificateCollector : ICollector
         const string associationScope = "certificateStoreAssociations";
         const string associationSource = "Selected LocalMachine stores; SHA-256 identity comparison";
         var associationAt = clock.GetUtcNow();
+        if (!WithinApproval(associationAt))
+            return Task.FromResult(ExpiredApproval());
         string associationCoverage = readableStores < 2 ? "InsufficientReadableStores" :
-            readableStores != Stores.Length || associationEvidenceIncomplete ? "ObservedSubset" : "CompleteSelectedStores";
+            readableStores != stores.Length || associationEvidenceIncomplete ? "ObservedSubset" : "CompleteSelectedStores";
         observations.Add(new(associationScope, "associationCoverage", associationCoverage, associationSource,
             associationAt, EvidenceType: "Inferred"));
         observations.Add(new(associationScope, "readableStoresCompared", readableStores, associationSource,
@@ -208,9 +259,11 @@ public sealed class WindowsCertificateCollector : ICollector
             observations, truncated ? "CertificateInventoryLimit" : null));
     }
 
-    private static StoreSnapshot ReadStore(StoreName name, CancellationToken token)
+    private static StoreSnapshot ReadStore(string name, CancellationToken token)
     {
-        using var store = new X509Store(name, StoreLocation.LocalMachine);
+        // The enum overload maps CertificateAuthority to the native CA store name.
+        using var store = name == "WebHosting" ? new X509Store(name, StoreLocation.LocalMachine)
+            : new X509Store(Enum.Parse<StoreName>(name), StoreLocation.LocalMachine);
         store.Open(OpenFlags.ReadOnly | OpenFlags.OpenExistingOnly);
         var certificates = store.Certificates;
         try

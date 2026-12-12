@@ -35,7 +35,7 @@ internal static class ModuleProgressLedgerTests
 
         var hostedScopes = new (string Module, string Evidence)[]
         {
-            ("03", "WIN-03F"), ("04", "WIN-04B"), ("09", "WIN-09E2"), ("17", "WIN-17F")
+            ("03", "WIN-03F"), ("04", "WIN-04B"), ("09", "WIN-09E2")
         };
         check(hostedScopes.All(item => definitions.Single(module => module.Id == item.Module) is
                 { Validation: ModulePlatformValidation.WindowsPartial } definition &&
@@ -57,7 +57,7 @@ internal static class ModuleProgressLedgerTests
         var moduleSlices = new (string Module, string Evidence)[]
         {
             ("03", "WIN-03I"), ("03", "WIN-03K"), ("04", "WIN-04F"), ("06", "WIN-06F"), ("08", "WIN-08C"),
-            ("09", "WIN-09H"), ("10", "WIN-10D"), ("17", "WIN-17I")
+            ("09", "WIN-09H"), ("10", "WIN-10D")
         };
         check(moduleSlices.All(slice => definitions.Single(module => module.Id == slice.Module) is { } definition &&
             definition.Criteria.Count(criterion => criterion.EvidenceTask == slice.Evidence) == 1 &&
@@ -75,7 +75,7 @@ internal static class ModuleProgressLedgerTests
         {
             ("02", "WIN-02D"), ("03", "WIN-03N"), ("04", "WIN-04K"),
             ("06", "WIN-06H"), ("08", "WIN-08E"), ("09", "WIN-09I"),
-            ("10", "WIN-10F"), ("17", "WIN-17J"),
+            ("10", "WIN-10F"),
             ("04", "MOD-G04")
         };
         check(followupSlices.All(slice => definitions.Single(module => module.Id == slice.Module) is { } definition &&
@@ -93,7 +93,10 @@ internal static class ModuleProgressLedgerTests
 
         var certificates = definitions.Single(item => item.Id == "17");
         var appHealth = definitions.Single(item => item.Id == "32");
-        check(certificates.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G55") == 1 &&
+        check(certificates.Criteria.Count(criterion => criterion.EvidenceTask == "WIN-17-W100-058") == 1 &&
+            ModuleDeliveryProgress.Calculate(certificates) is { DeliveredCriteria: 10, TotalCriteria: 10,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial } &&
+            certificates.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G55") == 1 &&
             certificates.Validation == ModulePlatformValidation.WindowsPartial &&
             appHealth.Criteria.Count(criterion => criterion.EvidenceTask == "MOD-G32") == 1 &&
             appHealth.Criteria.Count(criterion => criterion.EvidenceTask == "APP-32E" &&

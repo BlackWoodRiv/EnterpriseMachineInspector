@@ -677,7 +677,7 @@ a partially implemented module has only some; 100% requires all listed
 criteria. These values are not estimates of engineering time or overall
 project completion.
 
-Keep platform validation separate from implementation progress. Report
+Keep platform validation separate from implementation progress. Per owner direction (2026-12-12), Windows execution is deferred to platform acceptance and must not block credit for a fully implemented criterion with regression coverage. Record pending checks explicitly and reconcile failures; incomplete functionality remains open. Report
 portable fixtures, partial or complete Windows verification, and unverified
 evidence explicitly. Windows verification must cite the exact scope and
 platform; a single smoke run does not mean every criterion or Windows

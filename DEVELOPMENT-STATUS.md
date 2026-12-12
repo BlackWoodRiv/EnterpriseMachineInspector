@@ -4,6 +4,8 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 ## Current development checkpoint
 
+Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 is now implemented; portable CI is pending. The generated snapshot below predates this delivery.
+
 The [generated project status](docs/project-status.md) records **187/232 criteria (80.6%)**, **16/40 complete modules** and **45 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
@@ -60,7 +62,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 
 
-| WIN-17-W100-058 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/17/WindowsCertificateCollector.cs; tests/EMI.Tests/Collectors/17/WindowsCertificateTests.cs; src/EMI.Application/ModuleProgressCriteria01To20.cs; tests/EMI.Tests/ModuleProgressLedgerTests.cs; AGENTS.md; EMI-MASTER-PLAN-v1.0.0.md; DEVELOPMENT-STATUS.md | Independent modules may proceed; coordinate ledger edits |
 
 ## Wave H module-completion queue
 
@@ -76,7 +77,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 |---|---|---|---|
 | MOD37-ACTIVATION-STATE-01 | Implemented; CI pending | Normalize all seven documented product license status codes and preserve unknown, denied, contradictory and independent channel evidence | 12 new synthetic assertions added; local SDK unavailable. No native provider, product keys, or rubric credit; 37.2 remains open. |
 | MOD03-CPU-CLOCK-02 | Implemented; CI pending | Preserve accepted and rejected clock samples, independent kind coverage and UTC interval evidence | Four synthetic regression checks added; local SDK unavailable. No native clock evidence or new rubric credit; 03.10 remains open. |
-| WIN-17-W100-058 | In progress | Add explicitly scoped read-only additional machine certificate stores and preserve distinct public memberships | Development completion independent of Windows acceptance per owner directive; no private key or trust operations. |
+| WIN-17-W100-058 | Implemented (criterion 17.8; CI pending) | Add exact approved WebHosting and TrustedPeople store selection, scoped read-only native adapter, distinct public memberships and expiry handling | Six portable regression assertions added; SDK unavailable locally. Windows acceptance deferred per owner directive; no private keys, trust checks or default scan expansion. |
 | MOD04-STORAGE-TIME-01 | Implemented; CI pending | Reject future-dated storage status declarations before classifying values | Three synthetic regression checks added. Local build/tests not run; no native acceptance or rubric credit. |
 | MOD03-CPU-CACHE-01 | Implemented; CI pending | Reject empty supplied CPU cache inventory as complete; preserve independent core and clock evidence | Three regression checks added to the CPU fixture. Build and tests not run locally; criterion 03.10 remains open. |
 | MOD04-STORAGE-FRESHNESS-01 | Implemented; CI pending | Separate stale capacity/free pairs from intrinsically invalid individual samples | Four regression assertions cover both stale directions, impossible individual values and fresh contradictions. Build/tests not run locally; no native access or new rubric credit. |

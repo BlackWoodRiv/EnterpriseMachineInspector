@@ -149,7 +149,7 @@ public static class ModuleProgressCriteria01To20
                 new("Report the declared X.509 CA flag and optional path length without inferring trust.", "WIN-17F"),
                 new("Count observed, missing and unavailable public extension declarations in each sampled store.", "WIN-17I"),
                 new("Summarize the duration of public certificate validity intervals independently from current expiry and trust.", "WIN-17J"),
-                new("Cover additional approved stores and preserve the same certificate's distinct store associations."),
+                new("Cover additional approved stores and preserve the same certificate's distinct store associations.", "WIN-17-W100-058"),
                 new("Separate expiry from chain trust and preserve explicitly unchecked revocation coverage.", "MOD-G55"),
                 new("Verify authorized local binding associations and offline behavior without private key access.", "APP-17C")),
             new("18", ModulePlatformValidation.WindowsPartial,
