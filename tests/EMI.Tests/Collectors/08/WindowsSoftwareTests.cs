@@ -181,6 +181,65 @@ internal static class WindowsSoftwareTests
             "The exact count budget is accepted while unsupported and absent counts remain blank.");
     }
 
+    private static async Task CheckPortableMarkerBatchAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var clock = new SoftwareFixtureClock(now);
+        var scope = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        var approval = new ApprovedSoftwareInventoryScope(scope, snapshot, now.AddMinutes(-1),
+            now.AddMinutes(1), ApprovedSoftwareInventorySources.PortableMarkers | ApprovedSoftwareInventorySources.InstalledPackages);
+        var first = Guid.NewGuid();
+        var batch = new SuppliedPortableMarkerBatch(scope, snapshot, now,
+            [new(first, PortableMarkerState.Present), new(Guid.NewGuid(), PortableMarkerState.Missing)]);
+        var input = new SuppliedSoftwareInventoryInputs(InstalledPackages:
+            new(scope, snapshot, now, SuppliedInventoryCountCoverage.Observed, 2), PortableMarkerBatch: batch);
+        var collector = new ScopedSoftwareInventoryCollector(approval, (_, _) => ValueTask.FromResult(input), clock);
+        var rows = (await collector.CollectAsync(default)).Observations;
+        check(rows.Any(r => r is { Field: "portableMarkerCount", Value: 1, ValueStatus: "Present" }) &&
+            rows.Any(r => r is { Field: "missingMarkerCount", Value: 1 }) &&
+            rows.Any(r => r is { Field: "sampledMarkerCount", Value: 2 }),
+            "Complete marker evidence counts present and missing observations separately");
+        input = input with { PortableMarkerBatch = batch with { Markers =
+            [new(first, PortableMarkerState.Present), new(Guid.NewGuid(), PortableMarkerState.AccessDenied),
+             new(Guid.NewGuid(), PortableMarkerState.Unsupported), new(Guid.NewGuid(), PortableMarkerState.NotCollected)] } };
+        rows = (await collector.CollectAsync(default)).Observations;
+        check(rows.Any(r => r is { Field: "portableMarkerCount", Value: null, ValueStatus: "Unresolved" }) &&
+            rows.Any(r => r is { Field: "observedPresentMarkerCount", Value: 1 }) &&
+            rows.Any(r => r is { Field: "deniedMarkerCount", Value: 1 }) &&
+            rows.Any(r => r is { Field: "unsupportedMarkerCount", Value: 1 }) &&
+            rows.Any(r => r is { Field: "uncollectedMarkerCount", Value: 1 }),
+            "Incomplete evidence retains observed counts without claiming a complete count");
+        foreach (var (invalid, status) in new[]
+        {
+            (batch with { Markers = [new(first, PortableMarkerState.Present), new(first, PortableMarkerState.Missing)] }, "Ambiguous"),
+            (batch with { Markers = [new(Guid.Empty, PortableMarkerState.Present)] }, "InvalidEvidence"),
+            (batch with { Markers = [new(first, (PortableMarkerState)99)] }, "InvalidEvidence"),
+            (batch with { Markers = [] }, "InvalidEvidence"),
+            (batch with { Snapshot = Guid.NewGuid() }, "ScopeMismatch"),
+            (batch with { CapturedAt = now.AddTicks(1) }, "OutsideCaptureWindow"),
+            (batch with { Markers = new SuppliedPortableMarker[8193] }, "LimitExceeded")
+        })
+        {
+            input = input with { PortableMarkerBatch = invalid };
+            rows = (await collector.CollectAsync(default)).Observations;
+            check(rows.Any(r => r is { Field: "portableMarkerCount", Value: null } && r.ValueStatus == status) &&
+                rows.Any(r => r is { Field: "observedInstalledPackageCount", Value: 2 }) &&
+                rows.Where(r => r.Entity == "software.approvedPortableMarkers" && r.Field != "evidenceCoverage")
+                    .All(r => r.Value is null), "Invalid marker batch preserves independent installed package evidence");
+        }
+        input = input with { PortableMarkerBatch = batch, PortableMarkers =
+            new(scope, snapshot, now, SuppliedInventoryCountCoverage.Observed, 1) };
+        rows = (await collector.CollectAsync(default)).Observations;
+        check(rows.Any(r => r is { Field: "portableMarkerCount", Value: null, ValueStatus: "Ambiguous" }),
+            "Competing marker count sources are not silently reconciled");
+        input = input with { PortableMarkers = null };
+        var scan = await new Scanner(new CollectorRegistry([collector]), clock)
+            .ScanAsync("fixture-machine", "custom", [collector.Descriptor], default);
+        check(!JsonSerializer.Serialize(scan, ReportWriter.Json).Contains(first.ToString(), StringComparison.OrdinalIgnoreCase),
+            "Internal marker references are not exported");
+    }
+
     private sealed class SoftwareFixtureClock(DateTimeOffset utc) : TimeProvider
     {
         public DateTimeOffset Utc { get; set; } = utc;
@@ -229,6 +288,7 @@ internal static class WindowsSoftwareTests
         await CheckScopedSoftwareInventoryAsync(check);
         await CheckNativeFeatureInventoryAsync(check);
         await CheckSoftwareCoverageAsync(check);
+        await CheckPortableMarkerBatchAsync(check);
         var collector = new WindowsSoftwareCollector(() => true, () =>
         [
             new RegistrySource("machine", _ =>

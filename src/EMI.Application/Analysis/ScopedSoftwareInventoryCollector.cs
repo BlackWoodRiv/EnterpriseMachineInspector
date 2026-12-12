@@ -18,7 +18,15 @@ public sealed record SuppliedInventoryCount(Guid Scope, Guid Snapshot, DateTimeO
     SuppliedInventoryCountCoverage Coverage, int? Count = null);
 public readonly record struct SuppliedSoftwareInventoryInputs(SuppliedPackageDeclaration? Package = null,
     SuppliedInventoryCount? EnabledFeatures = null, SuppliedInventoryCount? PortableMarkers = null,
-    SuppliedInventoryCount? InstalledPackages = null);
+    SuppliedInventoryCount? InstalledPackages = null,
+    SuppliedPortableMarkerBatch? PortableMarkerBatch = null);
+
+public enum PortableMarkerState { Present, Missing, AccessDenied, Unsupported, NotCollected }
+public readonly record struct SuppliedPortableMarker(Guid Reference, PortableMarkerState State);
+/// <summary>Normalized, already supplied marker evidence; references are never emitted.
+/// This is not a file search or a claim that a marker proves an installed application.</summary>
+public sealed record SuppliedPortableMarkerBatch(Guid Scope, Guid Snapshot, DateTimeOffset CapturedAt,
+    IReadOnlyList<SuppliedPortableMarker> Markers);
 
 /// <summary>Reports independent supplied software evidence, including separately authorized observations of installed packages.</summary>
 public sealed class ScopedSoftwareInventoryCollector(ApprovedSoftwareInventoryScope? approval,
@@ -96,7 +104,12 @@ public sealed class ScopedSoftwareInventoryCollector(ApprovedSoftwareInventorySc
         if (allowed.Sources.HasFlag(ApprovedSoftwareInventorySources.EnabledFeatures))
             AddCount("software.approvedFeatures", "Supplied enabled Windows feature count", "enabledFeatureCount", supplied.EnabledFeatures);
         if (allowed.Sources.HasFlag(ApprovedSoftwareInventorySources.PortableMarkers))
-            AddCount("software.approvedPortableMarkers", "Supplied approved portable application marker count", "portableMarkerCount", supplied.PortableMarkers);
+        {
+            if (supplied.PortableMarkerBatch is { } batch)
+                AddPortableBatch(batch, supplied.PortableMarkers is not null);
+            else
+                AddCount("software.approvedPortableMarkers", "Supplied approved portable application marker count", "portableMarkerCount", supplied.PortableMarkers);
+        }
         if (allowed.Sources.HasFlag(ApprovedSoftwareInventorySources.InstalledPackages))
             AddCount("software.approvedInstalledPackages", "Supplied observed installed package inventory",
                 "observedInstalledPackageCount", supplied.InstalledPackages);
@@ -107,6 +120,64 @@ public sealed class ScopedSoftwareInventoryCollector(ApprovedSoftwareInventorySc
         string? ScopeState(Guid scope, Guid snapshot, DateTimeOffset captured) =>
             scope != allowed.Scope || snapshot != allowed.Snapshot ? "ScopeMismatch" :
             captured < allowed.StartsAt || captured > now ? "OutsideCaptureWindow" : null;
+
+        void AddPortableBatch(SuppliedPortableMarkerBatch batch, bool hasLegacyCount)
+        {
+            const string entity = "software.approvedPortableMarkers";
+            const string source = "Supplied normalized portable application marker evidence";
+            string? problem = hasLegacyCount ? "Ambiguous" : ScopeState(batch.Scope, batch.Snapshot, batch.CapturedAt);
+            if (problem is null && (batch.Markers is null || batch.Markers.Count == 0))
+                problem = "InvalidEvidence";
+            if (problem is null && batch.Markers.Count > MaximumCount)
+                problem = "LimitExceeded";
+            var unique = new Dictionary<Guid, PortableMarkerState>();
+            if (problem is null)
+            {
+                for (int i = 0; i < batch.Markers.Count && i <= MaximumCount; i++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var marker = batch.Markers[i];
+                    if (unique.Count >= MaximumCount || marker.Reference == Guid.Empty || !Enum.IsDefined(marker.State))
+                    {
+                        problem = "InvalidEvidence";
+                        break;
+                    }
+                    if (!unique.TryAdd(marker.Reference, marker.State))
+                    {
+                        problem = "Ambiguous";
+                        break;
+                    }
+                }
+            }
+
+            // Never disclose partial counts from structurally invalid or expired input.
+            var acceptedAt = time.GetUtcNow();
+            if (acceptedAt < now || acceptedAt >= allowed.ExpiresAt)
+                problem = "OutsideCaptureWindow";
+            bool accepted = problem is null;
+            int present = unique.Values.Count(state => state == PortableMarkerState.Present);
+            int missing = unique.Values.Count(state => state == PortableMarkerState.Missing);
+            bool complete = accepted && present + missing == unique.Count;
+            string state = problem ?? (complete ? "CompleteSourceSample" : "Partial");
+            rows.Add(new(entity, "evidenceCoverage", state, source, now,
+                EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+            Add("portableMarkerCount", complete ? present : null, complete ? "Present" : problem ?? "Unresolved");
+            foreach (var (field, count) in new (string, int)[]
+            {
+                ("sampledMarkerCount", unique.Count),
+                ("observedPresentMarkerCount", present),
+                ("missingMarkerCount", missing),
+                ("deniedMarkerCount", unique.Values.Count(value => value == PortableMarkerState.AccessDenied)),
+                ("unsupportedMarkerCount", unique.Values.Count(value => value == PortableMarkerState.Unsupported)),
+                ("uncollectedMarkerCount", unique.Values.Count(value => value == PortableMarkerState.NotCollected))
+            })
+                Add(field, accepted ? count : null, accepted ? "Present" : problem!);
+
+            void Add(string field, int? count, string status) =>
+                rows.Add(new(entity, field, count, source, (accepted ? batch.CapturedAt : now).ToUniversalTime(),
+                    Unit: "count", ValueStatus: status, EvidenceType: accepted ? "Inferred" : "NotChecked",
+                    Classification: DataClassification.Restricted));
+        }
 
         void AddCount(string entity, string source, string field, SuppliedInventoryCount? evidence)
         {
