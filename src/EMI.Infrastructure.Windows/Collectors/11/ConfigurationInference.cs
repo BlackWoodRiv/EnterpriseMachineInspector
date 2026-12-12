@@ -110,9 +110,9 @@ public static class ConfigurationInference
         CheckWithBound(format, bytes, MaximumBytes);
 
     // A project file may be mislabeled. Supplemental evidence never changes a failed parse to success.
-    internal static InferenceResult CheckExplicitFile(InferenceInput format, ReadOnlyMemory<byte> bytes)
+    internal static InferenceResult CheckExplicitFile(InferenceInput format, ReadOnlyMemory<byte> bytes, bool projectFile = false)
     {
-        const int limit = ExplicitTextSelectionLimits.MaximumFileBytes;
+        int limit = projectFile ? ExplicitTextSelectionLimits.MaximumProjectFileBytes : ExplicitTextSelectionLimits.MaximumFileBytes;
         var primary = CheckWithBound(format, bytes, limit);
         if (primary.Coverage is not ("Evaluated" or "Malformed" or "UnsupportedShape")) return primary;
         if (format is InferenceInput.Xml or InferenceInput.Json && primary.Coverage == "Evaluated")
@@ -179,9 +179,10 @@ public static class ConfigurationInference
 
     // INI dialects vary. Recognize only simple sections and single-line assignments;
     // never expose section names, keys, or values in structural evidence.
-    internal static InferenceResult CheckIniExplicitFile(ReadOnlyMemory<byte> bytes)
+    internal static InferenceResult CheckIniExplicitFile(ReadOnlyMemory<byte> bytes, bool projectFile = false)
     {
-        var primary = CheckWithBound(InferenceInput.Text, bytes, ExplicitTextSelectionLimits.MaximumFileBytes);
+        int limit = projectFile ? ExplicitTextSelectionLimits.MaximumProjectFileBytes : ExplicitTextSelectionLimits.MaximumFileBytes;
+        var primary = CheckWithBound(InferenceInput.Text, bytes, limit);
         if (primary.Coverage != "Evaluated") return primary;
         var sections = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
