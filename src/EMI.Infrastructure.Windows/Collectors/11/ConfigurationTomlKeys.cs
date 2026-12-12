@@ -89,20 +89,39 @@ internal static class ConfigurationTomlKeys
 
     internal sealed class Node
     {
-        private enum Kind { ImplicitHeader, ExplicitHeader, Dotted, Value }
+        private enum Kind { ImplicitHeader, ExplicitHeader, Dotted, Value, ArrayTable }
         private Kind kind;
+        private Node? latestElement;
         private readonly Dictionary<string, Node> children = new(StringComparer.Ordinal);
 
         // A table declared as an implicit parent by a header can later receive
         // its own explicit header. A dotted definition and a scalar cannot.
-        internal bool Header(string[] path, out Node table)
+        internal bool Header(string[] path, out Node table, bool array = false)
         {
             table = this;
-            foreach (string part in path)
+            for (int i = 0; i < path.Length; i++)
             {
+                string part = path[i];
+                bool last = i == path.Length - 1;
                 if (!table.children.TryGetValue(part, out var next))
-                    table.children.Add(part, next = new Node());
+                {
+                    next = new Node { kind = last && array ? Kind.ArrayTable : Kind.ImplicitHeader };
+                    table.children.Add(part, next);
+                }
+                if (last && array)
+                {
+                    if (next.kind != Kind.ArrayTable) return false;
+                    // Only the most recent element is addressable by subsequent headers.
+                    next.latestElement = new Node { kind = Kind.ExplicitHeader };
+                    table = next.latestElement;
+                    return true;
+                }
                 if (next.kind == Kind.Value) return false;
+                if (next.kind == Kind.ArrayTable)
+                {
+                    if (last || next.latestElement is null) return false;
+                    next = next.latestElement;
+                }
                 table = next;
             }
             if (table.kind != Kind.ImplicitHeader) return false;
