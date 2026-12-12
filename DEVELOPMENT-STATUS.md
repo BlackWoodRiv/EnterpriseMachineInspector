@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| LOG-16-ARCHIVE-PROVENANCE-01 | Dot | 2026-12-12 | ApprovedLogConfigurationEvidence.cs, ScopedLogSourceScan.cs (observations only), LogSourceManifestTests.cs. Preserve existing source approvals. | Inspect inert configured archive declarations without path expansion or file access. |
 
 
 
