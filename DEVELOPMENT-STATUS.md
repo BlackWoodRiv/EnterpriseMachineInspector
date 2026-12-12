@@ -29,6 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| ANALYSIS-V2-16 | ChatGPT | 2026-12-12 | src/EMI.Reporting/ProjectReview.cs, src/EMI.Reporting/ProjectFindingRecommendations.cs, tests/EMI.Tests/ReportDashboardTests.cs, docs/config-analysis-v2-status.md; shared DEVELOPMENT-STATUS.md | Other module-owned tasks may proceed |
 
 
 
@@ -87,6 +88,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-V2-01 | Verified (portable) | Precision and evidence for project settings | Preserve menu |
 | ANALYSIS-V2-02 | Verified (portable) | Separate JSON comments and incomplete settings from active declarations | Preserve menu |
 | ANALYSIS-V2-03 | Verified (portable) | XML and text comment context | Preserve menu |
+| ANALYSIS-V2-16 | In progress | Complete recommendation coverage for the existing 300-rule catalog and verify outcome precedence | Portable catalog and report fixtures |
 | ANALYSIS-V2-15 | Implemented; CI pending | Normalize known evidence coordinates and explicit unknown positions in project HTML and JSON | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-14 | Verified (hosted portable and Windows smoke; bounded line allocation and simple comments) | Bound line allocation before splitting and use dialect-specific comment handling for TOML and YAML | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-13 | Verified (hosted portable and Windows smoke; Properties structural fixtures) | Add bounded Properties grammar handling and preserve comment evidence | Portable fixtures; native acceptance separate |
