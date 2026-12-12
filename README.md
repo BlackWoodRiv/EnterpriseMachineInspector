@@ -241,6 +241,10 @@ For optional framework configuration provenance, add `--log-config-stdin json|xm
 
 NLog JSON `targets` declarations are also supported. Exact literal matches are counted per framework; unresolved placeholders, conflicting declarations and external configuration references are not treated as verified sources. Archive settings count only recognized intervals or positive size limits.
 
+### Inspect an MSIX/AppX manifest (module 08)
+
+Pipe a single, explicitly selected manifest into `emi inspect-msix-manifest`. The command accepts up to 64 KiB of XML and returns version, architecture and declaration counts in collection JSON on stdout. It reports empty, malformed, unsupported and over-limit input separately. It does not open a package, enumerate installed software, resolve dependencies, or output package names, publishers or executable paths. Exit code 0 means the supplied input was evaluated; an input error or timeout returns 2.
+
 ### Supplied inventory snapshots
 
 `emi inspect-supplied-inventory --module 06|08|09|14|29` (choose one module) accepts one JSON document on redirected stdin and returns the standard collection JSON on stdout. The importer accepts at most 64 KiB, 128 members, a supplied ISO-8601 capture timestamp within the past 24 hours, and only the documented exact categorical fields. It performs no host scan, elevation, daemon inspection, or log retrieval. Capture times and categories are caller assertions, not independently verified. The command returns 0 for an evaluated input (including partial coverage), or 2 for invalid or unavailable input. Generated opaque references are not exported.

@@ -52,6 +52,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --profile full --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--data-config-stdin json|xml|text] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --profile full --data-config-folder LOCAL_PROJECT_FOLDER --data-config-file EXACT_FILE --confirm-data-config-files
       emi inspect-supplied-inventory --module 06|08|09|14|29
+      emi inspect-msix-manifest
       emi inspect-config --format json|xml|text [--output EXISTING_LOCAL_DIRECTORY]
       emi inspect-config --list-rules
       emi export-sbom --candidate-version VERSION --nuget-lock-stdin
@@ -139,6 +140,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
 
     if (args[0] == "inspect-supplied-inventory")
         return await InspectSuppliedInventoryAsync(args);
+
+    if (args[0] == "inspect-msix-manifest")
+        return await InspectMsixManifestAsync(args);
 
     if (args[0] == "inspect-config")
         return await InspectConfigurationAsync(args);
@@ -998,6 +1002,36 @@ static async Task<int> InspectSuppliedInventoryAsync(string[] args)
         Console.Error.WriteLine("Supplied inventory input was invalid, unavailable, or outside the input budget.");
         return 2;
     }
+}
+
+static async Task<int> InspectMsixManifestAsync(string[] args)
+{
+    if (args is not ["inspect-msix-manifest"] || !Console.IsInputRedirected)
+        return InvalidArguments();
+
+    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+    var buffer = new byte[MsixManifestSummary.MaximumBytes + 1];
+    try
+    {
+        using var input = Console.OpenStandardInput();
+        int received = 0;
+        while (received < buffer.Length)
+        {
+            int read = await input.ReadAsync(buffer.AsMemory(received), deadline.Token);
+            if (read == 0) break;
+            received += read;
+        }
+        var result = MsixManifestSummary.CreateReport(MsixManifestReadStatus.Read,
+            buffer.AsMemory(0, received), DateTimeOffset.UtcNow);
+        Console.WriteLine(JsonSerializer.Serialize(result, ReportWriter.Json));
+        return 0;
+    }
+    catch (Exception ex) when (ex is IOException or OperationCanceledException)
+    {
+        Console.Error.WriteLine("Supplied manifest was unavailable or timed out.");
+        return 2;
+    }
+    finally { CryptographicOperations.ZeroMemory(buffer); }
 }
 
 static async Task<int> InspectConfigurationAsync(string[] args)

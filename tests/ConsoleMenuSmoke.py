@@ -712,6 +712,25 @@ def main():
         "PotentiallySensitiveLabel", "DeclaredEncryptedUnverified"
     }
 
+    def inspect_manifest(text):
+        return subprocess.run([*command, "inspect-msix-manifest"], input=text,
+                              capture_output=True, text=True, timeout=10)
+    appx = ('<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">'
+            '<Identity Name="PRIVATE_CANARY_ID" Publisher="PRIVATE_CANARY_PUBLISHER"'
+            ' Version="1.2.3.4" ProcessorArchitecture="x64"/>'
+            '<Applications><Application Executable="PRIVATE_CANARY_EXE"/></Applications>'
+            '<Dependencies><PackageDependency Name="PRIVATE_CANARY_DEP"/></Dependencies></Package>')
+    observed_manifest = inspect_manifest(appx)
+    assert observed_manifest.returncode == 0 and "PRIVATE_CANARY" not in observed_manifest.stdout
+    manifest_rows = {r["field"]: r.get("value") for r in json.loads(observed_manifest.stdout)["observations"]}
+    assert manifest_rows["declaredVersion"] == "1.2.3.4" and manifest_rows["declaredArchitecture"] == "x64"
+    assert manifest_rows["applicationDeclarations"] == 1 and manifest_rows["packageDependencyDeclarations"] == 1
+    for raw, expected in (("", "Absent"), ("<Package>", "InvalidXml"),
+                          ("<!DOCTYPE Package>" + appx, "InvalidXml"), (" " * 65537, "LimitExceeded")):
+        result = inspect_manifest(raw)
+        assert result.returncode == 0 and not result.stderr
+        rows = {r["field"]: r.get("value") for r in json.loads(result.stdout)["observations"]}
+        assert rows["manifestStatus"] == expected and rows.get("declaredVersion") is None
     # The supplied-only inventory command accepts fixed categories, never host identifiers.
     from datetime import datetime, timezone
     captured = datetime.now(timezone.utc).isoformat()

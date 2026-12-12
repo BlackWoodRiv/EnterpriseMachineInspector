@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| SW-08-MSIX-STDIN-01 | Jarvis | 2026-12-12 18:32 | `Program.cs`, `ConsoleMenuSmoke.py`, `README.md`; no native providers, compare main before delivery | Module 08 static MSIX declaration CLI |
 
 
 
@@ -79,6 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| SW-08-MSIX-STDIN-01 | Implemented (CI pending) | Inspect one explicitly supplied MSIX/AppX manifest through an offline CLI and return selected declaration metadata | Bounded XML, standards-based validation outcomes, no raw identities or paths, synthetic CLI tests. Static checks passed. Installed-package collection and Windows acceptance remain open. |
 | CT-29-RESOURCE-IMPORT-01 | Implemented (CI pending) | Accept bounded optional supplied CPU and memory limit evidence for container members | Report only matched-member and evidence counts; preserve independent logging coverage and legacy input. CLI cases cover omitted, valid and over-limit inputs. Static checks passed; no engine query, actual usage, or criterion credit. |
 | NET-06-OFFLINE-CONFIG-01 | Implemented (CI pending) | Accept independent, categorical proxy, VPN profile and remote-access policy declarations through the supplied inventory command | Observed absence/disabled, denial, unsupported and omitted channels remain distinct. No endpoints, machine access, or criterion credit. CLI assertions added; diff and Python syntax checked, awaiting hosted execution. |
 | LOG-16-ARCHIVE-PROVENANCE-01 | Implemented (CI pending) | Match literal supplied NLog XML and JSON archive declarations independently of active log paths; distinguish relative hints, unresolved patterns and unrelated literals | Adds summary fields and two portable fixture cases. Static diff validation passed; hosted CI pending. No template expansion, file opens, or criterion credit. |
