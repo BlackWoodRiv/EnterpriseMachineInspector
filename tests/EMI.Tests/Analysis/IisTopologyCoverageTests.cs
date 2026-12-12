@@ -337,6 +337,35 @@ internal static class IisTopologyCoverageTests
         check(calls.SequenceEqual([""]) &&
             limited is { Examined: 2, DepthLimitedDirectories: 1, EntryLimitReached: true, CoverageLimited: true },
             "Limits are enforced before walking any additional directory and exposed as incomplete coverage.");
+        IEnumerable<WindowsDirectoryEntry> Interrupted(string path, int limit, CancellationToken token)
+        {
+            if (path.Length == 0)
+            {
+                yield return new("fixture.txt", 0);
+                yield return new("sibling", FileAttributes.Directory);
+                throw new IOException("synthetic");
+            }
+            if (path == "sibling")
+                yield return new("child.txt", 0);
+        }
+        var interrupted = WindowsDataMetadataInventory.Summarize(Interrupted, 2, 20);
+        check(interrupted is { Files: 2, Folders: 1, CandidateEntriesExamined: 3, Examined: 3,
+                UnreadableDirectories: 1, IoFailureDirectories: 1, CoverageLimited: true },
+            "An interrupted candidate window retains already observed entries and independent siblings.");
+        var metadataClock = new MetadataDeadlineClock();
+        int reads = 0;
+        IEnumerable<WindowsDirectoryEntry> Slow(string path, int limit, CancellationToken token)
+        {
+            reads++;
+            yield return new("fixture.txt", 0);
+            reads++;
+            metadataClock.Advance(TimeSpan.FromSeconds(30));
+            yield return new("later.txt", 0);
+            throw new InvalidOperationException("The candidate provider was resumed after its deadline.");
+        }
+        var timed = WindowsDataMetadataInventory.Summarize(Slow, 2, 20, timeProvider: metadataClock);
+        check(timed is { CandidateEntriesExamined: 2, TimeLimitReached: true, CoverageLimited: true } && reads == 2,
+            "The aggregate candidate window stops further provider reads after the deadline.");
         var op = Guid.NewGuid();
         var denied = new ScanOperationConsent(op, [], TimeProvider.System);
         check(WindowsDataMetadataInventory.Read(denied, op, @"D:\", default) is ("NotAuthorized", null),
@@ -1222,4 +1251,13 @@ internal static class IisTopologyCoverageTests
         public DateTimeOffset Now { get; set; } = now;
         public override DateTimeOffset GetUtcNow() => Now;
     }
+
+    private sealed class MetadataDeadlineClock : TimeProvider
+    {
+        private long ticks;
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => ticks;
+        public void Advance(TimeSpan duration) => ticks += duration.Ticks;
+    }
+
 }
