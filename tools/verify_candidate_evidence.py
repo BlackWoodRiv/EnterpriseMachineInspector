@@ -89,6 +89,10 @@ def verify_component_bytes(data, version, expected_inventory_schema=None):
     schema = 2 if any(isinstance(prop, dict) and
                       isinstance(prop.get("name"), str) and
                       prop["name"].startswith("emi:license:") for prop in properties) else 1
+    if any(isinstance(prop, dict) and prop.get("name") == "emi:evidence:profile"
+           for prop in properties):
+        schema = 3
+    metadata_properties = properties
     if expected_inventory_schema is not None and schema != expected_inventory_schema:
         raise EvidenceMismatch("Component evidence profile does not match expected inventory schema")
 
@@ -97,7 +101,7 @@ def verify_component_bytes(data, version, expected_inventory_schema=None):
         if not isinstance(component, dict):
             raise ValueError("Invalid component")
         properties = component.get("properties")
-        expected_count = 4 if schema == 2 else 1
+        expected_count = 4 if schema >= 2 else 1
         if (not isinstance(properties, list) or len(properties) != expected_count or
                 any(not isinstance(prop, dict) for prop in properties)):
             raise ValueError("Invalid component properties")
@@ -106,7 +110,7 @@ def verify_component_bytes(data, version, expected_inventory_schema=None):
             raise ValueError("Invalid component relationship")
         package = {"id": component.get("name"), "version": component.get("version"),
                    "relationships": relation.split(",")}
-        if schema == 2:
+        if schema >= 2:
             status = properties[2].get("value")
             evidence = {"status": status}
             if status == "declared":
@@ -121,7 +125,18 @@ def verify_component_bytes(data, version, expected_inventory_schema=None):
             package["license"] = evidence
         packages.append(package)
 
-    canonical = component_evidence({"schema_version": schema, "packages": packages}, version)
+    inventory = {"schema_version": schema, "packages": packages}
+    if schema == 3:
+        edges = []
+        for prop in metadata_properties:
+            if isinstance(prop, dict) and prop.get("name") == "emi:dependency:edge":
+                value = prop.get("value")
+                if not isinstance(value, str) or value.count("|") != 2:
+                    raise ValueError("Invalid edge provenance")
+                source, parent, child = value.split("|")
+                edges.append({"from": parent, "to": child, "source": source})
+        inventory["edges"] = edges
+    canonical = component_evidence(inventory, version)
     if parsed != canonical:
         raise EvidenceMismatch("Component evidence does not match canonical shape or candidate version")
     return len(components)
@@ -164,7 +179,7 @@ def main():
     parser.add_argument("--manifest", required=True, help="Checksum manifest basename in the directory")
     parser.add_argument("--components", required=True, help="CycloneDX component evidence basename")
     parser.add_argument("--candidate-version", required=True, help="Expected candidate SemVer")
-    parser.add_argument("--inventory-schema", type=int, choices=(1, 2),
+    parser.add_argument("--inventory-schema", type=int, choices=(1, 2, 3),
                         help="Require a specific EMI inventory profile; default detects canonical profile")
     parser.add_argument("names", metavar="NAME", nargs="+", help="Exact artifact names, including component evidence")
     args = parser.parse_args()
