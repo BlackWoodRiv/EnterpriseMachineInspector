@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-03-COMPONENTS-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/03/WindowsPeripheralInventory.cs, WindowsHardwareCollector.cs, tests/EMI.Tests/Collectors/03/WindowsHardwareTests.cs; shared: ModuleProgressCriteria01To20.cs, DEVELOPMENT-STATUS.md, README.md, docs/project-status.md | Other modules may proceed. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-03-COMPONENTS-01 | In progress | Criterion 03.11: local GPU/display, device, battery, thermal and TPM metadata | Portable fixtures; Windows acceptance separate. |
 | WIN-03-DISK-INVENTORY-01 | Implemented (criterion 03.12; CI pending) | Separate bounded native MSFT_PhysicalDisk and MSFT_Disk inventories with bus, virtual classification, size, media, health, independent coverage and explicit uncollected temperature | Nine synthetic assertions added; SDK unavailable locally. Provider-reported physical records are not proof of bare metal; no raw identifiers, per-disk reliability measurement, or device operations. Native acceptance deferred. |
 | WIN-01-LOCAL-CONTEXT-01 | Implemented (criterion 01.4; CI pending) | Current local coarse machine/account/session categories, interactive flag, process/OS architecture, culture/UI culture, time zone and offset. Independent error states, no raw identifiers or other-account enumeration | Eight synthetic regression assertions added; local SDK unavailable. Windows acceptance deferred; unknown account type is not inferred, session zero is not proof of service identity. |
 | WIN-03-POWER-STATUS-01 | Implemented (partial criterion; CI pending) | Add native aggregate system AC, battery presence, charging and percentage via GetSystemPowerStatus; preserve unknown, no-battery, invalid and denied evidence | Eight synthetic regression assertions added; local SDK unavailable, CI pending. No individual battery IDs, capacity or sensor evidence; criterion 03.11 remains open. |
