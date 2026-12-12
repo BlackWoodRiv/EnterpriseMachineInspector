@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [90cf3220](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/90cf32204f921ab02be9affb8ef0cc9d827c5046).
+Evidence snapshot: **2026-12-12 UTC** at [2749a5c2](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/2749a5c2c2a5b9950937956224d8be286afde2f6).
 
-**Implementation coverage: 198/232 criteria (85.3%).**
+**Implementation coverage: 199/232 criteria (85.8%).**
 Modules: 23 complete, 17 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
@@ -27,7 +27,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 01 | [Execution context](#module-01) | 4/6 (66%) | Partial | Scoped Windows |
 | 02 | [Operating system](#module-02) | 5/7 (71%) | Partial | Scoped Windows |
 | 03 | [Hardware](#module-03) | 12/12 (100%) | Complete | Scoped Windows |
-| 04 | [Storage](#module-04) | 6/9 (66%) | Partial | Scoped Windows |
+| 04 | [Storage](#module-04) | 7/9 (77%) | Partial | Scoped Windows |
 | 05 | [Windows users and groups](#module-05) | 5/5 (100%) | Complete | Scoped Windows |
 | 06 | [Network infrastructure](#module-06) | 6/8 (75%) | Partial | Scoped Windows |
 | 07 | [Windows Firewall](#module-07) | 5/5 (100%) | Complete | Scoped Windows |
@@ -115,7 +115,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-04B): Bound the drive-letter sample and distinguish complete, truncated, and inaccessible enumeration.
 - Delivered (WIN-04F): Report selected basic file-system feature flags for fixed volumes with explicit unreadable evidence.
 - Delivered (WIN-04K): Calculate reported allocation-unit bytes for supported sampled fixed roots with independent availability.
-- Open: Inventory physical disks, partition layout, and physical-to-volume associations.
+- Delivered (WIN-04-BACKING-01): Inventory physical disks, partition layout, and physical-to-volume associations.
 - Delivered (WIN-04-MOUNT-INVENTORY-01): Discover mount-only and other supported volume types, with coverage by type.
 - Delivered (MOD-G04): Expose free bytes, GiB, and percentage separately; preserve missing and inconsistent capacity.
 - Open: Report applicable filesystem, online state and BitLocker metadata.
