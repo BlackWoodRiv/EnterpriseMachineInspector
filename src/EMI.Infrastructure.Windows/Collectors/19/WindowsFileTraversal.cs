@@ -17,15 +17,33 @@ internal sealed record FileTraversalResult(
 
 internal static class WindowsFileTraversal
 {
+    internal static string[] FreezeExclusions(IReadOnlyCollection<string>? protectedRelativePaths)
+    {
+        var exclusions = new HashSet<string>(StringComparer.Ordinal);
+        if (protectedRelativePaths is not null)
+        {
+            if (protectedRelativePaths.Count > 256)
+                throw new ArgumentOutOfRangeException(nameof(protectedRelativePaths));
+            foreach (string relative in protectedRelativePaths)
+            {
+                if (relative is null || relative.Length is 0 or > 512 ||
+                    !relative.Split('\\').All(WindowsFileScope.IsSafeComponent))
+                    throw new ArgumentException("Expected a bounded relative exclusion path.", nameof(protectedRelativePaths));
+                exclusions.Add(relative);
+            }
+        }
+        return exclusions.Order(StringComparer.Ordinal).ToArray();
+    }
+
     /// <summary>
     /// Walks metadata under a directory already opened within the caller's approved scope.
     /// </summary>
     internal static FileTraversalResult Walk(WindowsDirectoryBoundary root, int maximumDepth, int maximumEntries,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken, IReadOnlyCollection<string>? protectedRelativePaths = null) =>
         Walk((path, limit, token) => root.ReadEntriesBelow(path, limit, token).Entries.Select(entry =>
                 new FileTraversalEntry(entry.Name, entry.Attributes.HasFlag(FileAttributes.Directory),
                     entry.Attributes.HasFlag(FileAttributes.ReparsePoint))),
-            maximumDepth, maximumEntries, cancellationToken);
+            maximumDepth, maximumEntries, cancellationToken, protectedRelativePaths: protectedRelativePaths);
 
     /// <summary>
     /// Walks one preapproved root using a provider of immediate child entries.
@@ -40,20 +58,7 @@ internal static class WindowsFileTraversal
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumDepth);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumEntries);
-        // Freeze and validate the exclusion set before invoking any provider.
-        var exclusions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (protectedRelativePaths is not null)
-        {
-            if (protectedRelativePaths.Count > 256)
-                throw new ArgumentOutOfRangeException(nameof(protectedRelativePaths));
-            foreach (string relative in protectedRelativePaths)
-            {
-                if (relative is null || relative.Length is 0 or > 512 ||
-                    !relative.Split('\\').All(WindowsFileScope.IsSafeComponent))
-                    throw new ArgumentException("Expected a bounded relative exclusion path.", nameof(protectedRelativePaths));
-                exclusions.Add(relative);
-            }
-        }
+        var exclusions = new HashSet<string>(FreezeExclusions(protectedRelativePaths), StringComparer.OrdinalIgnoreCase);
 
         var pending = new Queue<(string Path, int EntryDepth)>();
         pending.Enqueue((string.Empty, 1));
