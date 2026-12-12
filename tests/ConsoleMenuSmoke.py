@@ -719,6 +719,27 @@ def main():
         raw = document if isinstance(document, str) else json.dumps(document)
         return subprocess.run([*command, "inspect-supplied-inventory", "--module", module],
                               input=raw, capture_output=True, text=True, timeout=10)
+    software = {"capturedAt": captured,
+                "installedPackages": {"coverage": "Observed", "count": 0},
+                "enabledFeatures": {"coverage": "AccessDenied", "count": None},
+                "portableMarkers": [{"state": "Present"}, {"state": "Unsupported"}]}
+    supplied_software = imported("08", software)
+    assert supplied_software.returncode == 0, supplied_software.stderr
+    software_rows = {r["field"]: r for r in json.loads(supplied_software.stdout)["observations"]
+                     if r["field"] != "evidenceCoverage"}
+    assert software_rows["observedInstalledPackageCount"]["value"] == 0
+    assert software_rows["enabledFeatureCount"]["valueStatus"] == "NotAccessible"
+    assert software_rows["observedPresentMarkerCount"]["value"] == 1
+    assert software_rows["unsupportedMarkerCount"]["value"] == 1
+    assert software_rows["portableMarkerCount"].get("value") is None
+    for invalid_software in (
+        {**software, "enabledFeatures": {"coverage": "AccessDenied", "count": 0}},
+        {**software, "installedPackages": {"coverage": "Observed", "count": 8193}},
+        {**software, "portableMarkers": [{"state": "Present", "path": "PRIVATE_CANARY"}]},
+        {**software, "portableMarkers": []},
+    ):
+        rejected = imported("08", invalid_software)
+        assert rejected.returncode == 2 and not rejected.stdout and "PRIVATE_CANARY" not in rejected.stderr
     service = {"capturedAt": captured, "members": [
         {"catalog": "Listed", "publisher": "Windows", "standard": "Visible", "elevated": "Visible"},
         {"catalog": "NotListed", "publisher": "Other", "standard": "AccessDenied", "elevated": "Visible"}]}

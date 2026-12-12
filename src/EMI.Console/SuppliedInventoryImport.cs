@@ -12,7 +12,7 @@ internal static class SuppliedInventoryImport
     // Input contains fixed categories and one supplied timestamp, never host identities or arbitrary metadata.
     internal static async Task<Collection> ReadAsync(string module, Stream input, TimeProvider clock, CancellationToken token)
     {
-        if (module is not ("09" or "29")) throw new ArgumentException("Unsupported module.");
+        if (module is not ("08" or "09" or "29")) throw new ArgumentException("Unsupported module.");
         var buffer = new byte[MaximumBytes + 1];
         try
         {
@@ -28,12 +28,18 @@ internal static class SuppliedInventoryImport
             using var document = JsonDocument.Parse(buffer.AsMemory(start, received - start),
                 new JsonDocumentOptions { MaxDepth = 8 });
             var root = document.RootElement;
-            RequireShape(root, module == "09"
-                ? ["capturedAt", "members"] : ["capturedAt", "engine", "defaultLogging", "members"]);
+            RequireShape(root, module switch
+            {
+                "08" => ["capturedAt", "installedPackages", "enabledFeatures", "portableMarkers"],
+                "09" => ["capturedAt", "members"],
+                _ => ["capturedAt", "engine", "defaultLogging", "members"]
+            });
             var now = clock.GetUtcNow();
             if (!root.GetProperty("capturedAt").TryGetDateTimeOffset(out var captured) ||
                 captured > now || captured < now.AddDays(-1))
                 throw new FormatException("Invalid supplied capture timestamp.");
+            if (module == "08")
+                return Label(await ReadSoftwareAsync(root, captured, now, clock, token).ConfigureAwait(false));
             var members = root.GetProperty("members");
             if (members.ValueKind != JsonValueKind.Array || members.GetArrayLength() is < 1 or > MaximumMembers)
                 throw new FormatException("Invalid member count.");
@@ -43,8 +49,7 @@ internal static class SuppliedInventoryImport
             var expires = now.AddMinutes(2);
             ICollector collector = module == "09" ? Services() : Containers();
             var result = await collector.CollectAsync(token).ConfigureAwait(false);
-            return new(result.Status, "Inert caller-supplied snapshot; timestamps and categories are not independently verified. " +
-                result.Coverage, result.Observations, result.ErrorCode);
+            return Label(result);
 
             ICollector Services()
             {
@@ -127,6 +132,61 @@ internal static class SuppliedInventoryImport
             }
         }
         finally { CryptographicOperations.ZeroMemory(buffer); }
+    }
+
+    private static Collection Label(Collection result) =>
+        new(result.Status, "Inert caller-supplied snapshot; timestamps and categories are not independently verified. " +
+            result.Coverage, result.Observations, result.ErrorCode);
+
+    private static Task<Collection> ReadSoftwareAsync(JsonElement root, DateTimeOffset captured,
+        DateTimeOffset now, TimeProvider clock, CancellationToken token)
+    {
+        const int maxCount = 8192;
+        var scope = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        var packages = ReadCount("installedPackages");
+        var features = ReadCount("enabledFeatures");
+        var sample = root.GetProperty("portableMarkers");
+        SuppliedPortableMarkerBatch? portable = null;
+        if (sample.ValueKind != JsonValueKind.Null)
+        {
+            if (sample.ValueKind != JsonValueKind.Array || sample.GetArrayLength() is < 1 or > MaximumMembers)
+                throw new FormatException("Invalid portable marker sample size.");
+            var markers = new List<SuppliedPortableMarker>();
+            foreach (var item in sample.EnumerateArray())
+            {
+                token.ThrowIfCancellationRequested();
+                RequireShape(item, ["state"]);
+                markers.Add(new(Guid.NewGuid(), ReadEnum<PortableMarkerState>(item, "state")));
+            }
+            portable = new(scope, snapshot, captured, markers.AsReadOnly());
+        }
+        var approval = new ApprovedSoftwareInventoryScope(scope, snapshot, captured, now.AddMinutes(2),
+            ApprovedSoftwareInventorySources.InstalledPackages | ApprovedSoftwareInventorySources.EnabledFeatures |
+            ApprovedSoftwareInventorySources.PortableMarkers);
+        var evidence = new SuppliedSoftwareInventoryInputs(EnabledFeatures: features, InstalledPackages: packages,
+            PortableMarkerBatch: portable);
+        return new ScopedSoftwareInventoryCollector(approval, (_, _) => ValueTask.FromResult(evidence), clock)
+            .CollectAsync(token);
+
+        SuppliedInventoryCount? ReadCount(string field)
+        {
+            var entry = root.GetProperty(field);
+            if (entry.ValueKind == JsonValueKind.Null) return null;
+            RequireShape(entry, ["coverage", "count"]);
+            var coverage = ReadEnum<SuppliedInventoryCountCoverage>(entry, "coverage");
+            var count = entry.GetProperty("count");
+            if (coverage == SuppliedInventoryCountCoverage.Observed)
+            {
+                if (count.ValueKind != JsonValueKind.Number || !count.TryGetInt32(out int value) ||
+                    value < 0 || value > maxCount)
+                    throw new FormatException("Invalid observed inventory count.");
+                return new(scope, snapshot, captured, coverage, value);
+            }
+            if (count.ValueKind != JsonValueKind.Null)
+                throw new FormatException("A count requires observed coverage.");
+            return new(scope, snapshot, captured, coverage);
+        }
     }
 
     private static void RequireShape(JsonElement element, string[] fields)
