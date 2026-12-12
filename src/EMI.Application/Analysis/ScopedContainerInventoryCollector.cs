@@ -7,6 +7,7 @@ public sealed record ApprovedContainerInventoryScope(Guid Scope, Guid Snapshot, 
     DateTimeOffset StartsAt, DateTimeOffset ExpiresAt)
 {
     public IReadOnlyList<Guid>? ApprovedLoggingMembers { get; init; }
+    public bool ApproveAggregateTopology { get; init; }
 }
 
 /// <summary>One already supplied local evidence source, not a connection or a request to discover an engine.</summary>
@@ -33,13 +34,21 @@ public readonly record struct SuppliedContainerLoggingDeclaration(Guid Reference
 public sealed record SuppliedContainerLoggingInventory(ContainerInventoryCoverage Coverage,
     IReadOnlyList<SuppliedContainerLoggingDeclaration> Rows);
 
+/// <summary>Bounded categorical counts only; no mount paths, addresses or port numbers.</summary>
+public sealed record SuppliedContainerTopologyCounts(ContainerInventoryCoverage Coverage,
+    int? First = null, int? Second = null, int? Other = null);
+
 public sealed record SuppliedContainerInputs(
     SuppliedContainerCapture<EngineVersionEvidence>? EngineVersion = null,
     SuppliedContainerCapture<EngineDaemonAccess>? Daemon = null,
     SuppliedContainerCapture<SuppliedContainerInventory>? Containers = null,
     SuppliedContainerCapture<SuppliedContainerMetadataInventory>? Metadata = null,
     SuppliedContainerCapture<ScopedContainerLogging>? EngineDefaultLogging = null,
-    SuppliedContainerCapture<SuppliedContainerLoggingInventory>? MemberLogging = null);
+    SuppliedContainerCapture<SuppliedContainerLoggingInventory>? MemberLogging = null)
+{
+    public SuppliedContainerCapture<SuppliedContainerTopologyCounts>? MountCounts { get; init; }
+    public SuppliedContainerCapture<SuppliedContainerTopologyCounts>? BindingCounts { get; init; }
+}
 
 /// <summary>Standard module 29 adapter for explicitly injected aggregate evidence. No native or network provider is registered.</summary>
 public sealed class ScopedContainerInventoryCollector(ApprovedContainerInventoryScope? approval,
@@ -302,7 +311,45 @@ public sealed class ScopedContainerInventoryCollector(ApprovedContainerInventory
             }
             Add("perContainerLoggingCoverage", memberGap, asOf, loggingSource);
         }
+        if (allowed.ApproveAggregateTopology)
+        {
+            ProjectTopology(supplied.MountCounts, "container.approvedMounts",
+                "readOnlyMountCount", "writableMountCount", "unknownModeMountCount");
+            ProjectTopology(supplied.BindingCounts, "container.approvedBindings",
+                "tcpBindingCount", "udpBindingCount", "otherProtocolBindingCount");
+        }
         return new(RunStatus.Partial, Summary, rows.AsReadOnly());
+
+        void ProjectTopology(SuppliedContainerCapture<SuppliedContainerTopologyCounts>? capture,
+            string entity, string firstField, string secondField, string otherField)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            const string source = "Supplied aggregate topology; no reachability or effective access claim";
+            string? gap = Reject(capture);
+            if (gap is null)
+            {
+                var sample = capture!.Evidence;
+                if (sample is null || !Enum.IsDefined(sample.Coverage))
+                    gap = "InvalidEvidence";
+                else if (sample.Coverage != ContainerInventoryCoverage.Observed)
+                    gap = sample.First is null && sample.Second is null && sample.Other is null
+                        ? sample.Coverage.ToString() : "InvalidEvidence";
+                else if (sample.First is not { } first || sample.Second is not { } second ||
+                    sample.Other is not { } other || first < 0 || second < 0 || other < 0)
+                    gap = "InvalidEvidence";
+                else if ((long)first + second + other > 8192)
+                    gap = "OutsideSourceBudget";
+                else
+                {
+                    Add(firstField, first, capture.CapturedAt, source, entity, "count");
+                    Add(secondField, second, capture.CapturedAt, source, entity, "count");
+                    Add(otherField, other, capture.CapturedAt, source, entity, "count");
+                    gap = first + second + other == 0 ? "ObservedEmpty" : "Observed";
+                }
+            }
+            Add("coverage", gap, asOf, source, entity);
+        }
+
     }
 
     private static ApprovedContainerInventoryScope? Freeze(ApprovedContainerInventoryScope? scope)

@@ -33,6 +33,8 @@ internal static class SuppliedInventoryImport
                 "08" => ["capturedAt", "installedPackages", "enabledFeatures", "portableMarkers"],
                 "09" => ["capturedAt", "members"],
                 "14" => ["capturedAt", "instances", "databases", "schemas", "objects", "files"],
+                _ when root.ValueKind == JsonValueKind.Object && root.TryGetProperty("topology", out _) =>
+                    ["capturedAt", "engine", "defaultLogging", "members", "topology"],
                 _ => ["capturedAt", "engine", "defaultLogging", "members"]
             });
             var now = clock.GetUtcNow();
@@ -125,13 +127,42 @@ internal static class SuppliedInventoryImport
                     { DeclarationKind = declaration });
                 }
                 SuppliedContainerCapture<T> Capture<T>(T evidence) => new(scope, snapshot, engine, captured, evidence);
+                bool hasTopology = root.TryGetProperty("topology", out var topology);
+                if (hasTopology) RequireShape(topology, ["mounts", "bindings"]);
                 var approval = new ApprovedContainerInventoryScope(scope, snapshot, engine, captured, expires)
-                { ApprovedLoggingMembers = Array.AsReadOnly(ids) };
+                {
+                    ApprovedLoggingMembers = Array.AsReadOnly(ids),
+                    ApproveAggregateTopology = hasTopology
+                };
                 var evidence = new SuppliedContainerInputs(
                     Containers: Capture(new SuppliedContainerInventory(ContainerInventoryCoverage.Observed, states.AsReadOnly())),
                     EngineDefaultLogging: defaultLogging == ScopedContainerLogging.Unknown ? null : Capture(defaultLogging),
-                    MemberLogging: Capture(new SuppliedContainerLoggingInventory(ContainerInventoryCoverage.Observed, logging.AsReadOnly())));
+                    MemberLogging: Capture(new SuppliedContainerLoggingInventory(ContainerInventoryCoverage.Observed, logging.AsReadOnly())))
+                {
+                    MountCounts = hasTopology ? ReadTopology(topology.GetProperty("mounts"), "readOnly", "writable", "unknown") : null,
+                    BindingCounts = hasTopology ? ReadTopology(topology.GetProperty("bindings"), "tcp", "udp", "other") : null
+                };
                 return new ScopedContainerInventoryCollector(approval, (_, _) => ValueTask.FromResult(evidence), clock);
+
+                SuppliedContainerCapture<SuppliedContainerTopologyCounts>? ReadTopology(JsonElement source,
+                    string first, string second, string other)
+                {
+                    if (source.ValueKind == JsonValueKind.Null) return null;
+                    RequireShape(source, ["coverage", first, second, other]);
+                    var coverage = ReadEnum<ContainerInventoryCoverage>(source, "coverage");
+                    return Capture(new SuppliedContainerTopologyCounts(coverage, ReadCount(first), ReadCount(second), ReadCount(other)));
+
+                    int? ReadCount(string field)
+                    {
+                        var value = source.GetProperty(field);
+                        if (coverage == ContainerInventoryCoverage.Observed &&
+                            value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int count) && count >= 0)
+                            return count;
+                        if (coverage != ContainerInventoryCoverage.Observed && value.ValueKind == JsonValueKind.Null)
+                            return null;
+                        throw new FormatException("Invalid topology count for supplied coverage.");
+                    }
+                }
             }
         }
         finally { CryptographicOperations.ZeroMemory(buffer); }

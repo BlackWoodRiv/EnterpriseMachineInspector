@@ -777,6 +777,23 @@ def main():
     container_rows = json.loads(supplied_containers.stdout)["observations"]
     assert any(r["field"] == "loggingMemberDeclaredOverrideCount" and r["value"] == 1 for r in container_rows)
     assert any(r["field"] == "loggingMemberDeniedCount" and r["value"] == 1 for r in container_rows)
+    topology = {"mounts": {"coverage": "Observed", "readOnly": 2, "writable": 0, "unknown": 1},
+                "bindings": {"coverage": "AccessDenied", "tcp": None, "udp": None, "other": None}}
+    assert not any(r["entity"] == "container.approvedMounts" for r in container_rows)
+    topo_result = imported("29", {**container, "topology": topology})
+    assert topo_result.returncode == 0, topo_result.stderr
+    topo_rows = {(r["entity"], r["field"]): r.get("value")
+                 for r in json.loads(topo_result.stdout)["observations"]}
+    assert topo_rows["container.approvedMounts", "readOnlyMountCount"] == 2
+    assert topo_rows["container.approvedMounts", "writableMountCount"] == 0
+    assert topo_rows["container.approvedBindings", "coverage"] == "AccessDenied"
+    assert ("container.approvedBindings", "tcpBindingCount") not in topo_rows
+    over = imported("29", {**container, "topology": {**topology,
+                   "mounts": {**topology["mounts"], "readOnly": 8192}}})
+    assert over.returncode == 0 and "OutsideSourceBudget" in over.stdout and "readOnlyMountCount" not in over.stdout
+    bad_topo = imported("29", {**container, "topology": {**topology,
+                        "bindings": {**topology["bindings"], "host": "PRIVATE_CANARY"}}})
+    assert bad_topo.returncode == 2 and not bad_topo.stdout and "PRIVATE_CANARY" not in bad_topo.stderr
     for module, invalid in (
         ("09", {**service, "host": "PRIVATE_CANARY"}),
         ("09", {**service, "members": service["members"] * 65}),

@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| PKG04-CONTAINER-TOPOLOGY-01 | Dot | 2026-12-12 | ScopedContainerInventoryCollector.cs, SuppliedInventoryImport.cs, ConsoleMenuSmoke.py; preserve existing importer and native paths. | Supply only aggregate mount and binding counts, without endpoint, host or path data. |
 
 
 
@@ -79,6 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| PKG04-CONTAINER-TOPOLOGY-01 | Implemented (CI pending) | Optional module 29 offline topology input with independently bounded mount-mode and transport-binding counts, including observed zero and denied coverage | Static checks passed; CLI fixtures test compatible old input, zero, denied, budget and private-field rejection. No live engine acquisition, host data or new criterion credit. |
 | PKG03-DATABASE-IMPORT-02 | Implemented (CI pending) | `inspect-supplied-inventory --module 14` accepts typed supplied instance, database, schema, object and file-role evidence. Unknown keys and contradictory coverage are rejected; approved zero and denied stay separate. | Static checks passed; portable build and four rejection cases pending CI. No native engine/catalog connection, file reads, credentials or criterion credit. |
 | PKG03-SOFTWARE-IMPORT-01 | Implemented (CI pending) | `inspect-supplied-inventory --module 08` reads strict inert JSON with `capturedAt`, `installedPackages`, `enabledFeatures`, and `portableMarkers`; distinguishes observed zero, unavailable counts, and partial marker samples | Counts are null or coverage/count pairs (0–8192 only for Observed); markers are null or 1–128 state-only objects. Python smoke syntax and diff checks passed; hosted build and CLI execution pending. No new native source or criterion credit. |
 | PKG02-IMPORT-03 | Implemented (CI pending) | Portable CLI import of strict normalized module 09/29 snapshots and standard collection output | Two positive CLI scenarios and six rejection scenarios; no native access or criterion credit. |
