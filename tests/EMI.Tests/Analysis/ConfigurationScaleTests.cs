@@ -59,6 +59,12 @@ internal static class ConfigurationScaleTests
             "INI preserves the explicit file byte limit.");
         check(Ini(new string('\n', 2048)).Coverage == "LimitExceeded",
             "INI preserves the line limit.");
+        check(Ini("unrecognized directive").Findings.Any(f => f.Id == "T09" &&
+            f.Outcome == "SupplementalEvidence" && f.Location is { Line: 1 }),
+            "INI unsupported-only input retains a normalized diagnostic location.");
+        check(Ini("[one]\r\nmode=one\r[ONE]\u2028mode=two").Findings.Any(f =>
+            f.Id == "T08" && f.Outcome == "AmbiguousDeclaration" && f.Location is { Line: 3 }),
+            "Bounded line splitting preserves INI locations across supported newline forms.");
         check(ExplicitTextSelectionLimits.MaximumProjectFileBytes == 100 * 1024 * 1024,
             "Automatic project file limit is exactly 100 MiB.");
         var largerJson = Encoding.UTF8.GetBytes("{\"padding\":\"" + new string('a', 150 * 1024) + "\",\"DetailedErrors\":true}");
@@ -236,6 +242,9 @@ internal static class ConfigurationScaleTests
             "Properties continued lines form one logical assignment.");
         check(Properties("one=\\u00xx").Coverage == "PartialCoverage", "Invalid Unicode escape is incomplete coverage.");
         check(Properties("one=alpha\\").Coverage == "PartialCoverage", "Incomplete continuation is reported.");
+        check(Properties("one=1\r\nother=2\rone=3").Findings.Any(f => f.Id == "T09" &&
+            f.Outcome == "AmbiguousDeclaration" && f.Location is { Line: 3 }),
+            "Properties line splitting preserves duplicate evidence across newline forms.");
         var propertyComments = Properties("! Debug=true\n# DetailedErrors=true");
         check(propertyComments.Findings.Any(f => f.Id == "T16" && f.Outcome == "Commented") &&
             propertyComments.Findings.Any(f => f.Id == "T17" && f.Outcome == "Commented") &&
