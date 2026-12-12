@@ -119,6 +119,35 @@ internal static class ConfigurationScaleTests
         var propertyPrivate = Properties("fixture\\u003akey=PRIVATE_FIXTURE");
         check(!System.Text.Json.JsonSerializer.Serialize(propertyPrivate).Contains("PRIVATE_FIXTURE"),
             "Properties values stay out of normalized findings.");
+        foreach (string separator in new[] { "\r\n", "\r", "\n", "\f", "\u0085", "\u2028", "\u2029" })
+        {
+            check(ConfigurationInference.CheckExplicitFile(InferenceInput.Text,
+                Encoding.UTF8.GetBytes(string.Join(separator, Enumerable.Repeat("x", 2048)))).Coverage == "Evaluated",
+                "Exactly 2048 logical lines are supported.");
+            check(ConfigurationInference.CheckExplicitFile(InferenceInput.Text,
+                Encoding.UTF8.GetBytes(string.Join(separator, Enumerable.Repeat("x", 2049)))).Coverage == "LimitExceeded",
+                "All supported newline forms enforce the logical line cap.");
+        }
+        check(ConfigurationInference.CheckExplicitFile(InferenceInput.Text, new byte[0]).Coverage == "Empty",
+            "Empty input remains distinct from the line budget.");
+        var manyLines = Encoding.UTF8.GetBytes(new string('\n', 1024 * 1024));
+        check(ConfigurationInference.CheckExplicitFile(InferenceInput.Text, manyLines, projectFile: true).Coverage == "LimitExceeded",
+            "Large newline-only files stop before splitting into a large line array.");
+        var tomlComments = Structure("mode=true# Debug=true\n# DetailedErrors=true", false);
+        check(tomlComments.Coverage == "Evaluated" &&
+            tomlComments.Findings.Any(f => f.Id == "T16" && f.Outcome == "Commented") &&
+            tomlComments.Findings.Any(f => f.Id == "T17" && f.Outcome == "Commented"),
+            "TOML hash comments preserve comment-specific evidence even without whitespace.");
+        var yamlComments = Structure("mode: true # Debug=true\n# DetailedErrors=true", true);
+        check(yamlComments.Findings.Any(f => f.Id == "T16" && f.Outcome == "Commented") &&
+            yamlComments.Findings.Any(f => f.Id == "T17" && f.Outcome == "Commented"),
+            "YAML hash comment evidence is preserved.");
+        check(Structure("mode: value ; Debug=true", true).Findings.All(f => f.Id != "T16"),
+            "A semicolon in YAML is not a comment delimiter.");
+        check(Structure("mode: value // Debug=true", true).Findings.All(f => f.Id != "T16"),
+            "A double slash in YAML is not a comment delimiter.");
+        check(Structure("mode=\"value # Debug=true\"", false).Findings.All(f => f.Id != "T16"),
+            "A hash inside a TOML quoted value is not a comment.");
         if (Environment.GetEnvironmentVariable("EMI_SCALE_RESULTS") == "1")
             Console.Error.WriteLine($"Configuration scale: {inspected} inputs, {stopwatch.ElapsedMilliseconds} ms, {GC.GetAllocatedBytesForCurrentThread() - allocated} allocated bytes.");
     }
