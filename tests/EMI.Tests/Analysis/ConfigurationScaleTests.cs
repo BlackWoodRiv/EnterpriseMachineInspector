@@ -32,6 +32,12 @@ internal static class ConfigurationScaleTests
         }
         static InferenceResult Ini(string input) =>
             ConfigurationInference.CheckIniExplicitFile(Encoding.UTF8.GetBytes(input));
+        var colonIni = Ini("[one]\nmode: sample");
+        check(colonIni.Coverage == "PartialCoverage" && colonIni.Findings.Any(f => f.Id == "T09" &&
+            f.Outcome == "SupplementalEvidence" && f.Location is { Line: 2 }),
+            "Colon-delimited INI is recognized without claiming dialect conformance.");
+        check(Ini("[one]\nmode: sample\nmode=other").Findings.Any(f => f.Id == "T09" &&
+            f.Outcome == "AmbiguousDeclaration"), "Mixed INI separators preserve duplicate diagnostics.");
         var distinct = Ini("[first]\nMode=one\n[second]\nMode=two\n;Mode=ignored");
         check(distinct.Coverage == "Evaluated" &&
             distinct.Findings.Any(f => f.Id == "T08" && f.Outcome == "InferredFromStructure") &&
@@ -83,6 +89,10 @@ internal static class ConfigurationScaleTests
             "Automatic project INI analysis accepts files beyond the former threshold.");
         static InferenceResult Structure(string input, bool yaml) =>
             ConfigurationInference.CheckStructuredTextFile(Encoding.UTF8.GetBytes(input), yaml);
+        foreach (string integer in new[] { "9223372036854775807", "-9223372036854775808", "0x7fff_ffff_ffff_ffff" })
+            check(Structure("mode=" + integer, false).Coverage == "Evaluated", "TOML signed 64-bit integer boundary.");
+        foreach (string integer in new[] { "9223372036854775808", "-9223372036854775809", "0x8000000000000000" })
+            check(Structure("mode=" + integer, false).Coverage == "PartialCoverage", "Out-of-profile TOML integers stay partial.");
         var toml = Structure("[one]\nmode=true\n[two]\nmode=false", false);
         check(toml.Coverage == "Evaluated" && toml.Findings.Any(f => f.Id == "T09" && f.Outcome == "InferredFromStructure"),
             "TOML assignment names may repeat in different tables.");
@@ -184,6 +194,18 @@ internal static class ConfigurationScaleTests
             Structure("\"bad\\q\"=1", false).Coverage == "PartialCoverage" &&
             Structure("[[a]\nx=1", false).Coverage == "PartialCoverage",
             "Invalid keys and incomplete array-table headers remain explicitly partial.");
+        check(Structure("items:\n  - name: one\n    mode: true\n  - name: two\n    mode: false", true).Coverage == "Evaluated",
+            "Compact sequence mappings have independent item scopes.");
+        check(Structure("items:\n  - name: one\n    name: two", true).Findings.Any(f =>
+            f.Id == "T09" && f.Outcome == "AmbiguousDeclaration" && f.Location is { Line: 3 }),
+            "Repeated compact mapping keys remain ambiguous.");
+        check(Structure("base: &a {mode: true}\nother:\n  <<: *a\n  mode: false", true).Findings.Any(f =>
+            f.Id == "T09" && f.Outcome == "SupplementalEvidence" && f.Description.Contains("Merge declaration")),
+            "Merge declaration targeting a known flow mapping is recognized without resolution.");
+        check(Structure("base: &a {mode: true}\nother:\n  <<: [*a]", true).Coverage == "PartialCoverage",
+            "Merge lists remain unresolved even when anchors are known.");
+        check(Structure("base: &a true\nother:\n  <<: *a", true).Coverage == "PartialCoverage",
+            "A scalar anchor is not treated as a mapping merge target.");
         var yaml = Structure("one:\n  mode: true\ntwo:\n  mode: false", true);
         check(yaml.Coverage == "Evaluated" && yaml.Findings.Any(f => f.Id == "T09" && f.Outcome == "InferredFromStructure"),
             "YAML indentation creates independent mapping scopes.");
@@ -336,6 +358,10 @@ internal static class ConfigurationScaleTests
         check(ConfigurationInference.CheckExplicitFile(InferenceInput.Text, "/*\nDebug=true\n*/"u8.ToArray()).Findings
             .Any(f => f.Id == "T16" && f.Outcome == "Commented"), "The allocation fast path does not bypass an open block comment.");
         static InferenceResult Json5(string content) => ConfigurationInference.CheckJson5File(Encoding.UTF8.GetBytes(content));
+        check(Json5("{\u00a0note:\vtrue}").Coverage == "Evaluated", "JSON5 accepts ECMAScript whitespace.");
+        check(Json5("{\u0085note:true}").Coverage == "Malformed", "NEL is not JSON5 whitespace.");
+        check(Json5("{note:'\\x A'}").Coverage == "Malformed" && Json5("{note:'\\u 041'}").Coverage == "Malformed",
+            "JSON5 hexadecimal escapes require exact ASCII hexadecimal digits.");
         var json5 = Json5("{// note\nDetailedErrors:true, Logging:{LogLevel:{Default:'Debug',},}, note:'SYNTHETIC_NOTE',}");
         check(json5.Coverage == "Evaluated" && json5.Findings.Any(f => f.Id == "J12") &&
             json5.Findings.Any(f => f.Id == "J01" && f.Location is { Line: 2, Column: null }) &&
