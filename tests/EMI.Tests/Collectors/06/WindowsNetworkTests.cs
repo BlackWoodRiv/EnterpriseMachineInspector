@@ -111,13 +111,15 @@ internal static class WindowsNetworkTests
         table[28] = 5; // TCP established.
         table[28 + 4] = 127;
         table[28 + 12] = 127;
-        table[28 + 20] = 2;
+        table[28 + 20] = 1; // Same owner in two categories is one distinct owner.
         table[52] = 5;
         table[52 + 4] = 192;
         table[52 + 12] = 203;
         var tcp4 = ApprovedLocalEndpointTableCollector.Parse(ApprovedLocalEndpointTableCollector.Table.Tcp4, table, default);
         check(tcp4 is { Coverage: "Observed", Rows: 3, Wildcard: 1, Loopback: 1,
-            OwnerPresent: 2, LoopbackPeer: 1, NonLoopbackPeer: 1 },
+            OwnerPresent: 2, LoopbackPeer: 1, NonLoopbackPeer: 1, DistinctOwners: 1,
+            WildcardOwners: 1, LoopbackOwners: 1, SpecificOwners: 0,
+            LoopbackPeerOwners: 1, NonLoopbackPeerOwners: 0 },
             "IPv4 owner table exposes categories and coverage, not addresses or PID values");
 
         var tcp6 = new byte[4 + 56];
@@ -153,6 +155,7 @@ internal static class WindowsNetworkTests
             (kind, _) => kind == ApprovedLocalEndpointTableCollector.Table.Tcp4 ? tcp4 : new("AccessDenied"));
         var result = await collector.CollectAsync(default);
         check(result.Observations.Any(o => o is { Entity: "network.localOwnerTable.Tcp4", Field: "ownerPidPresentCount", Value: 2 }) &&
+            result.Observations.Any(o => o is { Entity: "network.localOwnerTable.Tcp4", Field: "distinctObservedOwnerCount", Value: 1 }) &&
             result.Observations.Any(o => o is { Entity: "network.localOwnerTable.Udp6", Field: "tableCoverage", Value: "AccessDenied" }) &&
             result.Observations.All(o => !(o.Entity.EndsWith(".Udp6", StringComparison.Ordinal) && o.Field == "observedRowCount")),
             "An inaccessible table does not hide a successful sibling or look like an observed zero");

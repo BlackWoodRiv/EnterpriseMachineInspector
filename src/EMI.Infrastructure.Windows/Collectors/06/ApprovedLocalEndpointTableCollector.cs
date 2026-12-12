@@ -57,11 +57,17 @@ public sealed partial class ApprovedLocalEndpointTableCollector : ICollector
             Add("specificLocalBindingCount", sample.Rows - sample.Wildcard - sample.Loopback, "count");
             Add("ownerPidPresentCount", sample.OwnerPresent, "count");
             Add("ownerPidAbsentCount", sample.Rows - sample.OwnerPresent, "count");
+            Add("distinctObservedOwnerCount", sample.DistinctOwners, "count");
+            Add("wildcardBindingOwnerCount", sample.WildcardOwners, "count");
+            Add("loopbackBindingOwnerCount", sample.LoopbackOwners, "count");
+            Add("specificLocalBindingOwnerCount", sample.SpecificOwners, "count");
             if (IsTcp(table))
             {
                 Add("loopbackPeerRowCount", sample.LoopbackPeer, "count");
                 Add("nonLoopbackPeerRowCount", sample.NonLoopbackPeer, "count");
                 Add("noPeerAddressRowCount", sample.Rows - sample.LoopbackPeer - sample.NonLoopbackPeer, "count");
+                Add("loopbackPeerOwnerCount", sample.LoopbackPeerOwners, "count");
+                Add("nonLoopbackPeerOwnerCount", sample.NonLoopbackPeerOwners, "count");
             }
 
             void Add(string field, object value, string? unit = null) =>
@@ -76,7 +82,12 @@ public sealed partial class ApprovedLocalEndpointTableCollector : ICollector
 
     internal enum Table { Tcp4, Tcp6, Udp4, Udp6 }
     internal readonly record struct Sample(string Coverage, int Rows = 0, int Wildcard = 0, int Loopback = 0,
-        int OwnerPresent = 0, int LoopbackPeer = 0, int NonLoopbackPeer = 0);
+        int OwnerPresent = 0, int LoopbackPeer = 0, int NonLoopbackPeer = 0,
+        int DistinctOwners = 0, int WildcardOwners = 0, int LoopbackOwners = 0, int SpecificOwners = 0,
+        int LoopbackPeerOwners = 0, int NonLoopbackPeerOwners = 0);
+
+    [Flags]
+    private enum OwnerCategory : byte { Wildcard = 1, Loopback = 2, Specific = 4, LoopbackPeer = 8, NonLoopbackPeer = 16 }
 
     // All four SDK row types are DWORD-aligned with an initial DWORD row count.
     // Addresses are byte sequences; ports are not examined and PID values do not leave this method.
@@ -93,24 +104,39 @@ public sealed partial class ApprovedLocalEndpointTableCollector : ICollector
         int peerOffset = table == Table.Tcp4 ? 12 : 24;
         int stateOffset = table == Table.Tcp4 ? 0 : 48;
         int any = 0, loopback = 0, owner = 0, loopbackPeer = 0, nonLoopbackPeer = 0;
-        for (int i = 0; i < count; i++)
+        var owners = new Dictionary<uint, OwnerCategory>();
+        try
         {
-            token.ThrowIfCancellationRequested();
-            var row = buffer.Slice(4 + i * size, size);
-            var local = row.Slice(localOffset, width);
-            if (IsAny(local)) any++;
-            else if (IsLoopback(local)) loopback++;
-            if (BinaryPrimitives.ReadUInt32LittleEndian(row[(size - 4)..]) != 0) owner++;
-            if (IsTcp(table) && BinaryPrimitives.ReadUInt32LittleEndian(row[stateOffset..]) != 2u)
+            for (int i = 0; i < count; i++)
             {
-                var peer = row.Slice(peerOffset, width);
-                if (IsLoopback(peer)) loopbackPeer++;
-                else if (!IsAny(peer)) nonLoopbackPeer++;
+                token.ThrowIfCancellationRequested();
+                var row = buffer.Slice(4 + i * size, size);
+                var local = row.Slice(localOffset, width);
+                OwnerCategory category;
+                if (IsAny(local)) { any++; category = OwnerCategory.Wildcard; }
+                else if (IsLoopback(local)) { loopback++; category = OwnerCategory.Loopback; }
+                else category = OwnerCategory.Specific;
+                if (IsTcp(table) && BinaryPrimitives.ReadUInt32LittleEndian(row[stateOffset..]) != 2u)
+                {
+                    var peer = row.Slice(peerOffset, width);
+                    if (IsLoopback(peer)) { loopbackPeer++; category |= OwnerCategory.LoopbackPeer; }
+                    else if (!IsAny(peer)) { nonLoopbackPeer++; category |= OwnerCategory.NonLoopbackPeer; }
+                }
+                uint ownerPid = BinaryPrimitives.ReadUInt32LittleEndian(row[(size - 4)..]);
+                if (ownerPid != 0)
+                {
+                    owner++;
+                    owners[ownerPid] = owners.GetValueOrDefault(ownerPid) | category;
+                }
             }
-        }
-        return new(declared > (uint)count ? "BoundedSample" : "Observed", count, any, loopback, owner,
-            loopbackPeer, nonLoopbackPeer);
 
+            return new(declared > (uint)count ? "BoundedSample" : "Observed", count, any, loopback, owner,
+                loopbackPeer, nonLoopbackPeer, owners.Count, Count(OwnerCategory.Wildcard), Count(OwnerCategory.Loopback),
+                Count(OwnerCategory.Specific), Count(OwnerCategory.LoopbackPeer), Count(OwnerCategory.NonLoopbackPeer));
+        }
+        finally { owners.Clear(); }
+
+        int Count(OwnerCategory flag) => owners.Values.Count(categories => (categories & flag) != 0);
         static bool IsAny(ReadOnlySpan<byte> address) => address.IndexOfAnyExcept((byte)0) < 0;
         static bool IsLoopback(ReadOnlySpan<byte> address) => address.Length == 4 ? address[0] == 127 :
             IsAny(address[..15]) && address[15] == 1 ||
