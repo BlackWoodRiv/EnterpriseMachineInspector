@@ -23,7 +23,7 @@ public sealed record ProjectFinding(string Id, string Description, string Basis,
         ? "Resolve conflicting declarations or verify the approved external source before changing settings."
         : Id switch
     {
-        "J21" or "J22" => "Review outdated comments separately from deployed settings.",
+        "J21" or "J22" or "X16" or "X17" or "X18" or "T16" or "T17" or "T18" => "Review outdated comments separately from deployed settings.",
         "J23" or "J24" => "Correct the document and rerun analysis before assessing the setting.",
         "X01" => "Disable compilation debugging for production releases.",
         "X03" or "X04" or "J12" => "Return generic errors remotely and keep diagnostics in restricted logs.",

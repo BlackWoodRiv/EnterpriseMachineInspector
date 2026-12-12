@@ -75,6 +75,10 @@ public static class ConfigurationInference
         X(14, "Configuration", "system.webServer/security/authentication/anonymousAuthentication@enabled", "true", "Anonymous authentication explicitly enabled"),
         X(15, "Data handling", "connectionStrings", "element", "Potentially sensitive connection section declared; no values inspected"),
 
+        X(16, "Comments", "compilation@debug", "comment", "Commented compilation debug flag"),
+        X(17, "Comments", "trace@enabled", "comment", "Commented trace flag"),
+        X(18, "Comments", "customErrors@mode", "comment", "Commented custom error suppression override"),
+
         T(1, "Format hints", "W3C fields header", @"^#Fields:[ \t]+\S", "W3C-style fields header"),
         T(2, "Format hints", "W3C software or version header", @"^#(Software|Version):[ \t]+\S", "W3C-style metadata header"),
         T(3, "Format hints", "Common HTTP log line shape", @"^\S+[ \t]+\S+[ \t]+\S+[ \t]+\[[^\]\r\n]{4,80}\][ \t]+""[^""\r\n]{1,512}""[ \t]+[1-5][0-9]{2}", "Common HTTP log structure"),
@@ -89,7 +93,10 @@ public static class ConfigurationInference
         T(12, "Diagnostics", "HTTP response line shape", @"^HTTP/(1\.0|1\.1|2|3)[ \t]+[1-5][0-9]{2}(?:[ \t]|$)", "HTTP status-line structure"),
         T(13, "Data handling", "Sensitive key-like assignment", @"^[ \t]*(password|passwd|secret|api[_-]?key|token|connection[_-]?string)[ \t]*[:=]", "Potentially sensitive key label; does not prove a plaintext value"),
         T(14, "Data handling", "Explicit credential_storage declaration", "mode", "Credential storage mode claimed by text, not verified"),
-        T(15, "Data handling", "Recognized hash-envelope prefix", @"^[ \t]*\$(argon2id|argon2i|2a|2b|2y)\$[^\r\n]{12,512}$", "Hash-like envelope; neither hashing nor protection is verified")
+        T(15, "Data handling", "Recognized hash-envelope prefix", @"^[ \t]*\$(argon2id|argon2i|2a|2b|2y)\$[^\r\n]{12,512}$", "Hash-like envelope; neither hashing nor protection is verified"),
+        T(16, "Comments", "Debug", "comment", "Comment mentions enabled debugging"),
+        T(17, "Comments", "DetailedErrors", "comment", "Comment mentions detailed errors"),
+        T(18, "Comments", "LogLevel", "comment", "Comment mentions verbose logging")
     ];
 
     public static IReadOnlyList<InferenceCriterion> Catalog { get; } =
@@ -149,12 +156,19 @@ public static class ConfigurationInference
                         while (xml.Read())
                         {
                             if (xml.Depth >= names.Length) return Result("LimitExceeded");
+                            if (xml.NodeType == XmlNodeType.Comment && xml.Depth > 0)
+                            {
+                                var position = (IXmlLineInfo)xml;
+                                foreach (var id in XmlCommentRules(xml.Value, maximumBytes))
+                                    RecordComment(id, position.LineNumber);
+                            }
                             if (xml.NodeType != XmlNodeType.Element || xml.Depth == 0) continue;
                             names[xml.Depth] = xml.NamespaceURI.Length == 0 ? xml.Name : string.Empty;
                             external[xml.Depth] = external[xml.Depth - 1] || xml.GetAttribute("configSource") is not null;
                             string path = string.Join('/', names, 1, xml.Depth);
                             foreach (var rule in rules)
                             {
+                                if (rule.Condition == "comment") continue;
                                 int at = rule.Criterion.Signal.IndexOf('@');
                                 string target = at < 0 ? rule.Criterion.Signal : rule.Criterion.Signal[..at];
                                 if (!path.Equals(target, StringComparison.Ordinal)) continue;
@@ -174,8 +188,10 @@ public static class ConfigurationInference
                 case InferenceInput.Text:
                     string[] lines = new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes.Span).Split('\n');
                     if (lines.Length > MaximumLines) return Result("LimitExceeded");
+                    CheckTextComments(lines, RecordComment);
                     foreach (var rule in rules)
                     {
+                        if (rule.Condition == "comment") continue;
                         if (rule.Condition == "mode")
                         {
                             var declarations = lines.Select(line => line.Split('=', 2))
@@ -203,6 +219,12 @@ public static class ConfigurationInference
         catch (RegexMatchTimeoutException) { return Result("LimitExceeded"); }
         return Result("Evaluated", findings.AsReadOnly());
 
+        void RecordComment(string id, int line)
+        {
+            if (findings.Any(f => f.Id == id)) return;
+            Add(Rules.Single(r => r.Criterion.Id == id), "Commented", FormattableString.Invariant($"Line {line}."));
+        }
+
         void Add(Rule rule, string? outcome, string? detail = null)
         {
             if (outcome is null) return;
@@ -215,6 +237,69 @@ public static class ConfigurationInference
             var basis = Explain(rule, outcome);
             findings.Add(new(rule.Criterion.Id, rule.Criterion.Category, outcome, description)
             { Basis = detail is null ? basis : basis + " " + detail });
+        }
+    }
+
+    private static IEnumerable<string> XmlCommentRules(string text, int limit)
+    {
+        if (!text.AsSpan().TrimStart().StartsWith("<", StringComparison.Ordinal)) return [];
+        var ids = new HashSet<string>();
+        try
+        {
+            using var fragment = XmlReader.Create(new StringReader(text), new XmlReaderSettings
+            {
+                ConformanceLevel = ConformanceLevel.Fragment, DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null, MaxCharactersInDocument = limit
+            });
+            while (fragment.Read())
+            {
+                if (fragment.Depth > 16) return [];
+                if (fragment.NodeType != XmlNodeType.Element || fragment.NamespaceURI.Length != 0) continue;
+                if (fragment.Name == "compilation" && Evaluate(fragment.GetAttribute("debug"), "true") is not null)
+                    ids.Add("X16");
+                if (fragment.Name == "trace" && Evaluate(fragment.GetAttribute("enabled"), "true") is not null)
+                    ids.Add("X17");
+                if (fragment.Name == "customErrors" && Evaluate(fragment.GetAttribute("mode"), "off") is not null)
+                    ids.Add("X18");
+            }
+        }
+        catch (XmlException) { return []; }
+        return ids;
+    }
+
+    private static void CheckTextComments(string[] lines, Action<string, int> record)
+    {
+        bool block = false;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string body = lines[i].Trim();
+            if (!block && body.StartsWith("/*", StringComparison.Ordinal))
+            {
+                block = true;
+                body = body[2..];
+            }
+            if (block)
+            {
+                int end = body.IndexOf("*/", StringComparison.Ordinal);
+                lines[i] = end < 0 ? "" : body[(end + 2)..].TrimStart();
+                if (end >= 0)
+                {
+                    block = false;
+                    body = body[..end];
+                }
+                body = body.TrimStart().TrimStart('*').TrimStart();
+            }
+            else if (body.StartsWith("//", StringComparison.Ordinal)) body = body[2..];
+            else if (body.StartsWith('#') || body.StartsWith(';')) body = body[1..];
+            else continue;
+
+            int split = body.IndexOfAny(['=', ':']);
+            if (split <= 0) continue;
+            var key = body[..split].Trim().ToLowerInvariant();
+            var value = body[(split + 1)..].Trim().ToLowerInvariant();
+            if (key == "debug" && value == "true") record("T16", i + 1);
+            if (key == "detailederrors" && value == "true") record("T17", i + 1);
+            if (key == "loglevel" && value is "trace" or "verbose" or "debug") record("T18", i + 1);
         }
     }
 
@@ -277,7 +362,7 @@ public static class ConfigurationInference
     {
         string method = outcome switch
         {
-            "Commented" => "Matched a comment only. Position identifies the comment opening.",
+            "Commented" => "Comment evidence only. No active setting inferred.",
             "IncompleteDeclaration" => "Only the prefix was readable. No active declaration established.",
             "ParseFailure" => "Parser stopped at this position. Structured analysis is incomplete.",
             "AmbiguousDeclaration" => "Repeated or conflicting declarations; no value is established.",

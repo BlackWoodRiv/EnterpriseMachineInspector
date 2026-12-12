@@ -1,4 +1,4 @@
-# Configuration inference: 54 bounded criteria
+# Configuration inference: 60 bounded criteria
 
 Use a **single explicitly selected** JSON, XML, or UTF-8 text file. On Windows, pipe it into `emi inspect-config --format json|xml|text --output EXISTING_LOCAL_DIRECTORY` to produce the offline HTML and JSON bundle. Omit `--output` for JSON on stdout or use `emi inspect-config --list-rules` to list the catalog. For example, `Get-Content -Raw -Encoding utf8 -LiteralPath .\selected.txt | emi inspect-config --format text --output .`. The usual IIS report also uses the applicable rules for the two separately approved configuration files when content inspection is explicitly enabled.
 
@@ -13,6 +13,8 @@ The HTML groups matching signals by category and distinguishes declared, ambiguo
 - T14 accepts whitespace around the equals sign. All storage declarations remain unverified.
 
 JSON comment rules accept standalone quoted key and value pairs on comment lines, including a trailing comma or leading block-comment star. They report the first comment opening per rule. Markers in quoted strings are ignored. J24 recognizes only the exact root key and a boolean true token. Positions are one-based lines and UTF-8 byte columns after BOM removal. Invalid UTF-8 is rejected. Parse errors never promote a partial declaration to an active finding.
+
+XML comment checks accept well-formed fragments inside the configuration root. They report the first matching comment line. External resources and DTDs are disabled. Text checks recognize whole-line #, ; and // prefixes and line-leading /* blocks. Use = or : with unquoted names and values. The reported line is the first matching assignment. These text conventions are heuristic and do not establish active application behavior. Inline comments after code are outside this scope.
 
 ## Implemented catalog
 
@@ -56,7 +58,10 @@ JSON comment rules accept standalone quoted key and value pairs on comment lines
 | X12 | Configuration | system.webServer/aspNetCore@hostingModel | Recognized ASP.NET Core hosting model declared |
 | X13 | Diagnostics | system.web/trace@enabled | ASP.NET trace explicitly enabled |
 | X14 | Configuration | system.webServer/security/authentication/anonymousAuthentication@enabled | Anonymous authentication explicitly enabled |
-| X15 | Data handling | connectionStrings | Nonempty connection object declared. No values exported |
+| X15 | Data handling | connectionStrings | XML section present, contents unverified |
+| X16 | Comments | compilation@debug | Commented debug=true |
+| X17 | Comments | trace@enabled | Commented enabled=true |
+| X18 | Comments | customErrors@mode | Commented mode=Off |
 | T01 | Format hints | W3C fields header | W3C-style fields header |
 | T02 | Format hints | W3C software or version header | W3C-style metadata header |
 | T03 | Format hints | Common HTTP log line shape | Common HTTP log structure |
@@ -72,6 +77,9 @@ JSON comment rules accept standalone quoted key and value pairs on comment lines
 | T13 | Data handling | Sensitive key-like assignment | Potentially sensitive key label; does not prove a plaintext value |
 | T14 | Data handling | Explicit credential_storage declaration | Credential storage mode claimed by text, not verified |
 | T15 | Data handling | Recognized hash-envelope prefix | Hash-like envelope; neither hashing nor protection is verified |
+| T16 | Comments | Debug | Commented true declaration |
+| T17 | Comments | DetailedErrors | Commented true declaration |
+| T18 | Comments | LogLevel | Commented Trace, Debug or Verbose |
 
 The HTML findings panel has its own search (including rule ID and normalized status), category and evidence-status filters, a live count, and keyboard reset. Filters affect only the screen: print and the no-JavaScript view retain all findings.
 

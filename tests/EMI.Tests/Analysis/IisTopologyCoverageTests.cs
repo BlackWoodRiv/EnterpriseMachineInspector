@@ -135,10 +135,32 @@ internal static class IisTopologyCoverageTests
             "Nested settings never establish a root declaration.");
         check(Infer(InferenceInput.Json, """{"DetailedErrors":false,""").Findings.Single().Id == "J23",
             "A disabled token in a malformed input is not an enabled setting.");
-        var all = new[] { json, xml, text, commented, broken }.SelectMany(result => result.Findings).ToArray();
-        check(ConfigurationInference.Catalog.Count == 54 && all.Select(finding => finding.Id).Distinct().Count() == 54 &&
+        var commentedXml = Infer(InferenceInput.Xml, """
+            <configuration>
+              <!-- <compilation debug="true"/> <trace enabled="true"/> <customErrors mode="Off"/> -->
+              <system.web><compilation debug="false"/></system.web>
+            </configuration>
+            """);
+        check(commentedXml.Findings.Select(f => f.Id).Order().SequenceEqual(["X16", "X17", "X18"]) &&
+            commentedXml.Findings.All(f => f.Outcome == "Commented" && f.Basis.Contains("Line 2.")),
+            "XML comments report the first comment line separately from disabled settings.");
+        foreach (var fragment in new[] { "<compilation debug='false'/>", "<trace enabled='false'/>",
+            "<customErrors mode='On'/>", "<trace enabled='true'/><bad>", "<!DOCTYPE x SYSTEM 'file:///never'><trace enabled='true'/>" })
+            check(Infer(InferenceInput.Xml, $"<configuration><!-- {fragment} --></configuration>")
+                is { Coverage: "Evaluated", Findings.Count: 0 }, "Invalid and inactive comment fragments cannot affect the document.");
+        var commentText = Infer(InferenceInput.Text, "# Debug=true\r\n; DetailedErrors: TRUE\n// LogLevel=Trace\n/*\nDebug=true\n*/");
+        check(commentText.Findings.Select(f => f.Id).SequenceEqual(["T16","T17","T18"]) &&
+            commentText.Findings.All(f => f.Outcome == "Commented"), "Text comments are distinct and deduplicated.");
+        check(Infer(InferenceInput.Text, "/*\n * LogLevel = verbose\n*/").Findings.Single().Basis.Contains("Line 2."),
+            "Multiline text comments track the assignment line.");
+        foreach (var candidate in new[] { "https://example.invalid/#Debug=true", "\"// Debug=true\"", "# Debug=false",
+            "; DetailedErrors=false", "// LogLevel=Warning", "Debug=true", "/* unrelated */ LogLevel=Debug" })
+            check(!Infer(InferenceInput.Text, candidate).Findings.Any(f => f.Outcome == "Commented"),
+                "Quoted markers, URLs, ordinary settings and disabled flags do not produce comment findings.");
+        var all = new[] { json, xml, text, commented, broken, commentedXml, commentText }.SelectMany(result => result.Findings).ToArray();
+        check(ConfigurationInference.Catalog.Count == 60 && all.Select(finding => finding.Id).Distinct().Count() == 60 &&
             new[] { json, xml, text }.Select(result => result.Findings.Count).SequenceEqual([20, 15, 15]),
-            "Every one of the 54 catalogued inference criteria responds to a representative positive fixture.");
+            "Every one of the 60 catalogued inference criteria responds to a representative positive fixture.");
         check(all.Any(finding => finding is { Id: "J20", Outcome: "DeclaredHashedUnverified" }) &&
             all.Any(finding => finding is { Id: "T14", Outcome: "DeclaredPlaintextUnverified" }) &&
             all.Any(finding => finding is { Id: "T15", Outcome: "HashLikeNotVerified" }) &&
