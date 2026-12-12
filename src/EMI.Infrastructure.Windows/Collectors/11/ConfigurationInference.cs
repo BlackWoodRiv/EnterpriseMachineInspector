@@ -12,6 +12,7 @@ public sealed record InferenceCriterion(string Id, InferenceInput Format, string
 public sealed record InferenceFinding(string Id, string Category, string Outcome, string Description)
 {
     public string Basis { get; init; } = string.Empty;
+    public ConfigurationEvidenceLocation? Location { get; init; }
 }
 public sealed record InferenceResult(string Coverage, InferenceInput Format, int CriteriaAvailable, IReadOnlyList<InferenceFinding> Findings)
 {
@@ -172,7 +173,7 @@ public static class ConfigurationInference
                     if (!attempted) available += fragment.CriteriaAvailable;
                     attempted = true;
                     foreach (var item in fragment.Findings)
-                        Include(item, FormattableString.Invariant($"Embedded JSON at file line {firstLine}. Positions below are fragment-relative."));
+                        Include(item, FormattableString.Invariant($"Embedded JSON at file line {firstLine}. Positions in the explanation are fragment-relative."), firstLine - 1);
                 }
                 if (partial)
                     return primary with { Coverage = "PartialCoverage", Findings = findings.AsReadOnly(), CriteriaAvailable = available };
@@ -181,14 +182,15 @@ public static class ConfigurationInference
         }
         return primary with { Findings = findings.AsReadOnly(), CriteriaAvailable = available };
 
-        void Include(InferenceFinding item, string origin)
+        void Include(InferenceFinding item, string origin, int lineOffset = 0)
         {
             if (!ids.Add(item.Id)) return;
             findings.Add(item with
             {
                 Outcome = item.Outcome is "Commented" or "AmbiguousDeclaration" ? item.Outcome : "SupplementalEvidence",
                 Description = "Unverified pattern: " + item.Description,
-                Basis = origin + " " + item.Basis
+                Basis = origin + " " + item.Basis,
+                Location = item.Location is { } position ? position with { Line = position.Line + lineOffset, Column = null, ColumnUnit = null } : null
             });
         }
     }
@@ -307,7 +309,7 @@ public static class ConfigurationInference
                 basis += FormattableString.Invariant($" Unsupported syntax at line {unsupported}; dialect not resolved.");
             findings.Add(new(id, criterion.Category, duplicate != 0 ? "AmbiguousDeclaration" :
                 unsupported != 0 ? "SupplementalEvidence" : "InferredFromStructure",
-                duplicate != 0 ? ambiguous : description) { Basis = basis });
+                duplicate != 0 ? ambiguous : description) { Basis = basis, Location = new(duplicate != 0 ? duplicate : first) });
         }
     }
 
@@ -381,7 +383,7 @@ public static class ConfigurationInference
                 duplicate != 0 ? "AmbiguousDeclaration" : unsupported != 0 ? "SupplementalEvidence" : "InferredFromStructure",
                 duplicate != 0 ? "Repeated declaration in one structural scope." :
                 unsupported != 0 ? "Syntax outside the supported structural subset." : "Scoped key assignment recognized.")
-                { Basis = FormattableString.Invariant($"{format} structure at line {line}. Effective settings not verified.") });
+                { Basis = FormattableString.Invariant($"{format} structure at line {line}. Effective settings not verified."), Location = new(line) });
         }
         return primary with
         {
@@ -483,7 +485,7 @@ public static class ConfigurationInference
             if (!commentIds.Add(id)) return;
             var criterion = Catalog.Single(c => c.Id == id);
             findings.Add(new(id, criterion.Category, "Commented", criterion.Description)
-            { Basis = FormattableString.Invariant($"Properties comment at line {line}.") });
+            { Basis = FormattableString.Invariant($"Properties comment at line {line}."), Location = new(line) });
         });
         if (first != 0 || unsupported != 0)
         {
@@ -492,7 +494,7 @@ public static class ConfigurationInference
                 duplicate != 0 ? "AmbiguousDeclaration" : unsupported != 0 ? "SupplementalEvidence" : "InferredFromStructure",
                 duplicate != 0 ? "Repeated Properties key; effective setting is uncertain." :
                 unsupported != 0 ? "Incomplete or invalid Properties escape sequence." : "Properties logical assignment recognized.")
-            { Basis = FormattableString.Invariant($"Properties structure at line {line}.") });
+            { Basis = FormattableString.Invariant($"Properties structure at line {line}."), Location = new(line) });
         }
         return primary with
         {
@@ -563,7 +565,7 @@ public static class ConfigurationInference
                         }
                     }
                     review.ReadJson(bytes.Span);
-                    JsonDiagnostics(bytes.Span, null, Add);
+                    JsonDiagnostics(bytes.Span, null, Add, findings);
                     break;
                 case InferenceInput.Xml:
                     if (!MemoryMarshal.TryGetArray(bytes, out var segment) || segment.Array is null)
@@ -628,7 +630,8 @@ public static class ConfigurationInference
                         foreach (var rule in rules)
                             if (matches.TryGetValue(rule, out var match))
                                 Add(rule, match.Count == 1 ? match.Outcome : "AmbiguousDeclaration",
-                                    match.Count == 1 ? FormattableString.Invariant($"Element at line {match.Line}, column {match.Column}.") : null);
+                                    match.Count == 1 ? FormattableString.Invariant($"Element at line {match.Line}, column {match.Column}.") : null,
+                                    match.Count == 1 && match.Line > 0 ? new(match.Line, match.Column, "XmlReaderCharacter") : null);
                     }
                     break;
                 case InferenceInput.Text:
@@ -647,10 +650,15 @@ public static class ConfigurationInference
                                 .OfType<string>().Distinct().Take(2).ToArray();
                             Add(rule, declarations.Length switch { 0 => null, 1 => declarations[0], _ => "AmbiguousDeclaration" });
                         }
-                        else if (lines.Any(line => Regex.IsMatch(line.TrimEnd('\r'), rule.Condition,
-                            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50))))
-                            Add(rule, rule.Criterion.Id == "T15" ? "HashLikeNotVerified" :
-                                rule.Criterion.Id == "T13" ? "PotentiallySensitiveLabel" : "InferredFromStructure");
+                        else
+                        {
+                            int index = Array.FindIndex(lines, line => Regex.IsMatch(line.TrimEnd('\r'), rule.Condition,
+                                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50)));
+                            if (index >= 0)
+                                Add(rule, rule.Criterion.Id == "T15" ? "HashLikeNotVerified" :
+                                    rule.Criterion.Id == "T13" ? "PotentiallySensitiveLabel" : "InferredFromStructure",
+                                    location: rule.Criterion.Category == "Data handling" ? null : new(index + 1));
+                        }
                     }
                     break;
             }
@@ -675,10 +683,10 @@ public static class ConfigurationInference
         void RecordComment(string id, int line)
         {
             if (findings.Any(f => f.Id == id)) return;
-            Add(Rules.Single(r => r.Criterion.Id == id), "Commented", FormattableString.Invariant($"Line {line}."));
+            Add(Rules.Single(r => r.Criterion.Id == id), "Commented", FormattableString.Invariant($"Line {line}."), line > 0 ? new(line) : null);
         }
 
-        void Add(Rule rule, string? outcome, string? detail = null)
+        void Add(Rule rule, string? outcome, string? detail = null, ConfigurationEvidenceLocation? location = null)
         {
             if (outcome is null) return;
             var description = outcome switch
@@ -689,7 +697,7 @@ public static class ConfigurationInference
             };
             var basis = Explain(rule, outcome);
             findings.Add(new(rule.Criterion.Id, rule.Criterion.Category, outcome, description)
-            { Basis = detail is null ? basis : basis + " " + detail });
+            { Basis = detail is null ? basis : basis + " " + detail, Location = rule.Criterion.Category == "Data handling" ? null : location });
         }
     }
 
@@ -888,7 +896,8 @@ public static class ConfigurationInference
         }
     }
 
-    private static void JsonDiagnostics(ReadOnlySpan<byte> bytes, JsonException? error, Action<Rule, string?, string?> add)
+    private static void JsonDiagnostics(ReadOnlySpan<byte> bytes, JsonException? error,
+        Action<Rule, string?, string?, ConfigurationEvidenceLocation?> add, List<InferenceFinding>? activeFindings = null)
     {
         var reader = new Utf8JsonReader(bytes, new JsonReaderOptions
         {
@@ -897,6 +906,19 @@ public static class ConfigurationInference
         var seen = new HashSet<string>();
         int line = 1, start = 0, scanned = 0;
         bool detailed = false;
+        var activeIds = activeFindings?.Where(f => f.Outcome != "AmbiguousDeclaration" && f.Category != "Data handling")
+            .Select(f => f.Id).ToHashSet(StringComparer.Ordinal) ?? [];
+        var locationsByPath = Rules.Where(r => activeIds.Contains(r.Criterion.Id))
+            .ToDictionary(r => r.Criterion.Signal, r => r.Criterion.Id, StringComparer.OrdinalIgnoreCase);
+        var prefixes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { string.Empty };
+        foreach (string path in locationsByPath.Keys)
+        {
+            for (int slash = path.IndexOf('/'); slash >= 0; slash = path.IndexOf('/', slash + 1))
+                prefixes.Add(path[..slash]);
+        }
+        var paths = new string?[17];
+        var positions = new Dictionary<string, (int Count, ConfigurationEvidenceLocation Location)>(StringComparer.Ordinal);
+        bool propertyPending = false;
         try
         {
             while (reader.Read())
@@ -913,6 +935,37 @@ public static class ConfigurationInference
                     if (Matches(comment, "AllowedHosts", "\"*\"")) Record("J22", "Commented", line, offset - start + 1);
                     continue;
                 }
+                if (locationsByPath.Count != 0)
+                {
+                    int depth = reader.CurrentDepth;
+                    if (reader.TokenType == JsonTokenType.PropertyName)
+                    {
+                        string? prefix = paths[depth - 1];
+                        string? path = null;
+                        if (prefix is not null)
+                        {
+                            string name = reader.GetString()!;
+                            if (name.Length <= 100 && !name.Contains('/'))
+                            {
+                                string candidate = prefix.Length == 0 ? name : prefix + "/" + name;
+                                if (locationsByPath.TryGetValue(candidate, out string? id))
+                                {
+                                    var previous = positions.GetValueOrDefault(id);
+                                    positions[id] = (previous.Count + 1, new(line, offset - start + 1, "Utf8Byte"));
+                                }
+                                if (prefixes.Contains(candidate)) path = candidate;
+                            }
+                        }
+                        paths[depth] = path;
+                    }
+                    else if (reader.TokenType == JsonTokenType.StartObject)
+                    {
+                        if (depth == 0) paths[0] = string.Empty;
+                        else if (!propertyPending) paths[depth] = null;
+                    }
+                    else if (reader.TokenType == JsonTokenType.StartArray) paths[depth] = null;
+                    propertyPending = reader.TokenType == JsonTokenType.PropertyName;
+                }
                 if (error is not null && detailed && reader.TokenType == JsonTokenType.True)
                     Record("J24", "IncompleteDeclaration", line, offset - start + 1);
                 detailed = reader.TokenType == JsonTokenType.PropertyName && reader.CurrentDepth == 1 &&
@@ -922,12 +975,16 @@ public static class ConfigurationInference
         catch (JsonException) when (error is not null) { /* Stop at the first unreadable token. */ }
         if (error is not null)
             Record("J23", "ParseFailure", (error.LineNumber ?? 0) + 1, (error.BytePositionInLine ?? 0) + 1);
+        if (activeFindings is not null)
+            for (int i = 0; i < activeFindings.Count; i++)
+                if (positions.TryGetValue(activeFindings[i].Id, out var position) && position.Count == 1)
+                    activeFindings[i] = activeFindings[i] with { Location = position.Location };
 
         void Record(string id, string outcome, long row, long column)
         {
             if (!seen.Add(id)) return;
             add(Rules.Single(rule => rule.Criterion.Id == id), outcome,
-                FormattableString.Invariant($"Line {row}, UTF-8 byte column {column}."));
+                FormattableString.Invariant($"Line {row}, UTF-8 byte column {column}."), new(row, column, "Utf8Byte"));
         }
 
         static bool Matches(string text, string name, string expected)
