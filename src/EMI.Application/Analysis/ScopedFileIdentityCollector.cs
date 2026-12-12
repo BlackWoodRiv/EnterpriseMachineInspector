@@ -95,7 +95,9 @@ public sealed class ScopedFileIdentityCollector(ApprovedFileIdentityScope? appro
                 string secondHash = SuppliedFileHashAssessment.Coverage(supplied.SecondHash, allowed.SecondEntry, allowed, now, limit);
                 string hashComparison = firstHash != "StableSuppliedDigest" || secondHash != "StableSuppliedDigest"
                     ? "NotComparable"
-                    : (supplied.FirstHash!.CapturedAt - supplied.SecondHash!.CapturedAt).Duration() > MaximumComparisonSkew
+                    : (supplied.FirstHash!.CapturedAt - supplied.SecondHash!.CapturedAt).Duration() > MaximumComparisonSkew ||
+                      (supplied.FirstHash.Value!.Value.After.ObservedAt -
+                       supplied.SecondHash.Value!.Value.After.ObservedAt).Duration() > MaximumComparisonSkew
                         ? "OutsideComparisonWindow"
                         : string.Equals(supplied.FirstHash.Value!.Value.Sha256, supplied.SecondHash.Value!.Value.Sha256,
                             StringComparison.OrdinalIgnoreCase) ? "MatchingSuppliedDigests" : "DifferentSuppliedDigests";
