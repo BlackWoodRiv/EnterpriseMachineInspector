@@ -310,9 +310,13 @@ internal static class ReportDashboardTests
                     return new(path, value.Coverage, []) { ComparableSettings = value.ComparableSettings, AvailableRules = value.CriteriaAvailable };
                 }
                 review.Files.Add(SettingsFile(@"D:\Fixture\appsettings.json", """{"DetailedErrors":false,"Kestrel":{"Limits":{"MaxConcurrentConnections":37}},"Logging":{"LogLevel":{"Default":"Information"}},"PRIVATE_FIXTURE":false}"""));
-                review.Files.Add(SettingsFile(@"D:\Fixture\appsettings.Production.json", """{"DetailedErrors":"true","Kestrel":{"Limits":{"MaxConcurrentConnections":53}},"Logging":{"LogLevel":{"Default":"Warning"}},"PRIVATE_FIXTURE":true}"""));
+                review.Files.Add(SettingsFile(@"d:/fixture/appsettings.Production.json", """{"DetailedErrors":"true","Kestrel":{"Limits":{"MaxConcurrentConnections":53}},"Logging":{"LogLevel":{"Default":"Warning"}},"PRIVATE_FIXTURE":true}"""));
                 review.Files.Add(SettingsFile(@"D:\Other\appsettings.Test.json", """{"DetailedErrors":true}"""));
                 review.Files.Add(SettingsFile(@"D:\Fixture\appsettings.Dev.json", """{"DetailedErrors":true,"DetailedErrors":false}"""));
+                review.Files.Add(SettingsFile(@"D:\Duplicate\appsettings.json", """{"DetailedErrors":false}"""));
+                review.Files.Add(SettingsFile(@"d:/duplicate/APPSETTINGS.JSON", """{"DetailedErrors":false}"""));
+                review.Files.Add(SettingsFile(@"D:\Duplicate\appsettings.Production.json", """{"DetailedErrors":true}"""));
+                review.Files.Add(SettingsFile(@"D:\FixtureSibling\appsettings.Production.json", """{"DetailedErrors":true}"""));
                 ReportWriter.Write(batch, reviewed, review);
                 var htmlReview = File.ReadAllText(Path.Combine(reviewed.FullName, "index.html"));
                 var summary = File.ReadAllText(Path.Combine(reviewed.FullName, "InspectedFiles", "file-001.json"));
