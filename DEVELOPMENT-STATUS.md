@@ -29,6 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| ANALYSIS-V2-29 | ChatGPT | 2026-12-12 | Collectors/11/ConfigurationInference.cs, ConfigurationTomlScalar.cs, ConfigurationJson5.cs; ConfigurationScaleTests.cs; config-analysis-v2-status.md; shared ledger | CA-R01 bounded grammar only; no new content access or expansion. |
 
 
 
@@ -87,6 +88,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-V2-01 | Verified (portable) | Precision and evidence for project settings | Preserve menu |
 | ANALYSIS-V2-02 | Verified (portable) | Separate JSON comments and incomplete settings from active declarations | Preserve menu |
 | ANALYSIS-V2-03 | Verified (portable) | XML and text comment context | Preserve menu |
+| ANALYSIS-V2-29 | In progress | CA-R01: compact YAML mappings, static merge declarations, TOML numeric boundaries, INI dialect hints and JSON5 lexical edges | Synthetic fixtures and CI; no runtime configuration resolution. |
 | ANALYSIS-V2-28 | Implemented; CI pending | CA-R01: explicit YAML block indentation and conservative TOML malformed multiline evidence | [Hosted CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48964489985) pending; other CA-R01 dialect gaps remain open. |
 | ANALYSIS-V2-27 | Verified (hosted portable, Windows smoke, report review and browser) | Improve bounded format correctness, evidence precision and allocation regression coverage | [Hosted CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48963710430) passed; full grammar, specialized profiles, comparisons, memory benchmarks and native acceptance remain open. |
 | ANALYSIS-V2-26 | Verified (hosted portable, Windows smoke, report review and browser) | Expand bounded TOML and YAML structure, mixed recovery and allocation controls | [Hosted CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48963166464) passed; full grammar, measured memory and native acceptance remain open. |
