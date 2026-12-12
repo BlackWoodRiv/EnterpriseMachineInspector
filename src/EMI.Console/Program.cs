@@ -39,6 +39,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 18 --confirm-application-events --event-level 1|2|3|4|5 [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 26 --confirm-driver-packages [--present-devices [--include-device-identifiers]] [--include-driver-signers] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 02 --confirm-os-posture [--os-recovery-config enabled|disabled] [--os-recovery-availability available|unavailable] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 27 --confirm-winrm-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 08 --confirm-windows-features [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 28 --confirm-wsl-metadata [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 28 --confirm-hyperv-metadata [--output EXISTING_LOCAL_DIRECTORY]
@@ -191,7 +192,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool applicationEvents = false;
     int eventLevel = 0;
     bool confirmDriverPackages = false, presentDevices = false, includeDeviceIdentifiers = false, includeDriverSigners = false;
-    bool confirmWindowsFeatures = false;
+    bool confirmWindowsFeatures = false, confirmWinRmMetadata = false;
     bool? osRecoveryConfigured = null;
     RecoveryAvailability? osRecoveryAvailability = null;
     WindowsClientChannel? osServicingChannel = null;
@@ -303,6 +304,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--confirm-driver-packages" when command == "scan" && !confirmDriverPackages:
                 confirmDriverPackages = true;
                 break;
+            case "--confirm-winrm-metadata" when command == "scan" && !confirmWinRmMetadata:
+                confirmWinRmMetadata = true;
+                break;
             case "--confirm-windows-features" when command == "scan" && !confirmWindowsFeatures:
                 confirmWindowsFeatures = true;
                 break;
@@ -365,6 +369,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     if (includeDeviceIdentifiers && !presentDevices) return InvalidArguments();
     if (includeDriverSigners && !confirmDriverPackages) return InvalidArguments();
     if (confirmDriverPackages && (modules is not ["26"] || profile is not null))
+        return InvalidArguments();
+    if (confirmWinRmMetadata && (modules is not ["27"] || profile is not null))
         return InvalidArguments();
     if (confirmWindowsFeatures && (modules is not ["08"] || profile is not null))
         return InvalidArguments();
@@ -516,6 +522,16 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                     maximumRows = WindowsDriverCollector.InstalledRowLimit, binaryReads = false }
             }, ReportWriter.Json));
         }
+        else if (confirmWinRmMetadata)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                modules = availability,
+                winRmMetadata = new { approved = true, localOnly = true, readOnly = true,
+                    maximumListeners = ApprovedWinRmCollector.MaximumListeners, remoteReachability = false,
+                    roleMembership = false }
+            }, ReportWriter.Json));
+        }
         else if (confirmWindowsFeatures)
         {
             Console.WriteLine(JsonSerializer.Serialize(new
@@ -571,6 +587,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             registry = new CollectorRegistry([new ApprovedApplicationEvents(eventLevel, DateTimeOffset.UtcNow)]);
         if (confirmDriverPackages)
             registry = new CollectorRegistry([new WindowsDriverCollector(DateTimeOffset.UtcNow, presentDevices, includeDeviceIdentifiers, includeDriverSigners)]);
+        if (confirmWinRmMetadata)
+            registry = new CollectorRegistry([new ApprovedWinRmCollector(DateTimeOffset.UtcNow)]);
         if (confirmWindowsFeatures)
         {
             var approvedAt = DateTimeOffset.UtcNow;

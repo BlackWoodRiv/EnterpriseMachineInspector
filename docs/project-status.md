@@ -1,9 +1,9 @@
 # Project status
 
-Ledger snapshot **2026-12-12 UTC** · SHA-256 `ca22927032c9c3459ed7d81910c219381d8a1a35e2398c7218fee956f0ad96cb`
+Ledger snapshot **2026-12-12 UTC** · SHA-256 `3a9952bae1e1778968802c2bd600478b94bf92c3b682ef25b3024695eb9fa8c9`
 
-**Implementation coverage: 212/232 criteria (91.4%).**
-Modules: 29 complete, 11 partial, 0 not started, out of 40.
+**Implementation coverage: 213/232 criteria (91.8%).**
+Modules: 30 complete, 10 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -50,7 +50,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 24 | [Shared folders](#module-24) | 4/4 (100%) | Complete | Scoped Windows |
 | 25 | [NTFS permissions](#module-25) | 4/4 (100%) | Complete | Scoped Windows |
 | 26 | [Drivers](#module-26) | 4/4 (100%) | Complete | Scoped Windows |
-| 27 | [Remote access](#module-27) | 3/4 (75%) | Partial | Scoped Windows |
+| 27 | [Remote access](#module-27) | 4/4 (100%) | Complete | Scoped Windows |
 | 28 | [Virtualization](#module-28) | 4/4 (100%) | Complete | Scoped Windows |
 | 29 | [Containers](#module-29) | 1/4 (25%) | Partial | Not verified |
 | 30 | [Backup](#module-30) | 4/4 (100%) | Complete | Scoped Windows |
@@ -369,7 +369,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 - Delivered (WIN-27A): Report configured local and Group Policy Remote Desktop settings, configured port and NLA separately
 - Delivered (WIN-27B): Correlate firewall associations with independently observed local listener evidence
-- Open: Report WinRM listener and authentication metadata and Remote Management roles
+- Delivered (WIN-27-WINRM-LOCAL-01): Report WinRM listener and authentication metadata and Remote Management roles
 - Delivered (MOD-G27): Keep configured, listening and reachable states distinct without contacting remote systems
 
 ### Module 28

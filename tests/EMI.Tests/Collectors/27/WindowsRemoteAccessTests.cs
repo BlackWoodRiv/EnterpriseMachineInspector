@@ -10,6 +10,7 @@ internal static class WindowsRemoteAccessTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckSuppliedPolicyCorrelation(check);
+        await CheckWinRmAsync(check);
         int queriedPort = 0;
         var collector = new WindowsRemoteAccessCollector(() => true, (path, name) => (path, name) switch
         {
@@ -74,6 +75,65 @@ internal static class WindowsRemoteAccessTests
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "27") is WindowsRemoteAccessCollector,
             "Module 27 is registered and guarded on unsupported platforms");
+    }
+
+    private static async Task CheckWinRmAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var clock = new WinRmFixtureClock(now);
+        const string listener = """
+            <Listener xmlns="http://schemas.microsoft.com/wbem/wsman/1/config/listener">
+              <Transport>HTTPS</Transport><Port>5986</Port><Enabled>true</Enabled>
+              <Address>EMI_PRIVATE_ADDRESS</Address>
+            </Listener>
+            """;
+        const string auth = """
+            <Auth xmlns="http://schemas.microsoft.com/wbem/wsman/1/config/service/auth">
+              <Basic>false</Basic><Kerberos>true</Kerberos><Negotiate>true</Negotiate>
+              <Certificate>false</Certificate><CredSSP>false</CredSSP>
+            </Auth>
+            """;
+        var fields = ApprovedWinRmCollector.ProjectListener(listener, 0, now);
+        check(fields.Any(r => r is { Field: "configuredTransport", Value: "HTTPS" }) &&
+            fields.Any(r => r is { Field: "configuredPort", Value: 5986 }) &&
+            fields.Any(r => r is { Field: "configuredEnabled", Value: true }) &&
+            fields.All(r => r.Classification == DataClassification.Restricted && r.Value is not "EMI_PRIVATE_ADDRESS"),
+            "WinRM listener declarations are restricted and omit raw addresses");
+        var authFields = ApprovedWinRmCollector.ProjectAuth(auth, now);
+        check(authFields.Length == 5 && authFields.Any(r => r is { Field: "configuredBasic", Value: false }) &&
+            authFields.Any(r => r is { Field: "configuredKerberos", Value: true }), "Auth flags remain independent");
+        foreach (string invalid in new[] { "<bad/>", "<!DOCTYPE x [<!ENTITY p SYSTEM 'file:///x'>]><x/>",
+            new string('x', ApprovedWinRmCollector.MaximumXmlCharacters + 1) })
+            check(ApprovedWinRmCollector.ProjectListener(invalid, 0, now).All(r => r.Value is null),
+                "Malformed, foreign and over-budget XML cannot yield configuration values");
+        var baseline = new WindowsRemoteAccessCollector(() => true, (_, _) => null, _ => false);
+        var collector = new ApprovedWinRmCollector(baseline, now, clock, _ => [listener], _ => auth, _ => (true, false));
+        var result = await collector.CollectAsync(default);
+        check(result.Observations.Any(r => r is { Entity: "winrm.roles", Field: "remoteManagementUsersGroupPresent", Value: false }) &&
+            result.Observations.Any(r => r is { Entity: "winrm.auth", Field: "sourceCoverage", Value: "Observed" }) &&
+            result.Observations.Any(r => r is { Entity: "rdp.local", Field: "remoteReachability", ValueStatus: "NotVerified" }),
+            "The local role result and RDP evidence remain independent of WinRM configuration");
+        var denied = await new ApprovedWinRmCollector(baseline, now, clock, _ => throw new UnauthorizedAccessException(),
+            _ => auth, _ => (true, true)).CollectAsync(default);
+        check(denied.Observations.Any(r => r is { Entity: "winrm.listeners", Field: "sourceCoverage", Value: "NotAccessible" }) &&
+            denied.Observations.Any(r => r is { Field: "configuredBasic", Value: false }), "Denied listener source preserves auth");
+        var bounded = await new ApprovedWinRmCollector(baseline, now, clock,
+            _ => Enumerable.Repeat(listener, ApprovedWinRmCollector.MaximumListeners + 1), _ => auth, _ => (true, true)).CollectAsync(default);
+        check(bounded.Observations.Any(r => r is { Entity: "winrm.listeners", Field: "sourceCoverage", Value: "LimitExceeded" }) &&
+            bounded.Observations.Count(r => r.Field == "configuredTransport") == ApprovedWinRmCollector.MaximumListeners,
+            "Listener enumeration is bounded");
+        clock.Utc = now.AddMinutes(2);
+        int reads = 0;
+        var expired = await new ApprovedWinRmCollector(baseline, now, clock, _ => { reads++; return [listener]; },
+            _ => { reads++; return auth; }, _ => { reads++; return (true, true); }).CollectAsync(default);
+        check(reads == 0 && expired.Observations.Count(r => r is { Field: "sourceCoverage", Value: "ApprovalExpired" }) == 3,
+            "Expired approval prevents all three optional provider calls");
+    }
+
+    private sealed class WinRmFixtureClock(DateTimeOffset utc) : TimeProvider
+    {
+        public DateTimeOffset Utc { get; set; } = utc;
+        public override DateTimeOffset GetUtcNow() => Utc;
     }
 
     private static void CheckSuppliedPolicyCorrelation(Action<bool, string> check)

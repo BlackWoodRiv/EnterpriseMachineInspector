@@ -6,7 +6,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 CI passed. Module 03.10 CI passed. Module 04.6 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
 
-The [generated project status](docs/project-status.md) records **212/232 criteria (91.4%)**, **29/40 complete modules** and **20 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+The [generated project status](docs/project-status.md) records **213/232 criteria (91.8%)**, **30/40 complete modules** and **19 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
 - [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.
@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-27-WINRM-LOCAL-01 | Jarvis | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/27/ApprovedWinRmCollector.cs, tests/EMI.Tests/Collectors/27/WindowsRemoteAccessTests.cs; shared: CLI Program.cs, ConsoleMenuSmoke.py, ledger 21–40, docs/project-status.md, README.md, DEVELOPMENT-STATUS.md | Other modules may proceed outside shared paths. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-27-WINRM-LOCAL-01 | In progress | Approved local WinRM configuration and built-in remote-management role metadata | Windows acceptance tracked separately. |
+| WIN-27-WINRM-LOCAL-01 | Implemented (criterion 27.3; CI pending) | Explicit local WSMan listener/auth declarations and built-in remote-management role presence, bounded XML and independent source coverage | Nine portable assertions plus CLI consent/preview checks. No remote connection, member enumeration or service changes; Windows acceptance unrun. Module 27 implementation 4/4. |
 | WIN-26-SIGNER-NATIVE-01 | Implemented (criterion 26.4; CI pending) | Explicit local WMI signer, reported signed state and INF package metadata with bounded independent coverage and no driver modification | Eight portable assertions plus CLI consent/preview checks. No independent binary trust claim. Windows acceptance unrun. Module 26 implementation 4/4. |
 | WIN-26-PNP-IDENTITY-01 | Implemented (criterion 26.2; CI pending) | Explicitly approved local PnP instance identity associated with present-device class and software key; restricted report, bounded buffers and failure distinctions | Nine portable assertions plus CLI consent/preview checks. Native Windows acceptance unrun; signer/package criterion 26.4 remains open. |
 | WIN-08-PORTABLE-EVIDENCE-01 | Implemented (portable slice; CI pending) | Accept bounded normalized portable marker batches; separate present, missing, denied, unsupported and uncollected states | Eleven synthetic assertions added. No file discovery or content reads. Criterion 08.4 remains open for native scope integration. |
@@ -1967,3 +1966,7 @@ Implemented criterion 26.2: opt-in local PnP device instance identifiers and cla
 ### WIN-26-SIGNER-NATIVE-01 delivery (2026-12-12)
 
 Implemented criterion 26.4 with explicitly approved, read-only local WMI signer and INF package metadata, independent SCM/class coverage, restricted projection, cooperative expiry and row bounds. Eight portable assertions and CLI preview/denial checks added. Local .NET and Windows execution unrun per owner direction; hosted CI pending. No driver installation, update, binary reads or independent signature trust claim. Module 26 implementation 4/4; Windows acceptance remains separate. Reservation released.
+
+### WIN-27-WINRM-LOCAL-01 delivery (2026-12-12)
+
+Implemented criterion 27.3 via explicit local-only WSMan listener and service authentication reads and local WMI built-in role presence. Added bounded XML, fixed schemas, source isolation, approval expiry, CLI preview/denial and nine synthetic assertions. No remote destination, role membership, service changes, or authorization/reachability claim. Local .NET and Windows execution unrun per owner direction; hosted CI pending. Module 27 implementation 4/4. Reservation released.

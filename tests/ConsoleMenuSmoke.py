@@ -435,6 +435,17 @@ def main():
                     [*packages, packages[-1]]):
         assert subprocess.run([*command, *invalid, "--dry-run"], capture_output=True, timeout=10).returncode == 2
 
+    winrm = ["scan", "--module", "27", "--confirm-winrm-metadata"]
+    winrm_plan = subprocess.run([*command, *winrm, "--dry-run"], capture_output=True, text=True, timeout=10)
+    assert winrm_plan.returncode == 0
+    winrm_scope = json.loads(winrm_plan.stdout)["winRmMetadata"]
+    assert winrm_scope["localOnly"] and winrm_scope["readOnly"] and winrm_scope["maximumListeners"] == 64
+    assert not winrm_scope["remoteReachability"] and not winrm_scope["roleMembership"]
+    for arguments in (["scan", "--module", "02", "--confirm-winrm-metadata"],
+                      ["scan", "--profile", "full", "--confirm-winrm-metadata"],
+                      [*winrm, "--confirm-winrm-metadata"]):
+        assert subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, timeout=10).returncode == 2
+
     features = ["scan", "--module", "08", "--confirm-windows-features"]
     feature_plan = subprocess.run([*command, *features, "--dry-run"], capture_output=True, text=True, timeout=10)
     assert feature_plan.returncode == 0
