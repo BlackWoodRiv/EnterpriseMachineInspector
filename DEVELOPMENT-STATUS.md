@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| NET-06-OWNERSHIP-IMPLEMENTATION-01 | Jarvis | 2026-12-12 19:06 | Network rubric, generated docs and rubric tests after ownership CI | Implementation credit only, no native acceptance claim |
 
 
 
