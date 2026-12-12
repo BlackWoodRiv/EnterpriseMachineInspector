@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
+| WIN-19-IDENTITY-CLI-01 | Jarvis | 2026-12-12 | src/EMI.Console/ScopedFileIdentityScan.cs; shared: src/EMI.Console/Program.cs, tests/ConsoleMenuSmoke.py, ledger 01–20, docs/project-status.md, README.md, DEVELOPMENT-STATUS.md | Other modules may proceed outside shared paths. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-19-IDENTITY-CLI-01 | In progress | Complete exact-file metadata operator integration of existing pinned ACL and file identity provider | Native acceptance separate. |
 | FIX-08-PORTABLE-BUILD-01 | Implemented (CI rerun pending) | Correct nullable marker-list flow and reject declared/enumerated count mismatch | Hosted build 48996429204 failed with CS8602 at lines 131/136. Explicit non-null enumeration guard plus null-input regression; no new rubric credit. |
 | WIN-29-DOCKER-LOCAL-01 | Implemented (criteria 29.1–29.2; partial 29.3; CI pending) | Explicit Windows local Docker pipe version, daemon coverage, container/image inventory, bounded port/mount/usage and engine-default logging metadata | Six synthetic assertions and CLI preview/denial checks. No inspect, environment, remote endpoint or workload actions. Per-container logging overrides remain open; Windows/Docker runtime unrun. |
 | WIN-22-POSTURE-NATIVE-01 | Implemented (criteria 22.2–22.4; CI pending) | Explicit local Defender, TPM, OS-volume BitLocker, VBS and separate policy declarations with bounded singleton source and unsupported/denied/ambiguous distinctions | Ten portable assertions plus CLI consent/preview checks. No remediation, keys, remote queries or third-party assessment. Windows acceptance unrun; module 22 implementation 4/4. |
