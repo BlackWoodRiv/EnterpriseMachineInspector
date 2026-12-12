@@ -301,6 +301,21 @@ internal static class ReportDashboardTests
                     check(false, "Cancelled project discovery must stop.");
                 }
                 catch (OperationCanceledException) { check(true, "Cancelled before enumeration."); }
+                var productionFinding = new ProjectFinding("J12", "Detailed errors enabled", "JSON")
+                { EnvironmentHint = ProjectFinding.EnvironmentHintForFile("appsettings.Production.json") };
+                var developmentFinding = productionFinding with { EnvironmentHint = ProjectFinding.EnvironmentHintForFile("appsettings.Development.json") };
+                check(productionFinding.Priority == "High" && developmentFinding.Priority == "Review" &&
+                    ProjectFinding.EnvironmentHintForFile("web.Release.config") == "ProductionLike" &&
+                    ProjectFinding.EnvironmentHintForFile("appsettings.Staging.json") == "TestOrStagingLike" &&
+                    ProjectFinding.EnvironmentHintForFile("appsettings.json") == "Unknown" &&
+                    ProjectFinding.EnvironmentHintForFile("unrelated.Production.json") == "Unknown",
+                    "Environment hints are restricted to recognized configuration filenames.");
+                var incompleteFinding = productionFinding with { Outcome = "IncompleteDeclaration" };
+                check(incompleteFinding.Priority == "Review" && incompleteFinding.Confidence == "Unknown" &&
+                    incompleteFinding.Recommendation.Contains("rerun analysis"), "Incomplete declarations are not high-priority active settings.");
+                check((productionFinding with { Outcome = "Commented" }).Priority == "Information" &&
+                    (productionFinding with { Outcome = "SupplementalEvidence" }).Priority == "Review",
+                    "Commented and supplemental evidence never inherits active production priority.");
                 var reviewed = many.CreateSubdirectory("review-fixture");
                 var review = new ProjectReview(project, "CompletedWithinScope",
                     [new(@"D:\Fixture\A&B.json", "Evaluated", [new("J12", "Detailed errors enabled", "JSON")])]);
@@ -325,7 +340,7 @@ internal static class ReportDashboardTests
                 var htmlReview = File.ReadAllText(Path.Combine(reviewed.FullName, "index.html"));
                 var summary = File.ReadAllText(Path.Combine(reviewed.FullName, "InspectedFiles", "file-001.json"));
                 check(htmlReview.Contains("A&amp;B.json") && htmlReview.Contains("Return generic errors") &&
-                    summary.Contains("J12") && !summary.Contains("SYNTHETIC_TEXT_GRID_CANARY") &&
+                    summary.Contains("J12") && summary.Contains("environmentHint") && htmlReview.Contains("Environment hint:") && !summary.Contains("SYNTHETIC_TEXT_GRID_CANARY") &&
                     File.Exists(Path.Combine(reviewed.FullName, "InspectedFiles", "manifest.json")) &&
                     ReportValidator.Validate(reviewed).Valid, "Private project paths are encoded and review summaries validate.");
                 var crossPath = Path.Combine(reviewed.FullName, "Analysis", "CrossFile.json");
