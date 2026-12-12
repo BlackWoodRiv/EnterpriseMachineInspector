@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
-| M10B-10 | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/ScopedApplicationLogSourceCollector.cs; tests/EMI.Tests/Analysis/LogSourceManifestTests.cs; DEVELOPMENT-STATUS.md | Independent modules may proceed. |
 
 
 
@@ -270,7 +269,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | M10B-07 | Queued (external gate) | IIS shared configuration, directory and SNI declarations: Verify independent states for shared configuration declaration, conflicting virtual directory and valid SNI under one isolated fixture. | Criterion 11.6. Requires scoped inert IIS setup, no shared-store access, endpoint or TLS call. |
 | M10B-08 | Queued (external gate) | Approved application roots: Verify deduplicated metadata from exactly two synthetic app markers in an owned root without opening either file. | Criterion 12.2. Previously requested H39 approval still pending. Do not duplicate or expand it. |
 | M10B-09 | Queued (external gate) | Dependency SBOM: Render and validate the approved schema, bounded components and relationship/license provenance from synthetic evidence. | Criterion 15.6. Existing H19 exact CycloneDX schema decision pending. No new approval inferred. |
-| M10B-10 | In progress | Integrate manifest with exact approved per-source metadata provider and standard collector report | Portable source acquisition contract; native provider separate. |
+| M10B-10 | Implemented (portable collector; CI pending) | Exact per-source provider invocation with frozen approvals, expiry checks, isolated failures and restricted aggregate observations | Six new portable regression assertions; local SDK unrun; concrete configured/framework/rolled discovery provider remains open for criterion 16.4. |
 | M10-01 | Implemented (portable; native acceptance open) | Introduce a bounded root-by-root metadata discovery adapter to bridge explicitly supplied providers into the standard scanner | Standard scanner invokes the injected metadata probe only for frozen approved roots and propagates the capture lease and cancellation. Criterion 13.3 stays open. [Delivery](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/342e241f7e0d51318f094675e5bcb1ddaf8b1a96). |
 | M10-02 | Implemented (portable; native acceptance open) | Preserve independent discovery root coverage when a provider refuses a root, returns foreign evidence, or goes over budget | Denied, unsupported, missing, foreign, empty and over-budget roots stay distinct; a shared remaining budget stops further probes. Criterion 13.3 stays open. [Delivery](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/342e241f7e0d51318f094675e5bcb1ddaf8b1a96). |
 | M10-03 | Implemented (portable; native acceptance open) | Reject Windows Update source data collected before an explicitly supplied approval start | Explicit approval start now requires independent source capture times; stale, future and undated sources cannot set inventory/history coverage. Criterion 23.2 stays open. [Delivery](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/395f393986752e521bc692c8627da261876237df). |
@@ -2014,3 +2013,7 @@ Distinguished attempts from complete valid Docker resource samples, retained ind
 ### APP-16K delivery (2026-12-12)
 
 Owner-directed handoff from Dot completed for the reserved portable manifest. Implemented bounded opaque source classification with exact per-source consent, expiry, distinct denied/unsupported/unobserved/ambiguous states and independent rejection counts. Seven synthetic assertions added to the main portable suite. Local SDK and Windows unrun; hosted CI pending. No source path discovery, payload reads or new criterion credit. Reservation released; M10B-10 can proceed.
+
+### M10B-10 delivery (2026-12-12)
+
+Integrated APP-16K with the standard ICollector contract. Freeze approved source set; invoke the injected provider once per exact source; reject foreign declarations, preserve denied/unsupported/unobserved/expired coverage and emit only restricted aggregate observations. Six synthetic assertions added. Local SDK and Windows unrun; CI pending. No concrete filesystem source discovery or native I/O; criterion 16.4 remains open. Reservation released.

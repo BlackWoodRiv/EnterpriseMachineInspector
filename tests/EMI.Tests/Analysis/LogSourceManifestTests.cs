@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EMI.Application.Analysis;
+using EMI.Domain;
 
 internal static class LogSourceManifestTests
 {
@@ -30,5 +31,58 @@ internal static class LogSourceManifestTests
         var json = JsonSerializer.Serialize(Project(sources, rows));
         check(sources.All(a => !json.Contains(a.Source.ToString(), StringComparison.OrdinalIgnoreCase)),
             "Only aggregate source counts leave the manifest");
+        CheckCollector(check, scope, now, sources, rows).GetAwaiter().GetResult();
+    }
+
+    private static async Task CheckCollector(Action<bool, string> check, Guid scope, DateTimeOffset now,
+        LogSourceApproval[] sources, LogSourceDeclaration[] rows)
+    {
+        var clock = new ManifestClock(now);
+        int calls = 0;
+        ValueTask<LogSourceDeclaration?> Read(LogSourceApproval approval, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            calls++;
+            return ValueTask.FromResult<LogSourceDeclaration?>(rows.Single(row => row.Source == approval.Source));
+        }
+
+        var collector = new ScopedApplicationLogSourceCollector(scope, sources, Read, clock);
+        var result = await collector.CollectAsync(default);
+        check(result.Status == RunStatus.Success && calls == 3 &&
+            result.Observations.Any(r => r is { Field: "rolledSourceCount", Value: 1 }),
+            "The standard collector projects only exact approved sources");
+        var denied = await new ScopedApplicationLogSourceCollector(scope, sources,
+            (approval, token) => approval.Kind == ApplicationLogSourceKind.Framework
+                ? throw new UnauthorizedAccessException() : Read(approval, token), clock).CollectAsync(default);
+        check(denied.Status == RunStatus.Partial &&
+            denied.Observations.Any(r => r is { Field: "deniedSourceCount", Value: 1 }) &&
+            denied.Observations.Any(r => r is { Field: "configuredSourceCount", Value: 1 }),
+            "A denied source retains independent declared evidence");
+        int before = calls;
+        var invalid = await new ScopedApplicationLogSourceCollector(scope, [sources[0], sources[0]],
+            Read, clock).CollectAsync(default);
+        check(invalid.Status == RunStatus.Skipped && calls == before, "Duplicate approvals invoke no provider");
+        var foreign = await new ScopedApplicationLogSourceCollector(scope, [sources[0]],
+            (_, _) => ValueTask.FromResult<LogSourceDeclaration?>(rows[1]), clock).CollectAsync(default);
+        check(foreign.Status == RunStatus.Partial &&
+            foreign.Observations.Any(r => r is { Field: "rejectedDeclarationCount", Value: 1 }),
+            "Foreign source declarations are rejected");
+        var expiry = await new ScopedApplicationLogSourceCollector(scope, sources, (approval, token) =>
+        {
+            clock.Utc = now.AddMinutes(1);
+            return Read(approval, token);
+        }, clock).CollectAsync(default);
+        check(expiry.Status == RunStatus.Partial && calls == before + 1 &&
+            expiry.Observations.Any(r => r is { Field: "expiredSourceCount", Value: 3 }),
+            "Expiry after a provider call discards the result and prevents further calls");
+        var json = JsonSerializer.Serialize(result);
+        check(sources.All(a => !json.Contains(a.Source.ToString(), StringComparison.OrdinalIgnoreCase)),
+            "Standard observations contain no opaque source identities");
+    }
+
+    private sealed class ManifestClock(DateTimeOffset utc) : TimeProvider
+    {
+        public DateTimeOffset Utc { get; set; } = utc;
+        public override DateTimeOffset GetUtcNow() => Utc;
     }
 }
