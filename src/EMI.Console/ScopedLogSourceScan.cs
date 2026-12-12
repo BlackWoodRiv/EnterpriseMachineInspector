@@ -47,10 +47,10 @@ internal static class ScopedLogSourceScan
         finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(buffer); }
     }
 
-    internal static EMI.Abstractions.ICollector WithConfiguration(EMI.Abstractions.ICollector inner,
+    internal static EMI.Abstractions.ICollector WithConfiguration(ScopedApplicationLogSourceCollector inner,
         LogConfigurationEvidence evidence, TimeProvider clock) => new ConfigurationCollector(inner, evidence, clock);
 
-    private sealed class ConfigurationCollector(EMI.Abstractions.ICollector inner,
+    private sealed class ConfigurationCollector(ScopedApplicationLogSourceCollector inner,
         LogConfigurationEvidence evidence, TimeProvider clock) : EMI.Abstractions.ICollector
     {
         public CollectorDescriptor Descriptor => inner.Descriptor;
@@ -81,9 +81,25 @@ internal static class ScopedLogSourceScan
                 Add("nlogArchiveUnresolvedCount", evidence.NLogArchiveUnresolvedDeclarations);
                 Add("nlogArchiveUnmatchedCount", evidence.NLogArchiveUnmatchedDeclarations);
             }
+            // This CLI wrapper is used only for the same explicitly selected exact resource.
+            // A literal match plus a successful attributes probe does not establish a running sink.
+            bool observed = result.Status == RunStatus.Success && result.Observations.Any(o => o is
+                { Entity: "logs.approvedSources", Field: "approvedSourceCount", Value: 1 });
+            AddComparison("fileSinkLiteralMetadataComparison", evidence.ExactPathMatches);
+            AddComparison("archiveLiteralMetadataComparison", evidence.NLogArchiveExactMatches);
             var status = result.Status == RunStatus.Success && evidence.Coverage != "Evaluated" ? RunStatus.Partial : result.Status;
             return new(status, result.Coverage + " Supplied configuration declarations are separate from observed metadata.",
                 rows.AsReadOnly(), result.ErrorCode);
+
+            void AddComparison(string field, int matches)
+            {
+                string state = evidence.Coverage != "Evaluated" ? "ConfigurationNotEvaluated" :
+                    matches == 0 ? "NoExactLiteralMatch" :
+                    observed ? "LiteralMatchMetadataObserved" : "LiteralMatchMetadataNotObserved";
+                rows.Add(new("logs.configurationComparison", field, state,
+                    "Exact approved lexical declaration compared with scoped file metadata",
+                    clock.GetUtcNow().ToUniversalTime(), EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+            }
 
             void Add(string field, object value) => rows.Add(new("logs.suppliedConfiguration", field, value,
                 "Bounded inert framework configuration", clock.GetUtcNow().ToUniversalTime(),

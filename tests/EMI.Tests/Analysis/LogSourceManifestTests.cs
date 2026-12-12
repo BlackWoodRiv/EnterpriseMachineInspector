@@ -38,6 +38,7 @@ internal static class LogSourceManifestTests
         CheckExactMetadata(check, sources[0], now).GetAwaiter().GetResult();
         CheckDirectory(check, scope, now).GetAwaiter().GetResult();
         CheckConfiguration(check);
+        CheckConfigurationComparison(check, sources[0], now).GetAwaiter().GetResult();
     }
 
     private static async Task CheckCollector(Action<bool, string> check, Guid scope, DateTimeOffset now,
@@ -84,6 +85,36 @@ internal static class LogSourceManifestTests
         var json = JsonSerializer.Serialize(result);
         check(sources.All(a => !json.Contains(a.Source.ToString(), StringComparison.OrdinalIgnoreCase)),
             "Standard observations contain no opaque source identities");
+    }
+
+    private static async Task CheckConfigurationComparison(Action<bool, string> check, LogSourceApproval approval,
+        DateTimeOffset now)
+    {
+        var clock = new ManifestClock(now);
+        const string archive = "archiveLiteralMetadataComparison";
+        const string active = "fileSinkLiteralMetadataComparison";
+        var exact = new LogConfigurationEvidence("Evaluated", 0, 1, 0, 0, 1, 1)
+            { NLogArchiveExactMatches = 1 };
+        async Task<Collection> Report(ApplicationLogSourceState state, LogConfigurationEvidence configuration)
+        {
+            var collector = new ScopedApplicationLogSourceCollector(approval.Scope, [approval],
+                (_, _) => ValueTask.FromResult<LogSourceDeclaration?>(
+                    new(approval.Scope, approval.Source, approval.Kind, state, now)), clock);
+            return await ScopedLogSourceScan.WithConfiguration(collector, configuration, clock).CollectAsync(default);
+        }
+
+        var observed = await Report(ApplicationLogSourceState.Declared, exact);
+        check(observed.Observations.Any(x => x is { Field: archive, Value: "LiteralMatchMetadataObserved" }) &&
+            observed.Observations.Any(x => x is { Field: active, Value: "NoExactLiteralMatch" }),
+            "An archived literal can match observed metadata without converting an active relative hint into a match");
+        var denied = await Report(ApplicationLogSourceState.AccessDenied, exact with { ExactPathMatches = 1 });
+        check(denied.Observations.Any(x => x is { Field: active, Value: "LiteralMatchMetadataNotObserved" }) &&
+            denied.Observations.Any(x => x is { Field: "deniedSourceCount", Value: 1 }),
+            "A literal match never hides denied metadata or claims that a file was observed");
+        var unknown = await Report(ApplicationLogSourceState.Declared, exact with { Coverage = "InvalidEvidence" });
+        check(unknown.Observations.Any(x => x is { Field: archive, Value: "ConfigurationNotEvaluated" }) &&
+            unknown.Observations.Any(x => x is { Field: "configuredSourceCount", Value: 1 }),
+            "Invalid configuration does not hide separately observed file metadata");
     }
 
     private static async Task CheckExactMetadata(Action<bool, string> check, LogSourceApproval source, DateTimeOffset now)
