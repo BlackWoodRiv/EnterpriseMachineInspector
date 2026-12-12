@@ -67,9 +67,11 @@ def test_menu(command, *, progress_eof=False):
         enter(r"D:\FixtureData")
         expect("Data drive or folder (blank to finish):")
         enter("")
+        expect("Allow a bounded folder picker within the selected roots?")
+        enter("y")
         assert r"1. D:\FixtureData" in expect("Project folder under a selected root")
         enter("۱")
-        expect(r"Project content scope: D:\FixtureData")
+        expect(r"Project metadata scope: D:\FixtureData")
         preview = expect("Start this local read-only scan?")
         assert "Report location: " in preview and "EMI-<scan-id>" in preview
         assert "Existing output directory" not in preview and "Paste file paths" not in preview
@@ -86,16 +88,31 @@ def test_menu(command, *, progress_eof=False):
         expect("Data drive or folder (blank to finish):")
         enter("")
         expect(r"Selected for metadata-only inspection: D:\FullFixture")
+        expect("Allow a bounded folder picker within the selected roots?")
+        enter("y")
         expect("Project folder under a selected root")
         for invalid in [r"D:\FullFixtureOther", "D:\\", r"D:\FullFixture\..\Other"]:
             enter(invalid)
             expect("Choose a project directory inside a selected root")
             expect("Project folder under a selected root")
         enter(r"D:\FullFixture\Project A")
-        expect(r"Project content scope: D:\FullFixture\Project A")
+        expect(r"Project metadata scope: D:\FullFixture\Project A")
         preview = expect("Start this local read-only scan?")
         assert "Report location: " in preview and "EMI-<scan-id>" in preview
         assert "Existing output directory" not in preview and "Paste file paths" not in preview
+        enter("n")
+        expect("Select an option:")
+        enter("1")
+        expect("Profile number")
+        enter("2")
+        expect("Data drive or folder (blank to finish):")
+        enter(r"D:\NoPicker")
+        expect("Data drive or folder (blank to finish):")
+        enter("")
+        expect("Allow a bounded folder picker within the selected roots?")
+        enter("n")
+        preview = expect("Start this local read-only scan?")
+        assert "Project folder under a selected root" not in preview and "Project metadata scope:" not in preview
         enter("n")
         expect("Select an option:")
         enter("2")
@@ -431,7 +448,22 @@ def main():
 
     data = ["scan", "--module", "19", "--data-root", "D:\\"]
     data_plan = subprocess.run([*command, *data, "--dry-run"], capture_output=True, text=True, timeout=10)
-    assert data_plan.returncode == 0 and json.loads(data_plan.stdout)[0]["id"] == "19"
+    assert data_plan.returncode == 0
+    scoped_preview = json.loads(data_plan.stdout)
+    assert scoped_preview["modules"][0]["id"] == "19"
+    assert scoped_preview["metadata"]["roots"] == 1 and not scoped_preview["metadata"]["approved"]
+    assert scoped_preview["metadata"]["budget"]["entries"] == 20000
+    assert scoped_preview["metadata"]["budget"]["depth"] == 12
+    assert scoped_preview["metadata"]["budget"]["seconds"] == 30
+    assert scoped_preview["exactFileContent"]["files"] == 0
+    reduced = subprocess.run([*command, *data, "--data-max-entries", "5", "--data-max-depth", "2",
+                              "--data-max-seconds", "3", "--dry-run"], capture_output=True, text=True, timeout=10)
+    assert reduced.returncode == 0
+    reduced_budget = json.loads(reduced.stdout)["metadata"]["budget"]
+    assert (reduced_budget["entries"], reduced_budget["depth"], reduced_budget["seconds"]) == (5, 2, 3)
+    for extra in (["--data-max-entries", "20001"], ["--data-max-depth", "13"], ["--data-max-seconds", "0"]):
+        refused = subprocess.run([*command, *data, *extra, "--dry-run"], capture_output=True, text=True, timeout=10)
+        assert refused.returncode == 2, "Over-limit and zero budgets are rejected"
     for tail in ([], ["--data-root", r"D:\Nested", "--dry-run"],
                  ["--data-root", r"E:\Recovery", "--dry-run"]):
         invalid_data = subprocess.run([*command, *data, *tail], capture_output=True, text=True, timeout=10)
@@ -439,7 +471,7 @@ def main():
     combined = ["scan", "--profile", "full", "--data-root", "D:\\"]
     full_plan = subprocess.run([*command, *combined, "--dry-run"], capture_output=True, text=True, timeout=10)
     assert full_plan.returncode == 0
-    full_rows = {row["id"]: row for row in json.loads(full_plan.stdout)}
+    full_rows = {row["id"]: row for row in json.loads(full_plan.stdout)["modules"]}
     assert len(full_rows) == 40 and full_rows["19"]["availability"] == "Partial"
     assert full_rows["01"]["availability"] == "Partial" and full_rows["40"]["availability"] == "NotSupported"
     for arguments in (combined, ["scan", "--profile", "quick", "--data-root", "D:\\", "--dry-run"]):
@@ -447,7 +479,7 @@ def main():
         assert refused.returncode == 2, "Full without confirmation and unsupported profiles are rejected"
     attached_plan = subprocess.run([*command, *combined, "--confirm-data-metadata", "--data-config-stdin", "json", "--dry-run"],
                                    input="", capture_output=True, text=True, timeout=10)
-    assert attached_plan.returncode == 0 and len(json.loads(attached_plan.stdout)) == 40
+    assert attached_plan.returncode == 0 and len(json.loads(attached_plan.stdout)["modules"]) == 40
     for extra in (["--data-config-stdin", "json"], ["--data-config-stdin", "pdf", "--confirm-data-metadata"]):
         refused = subprocess.run([*command, *combined, *extra, "--dry-run"],
                                  input="", capture_output=True, text=True, timeout=10)
@@ -459,7 +491,12 @@ def main():
                 "--confirm-data-metadata", "--data-config-file", r"D:\ProjectA\appsettings.json",
                 "--data-config-file", r"E:\ProjectB\notes.txt", "--confirm-data-config-files", "--dry-run"]
     multifolder = subprocess.run([*command, *multiple], capture_output=True, text=True, timeout=10)
-    assert multifolder.returncode == 0 and len(json.loads(multifolder.stdout)) == 40
+    assert multifolder.returncode == 0
+    multi_preview = json.loads(multifolder.stdout)
+    assert len(multi_preview["modules"]) == 40 and multi_preview["metadata"]["roots"] == 2
+    assert multi_preview["exactFileContent"]["files"] == 2 and multi_preview["exactFileContent"]["approved"]
+    assert multi_preview["exactFileContent"]["maximumBytes"] == 102400
+    assert multi_preview["exactFileContent"]["maximumSeconds"] == 30
     for invalid in (r"E:\ProjectB\nested\notes.txt", r"E:\Outside\notes.txt", r"E:\ProjectB\manual.pdf"):
         denied = subprocess.run([*command, *[invalid if arg == r"E:\ProjectB\notes.txt" else arg for arg in multiple]],
                                 capture_output=True, text=True, timeout=10)
@@ -469,7 +506,10 @@ def main():
         folder = f"D:\\Project{i}"
         content_only += ["--data-config-folder", folder, "--data-config-file", folder + "\\notes.txt"]
     sixty_four = subprocess.run([*command, *content_only], capture_output=True, text=True, timeout=10)
-    assert sixty_four.returncode == 0 and json.loads(sixty_four.stdout)[0]["availability"] == "Partial"
+    assert sixty_four.returncode == 0
+    exact_preview = json.loads(sixty_four.stdout)
+    assert exact_preview["modules"][0]["availability"] == "Partial"
+    assert exact_preview["exactFileContent"]["files"] == 64 and exact_preview["metadata"]["roots"] == 0
     for extra in (["--data-config-folder", r"D:\Project65"], ["--data-config-file", r"D:\Project64\second.txt"]):
         over = subprocess.run([*command, *content_only, *extra], capture_output=True, text=True, timeout=10)
         assert over.returncode == 2, "The 65th folder or file must be rejected before any content is read"
