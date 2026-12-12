@@ -90,7 +90,7 @@ internal static class ConfigurationScaleTests
         check(Structure("mode='literal \\ value # inside'", false).Coverage == "Evaluated",
             "TOML literal strings preserve literal backslashes and comment-like characters.");
         foreach (string invalid in new[] { "01", "1__2", "1_", "+0x1", "0b2", "0x", "1.", ".5", "1e", "1 2",
-            "[1,,2]", "[1 2]", "[1,", "\"\\q\"", "\"\\uD800\"", "\"\\U00110000\"", "{a=1,}", "{a=1,a=2}", "{a=}", "{a.b=1}" })
+            "[1,,2]", "[1 2]", "[1,", "\"\\q\"", "\"\\uD800\"", "\"\\U00110000\"", "{a=1,}", "{a=1,a=2}", "{a=}", "{a.b=1,a=2}" })
             check(Structure("mode=" + invalid, false).Coverage == "PartialCoverage",
                 "Invalid or unsupported TOML scalar is never treated as complete: " + invalid);
         check(Structure("mode=" + new string('[', 18) + "0" + new string(']', 18), false).Coverage == "PartialCoverage",
@@ -118,6 +118,22 @@ internal static class ConfigurationScaleTests
             check(Structure("mode=" + temporal, false).Coverage == "PartialCoverage", "TOML invalid temporal literal.");
         check(Structure("mode=\"\"\"sample\"\"\"", false).Coverage == "PartialCoverage",
             "Multiline TOML string syntax is not interpreted as a simple scalar.");
+        check(Structure("a.b=1\na.c=2\n\"a.b\"=3\n'quoted key'=4\n\"\"=5", false).Coverage == "Evaluated",
+            "Dotted paths, literal dots in quoted keys, quoted spaces and empty quoted keys remain distinct.");
+        check(Structure("[a.b]\nx=1\n[a]\ny=2", false).Coverage == "Evaluated",
+            "An implicit parent table may receive its explicit header later.");
+        check(Structure("[\"a.b\"]\nx=1\n[a.b]\nx=2", false).Coverage == "Evaluated",
+            "Quoted dots in headers are not path delimiters.");
+        check(Structure("mode={a.b=1,a.c=2,'a.b'=3}", false).Coverage == "Evaluated",
+            "Inline table paths use the same normalized identity rules.");
+        foreach (string conflict in new[] { "a=1\na.b=2", "a.b=1\na=2", "a.b=1\n[a]", "a=1\n[a.b]",
+            "[a]\nx=1\n[a]", "name=1\n\"name\"=2", "name=1\n\"n\\u0061me\"=2", "[a]\nx=1\n['a']",
+            "mode={a.b=1,a.b=2}", "mode={a=1,a.b=2}" })
+            check(Structure(conflict, false).Coverage == "PartialCoverage", "TOML conflicting namespace is not complete.");
+        check(Structure("a..b=1", false).Coverage == "PartialCoverage" &&
+            Structure("\"bad\\q\"=1", false).Coverage == "PartialCoverage" &&
+            Structure("[[a]]\nx=1", false).Coverage == "PartialCoverage",
+            "Invalid keys and unsupported arrays of tables remain explicitly partial.");
         var yaml = Structure("one:\n  mode: true\ntwo:\n  mode: false", true);
         check(yaml.Coverage == "Evaluated" && yaml.Findings.Any(f => f.Id == "T09" && f.Outcome == "InferredFromStructure"),
             "YAML indentation creates independent mapping scopes.");
