@@ -2,8 +2,9 @@
 
 This is a projection of supplied package-list evidence, not a confirmed
 binary SBOM, dependency graph, completeness claim, or signed attestation.
-Version 2 accepts independently supplied per-package license coverage; version 1
-remains compatible and does not invent license evidence.
+Version 2 accepts independently supplied per-package license coverage; version 3
+adds explicitly supplied, bounded graph edges and conflicting-license coverage.
+Version 1 remains compatible and does not invent license evidence.
 """
 
 import argparse
@@ -36,10 +37,16 @@ SUPPORTED_LICENSE_IDS = frozenset({
 LICENSE_STATES = frozenset({"declared", "missing", "not-collected", "access-denied", "unsupported"})
 
 
-def apply_license_evidence(component, evidence):
+MAX_GRAPH_COMPONENTS = 512
+MAX_GRAPH_EDGES = 2048
+EDGE_SOURCES = frozenset({"declared", "observed", "both"})
+
+
+def apply_license_evidence(component, evidence, allow_conflict=False):
     check_object(evidence, ("status",), ("id",))
     status = evidence["status"]
-    if not isinstance(status, str) or status not in LICENSE_STATES:
+    if not isinstance(status, str) or (status not in LICENSE_STATES and
+                                       not (allow_conflict and status == "conflicting")):
         raise ValueError("Invalid license coverage")
     if status == "declared":
         license_id = evidence.get("id")
@@ -68,19 +75,23 @@ def require_candidate_version(version):
 
 def component_evidence(inventory, candidate_version):
     require_candidate_version(candidate_version)
-    check_object(inventory, ("schema_version", "packages"))
+    check_object(inventory, ("schema_version", "packages"), ("edges",))
     schema = inventory["schema_version"]
-    if type(schema) is not int or schema not in (1, 2):
+    if type(schema) is not int or schema not in (1, 2, 3):
         raise ValueError("Unsupported inventory version")
+    if ("edges" in inventory) != (schema == 3):
+        raise ValueError("Explicit graph edges require inventory profile 3")
     packages = inventory["packages"]
-    if not isinstance(packages, list) or len(packages) > MAX_PACKAGE_ENTRIES:
+    limit = MAX_GRAPH_COMPONENTS if schema == 3 else MAX_PACKAGE_ENTRIES
+    if not isinstance(packages, list) or len(packages) > limit:
         raise ValueError("Invalid inventory size")
 
     components = {}
-    license_counts = dict.fromkeys(sorted(LICENSE_STATES), 0)
+    states = LICENSE_STATES | {"conflicting"} if schema == 3 else LICENSE_STATES
+    license_counts = dict.fromkeys(sorted(states), 0)
     for package in packages:
         required = ("id", "version", "relationships")
-        if schema == 2:
+        if schema >= 2:
             required += ("license",)
         check_object(package, required)
         package_id, version = package_identity({
@@ -102,13 +113,13 @@ def component_evidence(inventory, candidate_version):
             "bom-ref": purl, "purl": purl,
             "properties": [{"name": "emi:nuget:relationship", "value": ",".join(sorted(relationships))}],
         }
-        if schema == 2:
+        if schema >= 2:
             component = components[purl]
             component["properties"].append({
                 "name": "emi:nuget:relationship-source",
                 "value": "supplied-aggregate-package-labels;edges-not-established",
             })
-            status = apply_license_evidence(component, package["license"])
+            status = apply_license_evidence(component, package["license"], allow_conflict=schema == 3)
             license_counts[status] += 1
 
     # CycloneDX v1.6: https://cyclonedx.org/docs/1.6/json/
@@ -128,12 +139,48 @@ def component_evidence(inventory, candidate_version):
         "components": [components[purl] for purl in sorted(components)],
         "compositions": [{"aggregate": "unknown", "assemblies": [ROOT_COMPONENT]}],
     }
-    if schema == 2:
+    if schema >= 2:
         result["metadata"]["properties"].extend(
             {"name": f"emi:license:{status}-count", "value": str(count)}
             for status, count in license_counts.items()
         )
+    if schema == 3:
+        add_explicit_graph(result, inventory["edges"], components)
     return result
+
+
+def add_explicit_graph(result, edges, components):
+    if not isinstance(edges, list) or len(edges) > MAX_GRAPH_EDGES:
+        raise ValueError("Invalid graph size")
+    graph = {}
+    provenance = {}
+    for edge in edges:
+        check_object(edge, ("from", "to", "source"))
+        parent, child, source = edge["from"], edge["to"], edge["source"]
+        if (not all(isinstance(value, str) for value in (parent, child, source)) or
+                (parent != ROOT_COMPONENT and parent not in components) or
+                child not in components or parent == child or source not in EDGE_SOURCES):
+            raise ValueError("Invalid or dangling dependency edge")
+        pair = (parent, child)
+        if pair in provenance:
+            raise ValueError("Duplicate dependency edge")
+        provenance[pair] = source
+        graph.setdefault(parent, []).append(child)
+
+    properties = result["metadata"]["properties"]
+    properties[1]["value"] = "supplied-partial-graph;binary-not-verified"
+    properties.extend([
+        {"name": "emi:evidence:profile", "value": "3"},
+        {"name": "emi:dependency:coverage", "value": "supplied-only;absence-unknown"},
+        {"name": "emi:dependency:edge-count", "value": str(len(provenance))},
+    ])
+    for (parent, child), source in sorted(provenance.items()):
+        properties.append({"name": "emi:dependency:edge", "value": "|".join((source, parent, child))})
+    # Omit unknown leaf relationships, rather than asserting an empty dependency list.
+    result["dependencies"] = [
+        {"ref": parent, "dependsOn": sorted(children)}
+        for parent, children in sorted(graph.items())
+    ]
 
 
 def main():
