@@ -315,7 +315,7 @@ public static class ConfigurationInference
     internal static InferenceResult CheckStructuredTextFile(ReadOnlyMemory<byte> bytes, bool yaml, bool projectFile = false)
     {
         int limit = projectFile ? ExplicitTextSelectionLimits.MaximumProjectFileBytes : ExplicitTextSelectionLimits.MaximumFileBytes;
-        var primary = CheckWithBound(InferenceInput.Text, bytes, limit);
+        var primary = CheckWithBound(InferenceInput.Text, bytes, limit, hashCommentsOnly: true, hashRequiresBoundary: yaml);
         if (primary.Coverage != "Evaluated") return primary;
         var lines = DecodeText(bytes.Span).TrimStart('\uFEFF').ReplaceLineEndings("\n").Split('\n');
         var tables = new HashSet<string>(StringComparer.Ordinal);
@@ -372,7 +372,7 @@ public static class ConfigurationInference
 
         // Generic text matches are supplemental: nested or dialect-specific semantics are not established.
         var findings = primary.Findings.Where(f => f.Id is not ("T08" or "T09"))
-            .Select(f => f with { Outcome = "SupplementalEvidence" }).ToList();
+            .Select(f => f.Outcome == "Commented" ? f : f with { Outcome = "SupplementalEvidence" }).ToList();
         string format = yaml ? "YAML" : "TOML";
         if (first != 0 || duplicate != 0 || unsupported != 0)
         {
@@ -405,7 +405,7 @@ public static class ConfigurationInference
             int comment = value.IndexOf('#');
             if (comment >= 0)
             {
-                if (comment == 0 || !char.IsWhiteSpace(value[comment - 1])) return false;
+                if (comment == 0 || yaml && !char.IsWhiteSpace(value[comment - 1])) return false;
                 value = value[..comment].TrimEnd();
             }
             if (value.Length == 0 || value.Any(c => char.IsControl(c) || c is '[' or ']' or '{' or '}' or '|' or '>' or '&' or '*' or '!' or '"' or '\'' or '\\' or ':' or '=')) return false;
@@ -528,7 +528,8 @@ public static class ConfigurationInference
         return true;
     }
 
-    private static InferenceResult CheckWithBound(InferenceInput format, ReadOnlyMemory<byte> bytes, int maximumBytes)
+    private static InferenceResult CheckWithBound(InferenceInput format, ReadOnlyMemory<byte> bytes, int maximumBytes,
+        bool hashCommentsOnly = false, bool hashRequiresBoundary = true)
     {
         if (!Enum.IsDefined(format)) throw new ArgumentOutOfRangeException(nameof(format));
         var rules = Rules.Where(rule => rule.Criterion.Format == format).ToArray();
@@ -631,9 +632,9 @@ public static class ConfigurationInference
                     }
                     break;
                 case InferenceInput.Text:
-                    string[] lines = DecodeText(bytes.Span).ReplaceLineEndings("\n").Split('\n');
-                    if (lines.Length > MaximumLines) return Result("LimitExceeded");
-                    CheckTextComments(lines, RecordComment);
+                    string text = DecodeText(bytes.Span);
+                    if (!TrySplitTextLines(text, out string[] lines)) return Result("LimitExceeded");
+                    CheckTextComments(lines, RecordComment, hashCommentsOnly, hashRequiresBoundary);
                     review.ReadText(lines);
                     foreach (var rule in rules)
                     {
@@ -806,7 +807,25 @@ public static class ConfigurationInference
         return new UTF8Encoding(false, true).GetString(bytes);
     }
 
-    private static void CheckTextComments(string[] lines, Action<string, int> record)
+    // Count the same newline sequences as ReplaceLineEndings before allocating a line array.
+    // CRLF is one separator; the final empty line still counts toward the limit.
+    private static bool TrySplitTextLines(string text, out string[] lines)
+    {
+        lines = [];
+        int count = 1;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c is not ('\r' or '\n' or '\f' or '\u0085' or '\u2028' or '\u2029')) continue;
+            if (++count > MaximumLines) return false;
+            if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
+        }
+        lines = text.ReplaceLineEndings("\n").Split('\n');
+        return lines.Length <= MaximumLines;
+    }
+
+    private static void CheckTextComments(string[] lines, Action<string, int> record,
+        bool hashCommentsOnly = false, bool hashRequiresBoundary = true)
     {
         bool block = false;
         for (int i = 0; i < lines.Length; i++)
@@ -836,17 +855,17 @@ public static class ConfigurationInference
                 }
                 if (c is '"' or '\'') quote = c;
                 bool boundary = j == 0 || char.IsWhiteSpace(line[j - 1]);
-                if (boundary && c == '/' && j + 1 < line.Length && line[j + 1] == '*')
+                if (!hashCommentsOnly && boundary && c == '/' && j + 1 < line.Length && line[j + 1] == '*')
                 {
                     block = true;
                     j++;
                     continue;
                 }
                 bool slash = c == '/' && j + 1 < line.Length && line[j + 1] == '/';
-                if (boundary && (c is '#' or ';' || slash))
+                if (hashCommentsOnly ? c == '#' && (!hashRequiresBoundary || boundary) : boundary && (c is '#' or ';' || slash))
                 {
                     // W3C log headers are data for the existing format checks.
-                    if (j == 0 && c == '#' && (line.StartsWith("#Fields:", StringComparison.OrdinalIgnoreCase) ||
+                    if (!hashCommentsOnly && j == 0 && c == '#' && (line.StartsWith("#Fields:", StringComparison.OrdinalIgnoreCase) ||
                         line.StartsWith("#Version:", StringComparison.OrdinalIgnoreCase) ||
                         line.StartsWith("#Software:", StringComparison.OrdinalIgnoreCase))) active.Append(line);
                     else Inspect(line[(j + (slash ? 2 : 1))..], i + 1);
