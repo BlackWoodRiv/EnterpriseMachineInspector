@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [812c0ab3](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/812c0ab3ec546b16f1ca21a6655c373f786749a8).
+Evidence snapshot: **2026-12-12 UTC** at [8c99cd5a](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/8c99cd5a9b27d4714d786704eaeaec47f69127c4).
 
-**Implementation coverage: 200/232 criteria (86.2%).**
-Modules: 23 complete, 17 partial, 0 not started, out of 40.
+**Implementation coverage: 201/232 criteria (86.6%).**
+Modules: 24 complete, 16 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -27,7 +27,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 01 | [Execution context](#module-01) | 4/6 (66%) | Partial | Scoped Windows |
 | 02 | [Operating system](#module-02) | 5/7 (71%) | Partial | Scoped Windows |
 | 03 | [Hardware](#module-03) | 12/12 (100%) | Complete | Scoped Windows |
-| 04 | [Storage](#module-04) | 8/9 (88%) | Partial | Scoped Windows |
+| 04 | [Storage](#module-04) | 9/9 (100%) | Complete | Scoped Windows |
 | 05 | [Windows users and groups](#module-05) | 5/5 (100%) | Complete | Scoped Windows |
 | 06 | [Network infrastructure](#module-06) | 6/8 (75%) | Partial | Scoped Windows |
 | 07 | [Windows Firewall](#module-07) | 5/5 (100%) | Complete | Scoped Windows |
@@ -119,7 +119,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-04-MOUNT-INVENTORY-01): Discover mount-only and other supported volume types, with coverage by type.
 - Delivered (MOD-G04): Expose free bytes, GiB, and percentage separately; preserve missing and inconsistent capacity.
 - Delivered (WIN-04-POSTURE-02): Report applicable filesystem, online state and BitLocker metadata.
-- Open: Report bounded optional storage performance and existing snapshot metadata without creating snapshots.
+- Delivered (WIN-04-ACTIVITY-01): Report bounded optional storage performance and existing snapshot metadata without creating snapshots.
 
 ### Module 05
 
