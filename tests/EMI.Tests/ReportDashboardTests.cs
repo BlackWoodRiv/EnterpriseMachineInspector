@@ -294,7 +294,7 @@ internal static class ReportDashboardTests
                     "Nested project files survive a denied sibling and links are excluded.");
                 var capped = ProjectInspection.Select(project, (_, _, _) => new(Enumerable.Range(0, 65)
                     .Select(n => new WindowsDirectoryEntry($"file{n}.config", FileAttributes.Normal)).ToArray(), false), default);
-                check(capped.Files.Count == 64 && capped.Coverage == "PartialCoverage", "Discovery limits are explicit.");
+                check(capped.Files.Count == 65 && capped.Coverage == "CompletedWithinScope", "Eligible project discovery no longer stops at 64 files.");
                 try
                 {
                     ProjectInspection.Select(project, (_, _, _) => throw new InvalidOperationException(), new CancellationToken(true));
@@ -317,7 +317,11 @@ internal static class ReportDashboardTests
                 review.Files.Add(SettingsFile(@"d:/duplicate/APPSETTINGS.JSON", """{"DetailedErrors":false}"""));
                 review.Files.Add(SettingsFile(@"D:\Duplicate\appsettings.Production.json", """{"DetailedErrors":true}"""));
                 review.Files.Add(SettingsFile(@"D:\FixtureSibling\appsettings.Production.json", """{"DetailedErrors":true}"""));
+                for (int n = review.Files.Count; n < 65; n++)
+                    review.Files.Add(new($@"D:\Fixture\extra-{n}.txt", "Evaluated", []));
                 ReportWriter.Write(batch, reviewed, review);
+                check(File.Exists(Path.Combine(reviewed.FullName, "InspectedFiles", "file-065.json")) &&
+                    ReportValidator.Validate(reviewed).Valid, "Project reports beyond 64 files retain valid supplemental integrity.");
                 var htmlReview = File.ReadAllText(Path.Combine(reviewed.FullName, "index.html"));
                 var summary = File.ReadAllText(Path.Combine(reviewed.FullName, "InspectedFiles", "file-001.json"));
                 check(htmlReview.Contains("A&amp;B.json") && htmlReview.Contains("Return generic errors") &&
