@@ -30,7 +30,8 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 ## Active reservations
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
-|---|---|---|---|---|
+|---|---|---|---|
+| FIX-08-PORTABLE-BUILD-01 | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/ScopedSoftwareInventoryCollector.cs, tests/EMI.Tests/Collectors/08/WindowsSoftwareTests.cs; shared: DEVELOPMENT-STATUS.md | Other modules may proceed. |---|
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| FIX-08-PORTABLE-BUILD-01 | In progress | Fix CI CS8602 in portable marker validation; test null and bounded count handling | Hosted portable build failed at 467716af. |
 | WIN-29-DOCKER-LOCAL-01 | Implemented (criteria 29.1–29.2; partial 29.3; CI pending) | Explicit Windows local Docker pipe version, daemon coverage, container/image inventory, bounded port/mount/usage and engine-default logging metadata | Six synthetic assertions and CLI preview/denial checks. No inspect, environment, remote endpoint or workload actions. Per-container logging overrides remain open; Windows/Docker runtime unrun. |
 | WIN-22-POSTURE-NATIVE-01 | Implemented (criteria 22.2–22.4; CI pending) | Explicit local Defender, TPM, OS-volume BitLocker, VBS and separate policy declarations with bounded singleton source and unsupported/denied/ambiguous distinctions | Ten portable assertions plus CLI consent/preview checks. No remediation, keys, remote queries or third-party assessment. Windows acceptance unrun; module 22 implementation 4/4. |
 | WIN-27-WINRM-LOCAL-01 | Implemented (criterion 27.3; CI pending) | Explicit local WSMan listener/auth declarations and built-in remote-management role presence, bounded XML and independent source coverage | Nine portable assertions plus CLI consent/preview checks. No remote connection, member enumeration or service changes; Windows acceptance unrun. Module 27 implementation 4/4. |
