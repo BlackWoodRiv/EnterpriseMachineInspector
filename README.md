@@ -41,6 +41,14 @@ Open an interactive terminal in the published directory. The compact menu groups
 
 Menu and CLI scans default to a private `EMI-<scan-id>` folder beside the executable, independent of the working directory. If this location is read-only, run `emi scan --profile full --output D:\Reports` with an existing writable directory on a fixed local drive. A scan creates a new report directory and prints its path. Exit code **1** means partial coverage and can accompany a successfully written report. Use `.\emi.exe --help` for current commands and profiles.
 
+For an explicitly supplied single-target NuGet lock artifact, the portable CLI can export a bounded CycloneDX 1.6 component and dependency document:
+
+```powershell
+Get-Content -Raw .\packages.lock.json | .\emi.exe export-sbom --candidate-version 0.1.0 --nuget-lock-stdin
+```
+
+This command writes JSON to stdout, does not scan the machine, and does not discover licenses. See [component evidence](docs/component-evidence.md) for limits and independent schema verification.
+
 ## What EMI covers today
 
 | Area | Examples in the current build | Important limits |
