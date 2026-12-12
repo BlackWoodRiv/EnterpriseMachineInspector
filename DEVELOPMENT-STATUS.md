@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| PROC-10-LOCAL-IDENTITY-01 | Jarvis | 2026-12-12 18:54 | Module 10 exact process adapter, CLI, portable tests and docs | Query-only single PID/start pair; no executable, memory, or raw owner identifiers |
 
 
 
