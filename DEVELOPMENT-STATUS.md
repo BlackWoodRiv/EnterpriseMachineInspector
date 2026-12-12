@@ -57,7 +57,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 
 
-| APP-16K | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; shared: DEVELOPMENT-STATUS.md | Owner-directed handoff from Dot; other modules may proceed. |
+| APP-16K | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs, tests/EMI.LogEvidence.Fixtures/ManifestCases.cs, tests/EMI.LogEvidence.Fixtures/Program.cs; tests/EMI.Tests/Analysis/LogSourceManifestTests.cs, tests/EMI.Tests/Program.cs; shared: DEVELOPMENT-STATUS.md and test entry point | Owner-directed handoff from Dot; other modules may proceed. |
 
 
 
