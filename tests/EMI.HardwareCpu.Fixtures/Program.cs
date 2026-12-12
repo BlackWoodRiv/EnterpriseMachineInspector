@@ -42,6 +42,32 @@ Check(invalid.Status == RunStatus.Partial && Field(invalid, "socketCoverage").Va
     Field(invalid, "capacityTotal", "hardware.cpu.cache.L2").Value is null &&
     Field(invalid, "invalidClockEvidenceCount").Value is 1,
     "Conflicting topology, missing cache capacity and future clock observations cannot become totals.");
+const string measuredEntity = "hardware.cpu.clock.ObservedSample";
+const string nominalEntity = "hardware.cpu.clock.DeclaredNominal";
+Check(Field(invalid, "clockCoverage", measuredEntity).Value is "Invalid" &&
+    Field(invalid, "rejectedSampleCount", measuredEntity).Value is 1 &&
+    Field(invalid, "sampleCount", measuredEntity).Value is null &&
+    Field(invalid, "clockCoverage", nominalEntity).Value is "Observed",
+    "Rejected measured evidence is not unavailable evidence and cannot invalidate the independent nominal sample.");
+var bounded = HardwareCpuEvidenceReport.Project(Coverage.Complete, [first], Coverage.Complete, [cache],
+    [nominal, low, boost, low with { EvidenceAt = now.AddMinutes(-2) }], now, now.AddMinutes(-1));
+Check(bounded.Status == RunStatus.Partial &&
+    Field(bounded, "clockCoverage", measuredEntity).Value is "Partial" &&
+    Field(bounded, "rejectedSampleCount", measuredEntity).Value is 1 &&
+    Field(bounded, "sampleCount", measuredEntity).Value is 2 &&
+    Field(bounded, "minimumFrequency", measuredEntity).Value is 1200m,
+    "A stale sample is excluded while accepted measured samples remain available.");
+Check(Field(bounded, "firstEvidenceUtc", measuredEntity).Value is DateTimeOffset earliest &&
+    earliest == low.EvidenceAt && earliest.Offset == TimeSpan.Zero &&
+    Field(bounded, "firstEvidenceUtc", nominalEntity).Value is DateTimeOffset boundary &&
+    boundary == now.AddMinutes(-1) && boundary.Offset == TimeSpan.Zero,
+    "The earliest accepted sample is normalized to UTC, including the exact approved boundary.");
+var noClocks = HardwareCpuEvidenceReport.Project(Coverage.Complete, [first], Coverage.Complete, [cache], null, now);
+Check(Field(noClocks, "rejectedSampleCount", measuredEntity).Value is null &&
+    Field(noClocks, "firstEvidenceUtc", measuredEntity).Value is null &&
+    Field(noClocks, "clockCoverage", measuredEntity).Value is "Unavailable",
+    "No supplied clock source does not establish an observed rejection count or sampling interval.");
+
 var emptyCache = Make([first], [], [nominal, low]);
 Check(emptyCache.Status == RunStatus.Partial && Field(emptyCache, "cacheCoverage").Value is "Partial" &&
     Field(emptyCache, "physicalCoreCount").Value is 4 &&

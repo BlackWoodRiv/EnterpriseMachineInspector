@@ -107,10 +107,16 @@ public static class HardwareCpuEvidenceReport
         {
             var samples = validClocks.Where(row => row.Kind == kind).ToArray();
             string tag = "hardware.cpu.clock." + kind;
-            Add(tag, "clockCoverage", clockSourceCoverage != "Supplied" ? clockSourceCoverage : samples.Length == 0 ? "Unavailable" : "Observed", clockSource);
+            int rejected = clocks.Count(row => row.Kind == kind && !ValidClock(row));
+            string kindCoverage = clockSourceCoverage != "Supplied" ? clockSourceCoverage :
+                rejected > 0 ? samples.Length > 0 ? "Partial" : "Invalid" :
+                samples.Length == 0 ? "Unavailable" : "Observed";
+            Add(tag, "clockCoverage", kindCoverage, clockSource);
             Add(tag, "sampleCount", samples.Length == 0 ? null : samples.Length, clockSource, "count");
+            Add(tag, "rejectedSampleCount", clockSourceCoverage == "Supplied" ? rejected : null, clockSource, "count");
             Add(tag, "minimumFrequency", samples.Length == 0 ? null : samples.Min(row => row.Megahertz), clockSource, "MHz");
             Add(tag, "maximumFrequency", samples.Length == 0 ? null : samples.Max(row => row.Megahertz), clockSource, "MHz");
+            Add(tag, "firstEvidenceUtc", samples.Length == 0 ? null : samples.Min(row => row.EvidenceAt).ToUniversalTime(), clockSource);
             Add(tag, "lastEvidenceUtc", samples.Length == 0 ? null : samples.Max(row => row.EvidenceAt).ToUniversalTime(), clockSource);
         }
 
