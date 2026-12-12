@@ -57,8 +57,8 @@ internal static class ModuleProgressCriteria21To40
             new("Report WSL distribution metadata within the approved scope without starting guests", "WIN-28-WSL-REGISTRATION-01")),
 
         new("29", ModulePlatformValidation.NotVerified,
-            new("Report the explicitly authorized local container engine version and daemon access limitations"),
-            new("Inventory approved container and image identity metadata and state"),
+            new("Report the explicitly authorized local container engine version and daemon access limitations", "WIN-29-DOCKER-LOCAL-01"),
+            new("Inventory approved container and image identity metadata and state", "WIN-29-DOCKER-LOCAL-01"),
             new("Report approved ports, mounts, resource limits or usage, and logging-driver metadata"),
             new("Verify unsupported or denied engine access is explicit and no secret environment values or actions are used", "MOD-G58")),
 

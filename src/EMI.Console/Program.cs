@@ -39,6 +39,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 18 --confirm-application-events --event-level 1|2|3|4|5 [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 26 --confirm-driver-packages [--present-devices [--include-device-identifiers]] [--include-driver-signers] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 02 --confirm-os-posture [--os-recovery-config enabled|disabled] [--os-recovery-availability available|unavailable] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 29 --confirm-local-docker [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 22 --confirm-platform-posture [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 27 --confirm-winrm-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 08 --confirm-windows-features [--output EXISTING_LOCAL_DIRECTORY]
@@ -193,7 +194,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool applicationEvents = false;
     int eventLevel = 0;
     bool confirmDriverPackages = false, presentDevices = false, includeDeviceIdentifiers = false, includeDriverSigners = false;
-    bool confirmWindowsFeatures = false, confirmWinRmMetadata = false, confirmPlatformPosture = false;
+    bool confirmWindowsFeatures = false, confirmWinRmMetadata = false, confirmPlatformPosture = false, confirmLocalDocker = false;
     bool? osRecoveryConfigured = null;
     RecoveryAvailability? osRecoveryAvailability = null;
     WindowsClientChannel? osServicingChannel = null;
@@ -305,6 +306,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--confirm-driver-packages" when command == "scan" && !confirmDriverPackages:
                 confirmDriverPackages = true;
                 break;
+            case "--confirm-local-docker" when command == "scan" && !confirmLocalDocker:
+                confirmLocalDocker = true;
+                break;
             case "--confirm-platform-posture" when command == "scan" && !confirmPlatformPosture:
                 confirmPlatformPosture = true;
                 break;
@@ -373,6 +377,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     if (includeDeviceIdentifiers && !presentDevices) return InvalidArguments();
     if (includeDriverSigners && !confirmDriverPackages) return InvalidArguments();
     if (confirmDriverPackages && (modules is not ["26"] || profile is not null))
+        return InvalidArguments();
+    if (confirmLocalDocker && (modules is not ["29"] || profile is not null))
         return InvalidArguments();
     if (confirmPlatformPosture && (modules is not ["22"] || profile is not null))
         return InvalidArguments();
@@ -494,6 +500,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             {
                 descriptor.Id, descriptor.Name, descriptor.Version,
                 availability = registered is not null || applicationEvents || iisFolders.Count > 0 ||
+                    module.Id == "29" && confirmLocalDocker && OperatingSystem.IsWindows() ||
                     module.Id == "19" && (dataRoots.Count > 0 || selectedFiles.Count > 0) ? "Partial" : "NotSupported"
             };
         });
@@ -526,6 +533,17 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                     presentDevices, deviceIdentifiers = includeDeviceIdentifiers,
                     signerMetadata = includeDriverSigners, signerMaximumRows = WindowsDriverCollector.NativeSignerRowLimit,
                     maximumRows = WindowsDriverCollector.InstalledRowLimit, binaryReads = false }
+            }, ReportWriter.Json));
+        }
+        else if (confirmLocalDocker)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                modules = availability,
+                localDocker = new { approved = true, localOnly = true, readOnly = true,
+                    maximumRows = ApprovedDockerInventoryCollector.MaximumRows,
+                    maximumStats = ApprovedDockerInventoryCollector.MaximumStats,
+                    inspect = false, workloadActions = false }
             }, ReportWriter.Json));
         }
         else if (confirmPlatformPosture)
@@ -602,6 +620,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             registry = new CollectorRegistry([new ApprovedApplicationEvents(eventLevel, DateTimeOffset.UtcNow)]);
         if (confirmDriverPackages)
             registry = new CollectorRegistry([new WindowsDriverCollector(DateTimeOffset.UtcNow, presentDevices, includeDeviceIdentifiers, includeDriverSigners)]);
+        if (confirmLocalDocker)
+            registry = new CollectorRegistry([new ApprovedDockerInventoryCollector(DateTimeOffset.UtcNow)]);
         if (confirmPlatformPosture)
             registry = new CollectorRegistry([new ApprovedPlatformPostureCollector(DateTimeOffset.UtcNow)]);
         if (confirmWinRmMetadata)

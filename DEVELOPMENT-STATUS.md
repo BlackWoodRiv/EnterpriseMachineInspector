@@ -6,7 +6,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 CI passed. Module 03.10 CI passed. Module 04.6 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
 
-The [generated project status](docs/project-status.md) records **216/232 criteria (93.1%)**, **31/40 complete modules** and **16 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+The [generated project status](docs/project-status.md) records **218/232 criteria (94.0%)**, **31/40 complete modules** and **14 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
 - [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.
@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-29-DOCKER-LOCAL-01 | Jarvis | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/29/ApprovedDockerInventoryCollector.cs, tests/EMI.Tests/Analysis/LocalContainerEngineEvidenceTests.cs; shared: CLI Program.cs, ConsoleMenuSmoke.py, ledger 21–40, docs/project-status.md, README.md, DEVELOPMENT-STATUS.md | Other modules may proceed outside shared paths. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-29-DOCKER-LOCAL-01 | In progress | Approved local Docker named-pipe version, container/image inventory and bounded operational metadata | Native acceptance separate. |
+| WIN-29-DOCKER-LOCAL-01 | Implemented (criteria 29.1–29.2; partial 29.3; CI pending) | Explicit Windows local Docker pipe version, daemon coverage, container/image inventory, bounded port/mount/usage and engine-default logging metadata | Six synthetic assertions and CLI preview/denial checks. No inspect, environment, remote endpoint or workload actions. Per-container logging overrides remain open; Windows/Docker runtime unrun. |
 | WIN-22-POSTURE-NATIVE-01 | Implemented (criteria 22.2–22.4; CI pending) | Explicit local Defender, TPM, OS-volume BitLocker, VBS and separate policy declarations with bounded singleton source and unsupported/denied/ambiguous distinctions | Ten portable assertions plus CLI consent/preview checks. No remediation, keys, remote queries or third-party assessment. Windows acceptance unrun; module 22 implementation 4/4. |
 | WIN-27-WINRM-LOCAL-01 | Implemented (criterion 27.3; CI pending) | Explicit local WSMan listener/auth declarations and built-in remote-management role presence, bounded XML and independent source coverage | Nine portable assertions plus CLI consent/preview checks. No remote connection, member enumeration or service changes; Windows acceptance unrun. Module 27 implementation 4/4. |
 | WIN-26-SIGNER-NATIVE-01 | Implemented (criterion 26.4; CI pending) | Explicit local WMI signer, reported signed state and INF package metadata with bounded independent coverage and no driver modification | Eight portable assertions plus CLI consent/preview checks. No independent binary trust claim. Windows acceptance unrun. Module 26 implementation 4/4. |
@@ -1977,3 +1976,7 @@ Implemented criterion 27.3 via explicit local-only WSMan listener and service au
 ### WIN-22-POSTURE-NATIVE-01 delivery (2026-12-12)
 
 Implemented criteria 22.2–22.4 with explicitly approved local read-only Defender WMI metadata, TPM initial-state flags, OS-volume BitLocker provider snapshot, VBS state and independent local policy declarations. Fixed property allowlists, singleton bounds, approval expiry, CLI preview/denial and ten synthetic assertions added. No recovery material, remote targets, remediation, provider methods, or effective third-party protection claim. Local .NET and Windows execution unrun per owner direction; hosted CI pending. Module 22 implementation 4/4. Reservation released.
+
+### WIN-29-DOCKER-LOCAL-01 delivery (2026-12-12)
+
+Implemented explicitly approved Windows Docker engine read-only named-pipe API version/access and container/image identity and state. Added bounded numeric port and mount-type metadata, sampled resource usage and engine-default logging. Six synthetic assertions and CLI preview/denial tests added. Per-container logging overrides remain open (29.3); no inspect, environment values, workload logs, remote endpoint or actions. Local .NET and Windows/Docker execution unrun per owner direction; hosted CI pending. Module 29 implementation 3/4. Reservation released.

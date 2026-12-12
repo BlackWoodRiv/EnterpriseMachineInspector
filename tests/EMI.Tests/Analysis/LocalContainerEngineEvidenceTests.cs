@@ -1,11 +1,14 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using EMI.Application.Analysis;
+using EMI.Infrastructure.Windows.Collectors;
+using EMI.Domain;
 
 internal static class LocalContainerEngineEvidenceTests
 {
     internal static void Run(Action<bool, string> check)
     {
+        CheckNativeDockerAsync(check).GetAwaiter().GetResult();
         var id = Guid.Parse("247a0feb-42f3-4848-bccf-92397390d34b");
         var otherId = Guid.Parse("956e3194-b535-4029-a724-d5d37b049f6c");
         const LocalContainerEngine podman = LocalContainerEngine.Podman;
@@ -53,6 +56,69 @@ internal static class LocalContainerEngineEvidenceTests
             Rejected(() => LocalContainerEngineEvidence.Summarize(scope, version with { Coverage = EngineVersionCoverage.AccessDenied })) &&
             Rejected(() => LocalContainerEngineEvidence.Summarize(scope with { AuthorizationScopeId = Guid.Empty })),
             "Different scopes, engines and contradictory evidence are rejected instead of merged");
+    }
+
+    private static async Task CheckNativeDockerAsync(Action<bool, string> check)
+    {
+        string id = new('a', 64), image = "sha256:" + new string('b', 64);
+        var now = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var clock = new DockerFixtureClock(now);
+        var calls = new List<string>();
+        Task<ApprovedDockerInventoryCollector.Reply> Read(string path, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            calls.Add(path);
+            object? payload = path switch
+            {
+                "/version" => new { Version = "27.5.1" },
+                "/containers/json?all=1" => new[] { new { Id = id, State = "running", ImageID = image,
+                    Ports = new[] { new { PrivatePort = 8080, PublicPort = 8081, Type = "tcp", IP = "EMI_PRIVATE_IP" } },
+                    Mounts = new[] { new { Type = "bind", RW = false, Source = "EMI_PRIVATE_PATH" } } } },
+                "/images/json?all=1" => new[] { new { Id = image, Size = 123L } },
+                "/info" => new { LoggingDriver = "json-file" },
+                _ => new { memory_stats = new { usage = 12L, limit = 100L }, cpu_stats = new { cpu_usage = new { total_usage = 3L } } }
+            };
+            return Task.FromResult(new ApprovedDockerInventoryCollector.Reply("Observed", JsonSerializer.SerializeToElement(payload)));
+        }
+        var collector = new ApprovedDockerInventoryCollector(now, clock, Read, () => true);
+        var result = await collector.CollectAsync(default);
+        check(result.Observations.Any(r => r is { Field: "engineVersion", Value: "27.5.1" }) &&
+            result.Observations.Any(r => r.Field == "containerId" && Equals(r.Value, id)) &&
+            result.Observations.Any(r => r.Field == "imageId" && Equals(r.Value, image)),
+            "Authorized engine, container and image identity metadata is projected");
+        check(result.Observations.Any(r => r is { Field: "publishedPort", Value: 8081L }) &&
+            result.Observations.Any(r => r is { Field: "mountType", Value: "bind" }) &&
+            result.Observations.Any(r => r is { Field: "memoryUsageBytes", Value: 12L }) &&
+            result.Observations.Any(r => r is { Field: "defaultLoggingDriver", Value: "JsonFile" }),
+            "Bounded port, mount, usage and engine-default logging metadata is independent");
+        check(result.Observations.All(r => r.Classification == DataClassification.Restricted &&
+              r.Value is not ("EMI_PRIVATE_IP" or "EMI_PRIVATE_PATH")) &&
+            calls.All(ApprovedDockerInventoryCollector.AllowedRequest) &&
+            !ApprovedDockerInventoryCollector.AllowedRequest("/containers/" + id + "/json") &&
+            !ApprovedDockerInventoryCollector.AllowedRequest("/containers/" + id + "/logs"),
+            "No endpoint address, mount path, inspect or logs are used");
+        var denied = await new ApprovedDockerInventoryCollector(now, clock,
+            (path, token) => path == "/version" ? Task.FromResult(new ApprovedDockerInventoryCollector.Reply("NotAccessible"))
+                : Read(path, token), () => true).CollectAsync(default);
+        check(denied.Observations.Any(r => r is { Field: "daemonAccessCoverage", Value: "NotAccessible" }) &&
+            denied.Observations.Any(r => r.Field == "imageId"), "Denied version does not erase independent inventory");
+        var oversized = await new ApprovedDockerInventoryCollector(now, clock,
+            (path, token) => path == "/containers/json?all=1"
+                ? Task.FromResult(new ApprovedDockerInventoryCollector.Reply("Observed",
+                    JsonSerializer.SerializeToElement(Enumerable.Repeat(new { Id = id }, 257))))
+                : Read(path, token), () => true).CollectAsync(default);
+        check(oversized.Observations.Any(r => r is { Entity: "container.inventory", Field: "sourceCoverage", Value: "LimitExceeded" }) &&
+            oversized.Observations.All(r => r.Field != "containerId"), "Oversized inventory fails closed");
+        int before = calls.Count;
+        clock.Utc = now.AddMinutes(2);
+        check((await collector.CollectAsync(default)).Status == RunStatus.Skipped && calls.Count == before,
+            "Expired approval invokes no local daemon request");
+    }
+
+    private sealed class DockerFixtureClock(DateTimeOffset utc) : TimeProvider
+    {
+        public DateTimeOffset Utc { get; set; } = utc;
+        public override DateTimeOffset GetUtcNow() => Utc;
     }
 
     private static bool Rejected(Action operation)

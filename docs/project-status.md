@@ -1,8 +1,8 @@
 # Project status
 
-Ledger snapshot **2026-12-12 UTC** · SHA-256 `f76add15f5b423cc1a63cc692dd24974f85886b83f636c6a796ee96aa4b50b14`
+Ledger snapshot **2026-12-12 UTC** · SHA-256 `4b5394e136f6f5ab107248252e6ef83148f535adcb505bef2901295832d8cc7e`
 
-**Implementation coverage: 216/232 criteria (93.1%).**
+**Implementation coverage: 218/232 criteria (94.0%).**
 Modules: 31 complete, 9 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
@@ -52,7 +52,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 26 | [Drivers](#module-26) | 4/4 (100%) | Complete | Scoped Windows |
 | 27 | [Remote access](#module-27) | 4/4 (100%) | Complete | Scoped Windows |
 | 28 | [Virtualization](#module-28) | 4/4 (100%) | Complete | Scoped Windows |
-| 29 | [Containers](#module-29) | 1/4 (25%) | Partial | Not verified |
+| 29 | [Containers](#module-29) | 3/4 (75%) | Partial | Not verified |
 | 30 | [Backup](#module-30) | 4/4 (100%) | Complete | Scoped Windows |
 | 31 | [Environment](#module-31) | 7/7 (100%) | Complete | Scoped Windows |
 | 32 | [Application health](#module-32) | 5/5 (100%) | Complete | Portable fixtures |
@@ -385,8 +385,8 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 **Containers** · Not verified
 
-- Open: Report the explicitly authorized local container engine version and daemon access limitations
-- Open: Inventory approved container and image identity metadata and state
+- Delivered (WIN-29-DOCKER-LOCAL-01): Report the explicitly authorized local container engine version and daemon access limitations
+- Delivered (WIN-29-DOCKER-LOCAL-01): Inventory approved container and image identity metadata and state
 - Open: Report approved ports, mounts, resource limits or usage, and logging-driver metadata
 - Delivered (MOD-G58): Verify unsupported or denied engine access is explicit and no secret environment values or actions are used
 

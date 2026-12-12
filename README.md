@@ -12,7 +12,7 @@ For release decisions, use the [current evidence and open gates](docs/release-ve
 
 ## Development snapshot
 
-**216 of 232 plan criteria (93.1%)** have implementation evidence, and **31 of 40 modules** meet their implementation rubric. **16 criteria remain open.** See the [generated per-module status](docs/project-status.md) for what is complete; scoped Windows CI does not establish full production support.
+**218 of 232 plan criteria (94.0%)** have implementation evidence, and **31 of 40 modules** meet their implementation rubric. **14 criteria remain open.** See the [generated per-module status](docs/project-status.md) for what is complete; scoped Windows CI does not establish full production support.
 
 - **IIS:** approved physical folders and explicitly selected neighbors can produce bounded, read-only metadata reports. Supplied topology can narrow the approved list. Separate opt-in content checks apply to `web.config` and `appsettings.json` only. [Metadata fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48527543042/job/149086129976) and [content fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48528228111/job/149088515483) passed on temporary Windows CI. Automatic discovery from installed IIS and authorized log-source discovery/correlation remain open.
 - **Data volumes:** opt-in [aggregate inventory](docs/data-volume-metadata-inventory.md) skips the Windows installation volume, does not open file contents, and reports when its depth or entry budget limits coverage. The [isolated Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48531411185/job/149099489998) passed on one disposable virtual disk; this is not acceptance on production data.
@@ -136,6 +136,17 @@ Use `emi scan --module 02 --confirm-os-posture --dry-run` to preview the explici
 ### Approved Windows optional-feature inventory
 
 `emi scan --module 08 --confirm-windows-features --dry-run` previews an explicit local read. Removing dry-run collects bounded counts of enabled, disabled, absent and unknown optional-feature states via Win32_OptionalFeature.InstallState, independently of uninstall registrations. A denied or incomplete source does not become an empty inventory. The cap is 8192 rows with a two-minute approval window and the scanner's cooperative module deadline. No feature descriptions, installation, changes, remote queries or other software sources are requested. Windows runtime acceptance is separate.
+
+### Local Docker inventory (module 29)
+
+Preview with `emi scan --module 29 --confirm-local-docker --dry-run`. Explicit module 29 approval
+enables read-only GET requests over the fixed local Windows Docker engine named pipe. It reports engine
+version/access, container and image IDs and state, bounded port numbers and mount types, sampled
+resource usage (up to 16 containers), and the engine-default logging driver. It does not retrieve
+container inspect data, environment variables, logs, mount paths or endpoint addresses, or invoke
+workload actions. No remote endpoint or executable discovery. Each request is limited to five seconds
+and 4 MiB; container/image sources are bounded to 256 rows. Unsupported engines and per-container
+logging overrides are not assessed. Windows/Docker runtime validation is separate.
 
 ### Platform security posture (module 22)
 

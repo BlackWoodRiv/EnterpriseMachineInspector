@@ -435,6 +435,17 @@ def main():
                     [*packages, packages[-1]]):
         assert subprocess.run([*command, *invalid, "--dry-run"], capture_output=True, timeout=10).returncode == 2
 
+    docker = ["scan", "--module", "29", "--confirm-local-docker"]
+    docker_plan = subprocess.run([*command, *docker, "--dry-run"], capture_output=True, text=True, timeout=10)
+    assert docker_plan.returncode == 0
+    docker_scope = json.loads(docker_plan.stdout)["localDocker"]
+    assert docker_scope["localOnly"] and docker_scope["readOnly"] and docker_scope["maximumRows"] == 256
+    assert docker_scope["maximumStats"] == 16 and not docker_scope["inspect"] and not docker_scope["workloadActions"]
+    for arguments in (["scan", "--module", "02", "--confirm-local-docker"],
+                      ["scan", "--profile", "full", "--confirm-local-docker"],
+                      [*docker, "--confirm-local-docker"]):
+        assert subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, timeout=10).returncode == 2
+
     platform_posture = ["scan", "--module", "22", "--confirm-platform-posture"]
     posture_plan = subprocess.run([*command, *platform_posture, "--dry-run"], capture_output=True, text=True, timeout=10)
     assert posture_plan.returncode == 0
