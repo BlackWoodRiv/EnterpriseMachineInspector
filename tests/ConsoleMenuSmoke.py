@@ -380,6 +380,18 @@ def main():
     plan = subprocess.check_output([*command, "plan", "--profile", "network"], text=True, timeout=10)
     assert [entry["id"] for entry in json.loads(plan)] == ["06", "07", "10", "24", "27"]
 
+    os_plan = subprocess.run([*command, "scan", "--module", "02", "--confirm-os-identity",
+                              "--os-servicing-channel", "ga", "--dry-run"], capture_output=True, text=True, timeout=10)
+    assert os_plan.returncode == 0
+    preview = json.loads(os_plan.stdout)
+    assert preview["modules"][0]["id"] == "02" and preview["osIdentity"]["declaredServicingChannel"] == "GeneralAvailability"
+    for arguments in (["scan", "--module", "02", "--os-servicing-channel", "ga"],
+                      ["scan", "--module", "01", "--confirm-os-identity"],
+                      ["scan", "--profile", "full", "--confirm-os-identity"],
+                      ["scan", "--module", "02", "--confirm-os-identity", "--os-servicing-channel", "invalid"]):
+        denied = subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, text=True, timeout=10)
+        assert denied.returncode == 2
+
     iis = ["scan", "--module", "11", "--iis-folder", r"C:\Sites\EMI_TEST_ROOT"]
     dry = subprocess.run([*command, *iis, "--iis-neighbor", r"C:\Sites\EMI_TEST_OTHER", "--dry-run"],
                          capture_output=True, text=True, timeout=10)

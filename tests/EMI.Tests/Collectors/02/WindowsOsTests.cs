@@ -13,6 +13,7 @@ internal static class WindowsOsTests
     {
         var now = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
         await CheckApprovedServicingAsync(check);
+        await CheckApprovedIdentityIntegrationAsync(check);
         CheckScopedSupplementalInventory(check);
         CheckApprovedRecoveryEvidence(check);
         await CheckScopedOsCollectorAsync(check);
@@ -721,6 +722,74 @@ internal static class WindowsOsTests
                 Equals(Read("registryInstallRecordAgreement").Value, expectedAgreement) &&
                 Read("registryInstallRecordAgreement").ValueStatus == (expectedAgreement is null ? "Unresolved" : "Present"),
                 "The installation registry records retain distinct values, precision and scope");
+        }
+    }
+
+    private static async Task CheckApprovedIdentityIntegrationAsync(Action<bool, string> check)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var clock = new OsFixtureClock(now);
+        var approval = new ApprovedSuppliedOsScope(Guid.NewGuid(), Guid.NewGuid(), now.AddMinutes(-1),
+            now.AddMinutes(1), [], false, IncludeDeviceJoin: true, IncludeServicing: true, IncludeActivation: true);
+        var baseline = new WindowsOsCollector(() => new(new Version(10, 0, 26100), Architecture.X64, 99, now, 2),
+            key => key switch
+            {
+                "DisplayVersion" => "24H2", "EditionID" => "Enterprise", "CurrentBuild" => "26100",
+                "InstallationType" => "Client", _ => null
+            });
+        var baselineResult = await baseline.CollectAsync(default);
+        baselineResult = baselineResult with
+        { Observations = baselineResult.Observations.Select(row => row with { ObservedAtUtc = now }).ToArray() };
+        var baselineFixture = new IdentityFixtureCollector("02", baselineResult);
+        var licensing = new IdentityFixtureCollector("37", new(RunStatus.Partial, "Fixture", [
+            new("windowsLicense.activation", "activationState", "Activated", "Fixture", now),
+            new("windowsLicense.licensing", "licenseChannel", "Retail", "Fixture", now),
+            new("windowsLicense", "unprojected", "EMI_PRIVATE_LICENSING", "Fixture", now)
+        ]));
+        int domainReads = 0;
+        (bool?, string) Domain(CancellationToken token) { token.ThrowIfCancellationRequested(); domainReads++; return (true, "Present"); }
+        var approved = new ApprovedOsIdentityCollector(baselineFixture, licensing, Domain, approval,
+            WindowsClientChannel.GeneralAvailability, clock);
+        var result = await new Scanner(new CollectorRegistry([approved]), clock)
+            .ScanAsync("fixture", "custom", [approved.Descriptor], default);
+        var rows = result.Runs.Single().Result.Observations;
+        check(rows.Any(row => row is { Field: "publishedEndOfUpdates", Value: "2027-10-12" }) &&
+            rows.Any(row => row is { Field: "domainJoined", Value: true }) &&
+            rows.Any(row => row is { Field: "cloudDeviceJoined", Value: null }) &&
+            rows.Any(row => row is { Field: "reportedActivationState", Value: "Activated" }) &&
+            rows.Any(row => row is { Field: "reportedLicenseChannel", Value: "Retail" }) &&
+            rows.All(row => row.Value is not "EMI_PRIVATE_LICENSING") && domainReads == 1 && licensing.Reads == 1,
+            "The selected OS scan composes baseline, published lifecycle, domain flag and safe activation data");
+        var expired = new ApprovedOsIdentityCollector(baselineFixture, licensing, Domain,
+            approval with { ExpiresAt = now }, WindowsClientChannel.GeneralAvailability, clock);
+        var refused = await expired.CollectAsync(default);
+        check(refused.Observations.Any(row => row.Field == "version") &&
+            refused.Observations.All(row => row.Field != "reportedActivationState") &&
+            domainReads == 1 && licensing.Reads == 1, "Expired approval preserves baseline without optional reads");
+        var unknown = new ApprovedOsIdentityCollector(baselineFixture, licensing,
+            _ => (null, "NotAccessible"), approval, WindowsClientChannel.Unknown, clock);
+        var partial = await unknown.CollectAsync(default);
+        check(partial.Observations.Any(row => row is { Field: "domainJoined", Value: null, ValueStatus: "NotAccessible" }) &&
+            partial.Observations.Any(row => row is { Field: "publishedServicingState", Value: "Unknown" }) &&
+            partial.Observations.Any(row => row is { Field: "reportedActivationState", Value: "Activated" }),
+            "Denied domain evidence and undeclared servicing channel do not erase activation");
+        check(WindowsDomainJoinEvidence.Interpret(0, 3) == (true, "Present") &&
+            WindowsDomainJoinEvidence.Interpret(0, 2) == (false, "Present") &&
+            WindowsDomainJoinEvidence.Interpret(0, 1) == (false, "Present") &&
+            WindowsDomainJoinEvidence.Interpret(0, 0) == (null, "Unresolved") &&
+            WindowsDomainJoinEvidence.Interpret(5, 3) == (null, "NotAccessible"),
+            "Native domain result codes do not confuse workgroup, domain, denial and unknown");
+    }
+
+    private sealed class IdentityFixtureCollector(string id, Collection result) : EMI.Abstractions.ICollector
+    {
+        public CollectorDescriptor Descriptor { get; } = new(id, "Fixture");
+        public int Reads { get; private set; }
+        public Task<Collection> CollectAsync(CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            Reads++;
+            return Task.FromResult(result);
         }
     }
 

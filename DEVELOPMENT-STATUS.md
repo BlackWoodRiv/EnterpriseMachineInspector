@@ -6,7 +6,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 CI passed. Module 03.10 CI passed. Module 04.6 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
 
-The [generated project status](docs/project-status.md) records **206/232 criteria (88.8%)**, **26/40 complete modules** and **26 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+The [generated project status](docs/project-status.md) records **207/232 criteria (89.2%)**, **26/40 complete modules** and **25 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
 - [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.
@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-02-IDENTITY-INTEGRATION-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/02/WindowsDomainJoinEvidence.cs; src/EMI.Application/Analysis/ApprovedOsIdentityCollector.cs; src/EMI.Console/Program.cs; tests/EMI.Tests/Collectors/02/WindowsOsTests.cs; tests/EMI.Tests/ModuleProgressLedgerTests.cs; src/EMI.Application/ModuleProgressCriteria01To20.cs; tests/ConsoleMenuSmoke.py; README.md; DEVELOPMENT-STATUS.md; docs/project-status.md | Other independent modules may proceed. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-02-IDENTITY-INTEGRATION-01 | In progress | Integrate explicitly approved local OS identity, published GA lifecycle, product activation and local domain join into module 02 CLI | 02.5; local read only, no identifiers or activation actions. |
+| WIN-02-IDENTITY-INTEGRATION-01 | Implemented (criterion 02.5; CI pending) | Compose baseline OS inventory, pinned supported GA lifecycle, normalized approved local activation and local domain membership in explicit module 02 CLI | Portable composition, denial, expiry, native status interpretation and CLI dry-run checks added. Domain name discarded; cloud join and unsupported lifecycle channels remain uncollected/unknown. Native acceptance separate. |
 | WIN-02-ACTIVATION-CONTRACT-01 | Implemented (partial criterion 02.5; CI pending) | Accept all normalized producer activation states and project allowlisted Retail/Oem/Volume channel with independent coverage; retain scope, time, count and ambiguity boundaries | Fourteen portable checks cover all eight accepted states, three channel types, independent duplicates and rejected raw channel data. Approved supplied evidence only; no new native source or product keys. Full criterion 02.5 remains open. |
 | WIN-02-LIFECYCLE-22H2-01 | Implemented (partial criterion 02.5; CI pending) | Extend offline client servicing report to exact Windows 10 22H2 GA build 19045 and known edition families; dated Microsoft Lifecycle announcement and release table | Four portable assertions cover availability, end date, unknown editions, conflicting build and LTSC boundaries. No new native source or ESU entitlement inference; full native servicing, activation and join evidence remains open. |
 | WIN-01-CAPABILITY-BUDGET-01 | Implemented (CI pending) | Accept bounded module 01 evidence including up to 256 privilege records; preserve independent fixed probes; retain global input and duplicate checks | Three regression assertions for expanded, oversized and duplicate input. Fixes Windows smoke failure in run 48987227524; portable checks passed. No implementation credit added. |
