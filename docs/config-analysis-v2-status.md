@@ -4,7 +4,7 @@ Updated 2026-12-12. This document tracks Module 19 against the v2 plan. The cata
 
 | Area | Status | Delivered behavior and remaining work |
 |---|---|---|
-| Scan workflow | Implemented | Full Scan keeps the existing menu and accepts up to four numbered project folders. Automatic discovery has no separate 64-file cap; existing traversal, file-size and report artifact budgets remain. Reports default to a private directory beside the executable. |
+| Scan workflow | Implemented | Full Scan keeps the existing menu and accepts up to four numbered project folders. Automatic discovery has no separate 64-file cap; the automatic per-file limit is 100 MiB, and existing traversal and report artifact budgets remain. Reports default to a private directory beside the executable. |
 | Rule catalog | Implemented | 60 inference rules and 240 literal profile checks. The catalog and fixtures cover JSON, XML configuration, MSBuild and text assignments. |
 | Format support | Partial | JSON, JSONC and XML use structured readers. MSBuild checks unconditional literal properties. Approved INI files now use bounded section-aware structural checks (simple section headers and single-line equals assignments); duplicate declarations and unsupported dialect syntax yield partial coverage. YAML, TOML, CONF, CNF and properties files still use text rules. Full dialect support, JSON5 and Dockerfile handling are pending. |
 | Mixed and malformed inputs | Partial | Text can contain a whole JSON object or bounded single-line fragments. JSON and XML parse failures can retain unverified line-based findings. Broader fragment recovery remains pending. |
