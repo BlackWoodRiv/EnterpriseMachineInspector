@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [2b3b0e1c](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/2b3b0e1c7129a0925a3f39558af887680554d083).
+Evidence snapshot: **2026-12-12 UTC** at [5d81e18c](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/5d81e18c0827fd1ef255d3638e010bf0253d6f63).
 
-**Implementation coverage: 191/232 criteria (82.3%).**
-Modules: 20 complete, 20 partial, 0 not started, out of 40.
+**Implementation coverage: 192/232 criteria (82.8%).**
+Modules: 21 complete, 19 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -46,7 +46,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 20 | [Scheduled tasks](#module-20) | 5/5 (100%) | Complete | Scoped Windows |
 | 21 | [Startup](#module-21) | 4/4 (100%) | Complete | Scoped Windows |
 | 22 | [Security posture](#module-22) | 1/4 (25%) | Partial | Scoped Windows |
-| 23 | [Windows Update](#module-23) | 3/4 (75%) | Partial | Scoped Windows |
+| 23 | [Windows Update](#module-23) | 4/4 (100%) | Complete | Scoped Windows |
 | 24 | [Shared folders](#module-24) | 4/4 (100%) | Complete | Scoped Windows |
 | 25 | [NTFS permissions](#module-25) | 4/4 (100%) | Complete | Scoped Windows |
 | 26 | [Drivers](#module-26) | 1/4 (25%) | Partial | Scoped Windows |
@@ -332,7 +332,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 **Windows Update** · Scoped Windows
 
 - Delivered (WIN-23A): Report selected Windows restart-marker presence by source without starting an update operation
-- Open: Inventory installed updates and KB identifiers separately from update history
+- Delivered (WIN-23-LOCAL-KB-01): Inventory installed updates and KB identifiers separately from update history
 - Delivered (WIN-23D): Report update-source policy and last observed success or failure
 - Delivered (WIN-23C): Report operating-system servicing support status from supported evidence
 
