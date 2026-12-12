@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| NET-06-OFFLINE-CONFIG-01 | Jarvis | 2026-12-12 18:17 | `SuppliedInventoryImport.cs`, `Program.cs`, `ConsoleMenuSmoke.py`; no native providers, compare main before delivery | Module 06 offline configuration only |
 
 
 
