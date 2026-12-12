@@ -136,6 +136,46 @@ class CandidateComponentTests(unittest.TestCase):
         self.assertEqual(properties["emi:license:declared-count"], "0")
         self.assertNotIn("dependencies", data)
 
+    def test_explicit_graph_and_conflicting_license(self):
+        packages = [
+            dict(package("a.lib"), license={"status": "declared", "id": "MIT"}),
+            dict(package("b.lib", relationships=["transitive"]), license={"status": "conflicting"}),
+        ]
+        edges = [
+            {"from": "emi:candidate", "to": "pkg:nuget/a.lib@1.2.3", "source": "declared"},
+            {"from": "pkg:nuget/a.lib@1.2.3", "to": "pkg:nuget/b.lib@1.2.3", "source": "both"},
+        ]
+        document = {"schema_version": 3, "packages": packages, "edges": edges}
+        result = self.cli(document)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        bom = json.loads(result.stdout)
+        self.assertEqual(bom["dependencies"], [
+            {"ref": "emi:candidate", "dependsOn": ["pkg:nuget/a.lib@1.2.3"]},
+            {"ref": "pkg:nuget/a.lib@1.2.3", "dependsOn": ["pkg:nuget/b.lib@1.2.3"]},
+        ])
+        self.assertNotIn("licenses", bom["components"][1])
+        self.assertIn({"name": "emi:license:conflicting-count", "value": "1"}, bom["metadata"]["properties"])
+        self.assertIn({"name": "emi:dependency:edge", "value": "both|pkg:nuget/a.lib@1.2.3|pkg:nuget/b.lib@1.2.3"},
+                      bom["metadata"]["properties"])
+        self.assertEqual(bom["compositions"][0]["aggregate"], "unknown")
+        self.assertEqual(result.stdout, self.cli({**document, "packages": packages[::-1], "edges": edges[::-1]}).stdout)
+        for invalid in (
+            edges + [edges[0]],
+            [{"from": "unknown", "to": edges[0]["to"], "source": "declared"}],
+            [{"from": edges[0]["to"], "to": edges[0]["to"], "source": "declared"}],
+            [{"from": "emi:candidate", "to": "emi:candidate", "source": "declared"}],
+            [{**edges[0], "source": "verified"}],
+            [{**edges[0], "to": []}],
+            [edges[0]] * 2049,
+        ):
+            self.rejected({**document, "edges": invalid})
+        self.rejected({**document, "packages": packages * 257})
+        self.rejected({**document, "packages": [dict(packages[0], license={"status": "conflicting", "id": "MIT"})]})
+        self.rejected({"schema_version": 2, "packages": [packages[1]]})
+        empty = self.cli({"schema_version": 3, "packages": [], "edges": []})
+        self.assertEqual(empty.returncode, 0)
+        self.assertEqual(json.loads(empty.stdout)["dependencies"], [])
+
     def test_limits_input_bytes_and_package_count(self):
         self.rejected(b" " * (4 * 1024 * 1024 + 1))
         self.rejected(inventory(*([package()] * 25_001)))
