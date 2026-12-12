@@ -130,10 +130,13 @@ internal static class ConfigurationScaleTests
             "The declaration following a multiline string retains its original line number.");
         foreach (string invalidString in new[] { "mode=\"\"\"unfinished", "mode=\"\"\"\\q\"\"\"",
             "mode=\"\"\"\\uD800\"\"\"", "mode='''sample''' trailing", "mode='''sample''''''",
-            "mode='''\n" + new string('\n', 64) + "'''",
-            "mode='''" + new string('x', 32 * 1024) + "'''" })
+            "mode='''\n" + new string('\n', 64) + "'''" })
             check(Structure(invalidString, false).Coverage == "PartialCoverage",
                 "Malformed or over-budget TOML multiline strings stay partial.");
+        var oversizedMultiline = ConfigurationInference.CheckStructuredTextFile(
+            Encoding.UTF8.GetBytes("mode='''" + new string('x', 32 * 1024) + "'''"), false, projectFile: true);
+        check(oversizedMultiline.Coverage == "PartialCoverage",
+            "The internal multiline character budget remains separate from the project file byte limit.");
         check(Structure("mode=[\"\"\"nested\"\"\"]", false).Coverage == "PartialCoverage",
             "Nested multiline strings remain outside the bounded top-level subset.");
         check(Structure("a.b=1\na.c=2\n\"a.b\"=3\n'quoted key'=4\n\"\"=5", false).Coverage == "Evaluated",
