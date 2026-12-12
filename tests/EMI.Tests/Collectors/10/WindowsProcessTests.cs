@@ -10,6 +10,41 @@ using Snapshot = EMI.Infrastructure.Windows.Collectors.WindowsProcessCollector.P
 
 internal static class WindowsProcessTests
 {
+    private static async Task CheckApprovedNativeProcessIdentityAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var creation = now.AddSeconds(-1);
+        var clock = new ProcessIdentityFixtureClock(now);
+        check(ApprovedWindowsProcessIdentityCollector.Matches(creation.ToFileTime(), creation) &&
+            !ApprovedWindowsProcessIdentityCollector.Matches(creation.ToFileTime() + 1, creation) &&
+            !ApprovedWindowsProcessIdentityCollector.Matches(creation.ToFileTime(), creation.ToOffset(TimeSpan.FromHours(1))),
+            "PID alone is never sufficient and creation verification requires the exact UTC instant");
+        check(ApprovedWindowsProcessIdentityCollector.DecodeMachine(0x014c, 0x8664) is { Value: "X86" } &&
+            ApprovedWindowsProcessIdentityCollector.DecodeMachine(0, 0xaa64) is { Value: "Arm64" } &&
+            ApprovedWindowsProcessIdentityCollector.DecodeMachine(0, 0) is { Status: "Unresolved", Value: null },
+            "Reported process architecture prefers the guest and does not infer unknown machines");
+        int reads = 0;
+        var collector = new ApprovedWindowsProcessIdentityCollector(987654, creation, now, clock, (pid, at, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+            reads++;
+            check(pid == 987654 && at == creation, "Provider receives only the explicitly scoped process pair");
+            return new("Matched", new("Present", "X64"), new("NotAccessible"));
+        });
+        var result = await collector.CollectAsync(default);
+        check(result.Observations.Any(r => r is { Field: "imageArchitecture", Value: "X64" }) &&
+            result.Observations.Any(r => r is { Field: "ownerClass", ValueStatus: "NotAccessible", Value: null }) &&
+            !JsonSerializer.Serialize(result, ReportWriter.Json).Contains("987654", StringComparison.Ordinal),
+            "An inaccessible owner does not hide architecture and no scope identifier leaves the collector");
+        var old = new ApprovedWindowsProcessIdentityCollector(987654, creation, now.AddMinutes(-2), clock, (_, _, _) =>
+        {
+            reads++;
+            return ApprovedWindowsProcessIdentityCollector.Identity.Unavailable("Unresolved");
+        });
+        check((await old.CollectAsync(default)).Observations.All(r => r.Value is null || object.Equals(r.Value, "NotCollected")) &&
+            reads == 1, "Expired process identity cannot invoke the provider");
+    }
+
     private static async Task CheckScopedProcessIdentityAsync(Action<bool, string> check)
     {
         var now = new DateTimeOffset(2026, 12, 10, 4, 0, 0, TimeSpan.Zero);
@@ -115,6 +150,7 @@ internal static class WindowsProcessTests
 
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        await CheckApprovedNativeProcessIdentityAsync(check);
         await CheckScopedProcessIdentityAsync(check);
         CheckApprovedCounterWindow(check);
         var observed = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);

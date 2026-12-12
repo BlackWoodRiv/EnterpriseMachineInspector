@@ -589,6 +589,19 @@ def main():
                       ["scan", "--profile", "full", "--confirm-local-endpoint-tables"]):
         assert subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, timeout=10).returncode == 2
 
+    process_identity = ["scan", "--module", "10", "--process-id", "987654",
+                        "--process-start-utc", "2020-01-01T00:00:00.1234567Z"]
+    process_plan = subprocess.run([*command, *process_identity, "--confirm-process-identity", "--dry-run"],
+                                   capture_output=True, text=True, timeout=10)
+    assert process_plan.returncode == 0, process_plan.stderr
+    assert "987654" not in process_plan.stdout and "2020-01-01" not in process_plan.stdout
+    assert json.loads(process_plan.stdout)["processIdentity"] == {"approved": True, "readOnly": True,
+        "maximumProcesses": 1, "requireCreationTime": True, "readProcessMemory": False, "exportIdentifiers": False}
+    for arguments in (process_identity, [*process_identity, "--confirm-process-identity", "--process-id", "4"],
+                      ["scan", "--module", "10", "--confirm-process-identity", "--process-id", "4"],
+                      [*process_identity[:6], "2020-01-01T00:00:00", "--confirm-process-identity"]):
+        assert subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, timeout=10).returncode == 2
+
     features = ["scan", "--module", "08", "--confirm-windows-features"]
     feature_plan = subprocess.run([*command, *features, "--dry-run"], capture_output=True, text=True, timeout=10)
     assert feature_plan.returncode == 0

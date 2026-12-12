@@ -45,6 +45,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 29 --confirm-local-docker [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 22 --confirm-platform-posture [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 27 --confirm-winrm-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 10 --process-id N --process-start-utc UTC_TIMESTAMP --confirm-process-identity [--dry-run]
       emi scan --module 06 --confirm-local-endpoint-tables [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 06 --confirm-current-user-vpn [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 06 --confirm-local-rdp-policy [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
@@ -211,6 +212,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool applicationEvents = false;
     int eventLevel = 0;
     bool confirmDriverPackages = false, presentDevices = false, includeDeviceIdentifiers = false, includeDriverSigners = false;
+    bool confirmProcessIdentity = false;
+    int? scopedProcessId = null;
+    DateTimeOffset? scopedProcessStart = null;
     bool confirmLocalEndpointTables = false;
     bool confirmCurrentUserProxy = false, confirmLocalRdpPolicy = false, confirmCurrentUserVpn = false;
     bool confirmAppxCurrentUser = false, confirmPortableMarkers = false;
@@ -402,6 +406,24 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--confirm-portable-app-markers" when command == "scan" && !confirmPortableMarkers:
                 confirmPortableMarkers = true;
                 break;
+            case "--confirm-process-identity" when command == "scan" && !confirmProcessIdentity:
+                confirmProcessIdentity = true;
+                break;
+            case "--process-id" when command == "scan" && scopedProcessId is null && i + 1 < args.Length:
+                if (!int.TryParse(args[++i], System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out int parsedPid) || parsedPid <= 0)
+                    return InvalidArguments();
+                scopedProcessId = parsedPid;
+                break;
+            case "--process-start-utc" when command == "scan" && scopedProcessStart is null && i + 1 < args.Length:
+                string rawStart = args[++i];
+                if (!rawStart.Contains('T') || !(rawStart.EndsWith('Z') || rawStart.EndsWith("+00:00", StringComparison.Ordinal)) ||
+                    !DateTimeOffset.TryParse(rawStart, System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.None, out var parsedStart) ||
+                    !ApprovedWindowsProcessIdentityCollector.IsValidStart(parsedStart) || parsedStart > DateTimeOffset.UtcNow)
+                    return InvalidArguments();
+                scopedProcessStart = parsedStart;
+                break;
             case "--confirm-local-endpoint-tables" when command == "scan" && !confirmLocalEndpointTables:
                 confirmLocalEndpointTables = true;
                 break;
@@ -499,6 +521,10 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     if (confirmLocalDocker && (modules is not ["29"] || profile is not null))
         return InvalidArguments();
     if (confirmPlatformPosture && (modules is not ["22"] || profile is not null))
+        return InvalidArguments();
+    if ((confirmProcessIdentity || scopedProcessId.HasValue || scopedProcessStart.HasValue) &&
+        (!confirmProcessIdentity || !scopedProcessId.HasValue || !scopedProcessStart.HasValue ||
+            modules is not ["10"] || profile is not null))
         return InvalidArguments();
     if ((confirmCurrentUserProxy || confirmLocalRdpPolicy || confirmCurrentUserVpn || confirmLocalEndpointTables) && (modules is not ["06"] || profile is not null))
         return InvalidArguments();
@@ -724,6 +750,15 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                     remediation = false, recoveryMaterial = false }
             }, ReportWriter.Json));
         }
+        else if (confirmProcessIdentity)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                modules = availability,
+                processIdentity = new { approved = true, readOnly = true, maximumProcesses = 1,
+                    requireCreationTime = true, readProcessMemory = false, exportIdentifiers = false }
+            }, ReportWriter.Json));
+        }
         else if (confirmCurrentUserProxy || confirmLocalRdpPolicy || confirmCurrentUserVpn || confirmLocalEndpointTables)
         {
             Console.WriteLine(JsonSerializer.Serialize(new
@@ -847,6 +882,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             registry = new CollectorRegistry([new ApprovedDockerInventoryCollector(DateTimeOffset.UtcNow)]);
         if (confirmPlatformPosture)
             registry = new CollectorRegistry([new ApprovedPlatformPostureCollector(DateTimeOffset.UtcNow)]);
+        if (confirmProcessIdentity)
+            registry = new CollectorRegistry([new ApprovedWindowsProcessIdentityCollector(scopedProcessId!.Value,
+                scopedProcessStart!.Value, DateTimeOffset.UtcNow)]);
         if (confirmCurrentUserProxy || confirmLocalRdpPolicy || confirmCurrentUserVpn || confirmLocalEndpointTables)
         {
             var approvedAt = DateTimeOffset.UtcNow;
