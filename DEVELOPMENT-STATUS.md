@@ -29,7 +29,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| ANALYSIS-V2-10 | ChatGPT | 2026-12-12 | src/EMI.Reporting/ProjectReview.cs, src/EMI.Console/Program.cs, tests/EMI.Tests/ReportDashboardTests.cs, docs/config-analysis-v2-status.md; shared reporting and console paths | Other module-owned tasks may proceed |
 
 
 
@@ -88,7 +87,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-V2-01 | Verified (portable) | Precision and evidence for project settings | Preserve menu |
 | ANALYSIS-V2-02 | Verified (portable) | Separate JSON comments and incomplete settings from active declarations | Preserve menu |
 | ANALYSIS-V2-03 | Verified (portable) | XML and text comment context | Preserve menu |
-| ANALYSIS-V2-10 | In progress | Make project review priorities aware of explicit filename environment hints and evidence quality | Portable fixtures; native acceptance separate |
+| ANALYSIS-V2-10 | Implemented; CI pending | Make project review priorities aware of explicit filename environment hints and evidence quality | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-09 | Implemented; CI pending | Repair manifest regression and add conservative TOML and YAML structure checks | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-08 | Implemented; CI pending | Bounded INI structural parsing with section-aware duplicate detection | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-07 | Implemented; CI pending | Make sibling configuration comparison path-aware and reject ambiguous baselines | Portable report fixtures; native acceptance separate |
@@ -1815,3 +1814,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-12 | FULL-PROJECT-19-CAP | Removed the separate 64-file cap from approved automatic project discovery and round-robin merging; updated supplemental manifest validation, HTML coverage and regression fixtures for 65 files. Explicit CLI, scope, traversal and per-file byte limits remain. | Source and fixtures pushed; full build and Windows acceptance not independently run. Large report artifact and snapshot byte limits still apply. |
 | 2026-12-12 | FULL-PROJECT-19-SIZE | Raised automatic project per-file ceiling to 100 MiB; allocate actual file length, read in cancellable 64 KiB chunks, and propagate the larger bound to the parser. Separate explicit CLI remains at 100 KiB. Added larger-file regression fixtures. | Source and fixtures pushed; exact 100 MiB runtime, build, memory load and Windows acceptance not independently verified. Existing parser depth and line budgets remain. |
 | 2026-12-12 | ANALYSIS-V2-09 | Updated oversize-manifest regression for the 16 MiB ceiling; added conservative TOML and YAML structural scope checks, ambiguity and unsupported-syntax fixtures. No menu or I/O scope expansion. | Run 1744 build and Windows smoke passed; portable suite failed on old manifest-size expectation. New source and ten format fixtures pushed; exact CI retest pending. Full grammar and Windows project acceptance remain open. |
+| 2026-12-12 | ANALYSIS-V2-10 | Added provisional recognized filename environment hints, evidence-aware review priorities and report regression fixtures. CI 1746 confirmed the earlier manifest test fix. | Risk changes pushed; latest build and tests pending. Runtime environment, consistent evidence locations and native project acceptance remain open. |
