@@ -75,6 +75,7 @@ public static class WindowsExplicitDataText
                 return Path.GetExtension(selected.Name).ToLowerInvariant() switch
                 {
                     ".ini" => ConfigurationInference.CheckIniExplicitFile(bytes, projectFile),
+                    ".properties" => ConfigurationInference.CheckPropertiesFile(bytes, projectFile),
                     ".toml" => ConfigurationInference.CheckStructuredTextFile(bytes, yaml: false, projectFile: projectFile),
                     ".yaml" or ".yml" => ConfigurationInference.CheckStructuredTextFile(bytes, yaml: true, projectFile: projectFile),
                     _ => ConfigurationInference.CheckExplicitFile(selected.Format, bytes, projectFile)
