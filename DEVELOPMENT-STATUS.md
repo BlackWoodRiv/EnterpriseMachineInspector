@@ -31,7 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-01-OUTPUT-ACL-01 | ChatGPT | 2026-12-12 | src/EMI.Console/Program.cs; src/EMI.Application/Analysis/VerifiedOutputAclReport.cs; tests/EMI.Tests/Collectors/01/WindowsContextTests.cs; DEVELOPMENT-STATUS.md | Other independent modules may proceed. |
+| WIN-01-OUTPUT-ACL-01 | ChatGPT | 2026-12-12 | src/EMI.Console/Program.cs; src/EMI.Application/Analysis/VerifiedOutputAclReport.cs; tests/EMI.Tests/Collectors/01/WindowsContextTests.cs; tests/ConsoleMenuSmoke.py; DEVELOPMENT-STATUS.md | Other independent modules may proceed. |
 
 
 
