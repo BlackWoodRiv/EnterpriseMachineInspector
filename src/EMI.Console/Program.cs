@@ -42,7 +42,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 19 --identity-folder LOCAL_FOLDER --identity-file EXACT_FILE --identity-file EXACT_FILE --confirm-file-identity [--confirm-file-hash] [--confirm-file-parser] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 16 --log-source-folder LOCAL_FOLDER --log-source-file RELATIVE_FILE --log-source-kind configured|framework|rolled --confirm-log-source-metadata [--log-config-stdin json|xml] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 16 --log-source-folder LOCAL_FOLDER --log-source-kind configured|framework|rolled --discover-log-sources --confirm-log-source-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
-      emi scan --module 29 --confirm-local-docker [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 29 --confirm-local-docker [--docker-config-evidence-stdin] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 22 --confirm-platform-posture [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 27 --confirm-winrm-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 14 --confirm-local-sql-registrations [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
@@ -214,6 +214,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool applicationEvents = false;
     int eventLevel = 0;
     bool confirmDriverPackages = false, presentDevices = false, includeDeviceIdentifiers = false, includeDriverSigners = false;
+    bool dockerConfigEvidenceStdin = false;
     bool confirmDatabaseFiles = false, confirmSqlRegistrations = false, databaseAssociationsStdin = false;
     string? databaseFileRoot = null;
     var databaseFiles = new List<string>();
@@ -392,6 +393,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--confirm-driver-packages" when command == "scan" && !confirmDriverPackages:
                 confirmDriverPackages = true;
                 break;
+            case "--docker-config-evidence-stdin" when command == "scan" && !dockerConfigEvidenceStdin:
+                dockerConfigEvidenceStdin = true;
+                break;
             case "--confirm-local-docker" when command == "scan" && !confirmLocalDocker:
                 confirmLocalDocker = true;
                 break;
@@ -539,6 +543,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         }
         catch (ArgumentException) { return InvalidArguments(); }
     }
+    if (dockerConfigEvidenceStdin && (!confirmLocalDocker || !Console.IsInputRedirected || interactive ||
+            logConfigFormat is not null || dataConfigurationFormat is not null || iisTopologyStdin || databaseAssociationsStdin))
+        return InvalidArguments();
     if (confirmLocalDocker && (modules is not ["29"] || profile is not null))
         return InvalidArguments();
     if (confirmPlatformPosture && (modules is not ["22"] || profile is not null))
@@ -768,6 +775,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             Console.WriteLine(JsonSerializer.Serialize(new
             {
                 modules = availability,
+                suppliedDockerConfiguration = dockerConfigEvidenceStdin ? new { maximumBytes = SuppliedInventoryImport.MaximumBytes,
+                    liveWorkloadAssociation = false, additionalDaemonRequests = false } : null,
                 localDocker = new { approved = true, localOnly = true, readOnly = true,
                     maximumRows = ApprovedDockerInventoryCollector.MaximumRows,
                     maximumStats = ApprovedDockerInventoryCollector.MaximumStats,
@@ -924,7 +933,31 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             registry = new CollectorRegistry([logCollector]);
         }
         if (confirmLocalDocker)
-            registry = new CollectorRegistry([new ApprovedDockerInventoryCollector(DateTimeOffset.UtcNow)]);
+        {
+            Collection? suppliedDockerConfiguration = null;
+            if (dockerConfigEvidenceStdin)
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token);
+                deadline.CancelAfter(TimeSpan.FromSeconds(5));
+                try
+                {
+                    using var input = Console.OpenStandardInput();
+                    suppliedDockerConfiguration = await SuppliedInventoryImport.ReadAsync("29", input,
+                        TimeProvider.System, deadline.Token, LocalContainerEngine.Docker);
+                }
+                catch (Exception ex) when (ex is IOException or FormatException or JsonException or
+                    InvalidOperationException or ArgumentException or OperationCanceledException)
+                {
+                    Console.Error.WriteLine("Supplied Docker configuration was invalid or unavailable. No scan was started.");
+                    return cancellation.IsCancellationRequested ? 130 : 2;
+                }
+            }
+
+            EMI.Abstractions.ICollector docker = new ApprovedDockerInventoryCollector(DateTimeOffset.UtcNow);
+            if (suppliedDockerConfiguration is not null)
+                docker = new DockerDeclaredConfigurationCollector(docker, suppliedDockerConfiguration, TimeProvider.System);
+            registry = new CollectorRegistry([docker]);
+        }
         if (confirmPlatformPosture)
             registry = new CollectorRegistry([new ApprovedPlatformPostureCollector(DateTimeOffset.UtcNow)]);
         if (confirmDatabaseFiles || confirmSqlRegistrations)

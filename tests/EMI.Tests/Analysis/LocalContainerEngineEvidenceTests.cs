@@ -10,6 +10,7 @@ internal static class LocalContainerEngineEvidenceTests
     {
         CheckNativeDockerAsync(check).GetAwaiter().GetResult();
         CheckScopedLoggingDeclarationsAsync(check).GetAwaiter().GetResult();
+        CheckDeclaredConfigurationProjection(check);
         var id = Guid.Parse("247a0feb-42f3-4848-bccf-92397390d34b");
         var otherId = Guid.Parse("956e3194-b535-4029-a724-d5d37b049f6c");
         const LocalContainerEngine podman = LocalContainerEngine.Podman;
@@ -57,6 +58,31 @@ internal static class LocalContainerEngineEvidenceTests
             Rejected(() => LocalContainerEngineEvidence.Summarize(scope, version with { Coverage = EngineVersionCoverage.AccessDenied })) &&
             Rejected(() => LocalContainerEngineEvidence.Summarize(scope with { AuthorizationScopeId = Guid.Empty })),
             "Different scopes, engines and contradictory evidence are rejected instead of merged");
+    }
+
+    private static void CheckDeclaredConfigurationProjection(Action<bool, string> check)
+    {
+        var at = DateTimeOffset.UnixEpoch;
+        var observed = new Collection(RunStatus.Partial, "Observed", [
+            new("container.engine", "defaultLoggingDriver", "JsonFile", "Local API", at)
+        ]);
+        var declaration = new Collection(RunStatus.Partial, "Supplied", [
+            new("container.approved", "cpuLimitEvidenceCount", 3, "Fixture", at),
+            new("container.approved", "loggingMemberDeclaredOverrideCount", 1, "Fixture", at),
+            new("container.approved", "loggingDeclarationCoverage", "CompleteSourceSample", "Fixture", at),
+            new("container.approved", "approvedDefaultLoggingCategory", "PRIVATE_CANARY", "Fixture", at),
+            new("container.approved", "inventoryMatchedMetadataCount", 3, "Fixture", at),
+            new("container.reportMember.1", "containerState", "Running", "Fixture", at)
+        ]);
+        var combined = ContainerDeclaredConfigurationReport.Combine(observed, declaration, at);
+        check(combined.Observations.Any(o => o is { Entity: "container.engine", Field: "defaultLoggingDriver", Value: "JsonFile" }) &&
+            combined.Observations.Any(o => o is { Entity: "container.suppliedConfiguration", Field: "cpuLimitEvidenceCount", Value: 3 }) &&
+            combined.Observations.Any(o => o is { Entity: "container.suppliedConfiguration", Field: "loggingMemberDeclaredOverrideCount", Value: 1 }) &&
+            combined.Observations.Any(o => o is { Entity: "container.suppliedConfiguration", Field: "loggingDeclarationCoverage", Value: "CompleteSourceSample" }) &&
+            combined.Observations.Any(o => o is { Field: "runtimeAssociation", Value: "NotAttempted" }) &&
+            combined.Observations.All(o => o.Value is not "PRIVATE_CANARY" &&
+                o.Field is not ("inventoryMatchedMetadataCount" or "containerState")),
+            "Only safe independent declaration fields are combined; no live member identity match is inferred");
     }
 
     private static async Task CheckNativeDockerAsync(Action<bool, string> check)

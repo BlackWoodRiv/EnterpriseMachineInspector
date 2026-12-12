@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| CT-29-DECLARED-AND-OBSERVED-01 | Jarvis | 2026-12-12 19:17 | Console and module 29 projection, tests and docs | Keep local engine observations separate from supplied limits and logging; no additional daemon calls |
 
 
 
@@ -79,6 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| CT-29-DECLARED-AND-OBSERVED-01 | Implemented (CI pending; native provider not accepted) | Add independently supplied Docker resource-limit and logging configuration counts to the authorized local inventory report | Fixed categorical projection distinguishes declared and observed sources; no member correlation, extra API calls, source trust or effective-setting claim. Portable preview and projection tests added. |
 | CT-29-WINDOWS-RESOURCE-STATS-01 | Implemented (CI pending; native provider not accepted) | Project Windows Docker private working set, commit and peak commit separately from usage and limit counters | Same existing opt-in GET scope; preserve valid CPU evidence, report zero vs missing independently, reject ambiguous mixed memory shapes. No limit fabricated; no criterion credit yet. |
 | DB-14-METADATA-IMPLEMENTATION-01 | Verified (implementation only) | Close 14.4 / W100-049 for approved local SQL Database Engine registration counts, exact database-file attributes, and declared application/file association | Evidence: 49014467527 SQL registration CI and 49014692891 portable association CI. No active engine or real usage inferred. Scoped native acceptance W100-050 and read-only catalog adapters 14.5 remain open. |
 | DB-14-FILE-APP-ASSOCIATION-01 | Implemented (all four hosted workflows passed; native provider not accepted) | Join bounded operator-declared application and provider slots to exact approved database-file observations | Report compatible/conflicting filename hints, observed unknown format and unobserved evidence separately; no raw identifiers, file contents or real runtime-use claim. Static checks completed, portable validation and CLI scenarios added. |

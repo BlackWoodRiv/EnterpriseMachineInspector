@@ -10,7 +10,8 @@ internal static class SuppliedInventoryImport
     internal const int MaximumMembers = 128;
 
     // Input contains fixed categories and one supplied timestamp, never host identities or arbitrary metadata.
-    internal static async Task<Collection> ReadAsync(string module, Stream input, TimeProvider clock, CancellationToken token)
+    internal static async Task<Collection> ReadAsync(string module, Stream input, TimeProvider clock, CancellationToken token,
+        LocalContainerEngine? expectedContainerEngine = null)
     {
         if (module is not ("06" or "08" or "09" or "14" or "29")) throw new ArgumentException("Unsupported module.");
         var buffer = new byte[MaximumBytes + 1];
@@ -109,6 +110,8 @@ internal static class SuppliedInventoryImport
             ICollector Containers()
             {
                 var engine = ReadEnum<LocalContainerEngine>(root, "engine");
+                if (expectedContainerEngine is { } expected && engine != expected)
+                    throw new FormatException("Unexpected container engine for this configuration snapshot.");
                 var defaultLogging = ReadEnum<ScopedContainerLogging>(root, "defaultLogging");
                 var states = new List<SuppliedContainerState>();
                 var logging = new List<SuppliedContainerLoggingDeclaration>();

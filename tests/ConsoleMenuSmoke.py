@@ -508,6 +508,14 @@ def main():
     docker_scope = json.loads(docker_plan.stdout)["localDocker"]
     assert docker_scope["localOnly"] and docker_scope["readOnly"] and docker_scope["maximumRows"] == 256
     assert docker_scope["maximumStats"] == 16 and not docker_scope["inspect"] and not docker_scope["workloadActions"]
+    docker_combined = subprocess.run([*command, *docker, "--docker-config-evidence-stdin", "--dry-run"],
+                                     input="not-read", capture_output=True, text=True, timeout=10)
+    assert docker_combined.returncode == 0, docker_combined.stderr
+    combined_docker_scope = json.loads(docker_combined.stdout)["suppliedDockerConfiguration"]
+    assert combined_docker_scope == {"maximumBytes": 65536, "liveWorkloadAssociation": False,
+                                     "additionalDaemonRequests": False}
+    assert subprocess.run([*command, "scan", "--module", "29", "--docker-config-evidence-stdin", "--dry-run"],
+                          input="[]", capture_output=True, text=True, timeout=10).returncode == 2
     for arguments in (["scan", "--module", "02", "--confirm-local-docker"],
                       ["scan", "--profile", "full", "--confirm-local-docker"],
                       [*docker, "--confirm-local-docker"]):

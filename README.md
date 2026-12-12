@@ -166,6 +166,12 @@ from usage/limit counters; missing limits are not treated as zero and mixed shap
 valid CPU evidence. See [Docker's memory statistics schema](https://docs.docker.com/reference/api/engine/version/v1.57/schemas/ContainerMemoryStats/).
 Windows/Docker runtime validation is separate.
 
+To include configuration declarations in the same report, add `--docker-config-evidence-stdin`
+and pipe the bounded module 29 snapshot described below, with `engine` set to `Docker`.
+The supplied resource-limit and logging counts are labeled separately from live engine
+observations. They are not matched to containers or used to infer their effective configuration.
+This option does not add any daemon requests, and dry-run does not consume stdin.
+
 ### Platform security posture (module 22)
 
 Preview with `emi scan --module 22 --confirm-platform-posture --dry-run`. Explicit local module 22
