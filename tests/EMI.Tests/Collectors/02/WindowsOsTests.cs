@@ -693,6 +693,23 @@ internal static class WindowsOsTests
             enterpriseAfter.State == PublishedServicingState.WithinPublishedWindow &&
             enterpriseAfter.EndOfUpdates == new DateOnly(2027, 10, 12),
             "The same observed release can have different published servicing dates by approved edition family");
+        var win10End = new DateOnly(2025, 10, 14);
+        check(WindowsClientLifecycle.AssessWindows10("22H2", 19045, home, ga, win10End).State ==
+                PublishedServicingState.WithinPublishedWindow &&
+            WindowsClientLifecycle.AssessWindows10("22H2", 19045, enterprise, ga, win10End.AddDays(1)).State ==
+                PublishedServicingState.PastPublishedEnd &&
+            WindowsClientLifecycle.AssessWindows10("22H2", 19045, home, ga, new(2022, 10, 17)).State ==
+                PublishedServicingState.BeforeAvailability,
+            "Windows 10 22H2 published dates preserve availability and end-of-regular-updates boundaries");
+        check(WindowsClientLifecycle.AssessWindows10("22H2", 19044, home, ga, win10End).State ==
+                PublishedServicingState.Unknown &&
+            WindowsClientLifecycle.AssessWindows10("22H2", 19045, enterprise,
+                WindowsClientChannel.LongTermServicing, win10End).State == PublishedServicingState.Unknown &&
+            WindowsClientLifecycle.AssessWindows10("22H2", 19045, null, ga, win10End).State ==
+                PublishedServicingState.Unknown &&
+            WindowsClientLifecycle.AssessWindows11("22H2", 19045, home, ga, win10End).State ==
+                PublishedServicingState.Unknown,
+            "Unknown editions, conflicting builds and LTSC cannot inherit Windows 10 GA lifecycle dates");
         var prior = WindowsClientLifecycle.AssessWindows11("25H2", 26200, enterprise, ga, new(2025, 9, 29));
         check(prior.State == PublishedServicingState.BeforeAvailability &&
             prior.AvailableFrom == new DateOnly(2025, 9, 30) &&
@@ -736,6 +753,20 @@ internal static class WindowsOsTests
             Get(h1, "publishedAvailableFrom").Value is "2026-02-10" &&
             Get(h2, "publishedAvailableFrom").Value is "2026-09-29",
             "Supported 26H1 and 26H2 identities are matched by exact release/build and edition, never build ordering.");
+        var win10 = Project(await Sample("22H2", "Professional", 19045, "19045"));
+        var win10Enterprise = Project(await Sample("22H2", "Enterprise", 19045, "19045"));
+        check(new[] { win10, win10Enterprise }.All(report =>
+            report.Status == RunStatus.Success &&
+            Get(report, "publishedServicingState").Value is "PastPublishedEnd" &&
+            Get(report, "publishedEndOfUpdates").Value is "2025-10-14" &&
+            Get(report, "publishedAvailableFrom").Value is "2022-10-18" &&
+            Get(report, "publishedTableRevision").Value is "2023-04-27"),
+            "The normalized OS report exposes Windows 10 lifecycle dates and the announcement revision without claiming ESU eligibility");
+        var win10Wrong = Project(await Sample("22H2", "Professional", 19044, "19044"));
+        var win10Ltsc = Project(await Sample("22H2", "EnterpriseS", 19045, "19045"), WindowsClientChannel.LongTermServicing);
+        check(new[] { win10Wrong, win10Ltsc }.All(report => report.Status == RunStatus.Partial &&
+            Get(report, "publishedEndOfUpdates").Value is null),
+            "Wrong builds and LTSC evidence cannot be assigned GA servicing dates");
         var conflicting = Project(await Sample("26H2", "Core", 26300, "28000"));
         var nonClient = Project(await Sample("26H2", "Core", 26300, "26300", "Server"));
         var changedChannel = Project(await Sample("24H2", "EnterpriseS", 26100, "26100"), WindowsClientChannel.LongTermServicing);

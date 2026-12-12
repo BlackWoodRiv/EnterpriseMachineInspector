@@ -16,6 +16,27 @@ public static class WindowsClientLifecycle
     private static readonly DateOnly Revision = new(2026, 9, 29);
 
     /// <summary>
+    /// The final Windows 10 GA release only. Extended Security Updates and LTSC are not assessed.
+    /// </summary>
+    public static WindowsClientLifecycleAssessment AssessWindows10(
+        string? release, int build, WindowsClientEditionFamily? family, WindowsClientChannel channel, DateOnly asOf)
+    {
+        if (asOf == default || release != "22H2" || build != 19045 ||
+            channel != WindowsClientChannel.GeneralAvailability ||
+            family is not (WindowsClientEditionFamily.HomeOrPro or WindowsClientEditionFamily.EnterpriseOrEducation))
+            return default;
+
+        // Availability/build: https://learn.microsoft.com/en-us/windows/release-health/release-information
+        // End of regular updates and announcement revision:
+        // https://learn.microsoft.com/en-us/lifecycle/announcements/windows-10-22h2-end-of-support-update
+        DateOnly start = new(2022, 10, 18);
+        DateOnly end = new(2025, 10, 14);
+        var state = asOf < start ? PublishedServicingState.BeforeAvailability :
+            asOf > end ? PublishedServicingState.PastPublishedEnd : PublishedServicingState.WithinPublishedWindow;
+        return new(state, start, end, new DateOnly(2023, 4, 27));
+    }
+
+    /// <summary>
     /// Requires independently established Windows 11 release, build, edition family and servicing
     /// channel. It makes no claim about installed updates, entitlement, ESU, activation or join.
     /// </summary>

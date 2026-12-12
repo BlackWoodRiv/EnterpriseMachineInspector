@@ -11,7 +11,7 @@ public static class ApprovedWindowsServicingReport
 {
     private const int MaximumObservations = 128;
     private const string Registry = @"Registry:HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion";
-    private const string PublishedSource = "Microsoft Windows Release Health supported client versions (pinned offline)";
+    private const string PublishedSource = "Microsoft Windows Release Health and Lifecycle (pinned offline)";
     private const string CoverageText = "Published Windows client GA windows only. No latest installed patch, update entitlement, ESU, activation or operational support is inferred.";
 
     public static Collection Project(Guid approvedScope, SuppliedWindowsServicingEvidence supplied, DateOnly asOf)
@@ -55,7 +55,9 @@ public static class ApprovedWindowsServicingReport
                     "Enterprise" or "EnterpriseN" or "Education" or "EducationN" => WindowsClientEditionFamily.EnterpriseOrEducation,
                     _ => null
                 };
-                assessment = WindowsClientLifecycle.AssessWindows11(label, configuredBuild, family, supplied.Channel, asOf);
+                assessment = configuredBuild == 19045
+                    ? WindowsClientLifecycle.AssessWindows10(label, configuredBuild, family, supplied.Channel, asOf)
+                    : WindowsClientLifecycle.AssessWindows11(label, configuredBuild, family, supplied.Channel, asOf);
                 if (assessment.State == PublishedServicingState.Unknown)
                     evidence = "ReleaseOrEditionNotInTable";
             }

@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-02-LIFECYCLE-22H2-01 | ChatGPT | 2026-12-12 | src/EMI.Application/Analysis/WindowsClientLifecycle.cs; src/EMI.Application/Analysis/ApprovedWindowsServicingReport.cs; tests/EMI.Tests/Collectors/02/WindowsOsTests.cs; DEVELOPMENT-STATUS.md | Other independent modules may proceed. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-02-LIFECYCLE-22H2-01 | In progress | Add explicitly matched Windows 10 22H2 GA published lifecycle evidence | 02.5 partial; offline table only, no entitlement inference. |
+| WIN-02-LIFECYCLE-22H2-01 | Implemented (partial criterion 02.5; CI pending) | Extend offline client servicing report to exact Windows 10 22H2 GA build 19045 and known edition families; dated Microsoft Lifecycle announcement and release table | Four portable assertions cover availability, end date, unknown editions, conflicting build and LTSC boundaries. No new native source or ESU entitlement inference; full native servicing, activation and join evidence remains open. |
 | WIN-01-CAPABILITY-BUDGET-01 | Implemented (CI pending) | Accept bounded module 01 evidence including up to 256 privilege records; preserve independent fixed probes; retain global input and duplicate checks | Three regression assertions for expanded, oversized and duplicate input. Fixes Windows smoke failure in run 48987227524; portable checks passed. No implementation credit added. |
 | WIN-01-PRIVILEGE-01 | Implemented (criterion 01.5; portable checks passed; Windows regression identified) | Bounded current effective token privilege inventory with independent availability, enabled state, unresolved names and explicit failure coverage; completes 01.5 together with WIN-01-OUTPUT-ACL-01 | Eight portable assertions plus hosted Windows smoke coverage for privilege counts and output ACL. No privilege adjustment, other-token access or raw LUID export. Module 01 implementation 6/6; actual three-account Windows acceptance remains separate. |
 | WIN-01-OUTPUT-ACL-01 | Implemented (partial criterion 01.5; CI pending) | Project the existing verified report-output DACL into selected module 01 output; tighten rule validation; fix stale console menu expectation after criterion 01.3 delivery | Seven portable assertions cover bounded evidence, independent results, duplicate and failed/cancelled contexts. No path, SID, arbitrary directory inspection, or token changes. Privilege inventory remains open; no criterion credit. Hosted CI pending. |
