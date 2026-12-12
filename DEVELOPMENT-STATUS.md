@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SW-08-KNOWN-FEATURES-01 | Jarvis | 2026-12-12 21:30 UTC | Existing opt-in feature collector and module 08 tests; no new query provider or workflow | No overlap with log work |
 
 
 
