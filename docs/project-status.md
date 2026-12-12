@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [f4bc19b5](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/f4bc19b54712223212206d7feebbada23e7364df).
+Evidence snapshot: **2026-12-12 UTC** at [73cbf1d3](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/73cbf1d399ae0302276a7455b49e83646f10de5d).
 
-**Implementation coverage: 206/232 criteria (88.8%).**
+**Implementation coverage: 207/232 criteria (89.2%).**
 Modules: 26 complete, 14 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
@@ -25,7 +25,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | ID | Module | Criteria | Implementation | Platform evidence |
 | --- | --- | ---: | --- | --- |
 | 01 | [Execution context](#module-01) | 6/6 (100%) | Complete | Scoped Windows |
-| 02 | [Operating system](#module-02) | 5/7 (71%) | Partial | Scoped Windows |
+| 02 | [Operating system](#module-02) | 6/7 (85%) | Partial | Scoped Windows |
 | 03 | [Hardware](#module-03) | 12/12 (100%) | Complete | Scoped Windows |
 | 04 | [Storage](#module-04) | 9/9 (100%) | Complete | Scoped Windows |
 | 05 | [Windows users and groups](#module-05) | 5/5 (100%) | Complete | Scoped Windows |
@@ -86,7 +86,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-02B): Report observed BIOS or UEFI boot mode without guessing an unknown mode.
 - Delivered (WIN-02D): Report registry numeric build and revision coverage independently of live OS version.
 - Delivered (MOD-H28): Cross-check build and architecture and distinguish upgrade-reported installation date from an original install date.
-- Open: Report supported servicing lifecycle, activation metadata, and current device or domain join state.
+- Delivered (WIN-02-IDENTITY-INTEGRATION-01): Report supported servicing lifecycle, activation metadata, and current device or domain join state.
 - Delivered (MOD-H29B): Report applicable runtime and SDK, feature and role, regional, and system settings inventory.
 - Open: Report OS security, update history, virtualization, and recovery evidence with source limitations.
 
