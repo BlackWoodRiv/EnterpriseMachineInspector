@@ -29,6 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| ANALYSIS-V2-25 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/11/ConfigurationInference.cs, tests/EMI.Tests/Analysis/ConfigurationScaleTests.cs, docs/config-analysis-v2-status.md; shared ledger | Other modules may proceed. Bounded TOML multiline structure only; no new content access or value output. |
 
 
 
@@ -87,6 +88,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-V2-01 | Verified (portable) | Precision and evidence for project settings | Preserve menu |
 | ANALYSIS-V2-02 | Verified (portable) | Separate JSON comments and incomplete settings from active declarations | Preserve menu |
 | ANALYSIS-V2-03 | Verified (portable) | XML and text comment context | Preserve menu |
+| ANALYSIS-V2-25 | In progress | Recognize bounded top-level TOML multiline strings and prevent generic text findings from misclassifying their contents | Synthetic fixtures and CI; nested multiline values and native acceptance remain separate. |
 | ANALYSIS-V2-24 | Verified (hosted portable and Windows smoke; bounded namespace grammar) | Normalize TOML dotted and quoted keys and detect scalar/table namespace conflicts | [Exact CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48962102851) on `0b60cd46` passed; native project acceptance and remaining grammar separate. |
 | ANALYSIS-V2-23 | Verified (hosted portable, Windows smoke and browser; multiline arrays, inline tables and temporal syntax) | Expand TOML bounded multiline arrays, inline tables and date/time literals with malformed/duplicate fixtures | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-22 | Verified (hosted portable, Windows smoke and browser; single-line scalar/array grammar) | Expand bounded TOML single-line arrays and scalar syntax validation | Portable fixtures; native acceptance separate |
