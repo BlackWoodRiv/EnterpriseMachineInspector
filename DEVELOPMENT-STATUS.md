@@ -29,6 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| MOD15-SBOM-SCHEMA-03 | ChatGPT | 2026-12-12 | schemas/cyclonedx/1.6.1/; tools/validate_candidate_sbom_schema.py; tests/test_validate_candidate_sbom_schema.py; docs/component-evidence.md; shared ledger | Pin upstream schema and offline validation helper; no release workflow edits. |
 
 
 
@@ -848,6 +849,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | FS-19C | Verified (Windows CI) | Walk directory metadata beneath a pinned root via parent-relative handle opens and a shared traversal budget. | FS-19A, FS-19B and disposable Windows fixtures |
 | FS-19E | Verified (portable fixtures) | Require matching scan consent for an exact root, depth and entry budget before opening a metadata traversal scope. | CORE-02E, FS-19C and synthetic authorization fixtures |
 | FS-19F | Verified (Windows CI) | Verify that scan consent gates native metadata traversal on Windows and that spent approvals cannot reopen a scope. | FS-19E and the dedicated Windows boundary fixture |
+| MOD15-SBOM-SCHEMA-03 | In progress | Pin upstream CycloneDX 1.6.1 JSON schema set and validate canonical candidate projections offline | Optional explicit JSON Schema validator dependency; official product integration remains separate. |
 | MOD15-SBOM-VERIFY-02 | Implemented; CI pending | Canonical v2 license coverage, provenance and aggregate validation in existing checksum verifier and component comparator; optional expected input profile | [Release tools CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48969101182) pending. Full official offline schema validation and product exporter remain open. |
 | MOD15-SBOM-LICENSE-01 | Verified (hosted release tools and EMI CI) | CycloneDX 1.6 candidate projection accepts version-2 normalized NuGet license declarations and explicit relationship provenance; v1 unchanged | [Release tools CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48968841905) passed. Full schema conformance, product integration, source relationships and complete SPDX coverage remain open. |
 | MOD26-PACKAGE-BOUND-01 | Verified (hosted portable, Windows smoke, report review and browser) | Normalize bounded supplied driver package evidence matching and preserve conflicting or oversized coverage | [Exact CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48968263170) passed; no native PnP, package or signer collection claim. |
