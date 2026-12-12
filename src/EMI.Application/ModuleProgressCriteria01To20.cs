@@ -106,7 +106,7 @@ public static class ModuleProgressCriteria01To20
                 new("Correlate authorized logging and runtime evidence without activating IIS or contacting endpoints.")),
             new("12", ModulePlatformValidation.PortableFixtures,
                 new("Infer bounded application hosting hints from normalized signals without claiming discovery.", "APP-12A"),
-                new("Discover and deduplicate only approved application roots and preserve multiple applications in one root."),
+                new("Discover and deduplicate only approved application roots and preserve multiple applications in one root.", "APP-12-ROOT-NATIVE-01"),
                 new("Classify supported published or source-present technologies using static deployment evidence.", "APP-12G"),
                 new("Report supported application identity, architecture, hosting and runtime metadata without loading executable code.", "APP-12H"),
                 new("Verify publish-only, single-file, obfuscated and unavailable evidence cases in target fixtures.", "APP-12K")),
