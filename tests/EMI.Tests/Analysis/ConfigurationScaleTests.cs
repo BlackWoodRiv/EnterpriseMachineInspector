@@ -186,7 +186,9 @@ internal static class ConfigurationScaleTests
         static InferenceResult Json5(string content) => ConfigurationInference.CheckJson5File(Encoding.UTF8.GetBytes(content));
         var json5 = Json5("{// note\nDetailedErrors:true, Logging:{LogLevel:{Default:'Debug',},}, note:'SYNTHETIC_NOTE',}");
         check(json5.Coverage == "Evaluated" && json5.Findings.Any(f => f.Id == "J12") &&
-            json5.Findings.Any(f => f.Id == "J01") && json5.Findings.All(f => f.Location is null) &&
+            json5.Findings.Any(f => f.Id == "J01" && f.Location is { Line: 2, Column: null }) &&
+            json5.Findings.Any(f => f.Id == "J12" && f.Location is { Line: 2, Column: null }) &&
+            json5.Findings.All(f => f.Location?.Column is null) &&
             json5.ComparableSettings is null && !System.Text.Json.JsonSerializer.Serialize(json5).Contains("SYNTHETIC_NOTE"),
             "JSON5 normalized findings retain only safe fixed evidence, without invented coordinates.");
         check(Json5("{DetailedErrors:true,DetailedErrors:false}").Findings.Any(f =>
@@ -209,6 +211,20 @@ internal static class ConfigurationScaleTests
             "JSON5 normalization enforces nesting limits.");
         check(ConfigurationInference.CheckJson5File(new byte[cap + 1]).Coverage == "LimitExceeded",
             "JSON5 preserves the explicit file byte limit.");
+        var json5Comments = Json5("{\r\n// DetailedErrors:true,\r\n/*\r\n * 'AllowedHosts':'*',\r\n */\r\nDetailedErrors:false,\r\nnote:'// DetailedErrors:true',\r\n}");
+        check(json5Comments.Coverage == "Evaluated" &&
+            json5Comments.Findings.Any(f => f.Id == "J21" && f.Outcome == "Commented" && f.Location is { Line: 2, Column: null }) &&
+            json5Comments.Findings.Any(f => f.Id == "J22" && f.Outcome == "Commented" && f.Location is { Line: 4, Column: null }) &&
+            json5Comments.Findings.All(f => f.Id != "J12" && f.Id != "J14"),
+            "JSON5 comment evidence preserves source lines without becoming an active declaration.");
+        check(Json5("{note:'// DetailedErrors:true',other:'/* AllowedHosts:* */'}").Findings
+            .All(f => f.Id is not ("J21" or "J22")), "Quoted JSON5 comment-like text is not comment evidence.");
+        check(Json5("{note:'one\\\r\ntwo',\u2028DetailedErrors:true}").Findings.Any(f =>
+            f.Id == "J12" && f.Location is { Line: 3, Column: null }),
+            "JSON5 source line mapping handles CRLF continuations and Unicode separators.");
+        check(Json5("{/* synthetic-private-comment */ DetailedErrors:true, DetailedErrors:false}").Findings.Any(f =>
+            f.Id == "J12" && f.Outcome == "AmbiguousDeclaration" && f.Location is null),
+            "Ambiguous JSON5 declarations do not receive a single asserted source location.");
         static InferenceResult Docker(string content) => ConfigurationInference.CheckDockerfile(Encoding.UTF8.GetBytes(content));
         var docker = Docker("# syntax=docker/dockerfile:1\nARG MODE=fixture\nFROM scratch AS first\nENV MODE=fixture \\\n  OTHER=synthetic\nFROM scratch\nCOPY [\"input\", \"output\"]\nCMD [\"sample\"]");
         check(docker.Coverage == "Evaluated" && docker.Findings is [{ Id: "T09", Outcome: "InferredFromStructure", Location.Line: 2 }] &&
