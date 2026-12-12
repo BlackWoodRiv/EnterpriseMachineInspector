@@ -29,6 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| ANALYSIS-V2-27 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/11/ConfigurationInference.cs, ConfigurationTomlScalar.cs; tests/EMI.Tests/Analysis/ConfigurationScaleTests.cs; docs/config-analysis-v2-status.md; shared ledger | Other modules may proceed. Synthetic format correctness, resource budgets and diagnostics only. |
 
 
 
@@ -87,6 +88,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-V2-01 | Verified (portable) | Precision and evidence for project settings | Preserve menu |
 | ANALYSIS-V2-02 | Verified (portable) | Separate JSON comments and incomplete settings from active declarations | Preserve menu |
 | ANALYSIS-V2-03 | Verified (portable) | XML and text comment context | Preserve menu |
+| ANALYSIS-V2-27 | In progress | Improve bounded format correctness, evidence precision and allocation regression coverage | Synthetic tests only; full grammar and benchmarks remain separate. |
 | ANALYSIS-V2-26 | Implemented; CI pending | Expand bounded TOML and YAML structure, mixed recovery and allocation controls | [Hosted CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48963166464) pending; full grammar, measured memory and native acceptance remain open. |
 | ANALYSIS-V2-25 | Verified (hosted portable, Windows smoke, report review and browser) | Recognize bounded top-level TOML multiline strings and prevent generic text findings from misclassifying their contents | [Hosted CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48962800430) passed; native acceptance separate. |
 | ANALYSIS-V2-24 | Verified (hosted portable and Windows smoke; bounded namespace grammar) | Normalize TOML dotted and quoted keys and detect scalar/table namespace conflicts | [Exact CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48962102851) on `0b60cd46` passed; native project acceptance and remaining grammar separate. |
