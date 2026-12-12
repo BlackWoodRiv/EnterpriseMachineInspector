@@ -530,6 +530,30 @@ public static class ConfigurationInference
         return true;
     }
 
+    internal static InferenceResult CheckJson5File(ReadOnlyMemory<byte> bytes, bool projectFile = false)
+    {
+        int limit = projectFile ? ExplicitTextSelectionLimits.MaximumProjectFileBytes : ExplicitTextSelectionLimits.MaximumFileBytes;
+        string status = ConfigurationJson5.Normalize(bytes.Span, limit, out byte[] normalized);
+        if (status != "Evaluated")
+            return new(status, InferenceInput.Json, Catalog.Count(c => c.Format == InferenceInput.Json), []);
+        try
+        {
+            var result = CheckWithBound(InferenceInput.Json, normalized, limit);
+            // Normalization changes source coordinates. Do not expose normalized text,
+            // misattribute line numbers or infer deployment precedence.
+            return result with
+            {
+                ComparableSettings = null,
+                Findings = result.Findings.Select(f => f with
+                {
+                    Location = null,
+                    Basis = "JSON5 normalized declaration; original coordinates and effective runtime settings not established."
+                }).ToArray()
+            };
+        }
+        finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(normalized); }
+    }
+
     private static InferenceResult CheckWithBound(InferenceInput format, ReadOnlyMemory<byte> bytes, int maximumBytes,
         bool hashCommentsOnly = false, bool hashRequiresBoundary = true)
     {
