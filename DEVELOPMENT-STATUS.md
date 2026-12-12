@@ -27,6 +27,7 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SCAN-OUT-01 | Codex | 2026-12-12 | ConsoleMenu, Program, smoke tests, README and inventory guide | Collectors independent |
 
 
 
@@ -79,6 +80,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | FULL-MENU-19 | Verified (portable) | Consolidate Module 19 under Full scan | Maintain scoped batch validation |
 | FULL-PROJECT-19 | Verified (portable partial) | Replace interactive file lists with scoped project checks | Verify boundaries and reporting |
 | PICK-19 | Verified (portable) | Numbered project folder picker | Validate scope |
+| SCAN-OUT-01 | In progress | Default scan output beside executable | Preserve private directories |
 | DATA-CONFIG-MULTIFOLDER-01 | Verified (portable partial) | Add menu option 8 and explicit file selection across up to eight folders | Exact immediate children only, at most eight files, read-only verified volume handles and normalized report results. |
 | DATA-INVENTORY-FAIR-01 | Verified (portable partial) | Add bounded per-folder fairness, prioritize configuration and text metadata, and show omissions | Keep the 20k root safety limit; attach normalized criteria for one explicit bounded text input to the same scan report. No automatic content discovery. |
 | REPORT-PRISM-NAV-02 | Verified (portable and Chromium) | Clarify Executive brief actions and add wider navigation, styled scrolling, and semantic offline icons | Preserve accessible names, mobile, print, offline CSP and recorded-evidence semantics. |
