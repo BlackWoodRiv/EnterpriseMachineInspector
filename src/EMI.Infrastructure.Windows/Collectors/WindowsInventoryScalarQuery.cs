@@ -16,9 +16,22 @@ internal static class WindowsInventoryScalarQuery
             $manifest = Join-Path $PSHOME 'Modules/Appx/Appx.psd1'
             if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) { [Console]::WriteLine('Unsupported'); exit 0 }
             Import-Module -Name $manifest -ErrorAction Stop
-            $sample = Appx\Get-AppxPackage -PackageTypeFilter Main,Framework,Resource,Bundle,Optional |
-                Select-Object -First 8193 | Measure-Object
-            [Console]::WriteLine($sample.Count.ToString([Globalization.CultureInfo]::InvariantCulture))
+            $counts = [int[]]::new(7)
+            Appx\Get-AppxPackage -PackageTypeFilter Main,Framework,Resource,Bundle,Optional |
+                Select-Object -First 8193 | ForEach-Object {
+                    $counts[0]++
+                    $bucket = switch ([string]$_.Architecture) {
+                        'X86' { 1 }
+                        'X64' { 2 }
+                        'Arm' { 3 }
+                        'Arm64' { 4 }
+                        'Neutral' { 5 }
+                        default { 6 }
+                    }
+                    $counts[$bucket]++
+                }
+            $fields = $counts | ForEach-Object { $_.ToString([Globalization.CultureInfo]::InvariantCulture) }
+            [Console]::WriteLine($fields -join ':')
         } catch {
             if ($_.CategoryInfo.Category -eq 'PermissionDenied' -or
                 $_.Exception -is [UnauthorizedAccessException] -or $_.Exception.HResult -eq -2147024891) {

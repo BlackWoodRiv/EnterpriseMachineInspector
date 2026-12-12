@@ -5,7 +5,7 @@ using EMI.Domain;
 
 namespace EMI.Infrastructure.Windows.Collectors;
 
-/// <summary>Opt-in read-only AppX/MSIX count for the current Windows user, never other profiles.</summary>
+/// <summary>Opt-in read-only AppX/MSIX architecture counts for the current Windows user, never other profiles.</summary>
 public sealed class ApprovedAppxPackageCollector : ICollector
 {
     public const int MaximumPackages = 8192;
@@ -69,21 +69,42 @@ public sealed class ApprovedAppxPackageCollector : ICollector
                     _ => "Unresolved"
                 }, EvidenceType: "Observed", Classification: DataClassification.Restricted)
         };
+        if (result.Architectures is { } architecture)
+        {
+            foreach (var (field, count) in new (string, int)[]
+            {
+                ("registeredX86PackageCount", architecture.X86), ("registeredX64PackageCount", architecture.X64),
+                ("registeredArmPackageCount", architecture.Arm), ("registeredArm64PackageCount", architecture.Arm64),
+                ("registeredNeutralPackageCount", architecture.Neutral), ("registeredOtherArchitecturePackageCount", architecture.Other)
+            })
+                rows.Add(new(entity, field, count, Source, ended.ToUniversalTime(), "count",
+                    EvidenceType: "Observed", Classification: DataClassification.Restricted));
+        }
         return inventory with { Status = RunStatus.Partial, Observations = rows.AsReadOnly(),
-            Coverage = inventory.Coverage + " Approved local AppX/MSIX counts apply only to the current user." };
+            Coverage = inventory.Coverage + " Approved local AppX/MSIX registration and architecture counts apply only to the current user." };
 
         bool InScope(DateTimeOffset at) => at >= startsAt && at - startsAt < TimeSpan.FromMinutes(2);
     }
 
-    internal readonly record struct Result(string Coverage, int? Count = null);
+    internal readonly record struct ArchitectureCounts(int X86, int X64, int Arm, int Arm64, int Neutral, int Other);
+    internal readonly record struct Result(string Coverage, int? Count = null, ArchitectureCounts? Architectures = null);
 
     internal static Result ParseResult(string output)
     {
         string value = output.Trim();
         if (value is "Unsupported" or "AccessDenied" or "Unavailable") return new(value);
-        if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int count))
-            return new("Unavailable");
-        return count <= MaximumPackages ? new("Observed", count) : new("LimitExceeded");
+        string[] fields = value.Split(':');
+        if (fields.Length is not (1 or 7)) return new("Unavailable");
+
+        var counts = new int[fields.Length];
+        for (int i = 0; i < fields.Length; i++)
+            if (!int.TryParse(fields[i], NumberStyles.None, CultureInfo.InvariantCulture, out counts[i]))
+                return new("Unavailable");
+        int total = counts[0];
+        if (total > MaximumPackages) return new("LimitExceeded");
+        if (counts.Length == 1) return new("Observed", total);
+        if (counts.Skip(1).Sum(count => (long)count) != total) return new("Unavailable");
+        return new("Observed", total, new ArchitectureCounts(counts[1], counts[2], counts[3], counts[4], counts[5], counts[6]));
     }
 
     private static async Task<Result> ReadLocalAsync(CancellationToken token) =>

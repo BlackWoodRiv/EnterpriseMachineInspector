@@ -306,6 +306,17 @@ internal static class WindowsSoftwareTests
                     o.ValueStatus == status && object.Equals(o.Value, expectedCount)),
                 "AppX preserves ordinary evidence and distinguishes coverage from observed zero");
         }
+        var breakdown = new ApprovedAppxPackageCollector(baseline, now, clock,
+            _ => Task.FromResult(ApprovedAppxPackageCollector.ParseResult("21:1:2:3:4:5:6")));
+        var breakdownRows = (await breakdown.CollectAsync(default)).Observations;
+        string[] expectedFields = ["X86", "X64", "Arm", "Arm64", "Neutral", "OtherArchitecture"];
+        check(expectedFields.Select((key, index) => breakdownRows.Any(o =>
+                o.Field == $"registered{key}PackageCount" && object.Equals(o.Value, index + 1))).All(found => found),
+            "AppX reports each architecture bucket without package identities");
+        check(ApprovedAppxPackageCollector.ParseResult("0:0:0:0:0:0:0") is { Count: 0, Architectures: not null } &&
+            ApprovedAppxPackageCollector.ParseResult("2:0:0:0:0:0:1") is { Coverage: "Unavailable", Architectures: null } &&
+            ApprovedAppxPackageCollector.ParseResult("8193:8193:0:0:0:0:0") is { Coverage: "LimitExceeded", Count: null },
+            "AppX preserves a valid zero but rejects inconsistent and over-budget architecture evidence");
         var featureBaseline = new ApprovedWindowsFeatureCollector(baseline, now, now.AddMinutes(2), clock, _ => [1]);
         var combined = new ApprovedAppxPackageCollector(featureBaseline, now, clock,
             _ => Task.FromResult(ApprovedAppxPackageCollector.ParseResult("AccessDenied")));
