@@ -168,7 +168,7 @@ public static class ModuleProgressCriteria01To20
                 new("Verify approved hashing and changed-file races, bounded parsers, and missing or denied evidence handling.")),
             new("20", ModulePlatformValidation.WindowsPartial,
                 new("Read visible task names and states in the scheduler root and the two fixed Windows folders.", "WIN-20A"),
-                new("Traverse additional authorized task folders within limits and preserve hidden or denied coverage."),
+                new("Traverse additional authorized task folders within limits and preserve hidden or denied coverage.", "WIN-20-FOLDER-NATIVE-01"),
                 new("Report enabled state, supported triggers and next/last run and result evidence.", "WIN-20G"),
                 new("Report allowed principal, action, settings and ownership metadata without executing tasks.", "WIN-20H"),
                 new("Verify disabled and hidden tasks, and status interpretation independent of localization.", "MOD-G57")),

@@ -84,6 +84,59 @@ internal static class WindowsScheduledTaskTests
             "Scope expiry during the provider step prevents exporting supplied folders.");
     }
 
+    private static async Task CheckApprovedNativeFolderScopeAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var clock = new TaskFoldersFixtureClock(now);
+        const string root = @"\Fixture";
+        var paths = new[] { root, root + @"\Denied", root + @"\Denied\Child",
+            root + @"\Visible", root + @"\Visible\Deep" };
+        var calls = new List<string>();
+        var scoped = new ApprovedTaskFolderCollector(root, paths, 2, now, now.AddMinutes(1), clock,
+            () => true, (path, token) =>
+            {
+                token.ThrowIfCancellationRequested();
+                calls.Add(path);
+                return path.EndsWith("Denied", StringComparison.Ordinal) ? new("AccessDenied") :
+                    path.EndsWith("Deep", StringComparison.Ordinal) ? new("Visible", 5, 3) : new("Visible", 2, 3);
+            });
+        paths[1] = @"\Outside";
+        var result = await scoped.CollectAsync(default);
+        Observation Field(string field) => result.Observations.Single(row => row.Field == field);
+        check(result.Status == RunStatus.Partial && calls.Count == 4 &&
+            !calls.Any(path => path.EndsWith(@"Denied\Child", StringComparison.Ordinal) || path == @"\Outside") &&
+            Field("accessDeniedFolderCount").Value is 1 && Field("blockedDescendantCount").Value is 1 &&
+            Field("visibleFolderCount").Value is 3 && Field("hiddenCountUnavailableFolderCount").Value is 1 &&
+            Field("sampleVisibleTaskCount").Value is 4L && Field("sampleHiddenTaskCountDifference").Value is 2L,
+            "Approved paths are frozen; denied branches are not opened and incoherent counts remain unknown.");
+        check(result.Observations.All(row => row.Classification == DataClassification.Restricted &&
+            !row.Entity.Contains(root, StringComparison.Ordinal) && !row.Source.Contains(root, StringComparison.Ordinal)),
+            "Folder names and task identities are excluded from aggregate evidence.");
+        calls.Clear();
+        var shallow = new ApprovedTaskFolderCollector(root, [root, root + @"\Visible"], 0, now, now.AddMinutes(1),
+            clock, () => true, (path, _) => { calls.Add(path); return new("Visible", 0, 0); });
+        var limited = await shallow.CollectAsync(default);
+        check(calls.SequenceEqual([root]) && limited.Observations.Any(row =>
+            row is { Field: "depthLimitedFolderCount", Value: 1 }), "Depth limit prevents child reads.");
+        clock.Utc = now.AddMinutes(1);
+        calls.Clear();
+        check((await scoped.CollectAsync(default)).Status == RunStatus.Skipped && calls.Count == 0,
+            "Expired approval prevents folder access.");
+        clock.Utc = now;
+        var late = new ApprovedTaskFolderCollector(root, [root], 0, now, now.AddMinutes(1), clock,
+            () => true, (_, _) => { clock.Utc = now.AddMinutes(1); return new("Visible", 1, 1); });
+        check((await late.CollectAsync(default)) is { ErrorCode: "TaskFolderScopeExpired", Observations.Count: 0 },
+            "Expired in-flight scope prevents report output.");
+        foreach (var invalid in new[] { new[] { root, @"\Outside" }, new[] { root, root + @"\..\Other" },
+            new[] { root, root + @"\Missing\Child" }, new[] { root, root } })
+        {
+            bool refused = false;
+            try { _ = new ApprovedTaskFolderCollector(root, invalid, 2, now, now.AddMinutes(1)); }
+            catch (ArgumentException) { refused = true; }
+            check(refused, "Unconnected, ambiguous or noncanonical paths are rejected.");
+        }
+    }
+
     private sealed class TaskFoldersFixtureClock(DateTimeOffset utc) : TimeProvider
     {
         public DateTimeOffset Utc { get; set; } = utc;
@@ -93,6 +146,7 @@ internal static class WindowsScheduledTaskTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         await CheckScopedTaskFolderCollectorAsync(check);
+        await CheckApprovedNativeFolderScopeAsync(check);
         CheckApprovedTaskScheduleAndExecution(check);
         CheckApprovedTaskDeclarations(check);
         var collector = new WindowsScheduledTaskCollector(() => true, _ =>
