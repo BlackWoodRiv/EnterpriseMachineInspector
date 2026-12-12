@@ -115,13 +115,13 @@ public static class ConfigurationInference
         const int limit = ExplicitTextSelectionLimits.MaximumFileBytes;
         var primary = CheckWithBound(format, bytes, limit);
         if (primary.Coverage is not ("Evaluated" or "Malformed" or "UnsupportedShape")) return primary;
-        if (format == InferenceInput.Xml || format == InferenceInput.Json && primary.Coverage == "Evaluated")
+        if (format is InferenceInput.Xml or InferenceInput.Json && primary.Coverage == "Evaluated")
             return primary;
 
         var findings = primary.Findings.ToList();
         var ids = findings.Select(f => f.Id).ToHashSet(StringComparer.Ordinal);
         int available = primary.CriteriaAvailable;
-        if (format == InferenceInput.Json)
+        if (format is InferenceInput.Json or InferenceInput.Xml)
         {
             var text = CheckWithBound(InferenceInput.Text, bytes, limit);
             if (text.Coverage != "Evaluated") return primary;
@@ -349,7 +349,10 @@ public static class ConfigurationInference
                 }
                 current = next;
             }
-            if (current.ValueKind is JsonValueKind.True or JsonValueKind.False) result[path] = current.GetBoolean();
+            if (current.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                result[path] = current.GetBoolean();
+            else if (current.ValueKind == JsonValueKind.String && bool.TryParse(current.GetString(), out var value))
+                result[path] = value;
         }
         return result;
     }

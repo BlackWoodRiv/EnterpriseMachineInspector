@@ -60,6 +60,15 @@ internal static class ValueProfileTests
         var malformed = ConfigurationInference.CheckExplicitFile(InferenceInput.Json, "Port=99999"u8.ToArray());
         check(malformed.Coverage == "Malformed" && malformed.Findings.Any(f => f.Id == "VT39" && f.Outcome == "SupplementalEvidence"),
             "Text fallback preserves parse failure and marks the finding unverified.");
+        var brokenXml = ConfigurationInference.CheckExplicitFile(InferenceInput.Xml,
+            "<configuration>\nPort=99999"u8.ToArray());
+        check(brokenXml.Coverage == "Malformed" &&
+            brokenXml.Findings.Any(f => f.Id == "VT39" && f.Outcome == "SupplementalEvidence"),
+            "Malformed XML can retain unverified line-based evidence.");
+        var validXml = ConfigurationInference.CheckExplicitFile(InferenceInput.Xml,
+            "<configuration>\nPort=99999\n</configuration>"u8.ToArray());
+        check(validXml.Coverage == "Evaluated" && validXml.Findings.All(f => f.Id != "VT39"),
+            "Valid XML does not reinterpret element text as a standalone assignment.");
         foreach (var encoding in new Encoding[] { Encoding.Unicode, Encoding.BigEndianUnicode, Encoding.UTF32, new UTF32Encoding(true, true) })
         {
             byte[] data = [.. encoding.GetPreamble(), .. encoding.GetBytes("name=demo\rPort=90000")];

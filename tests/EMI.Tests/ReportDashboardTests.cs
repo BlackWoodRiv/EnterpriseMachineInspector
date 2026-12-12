@@ -310,7 +310,7 @@ internal static class ReportDashboardTests
                     return new(path, value.Coverage, []) { Switches = value.Switches, AvailableRules = value.CriteriaAvailable };
                 }
                 review.Files.Add(SwitchFile(@"D:\Fixture\appsettings.json", """{"DetailedErrors":false,"PRIVATE_FIXTURE":false}"""));
-                review.Files.Add(SwitchFile(@"D:\Fixture\appsettings.Production.json", """{"DetailedErrors":true,"PRIVATE_FIXTURE":true}"""));
+                review.Files.Add(SwitchFile(@"D:\Fixture\appsettings.Production.json", """{"DetailedErrors":"true","PRIVATE_FIXTURE":true}"""));
                 review.Files.Add(SwitchFile(@"D:\Other\appsettings.Test.json", """{"DetailedErrors":true}"""));
                 review.Files.Add(SwitchFile(@"D:\Fixture\appsettings.Dev.json", """{"DetailedErrors":true,"DetailedErrors":false}"""));
                 ReportWriter.Write(batch, reviewed, review);

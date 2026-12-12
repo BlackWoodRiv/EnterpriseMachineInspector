@@ -31,7 +31,7 @@ InspectedFiles/manifest.json maps paths to numbered JSON finding summaries. Thes
 - `RuleCoverage.json` lists applicable catalog sizes and matched IDs. Available rules do not imply successful execution.
 - `Statistics.json` counts attempted files, evaluated files and priorities.
 - `SkippedFiles.json` identifies attempted files without complete assessment. Excluded directories and entries beyond traversal budgets are outside this list.
-- `CrossFile.json` compares explicitly typed boolean settings shared by appsettings.json and sibling appsettings.*.json files. It reports differences by file number and known key. Runtime overrides, other providers and application defaults remain unknown.
+- `CrossFile.json` compares explicit boolean settings, including strings that spell true or false, shared by appsettings.json and sibling appsettings.*.json files. It reports differences by file number and known key. Runtime overrides, other providers and application defaults remain unknown.
 
 ## Review and verification
 

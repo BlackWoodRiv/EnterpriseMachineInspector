@@ -89,6 +89,6 @@ The HTML table's **How it was inferred** column records the input format, the ca
 
 ## Supplemental project evidence
 
-The project file reader tries a complete JSON object in text and up to 32 individual object lines mixed with plain text. It keeps the first result for each rule. A higher count marks coverage partial. JSON-looking samples in text are examples until verified. A malformed JSON file keeps its failed status even if line-based checks recover a profile mismatch or a comment. XML parse failures cannot open linked files. Standalone inspect-config keeps the requested format.
+The project file reader tries a complete JSON object in text and up to 32 individual object lines mixed with plain text. It keeps the first result for each rule. A higher count marks coverage partial. JSON-looking samples in text are examples until verified. A malformed JSON or XML file keeps its failed status even if line-based checks recover a profile mismatch or a comment. XML parse failures cannot open linked files. Standalone inspect-config keeps the requested format.
 
 These checks do not implement a general JSON5, YAML, TOML or INI grammar. A typed declaration may differ from a deployed value. Confidence describes evidence quality. It is not a probability of exposure.
