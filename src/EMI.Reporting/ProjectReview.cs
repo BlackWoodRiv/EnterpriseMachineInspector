@@ -69,23 +69,9 @@ public sealed record ProjectFinding(string Id, string Description, string Basis,
         : Unresolved
         ? "Resolve conflicting declarations or verify the approved external source before changing settings."
         : Outcome == "SupplementalEvidence" ? "Confirm the source format and whether this fragment is used before changing it."
-        : Outcome == "ProfileMismatch" ? "Check the expected type or range against the deployed application schema."
-        : Id switch
-    {
-        "J21" or "J22" or "X16" or "X17" or "X18" or "T16" or "T17" or "T18" => "Review outdated comments separately from deployed settings.",
-        "J23" or "J24" => "Correct the document and rerun analysis before assessing the setting.",
-        "X01" => "Disable compilation debugging for production releases.",
-        "X03" or "X04" or "J12" => "Return generic errors remotely and keep diagnostics in restricted logs.",
-        "X06" => "Disable directory browsing unless explicitly required.",
-        "X13" => "Disable production tracing or restrict it to local administrators.",
-        "J01" or "J02" or "J03" or "J04" or "J05" => "Review production log levels and exclude sensitive fields.",
-        "J13" => "Restrict access to production API documentation.",
-        "J14" => "Specify the host names accepted by the deployment.",
-        "J19" or "J20" or "X15" or "T13" => "Verify storage manually. A label alone cannot prove plaintext. Use a managed secret store for credentials.",
-        "X11" => "Limit stdout diagnostics to troubleshooting and restrict log access.",
-        "X05" => "Check that an alternative access audit is enabled.",
-        _ => "Compare this declaration with effective deployment settings before changing it."
-    };
+        : Outcome == "ProfileMismatch" ? ProjectFindingRecommendations.Profile(Id) ??
+            "Check the expected type or range against the deployed application schema."
+        : ProjectFindingRecommendations.Profile(Id) ?? ProjectFindingRecommendations.Inference(Id);
 }
 
 public static partial class ReportWriter
