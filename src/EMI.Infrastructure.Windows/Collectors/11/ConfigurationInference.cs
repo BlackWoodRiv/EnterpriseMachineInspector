@@ -117,7 +117,12 @@ public static class ConfigurationInference
                     {
                         if (document.RootElement.ValueKind != JsonValueKind.Object) return Result("UnsupportedShape");
                         foreach (var rule in rules)
-                            Add(rule, JsonRule(document.RootElement, rule));
+                        {
+                            var outcome = JsonRule(document.RootElement, rule);
+                            if (outcome == "StringBoolean")
+                                Add(rule, "SignalObserved", "String-form boolean. Runtime conversion was not verified.");
+                            else Add(rule, outcome);
+                        }
                     }
                     break;
                 case InferenceInput.Xml:
@@ -132,7 +137,7 @@ public static class ConfigurationInference
                         if (xml.GetAttribute("configSource") is not null) return Result("ExternalDeclaration");
                         var names = new string[17];
                         var external = new bool[17];
-                        var matches = new Dictionary<Rule, (int Count, string? Outcome)>();
+                        var matches = new Dictionary<Rule, (int Count, string? Outcome, int Line, int Column)>();
                         while (xml.Read())
                         {
                             if (xml.Depth >= names.Length) return Result("LimitExceeded");
@@ -145,15 +150,17 @@ public static class ConfigurationInference
                                 int at = rule.Criterion.Signal.IndexOf('@');
                                 string target = at < 0 ? rule.Criterion.Signal : rule.Criterion.Signal[..at];
                                 if (!path.Equals(target, StringComparison.Ordinal)) continue;
-                                var (count, _) = matches.GetValueOrDefault(rule);
+                                var count = matches.GetValueOrDefault(rule).Count;
                                 string? outcome = external[xml.Depth] ? "ExternalDeclaration" :
                                     at < 0 ? "SignalObserved" : Evaluate(xml.GetAttribute(rule.Criterion.Signal[(at + 1)..]), rule.Condition);
-                                matches[rule] = (count + 1, outcome);
+                                var location = (IXmlLineInfo)xml;
+                                matches[rule] = (count + 1, outcome, location.LineNumber, location.LinePosition);
                             }
                         }
                         foreach (var rule in rules)
                             if (matches.TryGetValue(rule, out var match))
-                                Add(rule, match.Count == 1 ? match.Outcome : "AmbiguousDeclaration");
+                                Add(rule, match.Count == 1 ? match.Outcome : "AmbiguousDeclaration",
+                                    match.Count == 1 ? FormattableString.Invariant($"Element at line {match.Line}, column {match.Column}.") : null);
                     }
                     break;
                 case InferenceInput.Text:
@@ -163,9 +170,9 @@ public static class ConfigurationInference
                     {
                         if (rule.Condition == "mode")
                         {
-                            var declarations = lines.Select(line => line.Trim())
-                                .Where(line => line.StartsWith("credential_storage=", StringComparison.OrdinalIgnoreCase))
-                                .Select(line => Evaluate(line["credential_storage=".Length..], "mode"))
+                            var declarations = lines.Select(line => line.Split('=', 2))
+                                .Where(pair => pair.Length == 2 && pair[0].Trim().Equals("credential_storage", StringComparison.OrdinalIgnoreCase))
+                                .Select(pair => Evaluate(pair[1], "mode"))
                                 .OfType<string>().Distinct().Take(2).ToArray();
                             Add(rule, declarations.Length switch { 0 => null, 1 => declarations[0], _ => "AmbiguousDeclaration" });
                         }
@@ -183,11 +190,18 @@ public static class ConfigurationInference
         catch (RegexMatchTimeoutException) { return Result("LimitExceeded"); }
         return Result("Evaluated", findings.AsReadOnly());
 
-        void Add(Rule rule, string? outcome)
+        void Add(Rule rule, string? outcome, string? detail = null)
         {
-            if (outcome is not null)
-                findings.Add(new(rule.Criterion.Id, rule.Criterion.Category, outcome, rule.Criterion.Description)
-                { Basis = Explain(rule, outcome) });
+            if (outcome is null) return;
+            var description = outcome switch
+            {
+                "AmbiguousDeclaration" => "Conflicting or repeated settings. Effective value unknown.",
+                "ExternalDeclaration" => "Configuration supplied externally. Effective value unknown.",
+                _ => rule.Criterion.Description
+            };
+            var basis = Explain(rule, outcome);
+            findings.Add(new(rule.Criterion.Id, rule.Criterion.Category, outcome, description)
+            { Basis = detail is null ? basis : basis + " " + detail });
         }
     }
 
@@ -223,23 +237,35 @@ public static class ConfigurationInference
 
     private static string? JsonRule(JsonElement state, Rule rule)
     {
-        foreach (string key in rule.Criterion.Signal.Split('/'))
+        var keys = rule.Criterion.Signal.Split('/');
+        return Visit(state, 0);
+
+        string? Visit(JsonElement node, int depth)
         {
-            if (state.ValueKind != JsonValueKind.Object) return null;
-            JsonElement next = default;
-            foreach (var property in state.EnumerateObject())
+            if (depth == keys.Length) return EvaluateJsonValue(node, rule);
+            if (node.ValueKind != JsonValueKind.Object) return null;
+            int matches = 0;
+            string? outcome = null;
+            foreach (var property in node.EnumerateObject())
             {
-                if (!property.Name.Equals(key, StringComparison.OrdinalIgnoreCase)) continue;
-                if (next.ValueKind != JsonValueKind.Undefined) return "AmbiguousDeclaration";
-                next = property.Value;
+                if (!property.Name.Equals(keys[depth], StringComparison.OrdinalIgnoreCase)) continue;
+                matches++;
+                if (matches > 1 && depth == keys.Length - 1) return "AmbiguousDeclaration";
+                outcome ??= Visit(property.Value, depth + 1);
             }
-            if (next.ValueKind == JsonValueKind.Undefined) return null;
-            state = next;
+            return matches > 1 && outcome is not null ? "AmbiguousDeclaration" : outcome;
         }
+    }
+
+    private static string? EvaluateJsonValue(JsonElement state, Rule rule)
+    {
         return rule.Condition switch
         {
-            "object" => state.ValueKind == JsonValueKind.Object ? "SignalObserved" : null,
-            "true" => state.ValueKind == JsonValueKind.True ? "SignalObserved" : null,
+            "object" => state.ValueKind == JsonValueKind.Object &&
+                (rule.Criterion.Id != "J19" || state.EnumerateObject().Any()) ? "SignalObserved" : null,
+            "true" => state.ValueKind == JsonValueKind.True ? "SignalObserved" :
+                state.ValueKind == JsonValueKind.String &&
+                string.Equals(state.GetString()?.Trim(), "true", StringComparison.OrdinalIgnoreCase) ? "StringBoolean" : null,
             "largeBody" or "largeHeaders" or "positive" => state.ValueKind == JsonValueKind.Number && state.TryGetInt64(out long n) && TestNumber(n, rule.Condition)
                 ? "SignalObserved" : null,
             _ => state.ValueKind == JsonValueKind.String ? Evaluate(state.GetString(), rule.Condition) : null

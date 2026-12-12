@@ -7,9 +7,10 @@ namespace EMI.Reporting;
 public sealed record ProjectReview(string Folder, string Coverage, List<ProjectFile> Files);
 public sealed record ProjectFile(string Path, string Status, ProjectFinding[] Findings,
     long? Bytes = null, DateTime? CreatedUtc = null, DateTime? ModifiedUtc = null);
-public sealed record ProjectFinding(string Id, string Description, string Basis)
+public sealed record ProjectFinding(string Id, string Description, string Basis, string Outcome = "SignalObserved")
 {
-    public string Priority => Id switch
+    private bool Unresolved => Outcome is "AmbiguousDeclaration" or "ExternalDeclaration";
+    public string Priority => Unresolved ? "Review" : Id switch
     {
         "X01" or "X03" or "X04" or "X06" or "X13" or "J12" => "High",
         "J01" or "J02" or "J03" or "J04" or "J05" or "J13" or "J14" or "J19" or "J20"
@@ -17,7 +18,9 @@ public sealed record ProjectFinding(string Id, string Description, string Basis)
         _ => "Information"
     };
 
-    public string Recommendation => Id switch
+    public string Recommendation => Unresolved
+        ? "Resolve conflicting declarations or verify the approved external source before changing settings."
+        : Id switch
     {
         "X01" => "Disable compilation debugging for production releases.",
         "X03" or "X04" or "J12" => "Return generic errors remotely and keep diagnostics in restricted logs.",

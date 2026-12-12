@@ -444,7 +444,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { break; }
                 var file = selectedFiles[i];
                 review?.Files.Add(new(file.Root + "\\" + file.Name, result.Coverage,
-                    result.Findings.Select(f => new ProjectFinding(f.Id, f.Description, f.Basis)).ToArray(),
+                    result.Findings.Select(f => new ProjectFinding(f.Id, f.Description, f.Basis, f.Outcome)).ToArray(),
                     metadata?.Length, metadata?.Creation, metadata?.Modified));
                 incompleteContent |= result.Coverage != "Evaluated";
                 contentEvidence.AddRange(ScopedIisFolderScan.InferenceObservations(result,

@@ -2,7 +2,17 @@
 
 Use a **single explicitly selected** JSON, XML, or UTF-8 text file. On Windows, pipe it into `emi inspect-config --format json|xml|text --output EXISTING_LOCAL_DIRECTORY` to produce the offline HTML and JSON bundle. Omit `--output` for JSON on stdout or use `emi inspect-config --list-rules` to list the catalog. For example, `Get-Content -Raw -Encoding utf8 -LiteralPath .\selected.txt | emi inspect-config --format text --output .`. The usual IIS report also uses the applicable rules for the two separately approved configuration files when content inspection is explicitly enabled.
 
-The HTML groups matching signals by category and distinguishes declared, ambiguous, inferred, and unverified evidence. These matches do not establish active settings, actual exposure, storage security, or compliance; no match is not a safety verdict. An apparent hash envelope is not proof of hashing, a sensitive-looking key is not proof of a plaintext value, and a storage-mode declaration is unverified. No raw text, secret values, hashes, addresses, or connection strings are exported. No external XML file is resolved; there is no recursive content scan. The input budget is 32 KiB and there is a separate text-line cap.
+The HTML groups matching signals by category and distinguishes declared, ambiguous, inferred, and unverified evidence. These matches do not establish active settings, actual exposure, storage security, or compliance; no match is not a safety verdict. An apparent hash envelope is not proof of hashing, a sensitive-looking key is not proof of a plaintext value, and a storage-mode declaration is unverified. No raw text, secret values, hashes, addresses, or connection strings are exported. External XML files are never resolved. Standalone and IIS checks accept 32 KiB. The [project review](data-volume-metadata-inventory.md) applies these rules to eligible project files up to 100 KiB each. Text checks accept up to 2,048 lines.
+
+## Evidence interpretation
+
+- JSON enabled flags recognize boolean true and the trimmed string "true" regardless of case. The latter carries a conversion caveat. Numbers and unrelated strings do not imply activation.
+- Repeated JSON parents only raise ambiguity for relevant settings. A duplicated parent with no matching children produces no finding.
+- A single XML element match records the element name's one-based line and column. Multiple declarations have no single location.
+- Ambiguous declarations and external references receive review priority. Verify the effective configuration before acting. A rule's normal severity is not evidence that it is enabled.
+- T14 accepts whitespace around the equals sign. All storage declarations remain unverified.
+
+## Implemented catalog
 
 | ID | Category | Signal | Match meaning |
 | --- | --- | --- | --- |
@@ -24,7 +34,7 @@ The HTML groups matching signals by category and distinguishes declared, ambiguo
 | J16 | Diagnostics | Metrics/Enabled | Metrics explicitly enabled |
 | J17 | Diagnostics | OpenTelemetry/Enabled | OpenTelemetry explicitly enabled |
 | J18 | Configuration | FeatureManagement | Feature-management section declared |
-| J19 | Data handling | ConnectionStrings | Potentially sensitive connection section declared; no values inspected |
+| J19 | Data handling | ConnectionStrings | Nonempty connection object declared. No values exported |
 | J20 | Data handling | Security/CredentialStorage | Credential storage mode claimed by configuration, not verified |
 | X01 | Diagnostics | system.web/compilation@debug | ASP.NET compilation debug enabled |
 | X02 | Configuration | system.web/compilation@targetFramework | ASP.NET target framework declaration present |
@@ -40,7 +50,7 @@ The HTML groups matching signals by category and distinguishes declared, ambiguo
 | X12 | Configuration | system.webServer/aspNetCore@hostingModel | Recognized ASP.NET Core hosting model declared |
 | X13 | Diagnostics | system.web/trace@enabled | ASP.NET trace explicitly enabled |
 | X14 | Configuration | system.webServer/security/authentication/anonymousAuthentication@enabled | Anonymous authentication explicitly enabled |
-| X15 | Data handling | connectionStrings | Potentially sensitive connection section declared; no values inspected |
+| X15 | Data handling | connectionStrings | Nonempty connection object declared. No values exported |
 | T01 | Format hints | W3C fields header | W3C-style fields header |
 | T02 | Format hints | W3C software or version header | W3C-style metadata header |
 | T03 | Format hints | Common HTTP log line shape | Common HTTP log structure |

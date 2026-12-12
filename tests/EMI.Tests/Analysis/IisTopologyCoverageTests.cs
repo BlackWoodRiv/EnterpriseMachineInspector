@@ -63,6 +63,31 @@ internal static class IisTopologyCoverageTests
     {
         InferenceResult Infer(InferenceInput type, string s) =>
             ConfigurationInference.Check(type, System.Text.Encoding.UTF8.GetBytes(s));
+        check(Infer(InferenceInput.Json, """{"DetailedErrors":" TRUE "}""").Findings.Single().Basis.Contains("String-form"),
+            "A boolean string carries a runtime conversion caveat.");
+        foreach (var value in new[] { "false", "0", "null", "\"false\"", "\"yes\"", "[]" })
+            check(Infer(InferenceInput.Json, "{\"DetailedErrors\":" + value + "}").Findings.Count == 0,
+                "Invalid or disabled settings are not enabled.");
+        check(Infer(InferenceInput.Json, """{"ConnectionStrings":{}}""").Findings.Count == 0,
+            "An empty section has no entries.");
+        check(Infer(InferenceInput.Json, """{"Kestrel":{},"kestrel":{}}""").Findings.Count == 0,
+            "Repeated parents do not create findings for absent children.");
+        var duplicate = Infer(InferenceInput.Json, """{"Swagger":{},"swagger":{"Enabled":true}}""").Findings.Single();
+        check(duplicate.Outcome == "AmbiguousDeclaration" && !duplicate.Description.Contains("enabled"),
+            "Repeated parents retain uncertainty when a later branch matches.");
+        var repeated = Infer(InferenceInput.Json, """{"DetailedErrors":true,"detailederrors":false}""").Findings.Single();
+        var external = Infer(InferenceInput.Xml, """<configuration><system.web><compilation configSource="other.config"/></system.web></configuration>""")
+            .Findings.Single(f => f.Id == "X01");
+        foreach (var finding in new[] { repeated, external })
+        {
+            var review = new EMI.Reporting.ProjectFinding(finding.Id, finding.Description, finding.Basis, finding.Outcome);
+            check(review.Priority == "Review" && review.Recommendation.Contains("verify") &&
+                !review.Description.Contains("enabled"), "Unresolved findings cannot assert an active high priority setting.");
+        }
+        check(Infer(InferenceInput.Xml, "<configuration>\n<system.web><compilation debug=\"true\"/></system.web></configuration>")
+            .Findings.Single().Basis.Contains("line 2, column 14"), "XML evidence locates the element.");
+        check(Infer(InferenceInput.Text, " credential_storage = encrypted ").Findings.Any(f =>
+            f.Id == "T14" && f.Outcome == "DeclaredEncryptedUnverified"), "Whitespace around the separator is accepted.");
         var json = Infer(InferenceInput.Json, """
             {"Logging":{"LogLevel":{"Default":"Debug","Microsoft":"Trace","Microsoft.AspNetCore":"Debug","System":"Trace"},"Console":{"FormatterName":"json"}},
             "Serilog":{"MinimumLevel":{"Default":"Verbose"}},
