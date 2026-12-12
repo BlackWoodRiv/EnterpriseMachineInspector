@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-26-SIGNED-QUALITY-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/26/WindowsDriverCollector.SignedEvidence.cs; tests/EMI.Tests/Collectors/26/WindowsDriverTests.cs; DEVELOPMENT-STATUS.md | Independent modules may proceed; no native acquisition changes. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-26-SIGNED-QUALITY-01 | In progress | Harden bounded supplied signed-driver report coverage and contradictory signer evidence | 26.4 partial; synthetic input only; no native collection or criterion credit. |
 | WIN-19-IDENTITY-01 | Implemented (partial criterion 19.6; CI pending) | Exact same-folder pair metadata consent, pinned attribute handles, independent read-control handle, file identity comparisons and coarse DACL structure; reject hidden/system/reparse and multi-link files | Six synthetic assertions added. No names, raw identifiers, effective rights, principal data or contents exported. Native adapter not yet wired to operator CLI; criterion remains open. |
 | WIN-19-PROJECT-SMOKE-01 | Implemented; CI pending | Update console PTY and scoped dry-run smoke coverage for explicit picker confirmation, declined picker, and structured metadata/content budget preview; assert reduced and rejected limits | Prior run 48983882885: build passed (0 warnings/errors), 4983 assertions passed, Windows smoke passed; portable console smoke failed on old picker prompt. Re-run via new push; no implementation criteria added. |
 | WIN-19-PROJECT-CONSENT-01 | Implemented (criterion 19.5; CI pending) | Separate exact project metadata approvals with frozen root/type/depth/time/item limits, bounded picker with explicit consent and dry-run budget preview; completes WIN-19-CONTENT-CONSENT-01 and WIN-19-BUDGET-01 | Seven synthetic assertions added; project discovery remains metadata-only, no automatic content approval. Separate per-project default caps; reduced root limits cannot be combined with independent project traversal. Deadlines cooperative; native acceptance separate. |
