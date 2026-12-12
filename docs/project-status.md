@@ -1,8 +1,8 @@
 # Project status
 
-Ledger snapshot **2026-12-12 UTC** · SHA-256 `4b5394e136f6f5ab107248252e6ef83148f535adcb505bef2901295832d8cc7e`
+Ledger snapshot **2026-12-12 UTC** · SHA-256 `345657b8da86aad146d50defec5c732d970bb32e3b480d84979a11316f39afd3`
 
-**Implementation coverage: 218/232 criteria (94.0%).**
+**Implementation coverage: 219/232 criteria (94.4%).**
 Modules: 31 complete, 9 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
@@ -42,7 +42,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 16 | [Application logs](#module-16) | 7/8 (87%) | Partial | Portable fixtures |
 | 17 | [Certificates and PKI](#module-17) | 10/10 (100%) | Complete | Scoped Windows |
 | 18 | [Windows event logs](#module-18) | 5/5 (100%) | Complete | Scoped Windows |
-| 19 | [File system](#module-19) | 5/7 (71%) | Partial | Scoped Windows |
+| 19 | [File system](#module-19) | 6/7 (85%) | Partial | Scoped Windows |
 | 20 | [Scheduled tasks](#module-20) | 5/5 (100%) | Complete | Scoped Windows |
 | 21 | [Startup](#module-21) | 4/4 (100%) | Complete | Scoped Windows |
 | 22 | [Security posture](#module-22) | 4/4 (100%) | Complete | Scoped Windows |
@@ -296,7 +296,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (FS-19C): Verify pinned parent-relative traversal, junction refusal and cumulative entry limits on disposable Windows fixtures.
 - Delivered (FS-19D): Classify bounded supplied byte-prefix evidence for specified benign file types without opening files.
 - Delivered (WIN-19-PROJECT-CONSENT-01): Wire trusted consent and declared root, type, time, depth and byte budgets to the operator workflow.
-- Open: Report authorized ACL and file identity metadata without following out-of-scope paths.
+- Delivered (WIN-19-IDENTITY-CLI-01): Report authorized ACL and file identity metadata without following out-of-scope paths.
 - Open: Verify approved hashing and changed-file races, bounded parsers, and missing or denied evidence handling.
 
 ### Module 20

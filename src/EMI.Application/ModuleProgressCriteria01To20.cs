@@ -164,7 +164,7 @@ public static class ModuleProgressCriteria01To20
                 new("Verify pinned parent-relative traversal, junction refusal and cumulative entry limits on disposable Windows fixtures.", "FS-19C"),
                 new("Classify bounded supplied byte-prefix evidence for specified benign file types without opening files.", "FS-19D"),
                 new("Wire trusted consent and declared root, type, time, depth and byte budgets to the operator workflow.", "WIN-19-PROJECT-CONSENT-01"),
-                new("Report authorized ACL and file identity metadata without following out-of-scope paths."),
+                new("Report authorized ACL and file identity metadata without following out-of-scope paths.", "WIN-19-IDENTITY-CLI-01"),
                 new("Verify approved hashing and changed-file races, bounded parsers, and missing or denied evidence handling.")),
             new("20", ModulePlatformValidation.WindowsPartial,
                 new("Read visible task names and states in the scheduler root and the two fixed Windows folders.", "WIN-20A"),

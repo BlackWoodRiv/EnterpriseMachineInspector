@@ -39,6 +39,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 18 --confirm-application-events --event-level 1|2|3|4|5 [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 26 --confirm-driver-packages [--present-devices [--include-device-identifiers]] [--include-driver-signers] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 02 --confirm-os-posture [--os-recovery-config enabled|disabled] [--os-recovery-availability available|unavailable] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 19 --identity-folder LOCAL_FOLDER --identity-file EXACT_FILE --identity-file EXACT_FILE --confirm-file-identity [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 29 --confirm-local-docker [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 22 --confirm-platform-posture [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 27 --confirm-winrm-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
@@ -204,6 +205,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     var projects = new List<string>();
     var suppliedFilePaths = new List<string>();
     var contentFolders = new List<string>();
+    string? identityFolder = null;
+    var identityPaths = new List<string>();
+    bool confirmFileIdentity = false;
     bool confirmConfigurationFiles = false;
     for (int i = 1; i < args.Length; i++)
     {
@@ -253,6 +257,17 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 var projectPath = args[++i];
                 if (!WindowsDataMetadataInventory.TryNormalizeRoot(projectPath, out var normalizedProject) ||
                     !DataDrivePicker.TryAdd(normalizedProject, [], projects)) return InvalidArguments();
+                break;
+            case "--identity-folder" when command == "scan" && identityFolder is null && i + 1 < args.Length:
+                if (!WindowsDataMetadataInventory.TryNormalizeRoot(args[++i], out var identityRoot) ||
+                    identityRoot.Length <= 3) return InvalidArguments();
+                identityFolder = identityRoot;
+                break;
+            case "--identity-file" when command == "scan" && identityPaths.Count < 2 && i + 1 < args.Length:
+                identityPaths.Add(args[++i]);
+                break;
+            case "--confirm-file-identity" when command == "scan" && !confirmFileIdentity:
+                confirmFileIdentity = true;
                 break;
             case "--data-config-folder" when command == "scan" && i + 1 < args.Length &&
                     contentFolders.Count < WindowsExplicitDataText.MaximumFolders:
@@ -426,6 +441,23 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         suppliedFilePaths.Count != 0 || projects.Any(path => !ProjectInspection.InScope(path, dataRoots))))
         return InvalidArguments();
 
+    var identityFiles = new List<WindowsExplicitDataText.Selection>();
+    if (confirmFileIdentity || identityFolder is not null || identityPaths.Count > 0)
+    {
+        if (!confirmFileIdentity || identityFolder is null || identityPaths.Count != 2 ||
+            modules is not ["19"] || profile is not null || dataRoots.Count != 0 ||
+            projects.Count != 0 || suppliedFilePaths.Count != 0 || contentFolders.Count != 0 ||
+            confirmConfigurationFiles || dataConfigurationFormat is not null || iisFolders.Count != 0)
+            return InvalidArguments();
+        foreach (string path in identityPaths)
+        {
+            if (!WindowsExplicitDataText.TrySelect(path, [identityFolder], out var selection) || selection is null ||
+                identityFiles.Any(existing => existing.Name.Equals(selection.Name, StringComparison.OrdinalIgnoreCase)))
+                return InvalidArguments();
+            identityFiles.Add(selection);
+        }
+    }
+
     var selectedFiles = new List<WindowsExplicitDataText.Selection>();
     if (confirmConfigurationFiles != (suppliedFilePaths.Count > 0) ||
         contentFolders.Count > 0 && suppliedFilePaths.Count == 0 ||
@@ -501,7 +533,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 descriptor.Id, descriptor.Name, descriptor.Version,
                 availability = registered is not null || applicationEvents || iisFolders.Count > 0 ||
                     module.Id == "29" && confirmLocalDocker && OperatingSystem.IsWindows() ||
-                    module.Id == "19" && (dataRoots.Count > 0 || selectedFiles.Count > 0) ? "Partial" : "NotSupported"
+                    module.Id == "19" && (dataRoots.Count > 0 || selectedFiles.Count > 0 || identityFiles.Count == 2 && OperatingSystem.IsWindows()) ? "Partial" : "NotSupported"
             };
         });
         if (interactive)
@@ -533,6 +565,15 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                     presentDevices, deviceIdentifiers = includeDeviceIdentifiers,
                     signerMetadata = includeDriverSigners, signerMaximumRows = WindowsDriverCollector.NativeSignerRowLimit,
                     maximumRows = WindowsDriverCollector.InstalledRowLimit, binaryReads = false }
+            }, ReportWriter.Json));
+        }
+        else if (confirmFileIdentity)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                modules = availability,
+                fileIdentity = new { approved = true, exactFiles = identityFiles.Count, sameFolder = true,
+                    readOnly = true, contentReads = false, rawIdentifiers = false }
             }, ReportWriter.Json));
         }
         else if (confirmLocalDocker)
@@ -620,6 +661,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             registry = new CollectorRegistry([new ApprovedApplicationEvents(eventLevel, DateTimeOffset.UtcNow)]);
         if (confirmDriverPackages)
             registry = new CollectorRegistry([new WindowsDriverCollector(DateTimeOffset.UtcNow, presentDevices, includeDeviceIdentifiers, includeDriverSigners)]);
+        if (confirmFileIdentity)
+            registry = new CollectorRegistry([new ScopedFileIdentityScan(identityFiles[0], identityFiles[1], TimeProvider.System)]);
         if (confirmLocalDocker)
             registry = new CollectorRegistry([new ApprovedDockerInventoryCollector(DateTimeOffset.UtcNow)]);
         if (confirmPlatformPosture)

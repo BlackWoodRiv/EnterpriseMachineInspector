@@ -435,6 +435,23 @@ def main():
                     [*packages, packages[-1]]):
         assert subprocess.run([*command, *invalid, "--dry-run"], capture_output=True, timeout=10).returncode == 2
 
+    identity = ["scan", "--module", "19", "--identity-folder", r"D:\ProjectA",
+                "--identity-file", r"D:\ProjectA\a.json", "--identity-file", r"D:\ProjectA\b.txt",
+                "--confirm-file-identity", "--dry-run"]
+    identity_plan = subprocess.run([*command, *identity], capture_output=True, text=True, timeout=10)
+    assert identity_plan.returncode == 0
+    identity_scope = json.loads(identity_plan.stdout)["fileIdentity"]
+    assert identity_scope["exactFiles"] == 2 and identity_scope["sameFolder"] and identity_scope["readOnly"]
+    assert not identity_scope["contentReads"] and not identity_scope["rawIdentifiers"]
+    assert "ProjectA" not in identity_plan.stdout
+    for invalid in (
+        [item for item in identity if item != "--confirm-file-identity"],
+        [r"D:\ProjectA\a.json" if item == r"D:\ProjectA\b.txt" else item for item in identity],
+        [r"D:\ProjectB\b.txt" if item == r"D:\ProjectA\b.txt" else item for item in identity],
+        [r"D:\ProjectA\sub\b.txt" if item == r"D:\ProjectA\b.txt" else item for item in identity],
+        [*identity, "--data-root", r"D:\ProjectA", "--confirm-data-metadata"]):
+        assert subprocess.run([*command, *invalid], capture_output=True, timeout=10).returncode == 2
+
     docker = ["scan", "--module", "29", "--confirm-local-docker"]
     docker_plan = subprocess.run([*command, *docker, "--dry-run"], capture_output=True, text=True, timeout=10)
     assert docker_plan.returncode == 0

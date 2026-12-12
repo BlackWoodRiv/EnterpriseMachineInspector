@@ -6,7 +6,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 CI passed. Module 03.10 CI passed. Module 04.6 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
 
-The [generated project status](docs/project-status.md) records **218/232 criteria (94.0%)**, **31/40 complete modules** and **14 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+The [generated project status](docs/project-status.md) records **219/232 criteria (94.4%)**, **31/40 complete modules** and **13 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
 - [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.
@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
-| WIN-19-IDENTITY-CLI-01 | Jarvis | 2026-12-12 | src/EMI.Console/ScopedFileIdentityScan.cs; shared: src/EMI.Console/Program.cs, tests/ConsoleMenuSmoke.py, ledger 01–20, docs/project-status.md, README.md, DEVELOPMENT-STATUS.md | Other modules may proceed outside shared paths. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-19-IDENTITY-CLI-01 | In progress | Complete exact-file metadata operator integration of existing pinned ACL and file identity provider | Native acceptance separate. |
+| WIN-19-IDENTITY-CLI-01 | Implemented (criterion 19.6; CI pending) | Operator CLI exact-file pair selection, preview and expiring metadata-only consent for existing pinned identity/ACL native provider | Existing synthetic provider tests plus CLI preview and five denial cases. Native Windows and local SDK execution unrun. Criterion 19.7 remains open. |
 | FIX-08-PORTABLE-BUILD-01 | Implemented (CI rerun pending) | Correct nullable marker-list flow and reject declared/enumerated count mismatch | Hosted build 48996429204 failed with CS8602 at lines 131/136. Explicit non-null enumeration guard plus null-input regression; no new rubric credit. |
 | WIN-29-DOCKER-LOCAL-01 | Implemented (criteria 29.1–29.2; partial 29.3; CI pending) | Explicit Windows local Docker pipe version, daemon coverage, container/image inventory, bounded port/mount/usage and engine-default logging metadata | Six synthetic assertions and CLI preview/denial checks. No inspect, environment, remote endpoint or workload actions. Per-container logging overrides remain open; Windows/Docker runtime unrun. |
 | WIN-22-POSTURE-NATIVE-01 | Implemented (criteria 22.2–22.4; CI pending) | Explicit local Defender, TPM, OS-volume BitLocker, VBS and separate policy declarations with bounded singleton source and unsupported/denied/ambiguous distinctions | Ten portable assertions plus CLI consent/preview checks. No remediation, keys, remote queries or third-party assessment. Windows acceptance unrun; module 22 implementation 4/4. |
@@ -1987,3 +1986,7 @@ Implemented explicitly approved Windows Docker engine read-only named-pipe API v
 ### FIX-08-PORTABLE-BUILD-01 delivery (2026-12-12)
 
 Corrected two CS8602 errors from hosted portable build [48996429204](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48996429204) using an explicit nullable-list guard, stable declared-count limit and actual enumeration count validation. Added a null marker-list regression case. Local build not run; new CI result pending. No new implementation credit; reservation released.
+
+### WIN-19-IDENTITY-CLI-01 delivery (2026-12-12)
+
+Wired existing pinned Windows file identity and coarse ACL provider into module 19 operator workflow via explicit same-folder exact-file pair approval. Added CLI preview without reads, five refusal cases, a dedicated expiring operation consent and independent collector registration. No file content, ACL principals or raw identities exported; no recursion. Native and local SDK execution unrun per owner direction; hosted CI pending. Criterion 19.6 implemented; criterion 19.7 remains open. Reservation released.
