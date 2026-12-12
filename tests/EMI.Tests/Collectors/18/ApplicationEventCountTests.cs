@@ -33,7 +33,18 @@ internal static class ApplicationEventCountTests
             limited.ErrorCode == "LimitReached", "The row budget is enforced.");
         check(source.Count(() => throw new InvalidOperationException(), () => true, default).ErrorCode == "Timeout",
             "Elapsed budget blocks the next read.");
-        now = at.AddMinutes(2);
+        bool elapsed = false;
+        var late = source.Count(() => { elapsed = true; return 259; }, () => elapsed, default);
+        check(late.ErrorCode == "Timeout" && Value(late, "observedCount") is null,
+            "An overdue final read cannot establish an empty channel.");
+        using var stop = new CancellationTokenSource();
+        bool stopped = false;
+        try { source.Count(() => { stop.Cancel(); return 259; }, () => false, stop.Token); }
+        catch (OperationCanceledException) { stopped = true; }
+        check(stopped, "A cancellation during the final read wins over exhaustion.");
+        var expired = source.Count(() => { now = at.AddMinutes(2); return 259; }, () => false, default);
+        check(expired.ErrorCode == "ApprovalExpired" && Value(expired, "observedCount") is null,
+            "An expired final read cannot publish a zero count.");
         check(source.Count(() => throw new InvalidOperationException(), () => false, default).Status == RunStatus.Skipped,
             "Expired approvals cannot read events.");
         bool cancelled = false;

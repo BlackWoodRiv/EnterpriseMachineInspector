@@ -134,6 +134,23 @@ def render_status(modules, source_commit, as_of):
     return "\n".join(lines)
 
 
+def snapshot_matches(page, modules):
+    """Check all rows and provenance without requiring the original command line."""
+    lines = page.splitlines()
+    if len(lines) < 3:
+        return False
+    header = lines[2]
+    stamp = re.search(r"([0-9]{4}-[0-9]{2}-[0-9]{2}) UTC", header)
+    if not stamp:
+        return False
+    try:
+        day = date.fromisoformat(stamp[1])
+    except ValueError:
+        return False
+    commit = re.search(r"/commit/([a-f0-9]{40})", header)
+    return page == render_status(modules, commit[1] if commit else None, day)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-commit", help="Optional verified SHA. Otherwise fingerprint the canonical ledger.")

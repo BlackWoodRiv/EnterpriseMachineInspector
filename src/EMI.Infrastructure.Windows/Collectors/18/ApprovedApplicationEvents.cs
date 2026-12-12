@@ -86,6 +86,10 @@ public sealed partial class ApprovedApplicationEvents : ICollector
             if (!Current()) return Result("ApprovalExpired", null);
             if (timedOut()) return Result("Timeout", count == 0 ? null : count);
             int code = read();
+            // The final native read can cross a deadline even when it reports end of data.
+            token.ThrowIfCancellationRequested();
+            if (!Current()) return Result("ApprovalExpired", null);
+            if (timedOut()) return Result("Timeout", count == 0 ? null : count);
             if (code == 259) return Result("Exhausted", count);
             if (code != 0) return Result(Error(code), count == 0 ? null : count);
             if (++count == Limit) return Result("LimitReached", count);

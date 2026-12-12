@@ -39,5 +39,18 @@ class ProjectStatusTests(unittest.TestCase):
         modules = MOD.parse_ledger([(app / name).read_text(encoding="utf-8") for name in MOD.LEDGERS],
                                    MOD.module_names((app / "Catalog.cs").read_text(encoding="utf-8")))
         page = (ROOT / "docs/project-status.md").read_text(encoding="utf-8")
-        expected = MOD.render_status(modules, None, "2000-01-01")
-        self.assertEqual(page.splitlines()[4:], expected.splitlines()[4:])
+        self.assertTrue(MOD.snapshot_matches(page, modules))
+
+    def test_snapshot_rejects_tampering_and_bad_dates(self):
+        modules = [("01", "Example", "PortableFixtures", [("First", "A")])]
+        page = MOD.render_status(modules, None, "2026-12-12")
+        for changed in ("", page.replace("SHA-256", "SHA"), page.replace("2026-12", "2026-13"),
+                        page.replace("First", "Other"), page.replace("1/1", "0/1"),
+                        page.replace("Ledger snapshot", "Missing")):
+            self.assertFalse(MOD.snapshot_matches(changed, modules))
+
+    def test_commit_header_requires_matching_short_and_long_sha(self):
+        modules = [("01", "Example", "PortableFixtures", [("First", "A")])]
+        page = MOD.render_status(modules, "a" * 40, "2026-12-12")
+        self.assertTrue(MOD.snapshot_matches(page, modules))
+        self.assertFalse(MOD.snapshot_matches(page.replace("[aaaaaaaa]", "[bbbbbbbb]"), modules))
