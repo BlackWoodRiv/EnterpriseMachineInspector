@@ -602,6 +602,22 @@ def main():
                       [*process_identity[:6], "2020-01-01T00:00:00", "--confirm-process-identity"]):
         assert subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, timeout=10).returncode == 2
 
+    db_files = ["scan", "--module", "14", "--db-file-root", r"D:\SampleDatabases",
+                "--db-file", "sample.mdf", "--db-file", "sample.ldf"]
+    db_file_preview = subprocess.run([*command, *db_files, "--confirm-db-file-metadata", "--dry-run"],
+                                     capture_output=True, text=True, timeout=10)
+    assert db_file_preview.returncode == 0, db_file_preview.stderr
+    db_file_scope = json.loads(db_file_preview.stdout)["databaseFileMetadata"]
+    assert db_file_scope == {"approved": True, "count": 2, "maximumFiles": 16, "attributesOnly": True,
+                             "readContents": False, "connectToEngine": False}
+    assert "SampleDatabases" not in db_file_preview.stdout and "sample.mdf" not in db_file_preview.stdout
+    for extra in (["--db-file", r"sub\nested.mdf"], ["--db-file", "SAMPLE.LDF"], ["--db-file", "notes.txt"],
+                  ["--db-file", "sample.db:stream"], ["--confirm-db-file-metadata"]):
+        refused = subprocess.run([*command, *db_files, "--confirm-db-file-metadata", *extra, "--dry-run"],
+                                 capture_output=True, timeout=10)
+        assert refused.returncode == 2
+    assert subprocess.run([*command, *db_files, "--dry-run"], capture_output=True, timeout=10).returncode == 2
+
     features = ["scan", "--module", "08", "--confirm-windows-features"]
     feature_plan = subprocess.run([*command, *features, "--dry-run"], capture_output=True, text=True, timeout=10)
     assert feature_plan.returncode == 0

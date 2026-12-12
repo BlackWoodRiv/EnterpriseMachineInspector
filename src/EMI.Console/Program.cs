@@ -45,6 +45,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 29 --confirm-local-docker [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 22 --confirm-platform-posture [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 27 --confirm-winrm-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 14 --db-file-root LOCAL_DIRECTORY --db-file EXACT_FILENAME --confirm-db-file-metadata [--dry-run]
       emi scan --module 10 --process-id N --process-start-utc UTC_TIMESTAMP --confirm-process-identity [--dry-run]
       emi scan --module 06 --confirm-local-endpoint-tables [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 06 --confirm-current-user-vpn [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
@@ -212,6 +213,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool applicationEvents = false;
     int eventLevel = 0;
     bool confirmDriverPackages = false, presentDevices = false, includeDeviceIdentifiers = false, includeDriverSigners = false;
+    bool confirmDatabaseFiles = false;
+    string? databaseFileRoot = null;
+    var databaseFiles = new List<string>();
     bool confirmProcessIdentity = false;
     int? scopedProcessId = null;
     DateTimeOffset? scopedProcessStart = null;
@@ -406,6 +410,16 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--confirm-portable-app-markers" when command == "scan" && !confirmPortableMarkers:
                 confirmPortableMarkers = true;
                 break;
+            case "--db-file-root" when command == "scan" && databaseFileRoot is null && i + 1 < args.Length:
+                databaseFileRoot = args[++i];
+                break;
+            case "--db-file" when command == "scan" && databaseFiles.Count < WindowsDatabaseFileMetadataProvider.MaximumFiles &&
+                i + 1 < args.Length:
+                databaseFiles.Add(args[++i]);
+                break;
+            case "--confirm-db-file-metadata" when command == "scan" && !confirmDatabaseFiles:
+                confirmDatabaseFiles = true;
+                break;
             case "--confirm-process-identity" when command == "scan" && !confirmProcessIdentity:
                 confirmProcessIdentity = true;
                 break;
@@ -522,6 +536,13 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         return InvalidArguments();
     if (confirmPlatformPosture && (modules is not ["22"] || profile is not null))
         return InvalidArguments();
+    if (confirmDatabaseFiles || databaseFileRoot is not null || databaseFiles.Count > 0)
+    {
+        if (!confirmDatabaseFiles || databaseFileRoot is null || modules is not ["14"] || profile is not null)
+            return InvalidArguments();
+        try { _ = ScopedDatabaseFileScan.Validate(Guid.NewGuid(), databaseFileRoot, databaseFiles); }
+        catch (ArgumentException) { return InvalidArguments(); }
+    }
     if ((confirmProcessIdentity || scopedProcessId.HasValue || scopedProcessStart.HasValue) &&
         (!confirmProcessIdentity || !scopedProcessId.HasValue || !scopedProcessStart.HasValue ||
             modules is not ["10"] || profile is not null))
@@ -750,6 +771,16 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                     remediation = false, recoveryMaterial = false }
             }, ReportWriter.Json));
         }
+        else if (confirmDatabaseFiles)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                modules = availability,
+                databaseFileMetadata = new { approved = true, count = databaseFiles.Count,
+                    maximumFiles = WindowsDatabaseFileMetadataProvider.MaximumFiles, attributesOnly = true,
+                    readContents = false, connectToEngine = false }
+            }, ReportWriter.Json));
+        }
         else if (confirmProcessIdentity)
         {
             Console.WriteLine(JsonSerializer.Serialize(new
@@ -882,6 +913,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             registry = new CollectorRegistry([new ApprovedDockerInventoryCollector(DateTimeOffset.UtcNow)]);
         if (confirmPlatformPosture)
             registry = new CollectorRegistry([new ApprovedPlatformPostureCollector(DateTimeOffset.UtcNow)]);
+        if (confirmDatabaseFiles)
+            registry = new CollectorRegistry([ScopedDatabaseFileScan.Create(databaseFileRoot!, databaseFiles, TimeProvider.System)]);
         if (confirmProcessIdentity)
             registry = new CollectorRegistry([new ApprovedWindowsProcessIdentityCollector(scopedProcessId!.Value,
                 scopedProcessStart!.Value, DateTimeOffset.UtcNow)]);

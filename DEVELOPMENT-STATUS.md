@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| DB-14-LOCAL-FILE-METADATA-01 | Jarvis | 2026-12-12 19:05 | Module 14 attributes-only provider, CLI, portable tests and docs | Exact markers only; no reading database content or connecting to an engine |
 
 
 
@@ -79,8 +78,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DB-14-LOCAL-FILE-METADATA-01 | Implemented (CI pending; native provider not accepted) | Report observed presence and aggregate size for exact scoped database-file markers using attributes-only Windows handles | Named direct files only, separate missing/denied/unsupported/uncollected coverage, no raw paths or contents, no engine connections. Extension role is a hint, not an engine or app association; 14.4 and 14.5 remain open. |
 | PROC-10-IDENTITY-IMPLEMENTATION-01 | Verified (implementation only) | Close 10.8 / W100-037 for one explicitly approved local process: architecture and coarse owner class with independent denial | Initial chronology error fixed; hosted CI 49013580863 and the other two workflows passed. Native W100-038 and endpoint/ETW criterion 10.7 remain open; the production adapter was not exercised by synthetic scenarios. |
-| NET-06-OWNER-CATEGORIES-01 | Implemented (CI pending; native provider not accepted) | Report distinct local owner counts by observed binding and TCP peer category in each table | Deduplicate only within one approved snapshot table, zero not counted as owner. No IDs are retained in the report or used to resolve process names; categories overlap. Static checks completed and portable tests extended. |
+| NET-06-OWNER-CATEGORIES-01 | Implemented (all three hosted workflows passed; native provider not accepted) | Report distinct local owner counts by observed binding and TCP peer category in each table | Deduplicate only within one approved snapshot table, zero not counted as owner. No IDs are retained in the report or used to resolve process names; categories overlap. Static checks completed and portable tests extended. |
 | FIX-PROC-10-IDENTITY-CLOCK-01 | Verified (all three hosted workflows passed) | Correct the expired-process fixture so creation precedes authorization | Original CI 49013027015 portable job failed before the expected expiry check; Windows Smoke passed. This changes only the test input, not the production time or identity checks. |
 | PROC-10-LOCAL-IDENTITY-01 | Implemented (initial fixture rejected; corrective CI pending) | Report architecture and coarse owner class for one expressly approved local Windows process instance | PID and exact UTC creation time must match the pinned query-only handle before identity projection. No exported PID, SID, token content, account name or process memory. Static checks completed, portable scope/CLI scenarios added. Native acceptance remains open. |
 | NET-06-LOCAL-TABLES-01 | Implemented (CI pending; native provider not accepted) | Add opt-in passive IPv4/IPv6 TCP/UDP owner-table summaries to module 06 | Fixed local IP Helper snapshot, per-family bounds and denial, no exported PID values, raw endpoint information or network traffic. Portable buffer and CLI scenarios added. Native acceptance remains open and no criterion credit yet. |
