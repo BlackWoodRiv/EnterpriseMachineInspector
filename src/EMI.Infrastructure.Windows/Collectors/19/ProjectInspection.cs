@@ -116,7 +116,7 @@ public static class ProjectInspection
                     else pending.Enqueue((path[(folder.Length + 1)..], current.Depth + 1));
                     continue;
                 }
-                if (Path.GetExtension(item.Name).ToLowerInvariant() is not
+                if (!WindowsExplicitDataText.IsDockerfileName(item.Name) && Path.GetExtension(item.Name).ToLowerInvariant() is not
                     (".json" or ".config" or ".xml" or ".ini" or ".yaml" or ".yml" or ".txt" or ".jsonc" or ".json5" or ".csproj" or ".targets" or ".props" or ".conf" or ".toml" or ".cnf" or ".properties")) continue;
                 if (!WindowsExplicitDataText.TrySelect(path, [parent], out var selection) || selection is null)
                 {
