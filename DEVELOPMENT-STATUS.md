@@ -6,7 +6,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 CI passed. Module 03.10 CI passed. Module 04.6 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
 
-The [generated project status](docs/project-status.md) records **224/232 criteria (96.6%)**, **33/40 complete modules** and **8 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+The [generated project status](docs/project-status.md) records **225/232 criteria (97.0%)**, **34/40 complete modules** and **7 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
 - [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.
@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| CT-29-METADATA-IMPLEMENTATION-01 | Jarvis | 2026-12-12 19:19 | Container rubric, generated docs and rubric tests after targeted CI | Implementation credit only, no native or Podman acceptance claim |
 
 
 
@@ -79,8 +78,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| CT-29-METADATA-IMPLEMENTATION-01 | Verified (implementation only) | Close 29.3 / W100-093 in the authorized Docker scope: ports, mount types, sampled resources and logging-driver metadata with separate declared limits and logging | Hosted synthetic CI 49015084180 and 49015308687 portable checks cover the product paths. No proof of runtime-effective settings, native engine acceptance, Podman support, log contents or workload actions. W100-094 remains open. |
 | CT-29-DECLARED-AND-OBSERVED-01 | Implemented (CI pending; native provider not accepted) | Add independently supplied Docker resource-limit and logging configuration counts to the authorized local inventory report | Fixed categorical projection distinguishes declared and observed sources; no member correlation, extra API calls, source trust or effective-setting claim. Portable preview and projection tests added. |
-| CT-29-WINDOWS-RESOURCE-STATS-01 | Implemented (CI pending; native provider not accepted) | Project Windows Docker private working set, commit and peak commit separately from usage and limit counters | Same existing opt-in GET scope; preserve valid CPU evidence, report zero vs missing independently, reject ambiguous mixed memory shapes. No limit fabricated; no criterion credit yet. |
+| CT-29-WINDOWS-RESOURCE-STATS-01 | Implemented (all three hosted workflows passed; native provider not accepted) | Project Windows Docker private working set, commit and peak commit separately from usage and limit counters | Same existing opt-in GET scope; preserve valid CPU evidence, report zero vs missing independently, reject ambiguous mixed memory shapes. No limit fabricated; no criterion credit yet. |
 | DB-14-METADATA-IMPLEMENTATION-01 | Verified (implementation only) | Close 14.4 / W100-049 for approved local SQL Database Engine registration counts, exact database-file attributes, and declared application/file association | Evidence: 49014467527 SQL registration CI and 49014692891 portable association CI. No active engine or real usage inferred. Scoped native acceptance W100-050 and read-only catalog adapters 14.5 remain open. |
 | DB-14-FILE-APP-ASSOCIATION-01 | Implemented (all four hosted workflows passed; native provider not accepted) | Join bounded operator-declared application and provider slots to exact approved database-file observations | Report compatible/conflicting filename hints, observed unknown format and unobserved evidence separately; no raw identifiers, file contents or real runtime-use claim. Static checks completed, portable validation and CLI scenarios added. |
 | DB-14-SQL-REGISTRATION-01 | Implemented (all four hosted workflows passed; native provider not accepted) | Report SQL Server Database Engine registration entry counts in independent fixed 32-bit and 64-bit local views | No names or values queried; no active engine, availability, service or application relation inferred. Can compose with explicitly approved file metadata. Portable scenarios and static checks; 14.4/14.5 remain open. |

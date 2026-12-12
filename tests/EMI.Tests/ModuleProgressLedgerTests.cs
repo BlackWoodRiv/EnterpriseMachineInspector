@@ -210,10 +210,9 @@ internal static class ModuleProgressLedgerTests
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures } &&
             containers.Criteria.Count(item => item.EvidenceTask == "MOD-G58") == 1 &&
             containers.Criteria.Count(item => item.EvidenceTask == "WIN-29-DOCKER-LOCAL-01") == 2 &&
-            containers.Criteria.Any(item => item.EvidenceTask is null &&
-                item.Title.Contains("logging-driver", StringComparison.Ordinal)) &&
-            ModuleDeliveryProgress.Calculate(containers) is { DeliveredCriteria: 3, TotalCriteria: 4,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.NotVerified },
+            containers.Criteria.Count(item => item.EvidenceTask == "CT-29-METADATA-IMPLEMENTATION-01") == 1 &&
+            ModuleDeliveryProgress.Calculate(containers) is { DeliveredCriteria: 4, TotalCriteria: 4,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.NotVerified },
             "Exact boundary fixtures credit only verified defensive criteria, with scoped rather than full firewall Windows coverage");
 
         var backup = definitions.Single(item => item.Id == "30");

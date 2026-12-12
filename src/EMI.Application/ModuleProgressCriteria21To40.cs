@@ -59,7 +59,7 @@ internal static class ModuleProgressCriteria21To40
         new("29", ModulePlatformValidation.NotVerified,
             new("Report the explicitly authorized local container engine version and daemon access limitations", "WIN-29-DOCKER-LOCAL-01"),
             new("Inventory approved container and image identity metadata and state", "WIN-29-DOCKER-LOCAL-01"),
-            new("Report approved ports, mounts, resource limits or usage, and logging-driver metadata"),
+            new("Report approved ports, mounts, resource limits or usage, and logging-driver metadata", "CT-29-METADATA-IMPLEMENTATION-01"),
             new("Verify unsupported or denied engine access is explicit and no secret environment values or actions are used", "MOD-G58")),
 
         new("30", ModulePlatformValidation.WindowsPartial,

@@ -1,9 +1,9 @@
 # Project status
 
-Ledger snapshot **2026-12-12 UTC** · SHA-256 `c9ecbee1dd6a4dc30ff7ad427a17e792c1c8720c31110359988d54dc24c93420`
+Ledger snapshot **2026-12-12 UTC** · SHA-256 `6723e757989c7b2268320ce51ec1ba8c5b2043e2e73eacef7ce38ab22dd7b245`
 
-**Implementation coverage: 224/232 criteria (96.6%).**
-Modules: 33 complete, 7 partial, 0 not started, out of 40.
+**Implementation coverage: 225/232 criteria (97.0%).**
+Modules: 34 complete, 6 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -52,7 +52,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 26 | [Drivers](#module-26) | 4/4 (100%) | Complete | Scoped Windows |
 | 27 | [Remote access](#module-27) | 4/4 (100%) | Complete | Scoped Windows |
 | 28 | [Virtualization](#module-28) | 4/4 (100%) | Complete | Scoped Windows |
-| 29 | [Containers](#module-29) | 3/4 (75%) | Partial | Not verified |
+| 29 | [Containers](#module-29) | 4/4 (100%) | Complete | Not verified |
 | 30 | [Backup](#module-30) | 4/4 (100%) | Complete | Scoped Windows |
 | 31 | [Environment](#module-31) | 7/7 (100%) | Complete | Scoped Windows |
 | 32 | [Application health](#module-32) | 5/5 (100%) | Complete | Portable fixtures |
@@ -387,7 +387,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 - Delivered (WIN-29-DOCKER-LOCAL-01): Report the explicitly authorized local container engine version and daemon access limitations
 - Delivered (WIN-29-DOCKER-LOCAL-01): Inventory approved container and image identity metadata and state
-- Open: Report approved ports, mounts, resource limits or usage, and logging-driver metadata
+- Delivered (CT-29-METADATA-IMPLEMENTATION-01): Report approved ports, mounts, resource limits or usage, and logging-driver metadata
 - Delivered (MOD-G58): Verify unsupported or denied engine access is explicit and no secret environment values or actions are used
 
 ### Module 30
