@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SW-08-INVENTORY-IMPLEMENTATION-01 | Jarvis | 2026-12-12 23:00 UTC | Module 08 rubric, composition regression test, generated status and README; no native fixture or runtime code | Other collectors independent |
 
 
 
