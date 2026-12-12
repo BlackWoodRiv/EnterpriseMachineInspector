@@ -63,26 +63,76 @@ internal static class ConfigurationJson5
             output.Append(value);
         }
 
+        // Preserve original logical line numbers while normalizing syntax. CRLF counts
+        // once; JSON5 Unicode line separators become LF. No normalized column is a
+        // source column, so the caller must discard it.
+        private int synchronizedIndex;
+        private void SyncLines()
+        {
+            while (synchronizedIndex < index)
+            {
+                char c = source[synchronizedIndex++];
+                if (c is '\r' or '\u2028' or '\u2029' ||
+                    c == '\n' && (synchronizedIndex < 2 || source[synchronizedIndex - 2] != '\r'))
+                    Emit('\n');
+            }
+        }
+
         private void Space()
         {
             while (!End)
             {
                 if (char.IsWhiteSpace(Current) || Current == '\uFEFF') { index++; continue; }
+                SyncLines();
                 if (Current != '/' || index + 1 >= source.Length) return;
                 if (source[index + 1] == '/')
                 {
                     index += 2;
-                    while (!End && !LineEnd(Current)) index++;
+                    int end = index;
+                    while (end < source.Length && !LineEnd(source[end])) end++;
+                    Comment(end);
                     continue;
                 }
                 if (source[index + 1] == '*')
                 {
                     int close = source.IndexOf("*/", index + 2, StringComparison.Ordinal);
                     if (close < 0) throw new FormatException();
+                    index += 2;
+                    Comment(close);
                     index = close + 2;
                     continue;
                 }
                 return;
+            }
+            SyncLines();
+        }
+
+        // Retain only canonical representations of the two existing fixed JSON
+        // comment signals, at their source line. Arbitrary comment text is discarded.
+        private void Comment(int end)
+        {
+            while (index < end)
+            {
+                SyncLines();
+                int start = index;
+                while (index < end && !LineEnd(Current)) index++;
+                var body = source.AsSpan(start, index - start).Trim();
+                if (!body.IsEmpty && body[0] == '*') body = body[1..].TrimStart();
+                if (!body.IsEmpty && body[^1] == ',') body = body[..^1].TrimEnd();
+                int colon = body.IndexOf(':');
+                if (colon > 0)
+                {
+                    var key = body[..colon].Trim();
+                    var value = body[(colon + 1)..].Trim();
+                    if (key.Length >= 2 && (key[0] is '"' or '\'') && key[^1] == key[0])
+                        key = key[1..^1];
+                    if (key.Equals("DetailedErrors", StringComparison.OrdinalIgnoreCase) && value.SequenceEqual("true"))
+                        Emit("/*\"DetailedErrors\":true*/");
+                    else if (key.Equals("AllowedHosts", StringComparison.OrdinalIgnoreCase) &&
+                        value.Length == 3 && (value[0] is '"' or '\'') && value[1] == '*' && value[2] == value[0])
+                        Emit("/*\"AllowedHosts\":\"*\"*/");
+                }
+                if (index < end) index++;
             }
         }
 
