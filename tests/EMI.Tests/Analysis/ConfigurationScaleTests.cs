@@ -169,6 +169,20 @@ internal static class ConfigurationScaleTests
             "Embedded normalized JSON is rebased to the original source line without a misleading byte column.");
         check(Properties("one=1\none=2").Findings.Single(f => f.Id == "T09").Location is { Line: 2 },
             "Properties duplicate evidence has a normalized logical-line position.");
+        // Synthetic padding, not a file from the host, exercises the exact advertised byte boundary.
+        int projectCap = ExplicitTextSelectionLimits.MaximumProjectFileBytes;
+        byte[] boundary = new byte[projectCap + 1];
+        Array.Fill(boundary, (byte)' ');
+        "{\"DetailedErrors\":true}"u8.CopyTo(boundary);
+        var atLimit = ConfigurationInference.CheckExplicitFile(InferenceInput.Json, boundary.AsMemory(0, projectCap), projectFile: true);
+        check(atLimit.Coverage == "Evaluated" && atLimit.Findings.Any(f => f.Id == "J12"),
+            "A synthetic JSON document at exactly 100 MiB is evaluated.");
+        check(ConfigurationInference.CheckExplicitFile(InferenceInput.Json, boundary, projectFile: true).Coverage == "LimitExceeded",
+            "A document one byte above the automatic project limit is rejected.");
+        check(ConfigurationInference.CheckExplicitFile(InferenceInput.Text, Encoding.UTF8.GetBytes("Note=" + new string('a', 256 * 1024)),
+            projectFile: true).Coverage == "Evaluated", "Long plain-text lines without comment delimiters remain evaluable.");
+        check(ConfigurationInference.CheckExplicitFile(InferenceInput.Text, "/*\nDebug=true\n*/"u8.ToArray()).Findings
+            .Any(f => f.Id == "T16" && f.Outcome == "Commented"), "The allocation fast path does not bypass an open block comment.");
         if (Environment.GetEnvironmentVariable("EMI_SCALE_RESULTS") == "1")
             Console.Error.WriteLine($"Configuration scale: {inspected} inputs, {stopwatch.ElapsedMilliseconds} ms, {GC.GetAllocatedBytesForCurrentThread() - allocated} allocated bytes.");
     }
