@@ -147,19 +147,35 @@ public static class ConfigurationInference
             {
                 CheckTextComments(lines, (_, _) => { });
                 int candidates = 0;
+                bool partial = false;
                 for (int i = 0; i < lines.Length; i++)
                 {
-                    var line = lines[i].Trim();
-                    if (!line.StartsWith('{') || !line.EndsWith('}')) continue;
+                    if (!lines[i].AsSpan().TrimStart().StartsWith("{", StringComparison.Ordinal)) continue;
                     if (++candidates > 32)
-                        return primary with { Coverage = "PartialCoverage", Findings = findings.AsReadOnly(), CriteriaAvailable = available };
-                    var fragment = CheckWithBound(InferenceInput.Json, Encoding.UTF8.GetBytes(line), limit);
-                    if (fragment.Coverage != "Evaluated") continue;
+                    {
+                        partial = true;
+                        break;
+                    }
+                    int firstLine = i + 1;
+                    if (!TryReadEmbeddedObject(lines, i, out int end, out var fragmentBytes))
+                    {
+                        partial = true;
+                        continue;
+                    }
+                    var fragment = CheckWithBound(InferenceInput.Json, fragmentBytes, MaximumBytes);
+                    if (fragment.Coverage != "Evaluated")
+                    {
+                        partial = true;
+                        continue;
+                    }
+                    i = end;
                     if (!attempted) available += fragment.CriteriaAvailable;
                     attempted = true;
                     foreach (var item in fragment.Findings)
-                        Include(item, FormattableString.Invariant($"Embedded JSON at file line {i + 1}. Positions below are fragment-relative."));
+                        Include(item, FormattableString.Invariant($"Embedded JSON at file line {firstLine}. Positions below are fragment-relative."));
                 }
+                if (partial)
+                    return primary with { Coverage = "PartialCoverage", Findings = findings.AsReadOnly(), CriteriaAvailable = available };
             }
             else available += Catalog.Count(c => c.Format == InferenceInput.Json);
         }
@@ -175,6 +191,48 @@ public static class ConfigurationInference
                 Basis = origin + " " + item.Basis
             });
         }
+    }
+
+    // Only whole-line object fragments, within the standalone byte and 64-line budgets.
+    // The full JSON reader still validates syntax before any supplementary evidence is retained.
+    private static bool TryReadEmbeddedObject(string[] lines, int start, out int end, out byte[] bytes)
+    {
+        bytes = [];
+        end = start;
+        var candidate = new StringBuilder();
+        int depth = 0;
+        bool quoted = false, escaped = false;
+        for (int i = start; i < lines.Length && i - start < 64; i++)
+        {
+            string line = lines[i];
+            if (line.Length > MaximumBytes - candidate.Length - 1) return false;
+            candidate.Append(line).Append('\n');
+            for (int n = 0; n < line.Length; n++)
+            {
+                char c = line[n];
+                if (quoted)
+                {
+                    if (escaped) escaped = false;
+                    else if (c == '\\') escaped = true;
+                    else if (c == '"') quoted = false;
+                    continue;
+                }
+                if (c == '"') quoted = true;
+                else if (c == '{') depth++;
+                else if (c == '}')
+                {
+                    if (--depth < 0) return false;
+                    if (depth != 0) continue;
+                    if (!line.AsSpan(n + 1).Trim().IsEmpty) return false;
+                    string document = candidate.ToString();
+                    if (Encoding.UTF8.GetByteCount(document) > MaximumBytes) return false;
+                    bytes = Encoding.UTF8.GetBytes(document);
+                    end = i;
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     // INI dialects vary. Recognize only simple sections and single-line assignments;
