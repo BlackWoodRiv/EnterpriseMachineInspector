@@ -62,8 +62,92 @@ internal static class WindowsVirtualizationTests
             "Ordinary module 28 never expands into WSL registration collection");
     }
 
+    private static async Task CheckApprovedHyperVAsync(Action<bool, string> check)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var id = Guid.NewGuid();
+        const string setting = "Msvm_VirtualSystemSettingData.InstanceID=\"fixture-setting\"";
+        const string cpu = "Msvm_ProcessorSettingData.InstanceID=\"fixture-cpu\"";
+        const string disk = "Msvm_StorageAllocationSettingData.InstanceID=\"fixture-vhd\"";
+        const string cd = "Msvm_StorageAllocationSettingData.InstanceID=\"fixture-cd\"";
+        const string net = "Msvm_SyntheticEthernetPortSettingData.InstanceID=\"fixture-nic\"";
+        const string allocation = "Msvm_EthernetPortAllocationSettingData.InstanceID=\"fixture-allocation\"";
+        var vms = new WindowsCpuDimmInventory.Sample<WindowsHyperVInventory.Vm>("Observed", [new(id, 2)]);
+        var settings = new WindowsCpuDimmInventory.Sample<WindowsHyperVInventory.Setting>("Observed", [new(id, setting)]);
+        var links = new WindowsCpuDimmInventory.Sample<WindowsHyperVInventory.Link>("Observed",
+            [new(setting, cpu), new(setting, disk), new(setting, cd), new(setting, net), new(setting, allocation)]);
+        var cpus = new WindowsCpuDimmInventory.Sample<WindowsHyperVInventory.Cpu>("Observed", [new(cpu, 4)]);
+        var memory = new WindowsCpuDimmInventory.Sample<WindowsHyperVInventory.Memory>("Observed", [new(id, 1048576, 2048)]);
+        var storage = new WindowsCpuDimmInventory.Sample<WindowsHyperVInventory.Storage>("Observed", [new(disk, true), new(cd, false)]);
+        IReadOnlyList<Observation> Project(WindowsCpuDimmInventory.Sample<WindowsHyperVInventory.Vm> v,
+            WindowsCpuDimmInventory.Sample<WindowsHyperVInventory.Setting> s,
+            WindowsCpuDimmInventory.Sample<WindowsHyperVInventory.Link> a,
+            WindowsCpuDimmInventory.Sample<WindowsHyperVInventory.Cpu> c,
+            WindowsCpuDimmInventory.Sample<WindowsHyperVInventory.Memory> m,
+            WindowsCpuDimmInventory.Sample<WindowsHyperVInventory.Storage> d) =>
+            WindowsHyperVInventory.Project(v, s, a, c, m, d, now, now, default);
+        const string entity = "virtualization:hyperv:vm:1";
+        Observation Find(IReadOnlyList<Observation> rows, string field) =>
+            rows.Single(row => row.Entity == entity && row.Field == field);
+
+        var good = Project(vms, settings, links, cpus, memory, storage);
+        check(Find(good, "vmState").Value is "Running" &&
+            Find(good, "virtualProcessorCount").Value is 4UL &&
+            Find(good, "assignedMemoryBytes").Value is 2147483648UL &&
+            Find(good, "virtualDiskAssociationCount").Value is 1 &&
+            Find(good, "virtualNetworkAdapterAssociationCount").Value is 1 &&
+            Find(good, "virtualNetworkAllocationAssociationCount").Value is 1,
+            "Approved VM state and resources use independently observed association evidence");
+        check(good.All(row => row.Classification == DataClassification.Restricted &&
+            !Convert.ToString(row.Value)!.Contains("fixture-", StringComparison.Ordinal) &&
+            !Convert.ToString(row.Value)!.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+            "No correlation keys or raw VM identifiers enter the observations");
+        var denied = Project(vms, settings, links, cpus, new("AccessDenied", []), storage);
+        check(Find(denied, "assignedMemoryBytes").ValueStatus == "NotAccessible" &&
+            Find(denied, "virtualProcessorCount").Value is 4UL, "Memory denial preserves other evidence");
+        var partial = Project(vms, settings, new("Partial", links.Rows), cpus, memory, storage);
+        check(Find(partial, "virtualDiskAssociationCount").Value is null &&
+            Find(partial, "virtualNetworkAdapterAssociationCount").ValueStatus == "PartialSource",
+            "A truncated association source cannot manufacture complete counts");
+        var duplicate = Project(vms, settings, new("Observed", [..links.Rows, links.Rows[0]]), cpus, memory, storage);
+        check(Find(duplicate, "resourceAssociationCoverage").Value is "DuplicateAssociation" &&
+            Find(duplicate, "virtualProcessorCount").Value is null, "Duplicate associations remain ambiguous");
+        var missing = Project(vms, settings, links, cpus, memory, new("Observed", [new(cd, false)]));
+        check(Find(missing, "virtualDiskAssociationCount").ValueStatus == "Unresolved" &&
+            Find(missing, "virtualNetworkAdapterAssociationCount").Value is 1,
+            "Missing storage evidence does not erase network adapter counts");
+        var empty = Project(vms, settings, new("Observed", [new(setting, cpu)]), cpus, memory, new("Observed", []));
+        check(Find(empty, "virtualDiskAssociationCount").Value is 0 &&
+            Find(empty, "virtualNetworkAdapterAssociationCount").Value is 0,
+            "Zero associations require a complete provider sample");
+        var stale = WindowsHyperVInventory.Project(vms, settings, links, cpus, memory, storage,
+            now, now.AddMinutes(3), default);
+        check(Find(stale, "resourceAssociationCoverage").Value is "OutsideComparisonWindow" &&
+            Find(stale, "assignedMemoryBytes").Value is null, "Stale multi-source captures do not establish joins");
+        check(WindowsHyperVInventory.Key(@"\\HOST\root\virtualization\v2:" + cpu, "Msvm_ProcessorSettingData", "HOST") == cpu &&
+            WindowsHyperVInventory.Key(@"\\OTHER\root\virtualization\v2:" + cpu, "Msvm_ProcessorSettingData", "HOST") is null &&
+            WindowsHyperVInventory.MemoryBytes(ulong.MaxValue, 2) is null &&
+            WindowsHyperVInventory.MemoryBytes(1048576, 0) == 0 &&
+            WindowsHyperVInventory.State(32768) == "Paused" && WindowsHyperVInventory.State(0) is null,
+            "Local reference scope, memory overflow and unknown VM states are explicit");
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+        bool cancelled = false;
+        try { WindowsHyperVInventory.Project(vms, settings, links, cpus, memory, storage, now, now, cancel.Token); }
+        catch (OperationCanceledException) { cancelled = true; }
+        check(cancelled, "Hyper-V projection observes cancellation");
+        int reads = 0;
+        var approved = await new WindowsVirtualizationCollector(() => true, _ => false, () => 0,
+            readHyperV: _ => { reads++; return good; }).CollectAsync(default);
+        var ordinary = await new WindowsVirtualizationCollector(() => true, _ => false, () => 0).CollectAsync(default);
+        check(reads == 1 && approved.Observations.Any(row => row.Field == "assignedMemoryBytes") &&
+            ordinary.Observations.All(row => !row.Entity.StartsWith("virtualization:hyperv", StringComparison.Ordinal)),
+            "Hyper-V is separately approved and never enabled by ordinary profiles");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        await CheckApprovedHyperVAsync(check);
         await CheckApprovedWslRegistrationAsync(check);
         var requests = new List<uint>();
         var collector = new WindowsVirtualizationCollector(() => true, feature =>

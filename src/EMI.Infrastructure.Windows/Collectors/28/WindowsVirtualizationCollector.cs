@@ -15,6 +15,7 @@ public sealed partial class WindowsVirtualizationCollector : ICollector
     private readonly Func<uint, bool> readFeature;
     private readonly Func<int?> readCpuidFeatures;
     private readonly Func<CancellationToken, IReadOnlyList<Observation>>? readWslRegistrations;
+    private readonly Func<CancellationToken, IReadOnlyList<Observation>>? readHyperV;
 
     public WindowsVirtualizationCollector() : this(OperatingSystem.IsWindows, IsProcessorFeaturePresent, ReadCpuidFeatures)
     {
@@ -24,14 +25,20 @@ public sealed partial class WindowsVirtualizationCollector : ICollector
     public static WindowsVirtualizationCollector ForApprovedCurrentUserWslMetadata() =>
         new(OperatingSystem.IsWindows, IsProcessorFeaturePresent, ReadCpuidFeatures, WindowsWslRegistrationInventory.Read);
 
+    /// <summary>Only use after explicit approval of local Hyper-V inventory.</summary>
+    public static WindowsVirtualizationCollector ForApprovedLocalHyperVMetadata() =>
+        new(OperatingSystem.IsWindows, IsProcessorFeaturePresent, ReadCpuidFeatures, readHyperV: WindowsHyperVInventory.Read);
+
     internal WindowsVirtualizationCollector(
         Func<bool> isSupported, Func<uint, bool> readFeature, Func<int?> readCpuidFeatures,
-        Func<CancellationToken, IReadOnlyList<Observation>>? readWslRegistrations = null)
+        Func<CancellationToken, IReadOnlyList<Observation>>? readWslRegistrations = null,
+        Func<CancellationToken, IReadOnlyList<Observation>>? readHyperV = null)
     {
         this.isSupported = isSupported;
         this.readFeature = readFeature;
         this.readCpuidFeatures = readCpuidFeatures;
         this.readWslRegistrations = readWslRegistrations;
+        this.readHyperV = readHyperV;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("28", "Virtualization");
@@ -66,10 +73,15 @@ public sealed partial class WindowsVirtualizationCollector : ICollector
         cancellationToken.ThrowIfCancellationRequested();
         if (readWslRegistrations is not null)
             observations.AddRange(readWslRegistrations(cancellationToken));
+        cancellationToken.ThrowIfCancellationRequested();
+        if (readHyperV is not null)
+            observations.AddRange(readHyperV(cancellationToken));
         return Task.FromResult(new Collection(RunStatus.Partial,
-            readWslRegistrations is null
-                ? "Processor features and the x86/x64 hypervisor-present bit visible to the running process. Hypervisor identity, nested virtualization and VM inventory were not queried."
-                : "Processor features and explicitly approved current-user WSL registration metadata. Guest runtime state, contents and Hyper-V VM inventory were not queried.",
+            readHyperV is not null
+                ? "Processor features and explicitly approved local Hyper-V state and resource association counts. No guest contents, device paths or network addresses were queried."
+                : readWslRegistrations is null
+                    ? "Processor features and the x86/x64 hypervisor-present bit visible to the running process. Hypervisor identity, nested virtualization and VM inventory were not queried."
+                    : "Processor features and explicitly approved current-user WSL registration metadata. Guest runtime state, contents and Hyper-V VM inventory were not queried.",
             observations));
 
         Observation Read(string field, uint feature, string nativeName)
