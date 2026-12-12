@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [a779b1cc](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/a779b1cc7fa51e40fb6e90e26f3e6c2f30433b31).
+Evidence snapshot: **2026-12-12 UTC** at [e1485f1a](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/e1485f1aa0db444a7f050c5b857ff7c076f5fb21).
 
-**Implementation coverage: 208/232 criteria (89.7%).**
+**Implementation coverage: 209/232 criteria (90.1%).**
 Modules: 27 complete, 13 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
@@ -49,7 +49,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 23 | [Windows Update](#module-23) | 4/4 (100%) | Complete | Scoped Windows |
 | 24 | [Shared folders](#module-24) | 4/4 (100%) | Complete | Scoped Windows |
 | 25 | [NTFS permissions](#module-25) | 4/4 (100%) | Complete | Scoped Windows |
-| 26 | [Drivers](#module-26) | 1/4 (25%) | Partial | Scoped Windows |
+| 26 | [Drivers](#module-26) | 2/4 (50%) | Partial | Scoped Windows |
 | 27 | [Remote access](#module-27) | 3/4 (75%) | Partial | Scoped Windows |
 | 28 | [Virtualization](#module-28) | 4/4 (100%) | Complete | Scoped Windows |
 | 29 | [Containers](#module-29) | 1/4 (25%) | Partial | Not verified |
@@ -360,7 +360,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 - Delivered (WIN-26A): Report local driver service names, types and states using read-only service-control metadata
 - Open: Inventory associated PnP device identifiers and device classes
-- Open: Report installed driver provider, version and date with fixture agreement
+- Delivered (WIN-26-PRESENT): Report installed driver provider, version and date with fixture agreement
 - Open: Report available signer and package details without installing or updating drivers
 
 ### Module 27
