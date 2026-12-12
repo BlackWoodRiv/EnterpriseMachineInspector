@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| NET-06-LOCAL-VPN-COUNT-01 | Jarvis | 2026-12-12 18:48 | Scoped module 06 VPN count, fixed local scalar helper, console, portable tests and docs | Current-user counts only, no connection or profile details |
 
 
 
