@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-28-HYPERV-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/28/WindowsHyperVInventory.cs, WindowsVirtualizationCollector.cs, tests/EMI.Tests/Collectors/28/WindowsVirtualizationTests.cs; shared: src/EMI.Console/Program.cs, DEVELOPMENT-STATUS.md, README.md, ModuleProgressCriteria21To40.cs, docs/project-status.md | Other modules may proceed. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-28-HYPERV-01 | In progress | Criterion 28.3: explicitly approved local Hyper-V VM state, resources and association counts | Portable fixtures; Windows acceptance separate; no VM actions or guest access. |
 | WIN-28-WSL-REGISTRATION-01 | Implemented (criterion 28.4; CI pending) | Explicit standalone module-28 WSL registration scope; bounded current-user generation inventory, ordinal-only observations, independent coverage and no runtime-state inference | Nine synthetic assertions added. CLI opt-in only; default profiles unchanged. Registry Version is a declaration; live guest state remains not collected. No WSL commands, names, identifiers, paths, guest filesystem or environment. Local SDK unavailable; Windows acceptance deferred. |
 | WIN-04-ACTIVITY-01 | Implemented (criterion 04.9; CI pending) | Bounded local PerfDisk raw counter pairs (one-second cancellable interval), provider-clock read/write rates, transfer latency and queue length; independent existing VSS metadata | Eleven synthetic assertions added; SDK unavailable locally. Counter names are sample-local, not persistent identities; no generated I/O workload, shadow copy operations, paths or identifiers. Native acceptance separate. |
 | WIN-04-POSTURE-02 | Implemented (criterion 04.8; CI pending) | Add independent Win32_Volume availability snapshot and Win32_EncryptableVolume conversion snapshot to filesystem, associated partition state and protection metadata from WIN-04-POSTURE-01 | Seven synthetic assertions added. Provider RunningOrFullPower is not proof of mounting or caller access; offline reported only from explicit availability code. No encryption changes, key queries, or volume-content reads. Windows runtime acceptance deferred. |
