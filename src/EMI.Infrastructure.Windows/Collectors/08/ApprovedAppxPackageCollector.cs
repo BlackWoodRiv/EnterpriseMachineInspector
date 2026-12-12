@@ -80,21 +80,34 @@ public sealed class ApprovedAppxPackageCollector : ICollector
                 rows.Add(new(entity, field, count, Source, ended.ToUniversalTime(), "count",
                     EvidenceType: "Observed", Classification: DataClassification.Restricted));
         }
+        if (result.InboxFamilies is { } families)
+        {
+            foreach (var (field, count) in new (string, int)[]
+            {
+                ("calculatorAppxRegistrationCount", families.Calculator),
+                ("storeAppxRegistrationCount", families.Store),
+                ("notepadAppxRegistrationCount", families.Notepad)
+            })
+                rows.Add(new(entity, field, count, Source, ended.ToUniversalTime(), "count",
+                    EvidenceType: "Observed", Classification: DataClassification.Restricted));
+        }
         return inventory with { Status = RunStatus.Partial, Observations = rows.AsReadOnly(),
-            Coverage = inventory.Coverage + " Approved local AppX/MSIX registration and architecture counts apply only to the current user." };
+            Coverage = inventory.Coverage + " Approved local AppX/MSIX registration counts, architecture and selected inbox families apply only to the current user." };
 
         bool InScope(DateTimeOffset at) => at >= startsAt && at - startsAt < TimeSpan.FromMinutes(2);
     }
 
     internal readonly record struct ArchitectureCounts(int X86, int X64, int Arm, int Arm64, int Neutral, int Other);
-    internal readonly record struct Result(string Coverage, int? Count = null, ArchitectureCounts? Architectures = null);
+    internal readonly record struct InboxFamilyCounts(int Calculator, int Store, int Notepad);
+    internal readonly record struct Result(string Coverage, int? Count = null, ArchitectureCounts? Architectures = null,
+        InboxFamilyCounts? InboxFamilies = null);
 
     internal static Result ParseResult(string output)
     {
         string value = output.Trim();
         if (value is "Unsupported" or "AccessDenied" or "Unavailable") return new(value);
         string[] fields = value.Split(':');
-        if (fields.Length is not (1 or 7)) return new("Unavailable");
+        if (fields.Length is not (1 or 7 or 10)) return new("Unavailable");
 
         var counts = new int[fields.Length];
         for (int i = 0; i < fields.Length; i++)
@@ -103,8 +116,14 @@ public sealed class ApprovedAppxPackageCollector : ICollector
         int total = counts[0];
         if (total > MaximumPackages) return new("LimitExceeded");
         if (counts.Length == 1) return new("Observed", total);
-        if (counts.Skip(1).Sum(count => (long)count) != total) return new("Unavailable");
-        return new("Observed", total, new ArchitectureCounts(counts[1], counts[2], counts[3], counts[4], counts[5], counts[6]));
+        if (counts.Skip(1).Take(6).Sum(count => (long)count) != total) return new("Unavailable");
+        InboxFamilyCounts? inbox = null;
+        if (counts.Length == 10)
+        {
+            if (counts.Skip(7).Sum(count => (long)count) > total) return new("Unavailable");
+            inbox = new(counts[7], counts[8], counts[9]);
+        }
+        return new("Observed", total, new ArchitectureCounts(counts[1], counts[2], counts[3], counts[4], counts[5], counts[6]), inbox);
     }
 
     private static async Task<Result> ReadLocalAsync(CancellationToken token) =>

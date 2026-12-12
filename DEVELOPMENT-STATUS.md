@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| SW-08-KNOWN-APPX-01 | Jarvis | 2026-12-12 22:30 UTC | Current-user AppX collector, its fixed query and module 08 tests; shared VPN query unchanged | Other collectors independent |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| SW-08-PORTABLE-SLOTS-01 | Implemented (CI pending) | Report each explicitly selected portable executable marker by its scan-local ordinal and outcome, alongside aggregate counts | Portable tests check stable ordering, aggregate-only default and invalid-evidence suppression; no name/path/reference export, new file access or native acceptance. |
+| SW-08-KNOWN-APPX-01 | Implemented (CI pending) | Report registration counts for fixed Calculator, Store and Notepad AppX families from the existing current-user query | Portable tests preserve observed zero and reject incompatible counts; arbitrary package identifiers are never exported; no native acceptance. |
+| SW-08-PORTABLE-SLOTS-01 | Verified (ordinary push CI) | Report each explicitly selected portable executable marker by its scan-local ordinal and outcome, alongside aggregate counts | Portable tests check stable ordering, aggregate-only default and invalid-evidence suppression; no name/path/reference export, new file access or native acceptance. |
 | SW-08-KNOWN-FEATURES-01 | Verified (ordinary push CI) | Report the states of four known Windows features under the existing opt-in, read-only local feature scan | Portable fixtures distinguish duplicate, conflicting, absent-from-source and unknown states; no arbitrary names exported, no native acceptance. |
 | LOG-16-EXACT-OBSERVATION-01 | Verified (ordinary push CI) | Compare active and archive literal declarations against the same explicitly selected source's attributes-only observation | Portable exact, relative, access-denied and invalid-config cases; no runtime binding, new file reads or criterion closure. |
 | LOG-16-SERILOG-AUDIT-01 | Verified (ordinary push CI) | Report supplied Serilog AuditTo file declarations and exact approved matches separately from regular sinks and rotation | Portable audit array/named group, unresolved and invalid-shape tests; no native access or criterion closure. |

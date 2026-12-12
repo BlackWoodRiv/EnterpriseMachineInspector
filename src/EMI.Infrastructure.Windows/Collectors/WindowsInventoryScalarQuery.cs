@@ -16,7 +16,7 @@ internal static class WindowsInventoryScalarQuery
             $manifest = Join-Path $PSHOME 'Modules/Appx/Appx.psd1'
             if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) { [Console]::WriteLine('Unsupported'); exit 0 }
             Import-Module -Name $manifest -ErrorAction Stop
-            $counts = [int[]]::new(7)
+            $counts = [int[]]::new(10)
             Appx\Get-AppxPackage -PackageTypeFilter Main,Framework,Resource,Bundle,Optional |
                 Select-Object -First 8193 | ForEach-Object {
                     $counts[0]++
@@ -29,6 +29,12 @@ internal static class WindowsInventoryScalarQuery
                         default { 6 }
                     }
                     $counts[$bucket]++
+                    # Check only fixed public family identities. Never emit package identifiers.
+                    switch ([string]$_.PackageFamilyName) {
+                        'Microsoft.WindowsCalculator_8wekyb3d8bbwe' { $counts[7]++ }
+                        'Microsoft.WindowsStore_8wekyb3d8bbwe' { $counts[8]++ }
+                        'Microsoft.WindowsNotepad_8wekyb3d8bbwe' { $counts[9]++ }
+                    }
                 }
             $fields = $counts | ForEach-Object { $_.ToString([Globalization.CultureInfo]::InvariantCulture) }
             [Console]::WriteLine($fields -join ':')

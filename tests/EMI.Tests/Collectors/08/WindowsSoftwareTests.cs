@@ -341,6 +341,18 @@ internal static class WindowsSoftwareTests
             ApprovedAppxPackageCollector.ParseResult("2:0:0:0:0:0:1") is { Coverage: "Unavailable", Architectures: null } &&
             ApprovedAppxPackageCollector.ParseResult("8193:8193:0:0:0:0:0") is { Coverage: "LimitExceeded", Count: null },
             "AppX preserves a valid zero but rejects inconsistent and over-budget architecture evidence");
+        var families = new ApprovedAppxPackageCollector(baseline, now, clock,
+            _ => Task.FromResult(ApprovedAppxPackageCollector.ParseResult("21:1:2:3:4:5:6:2:0:1")));
+        var familyRows = (await families.CollectAsync(default)).Observations;
+        check(familyRows.Any(o => o is { Field: "calculatorAppxRegistrationCount", Value: 2 }) &&
+            familyRows.Any(o => o is { Field: "storeAppxRegistrationCount", Value: 0 }) &&
+            familyRows.Any(o => o is { Field: "notepadAppxRegistrationCount", Value: 1 }) &&
+            !JsonSerializer.Serialize(familyRows).Contains("8wekyb3d8bbwe", StringComparison.Ordinal),
+            "The fixed inbox families preserve observed zero and do not export package identities");
+        check(ApprovedAppxPackageCollector.ParseResult("2:2:0:0:0:0:0:2:1:0") is
+            { Coverage: "Unavailable", InboxFamilies: null } &&
+            ApprovedAppxPackageCollector.ParseResult("2:2:0:0:0:0:0").InboxFamilies is null,
+            "An inconsistent subset is rejected and historical counters do not imply observed zero");
         var featureBaseline = new ApprovedWindowsFeatureCollector(baseline, now, now.AddMinutes(2), clock, _ => [1]);
         var combined = new ApprovedAppxPackageCollector(featureBaseline, now, clock,
             _ => Task.FromResult(ApprovedAppxPackageCollector.ParseResult("AccessDenied")));
