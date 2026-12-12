@@ -42,6 +42,16 @@ Check(invalid.Status == RunStatus.Partial && Field(invalid, "socketCoverage").Va
     Field(invalid, "capacityTotal", "hardware.cpu.cache.L2").Value is null &&
     Field(invalid, "invalidClockEvidenceCount").Value is 1,
     "Conflicting topology, missing cache capacity and future clock observations cannot become totals.");
+var emptyCache = Make([first], [], [nominal, low]);
+Check(emptyCache.Status == RunStatus.Partial && Field(emptyCache, "cacheCoverage").Value is "Partial" &&
+    Field(emptyCache, "physicalCoreCount").Value is 4 &&
+    Field(emptyCache, "minimumFrequency", "hardware.cpu.clock.ObservedSample").Value is 1200m,
+    "An empty cache inventory cannot establish complete CPU coverage or erase independent evidence.");
+Check(!emptyCache.Observations.Any(item => item.Entity.StartsWith("hardware.cpu.cache.L", StringComparison.Ordinal)),
+    "Missing cache records do not produce invented level totals.");
+var absentCache = Make([first], [], [nominal, low], cacheCoverage: Coverage.Unavailable);
+Check(absentCache.Status == RunStatus.Partial && Field(absentCache, "cacheCoverage").Value is "Unavailable",
+    "Unavailable cache inventory is distinct from supplied but empty evidence.");
 var unavailable = Make([], [], [], Coverage.Unavailable, Coverage.Unavailable);
 Check(unavailable.Status == RunStatus.Partial && Field(unavailable, "socketCoverage").Value is "Unavailable" &&
     Field(unavailable, "observedSocketCount").Value is null &&

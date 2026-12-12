@@ -83,7 +83,7 @@ public static class HardwareCpuEvidenceReport
             group[0].Level is >= 1 and <= 4 && group[0].CapacityBytes is null or (> 0 and <= 1_073_741_824L))
             .Select(group => group[0]).ToArray();
         int cachesInvalid = cacheGroups.Length - validCaches.Length;
-        bool cacheComplete = cacheSourceCoverage == "Supplied" && cacheCoverage == CpuEvidenceCoverage.Complete && cachesInvalid == 0 &&
+        bool cacheComplete = cacheSourceCoverage == "Supplied" && cacheCoverage == CpuEvidenceCoverage.Complete && validCaches.Length > 0 && cachesInvalid == 0 &&
             validCaches.All(row => row.CapacityBytes.HasValue);
         Add(cpu, "cacheCoverage", cacheSourceCoverage != "Supplied" ? cacheSourceCoverage : cacheComplete ? "Complete" : "Partial", cacheSource);
         Add(cpu, "invalidOrConflictingCacheCount", cacheSourceCoverage == "Supplied" ? cachesInvalid : null, cacheSource, "count");
