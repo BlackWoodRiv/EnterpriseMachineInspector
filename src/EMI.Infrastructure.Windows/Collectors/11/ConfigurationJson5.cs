@@ -32,8 +32,8 @@ internal static class ConfigurationJson5
         catch (FormatException) { return "Malformed"; }
     }
 
-    private sealed class UnsupportedSyntax : Exception;
-    private sealed class BudgetExceeded : Exception;
+    private sealed class UnsupportedSyntax : Exception { }
+    private sealed class BudgetExceeded : Exception { }
 
     private sealed class Parser(string source, int limit)
     {
@@ -142,7 +142,7 @@ internal static class ConfigurationJson5
             if (start == index) throw new FormatException();
             string token = source[start..index];
             if (token is "true" or "false" or "null") { Emit(token); return; }
-            if (token.TrimStart('+', '-') is "Infinity" or "NaN") throw new UnsupportedSyntax();
+            if (token is "Infinity" or "+Infinity" or "-Infinity" or "NaN" or "+NaN" or "-NaN") throw new UnsupportedSyntax();
             Emit(Number(token));
         }
 
