@@ -47,6 +47,35 @@ class OfficialSchemaTests(unittest.TestCase):
                     self.assertEqual(result["component_records"], 0 if empty else 1)
                     self.assertEqual(result["schema_bundle"], "1.6.1")
 
+    def test_explicit_graph_profile_official_schema_and_tampering(self):
+        packages = [
+            {"id": "a.lib", "version": "1.2.3", "relationships": ["direct"],
+             "license": {"status": "declared", "id": "MIT"}},
+            {"id": "b.lib", "version": "1.2.3", "relationships": ["transitive"],
+             "license": {"status": "conflicting"}},
+        ]
+        edges = [
+            {"from": "emi:candidate", "to": "pkg:nuget/a.lib@1.2.3", "source": "declared"},
+            {"from": "pkg:nuget/a.lib@1.2.3", "to": "pkg:nuget/b.lib@1.2.3", "source": "observed"},
+        ]
+        document = component_evidence({"schema_version": 3, "packages": packages, "edges": edges}, "0.1.0")
+        self.assertEqual(validate(json.dumps(document).encode(), "0.1.0", 3)["component_records"], 2)
+        empty = component_evidence({"schema_version": 3, "packages": [], "edges": []}, "0.1.0")
+        self.assertEqual(validate(json.dumps(empty).encode(), "0.1.0", 3)["component_records"], 0)
+        for mutate in (
+            lambda doc: doc["dependencies"][0]["dependsOn"].append("dangling"),
+            lambda doc: doc["dependencies"].pop(),
+            lambda doc: doc["components"][1].update(licenses=[{"license": {"id": "MIT"}}]),
+            lambda doc: next(p for p in doc["metadata"]["properties"]
+                             if p["name"] == "emi:dependency:edge-count").update(value="99"),
+        ):
+            changed = json.loads(json.dumps(document))
+            mutate(changed)
+            with self.assertRaises(ValueError):
+                validate(json.dumps(changed).encode(), "0.1.0", 3)
+        with self.assertRaises(ValueError):
+            validate(json.dumps(document).encode(), "0.1.0", 2)
+
     def test_official_schema_rejects_invalid_license_and_component_type(self):
         from jsonschema import Draft7Validator
         from referencing import Registry, Resource
