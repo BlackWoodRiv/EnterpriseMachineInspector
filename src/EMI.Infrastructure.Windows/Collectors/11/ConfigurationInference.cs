@@ -349,8 +349,13 @@ public static class ConfigurationInference
             string key = line[..separator].TrimEnd();
             string value = line[(separator + 1)..].TrimStart();
             bool nested = yaml && CommentOrEmpty(value);
+            int declarationLine = i + 1;
             if (!nested && !(yaml ? SimpleScalar(value, true) : ConfigurationTomlScalar.IsSupported(value)))
-            { unsupported = i + 1; break; }
+            {
+                if (yaml || !value.StartsWith('[') || !TryReadTomlArray(lines, i, value, out int end))
+                { unsupported = declarationLine; break; }
+                i = end;
+            }
             string scope = table;
             if (yaml)
             {
@@ -369,8 +374,8 @@ public static class ConfigurationInference
                 canNest = nested;
                 scope = levels.Peek().Scope.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
-            if (first == 0) first = i + 1;
-            if (!keys.Add(scope + "\0" + key)) { duplicate = i + 1; break; }
+            if (first == 0) first = declarationLine;
+            if (!keys.Add(scope + "\0" + key)) { duplicate = declarationLine; break; }
         }
 
         // Generic text matches are supplemental: nested or dialect-specific semantics are not established.
@@ -391,6 +396,23 @@ public static class ConfigurationInference
             Coverage = duplicate != 0 || unsupported != 0 ? "PartialCoverage" : primary.Coverage,
             Findings = findings.AsReadOnly()
         };
+
+        static bool TryReadTomlArray(string[] source, int start, string value, out int end)
+        {
+            end = start;
+            if (value.Length > MaximumBytes) return false;
+            var candidate = new StringBuilder(value);
+            // Bound both the accumulated input and repeated validation work.
+            for (int line = start + 1; line < source.Length && line - start < 64; line++)
+            {
+                if (source[line].Length > MaximumBytes - candidate.Length - 1) return false;
+                candidate.Append('\n').Append(source[line]);
+                if (!ConfigurationTomlScalar.IsSupported(candidate.ToString())) continue;
+                end = line;
+                return true;
+            }
+            return false;
+        }
 
         static bool BareKey(string key) => key.Length is > 0 and <= 128 &&
             key.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
