@@ -1,4 +1,5 @@
 using System.Net;
+using EMI.Domain;
 using System.Text;
 using System.Text.Json;
 
@@ -16,6 +17,8 @@ public sealed record ProjectFinding(string Id, string Description, string Basis,
 {
     // The filename can suggest a deployment target, but does not prove the effective environment.
     public string EnvironmentHint { get; init; } = "Unknown";
+    public ConfigurationEvidenceLocation? Location { get; init; }
+    public string LocationStatus => Location is null ? "Unknown" : "Located";
 
     public static string EnvironmentHintForFile(string name)
     {
@@ -214,7 +217,10 @@ public static partial class ReportWriter
                         .Append("\" data-confidence=\"").Append(finding.Confidence)
                         .Append("\" data-outcome=\"").Append(Encode(finding.Outcome)).Append("\">").Append(Encode(finding.Id)).Append(" · ").Append(finding.Priority)
                         .Append(" · ").Append(finding.Confidence).Append(" confidence in evidence</strong> · Environment hint: ").Append(Encode(finding.EnvironmentHint)).Append(" (unverified). ").Append(Encode(finding.Description)).Append(" — ").Append(Encode(finding.Basis))
-                        .Append("</p><p>").Append(Encode(finding.Recommendation)).Append("</p>");
+                        .Append("</p><p>Evidence location: ").Append(finding.Location is { } location
+                            ? Encode(FormattableString.Invariant($"Line {location.Line}") +
+                                (location.Column is { } column ? FormattableString.Invariant($", column {column} ({location.ColumnUnit ?? "Unknown"})") : ""))
+                            : "Unknown").Append(".</p><p>").Append(Encode(finding.Recommendation)).Append("</p>");
                 page.Append("</details>");
             }
             page.Append("</td><td>").Append(FormattableString.Invariant($"file-{number:D3}.json")).Append("</td></tr>");
