@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| LOG-16-EXACT-OBSERVATION-01 | Jarvis | 2026-12-12 21:00 UTC | Exact-source CLI report projection and portable tests only; does not change APP-16K acquisition, approval or inputs | Other collectors independent |
 
 
 
