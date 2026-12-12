@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [73cbf1d3](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/73cbf1d399ae0302276a7455b49e83646f10de5d).
+Evidence snapshot: **2026-12-12 UTC** at [a779b1cc](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/a779b1cc7fa51e40fb6e90e26f3e6c2f30433b31).
 
-**Implementation coverage: 207/232 criteria (89.2%).**
-Modules: 26 complete, 14 partial, 0 not started, out of 40.
+**Implementation coverage: 208/232 criteria (89.7%).**
+Modules: 27 complete, 13 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -25,7 +25,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | ID | Module | Criteria | Implementation | Platform evidence |
 | --- | --- | ---: | --- | --- |
 | 01 | [Execution context](#module-01) | 6/6 (100%) | Complete | Scoped Windows |
-| 02 | [Operating system](#module-02) | 6/7 (85%) | Partial | Scoped Windows |
+| 02 | [Operating system](#module-02) | 7/7 (100%) | Complete | Scoped Windows |
 | 03 | [Hardware](#module-03) | 12/12 (100%) | Complete | Scoped Windows |
 | 04 | [Storage](#module-04) | 9/9 (100%) | Complete | Scoped Windows |
 | 05 | [Windows users and groups](#module-05) | 5/5 (100%) | Complete | Scoped Windows |
@@ -88,7 +88,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (MOD-H28): Cross-check build and architecture and distinguish upgrade-reported installation date from an original install date.
 - Delivered (WIN-02-IDENTITY-INTEGRATION-01): Report supported servicing lifecycle, activation metadata, and current device or domain join state.
 - Delivered (MOD-H29B): Report applicable runtime and SDK, feature and role, regional, and system settings inventory.
-- Open: Report OS security, update history, virtualization, and recovery evidence with source limitations.
+- Delivered (WIN-02-POSTURE-INTEGRATION-01): Report OS security, update history, virtualization, and recovery evidence with source limitations.
 
 ### Module 03
 
