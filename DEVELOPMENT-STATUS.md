@@ -29,7 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| MOD15-SBOM-SCHEMA-03 | ChatGPT | 2026-12-12 | schemas/cyclonedx/1.6.1/; tools/validate_candidate_sbom_schema.py; tests/test_validate_candidate_sbom_schema.py; docs/component-evidence.md; shared ledger | Pin upstream schema and offline validation helper; no release workflow edits. |
+| MOD15-SBOM-SCHEMA-03 | ChatGPT | 2026-12-12 | schemas/cyclonedx/1.6.1/; tools/validate_candidate_sbom_schema.py; tests/test_validate_candidate_sbom_schema.py; docs/component-evidence.md; .github/workflows/sbom-schema.yml; shared ledger | Pin upstream schema and offline validation helper; dedicated schema-only workflow; existing release workflow untouched. |
 
 
 
