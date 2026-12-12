@@ -6,7 +6,11 @@ namespace EMI.Infrastructure.Windows.Collectors;
 
 internal enum WindowsLicensingCoverage { NotCollected, AccessDenied, Unavailable, Observed }
 
-internal enum WindowsActivationState { Activated, NotActivated, GracePeriod, Notification }
+internal enum WindowsActivationState
+{
+    Activated, NotActivated, GracePeriod, Notification,
+    InitialGracePeriod, OutOfToleranceGrace, NonGenuineGrace, ExtendedGrace
+}
 
 internal enum WindowsLicenseChannel { Retail, Oem, Volume }
 
@@ -15,7 +19,30 @@ internal sealed record WindowsLicenseChannelEvidence(
 
 internal sealed record WindowsActivationEvidence(
     WindowsLicensingCoverage Coverage, WindowsActivationState? State = null,
-    WindowsLicenseChannelEvidence? Licensing = null);
+    WindowsLicenseChannelEvidence? Licensing = null)
+{
+    // SoftwareLicensingProduct.LicenseStatus is a product-specific observation, not a machine-wide entitlement.
+    // https://learn.microsoft.com/en-us/previous-versions/windows/desktop/sppwmi/softwarelicensingproduct
+    internal static WindowsActivationEvidence FromProductLicenseStatus(WindowsLicensingCoverage coverage,
+        uint? status, WindowsLicenseChannelEvidence? licensing = null)
+    {
+        if (coverage != WindowsLicensingCoverage.Observed)
+            return new(status.HasValue ? WindowsLicensingCoverage.Unavailable : coverage, Licensing: licensing);
+
+        WindowsActivationState? state = status switch
+        {
+            0 => WindowsActivationState.NotActivated,
+            1 => WindowsActivationState.Activated,
+            2 => WindowsActivationState.InitialGracePeriod,
+            3 => WindowsActivationState.OutOfToleranceGrace,
+            4 => WindowsActivationState.NonGenuineGrace,
+            5 => WindowsActivationState.Notification,
+            6 => WindowsActivationState.ExtendedGrace,
+            _ => null
+        };
+        return new(coverage, state, licensing);
+    }
+}
 
 internal enum WindowsEntitlementRecord { Recorded, NoRecordInSuppliedScope }
 
