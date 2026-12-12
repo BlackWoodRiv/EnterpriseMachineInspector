@@ -724,8 +724,8 @@ internal static class IisTopologyCoverageTests
         var directory = Directory.CreateTempSubdirectory("emi-approved-iis-configuration-");
         try
         {
-            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, valid.Status,
-                [new(Guid.NewGuid(), new("11", "IIS"), now, now, 0, valid)]);
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now, joined.Status,
+                [new(Guid.NewGuid(), new("11", "IIS"), now, now, 0, joined)]);
             ReportWriter.Write(scan, directory);
             var validator = ReportValidator.LoadSnapshot(directory);
             string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
@@ -783,6 +783,39 @@ internal static class IisTopologyCoverageTests
             uncertain.Observations.All(item => item.Field != "observedWindowRecordCount"),
             "A record count without complete window evidence remains a gap.");
 
+
+        var grant = new LogSourceApproval(scope, source, ApplicationLogSourceKind.Framework, window.Start, now.AddMinutes(2));
+        var sourceClaim = new SuppliedLogSourceProvenance(snapshot,
+            new LogSourceDeclaration(scope, source, grant.Kind, ApplicationLogSourceState.Declared, now.AddMinutes(-5)));
+        Collection Joined(LogSourceApproval? approvedSource, SuppliedLogSourceProvenance? evidence) =>
+            ApprovedIisLogWindowReport.Project(window, now, topology, worker, log, approvedSource, evidence);
+        var joined = Joined(grant, sourceClaim);
+        check(joined.Status == RunStatus.Success &&
+            Get(joined, "logSourceProvenanceCoverage").Value is "Declared" &&
+            Get(joined, "approvedLogSourceCategory").Value is "Framework" &&
+            Get(joined, "temporalCorrelation").Value is "ComparableEvidenceInApprovedWindow",
+            "Independently approved source provenance supports exact IIS correlation");
+        var deniedSource = Joined(grant, sourceClaim with
+            { Declaration = sourceClaim.Declaration with { State = ApplicationLogSourceState.AccessDenied } });
+        check(deniedSource.Status == RunStatus.Partial &&
+            Get(deniedSource, "logSourceProvenanceCoverage").Value is "AccessDenied" &&
+            Get(deniedSource, "observedWindowRecordCount").Value is 3 &&
+            Get(deniedSource, "temporalCorrelation").Value is "MissingComparableEvidence",
+            "Denied source provenance preserves independent log counts without certifying correlation");
+        check(Get(Joined(grant, sourceClaim with { Snapshot = other }), "logSourceProvenanceCoverage").Value is "ScopeMismatch" &&
+            Get(Joined(grant, sourceClaim with { Declaration = sourceClaim.Declaration with { Source = other } }),
+                "logSourceProvenanceCoverage").Value is "ScopeMismatch",
+            "Foreign snapshots and source identities cannot corroborate an IIS association");
+        check(Get(Joined(grant with { ExpiresAt = now }, sourceClaim), "logSourceProvenanceCoverage").Value is "ScopeNotApproved" &&
+            Get(Joined(null, sourceClaim), "logSourceProvenanceCoverage").Value is "ScopeNotApproved" &&
+            Get(Joined(grant, null), "logSourceProvenanceCoverage").Value is "NotCollected",
+            "Expired, absent and uncollected source approval states stay distinct");
+        check(Get(Joined(grant, sourceClaim with { Declaration = sourceClaim.Declaration with { CapturedAt = now.AddTicks(1) } }),
+            "logSourceProvenanceCoverage").Value is "OutsideCaptureWindow" &&
+            Get(Joined(grant, sourceClaim with { Declaration = sourceClaim.Declaration with { Kind = ApplicationLogSourceKind.Rolled } }),
+                "logSourceProvenanceCoverage").Value is "ScopeMismatch",
+            "Future captures and category mismatches cannot establish provenance");
+
         var directory = Directory.CreateTempSubdirectory("emi-approved-iis-log-window-");
         try
         {
@@ -794,6 +827,7 @@ internal static class IisTopologyCoverageTests
             string json = JsonSerializer.Serialize(validator.Report, ReportWriter.Json);
             check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
                 html.Contains("temporalCorrelation", StringComparison.Ordinal) &&
+                html.Contains("logSourceProvenanceCoverage", StringComparison.Ordinal) &&
                 html.Contains("does not prove causation", StringComparison.Ordinal) &&
                 new[] {scope, snapshot, site, pool, source, other}.All(id =>
                     !html.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&

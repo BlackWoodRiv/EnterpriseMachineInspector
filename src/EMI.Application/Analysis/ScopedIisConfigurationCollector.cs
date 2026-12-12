@@ -7,6 +7,7 @@ public readonly record struct IisConfigurationCollectionScope(Guid Scope, Guid S
 {
     public DateTimeOffset? StartsAt { get; init; }
     public ApprovedIisLogWindow? ApprovedLogWindow { get; init; }
+    public LogSourceApproval? ApprovedLogSource { get; init; }
     public IReadOnlyList<ApprovedIisFolderContext>? ApprovedFolderContext { get; init; }
 }
 /// <summary>Inert caller-supplied local topology XML. Never a path or a request to load IIS configuration.</summary>
@@ -17,7 +18,10 @@ public readonly record struct SuppliedIisInertSharedConfiguration(string? Xml);
 
 /// <summary>Normalized declarations, worker observations and aggregate counts; never raw log content.</summary>
 public readonly record struct SuppliedIisLogCorrelation(
-    SuppliedIisTopologyLink? Topology, SuppliedIisRuntimeSample? Runtime, SuppliedIisLogWindow? Log);
+    SuppliedIisTopologyLink? Topology, SuppliedIisRuntimeSample? Runtime, SuppliedIisLogWindow? Log)
+{
+    public SuppliedLogSourceProvenance? SourceProvenance { get; init; }
+}
 
 public readonly record struct SuppliedIisConfigurationInputs(
     SuppliedIisObservation<IisInstallationEvidence>? Role,
@@ -102,7 +106,8 @@ public sealed class ScopedIisConfigurationCollector(
         {
             var claims = supplied.LogCorrelation.GetValueOrDefault();
             var correlation = window.Scope == approval.Scope && window.Snapshot == approval.Snapshot
-                ? ApprovedIisLogWindowReport.Project(window, completed, claims.Topology, claims.Runtime, claims.Log)
+                ? ApprovedIisLogWindowReport.Project(window, completed, claims.Topology, claims.Runtime, claims.Log,
+                    approval.ApprovedLogSource, claims.SourceProvenance)
                 : new Collection(RunStatus.Partial, "The IIS correlation scope or snapshot did not match.", [],
                     "IisLogWindowScopeNotApproved");
             var correlationRows = correlation.ErrorCode is null ? correlation.Observations :

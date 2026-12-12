@@ -21,7 +21,8 @@ public static class ApprovedIisLogWindowReport
     private const string ScopeText = "Supplied IIS topology, runtime and aggregate log evidence only. A shared time window does not prove causation, health, or source discovery. No activation, log reads, or endpoint checks.";
 
     public static Collection Project(ApprovedIisLogWindow approved, DateTimeOffset asOf,
-        SuppliedIisTopologyLink? topology, SuppliedIisRuntimeSample? runtime, SuppliedIisLogWindow? log)
+        SuppliedIisTopologyLink? topology, SuppliedIisRuntimeSample? runtime, SuppliedIisLogWindow? log,
+        LogSourceApproval? sourceApproval = null, SuppliedLogSourceProvenance? sourceEvidence = null)
     {
         if (approved.Scope == Guid.Empty || approved.Snapshot == Guid.Empty ||
             approved.Site == Guid.Empty || approved.Pool == Guid.Empty || approved.LogSource == Guid.Empty ||
@@ -69,8 +70,21 @@ public static class ApprovedIisLogWindowReport
                 boundedCompleteCount = logSample.Coverage.ObservedRecords;
         }
 
+        string? sourceStatus = sourceApproval is { } grant
+            ? ApprovedLogSourceProvenance.Classify(approved.Scope, approved.Snapshot, approved.LogSource,
+                grant, sourceEvidence, asOf)
+            : sourceEvidence.HasValue ? "ScopeNotApproved" : null;
         bool paired = topologyStatus == "Declared" &&
-            (runtimeStatus is "RunningObserved" or "NoWorkerObserved") && boundedCompleteCount.HasValue;
+            (runtimeStatus is "RunningObserved" or "NoWorkerObserved") && boundedCompleteCount.HasValue &&
+            (sourceStatus is null or "Declared");
+        if (sourceStatus is not null)
+        {
+            Add("logSourceProvenanceCoverage", sourceStatus, "Independent approved log-source manifest",
+                reportAt, "Inferred");
+            if (sourceStatus == "Declared" && sourceApproval is { } declaredGrant)
+                Add("approvedLogSourceCategory", declaredGrant.Kind.ToString(),
+                    "Independent approved log-source manifest", reportAt, "Configured");
+        }
         Add("approvedWindowStartUtc", approved.Start.ToUniversalTime(), "Approved supplied scope", reportAt, "Configured");
         Add("approvedWindowEndUtc", approved.End.ToUniversalTime(), "Approved supplied scope", reportAt, "Configured");
         Add("topologyAssociationCoverage", topologyStatus, TopologySource,

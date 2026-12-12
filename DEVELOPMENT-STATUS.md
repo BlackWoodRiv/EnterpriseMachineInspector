@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
-| PKG01-LOG-IIS-01 | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/ApprovedLogSourceProvenance.cs; src/EMI.Application/Analysis/ApprovedIisLogWindowReport.cs; src/EMI.Application/Analysis/ScopedIisConfigurationCollector.cs; tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs; DEVELOPMENT-STATUS.md | Independent modules may proceed. |
 
 
 
@@ -79,7 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| PKG01-LOG-IIS-01 | In progress | Join approved log-source provenance to IIS temporal correlation, preserve independent evidence and reject foreign/expired declarations | Portable typed evidence; no new host access or endpoint calls. |
+| PKG01-LOG-IIS-01 | Implemented (CI pending) | Exact typed log-source approval and manifest provenance joined to IIS correlation, independent observations preserved on failure | Five new portable regression assertions; existing legacy supplied-window contract preserved. Automatic configuration acquisition and native source/runtime integration remain open; no criterion credit. |
 | MOD29-LOG-OVERRIDE-01 | Implemented (CI pending) | Exact member approval, supplied logging category comparison to independent engine default, distinct denied/ambiguous/foreign/unmatched coverage | Five scoped synthetic assertions; native per-container producer remains open; no criterion credit. |
 | LOG-16-PACKAGE-03 | Implemented (CI pending) | Restore valid parser syntax, bound XML depth, reject malformed section shapes and distinguish unmatched literal declarations | Three additional regression assertions; CI rerun pending; no new criterion credit. |
 | LOG-16-PROVENANCE-02 | Implemented (previous CI failed; repair in LOG-16-PACKAGE-03) | NLog JSON declaration support, per-framework exact-match counts, unresolved-path accounting, ambiguity and external-source rejection | Five new portable regression assertions; no additional host reads. Criterion 16.4 still awaits concrete configuration-source acquisition and broader discovery. |
@@ -2061,3 +2060,7 @@ Corrected a malformed character expression and duplicated tail in the prior anal
 ### MOD29-LOG-OVERRIDE-01 delivery (2026-12-12)
 
 Added explicit frozen member approval and separate supplied engine-default/member logging evidence. Category comparisons are limited to matched inventory and do not claim inheritance or explicit override. Denied, unsupported, missing, ambiguous and foreign claims retain independent coverage. Five synthetic scanner assertions; no daemon inspect, endpoints or payload reads. CI pending; native producer remains open, no criterion credit. Reservation released.
+
+### PKG01-LOG-IIS-01 delivery (2026-12-12)
+
+Connected module 16 normalized source declarations to module 11 approved temporal correlation with exact scope, snapshot, source category and capture-time gates. Denied, missing, expired and foreign provenance cannot certify correlation; independent aggregate observations remain available. Existing supplied-window contract is unchanged when no source provenance is requested. Added five portable regression assertions and extended report fixture. No new host reads, raw log payloads, endpoints or runtime activation. CI pending. Actual configuration-source acquisition and native source/runtime integration remain open; no criterion credit or percentage change. Reservation released.
