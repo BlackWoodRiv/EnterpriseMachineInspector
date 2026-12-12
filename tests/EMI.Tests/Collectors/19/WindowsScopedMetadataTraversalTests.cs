@@ -57,8 +57,59 @@ internal static class WindowsScopedMetadataTraversalTests
         check(cancelled && reads == 1, "Cancellation occurs before authorization or file access");
     }
 
+    private static void CheckExactFileIdentityConsent(Action<bool, string> check)
+    {
+        var scan = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        var a = new WindowsExplicitDataText.Selection(@"D:\Owned", "a.txt", InferenceInput.Text);
+        var b = new WindowsExplicitDataText.Selection(@"D:\Owned", "b.txt", InferenceInput.Text);
+        var request = WindowsApprovedFileIdentity.Request(scan, a, b);
+        var approval = new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, now, now.AddMinutes(1));
+        var owner = new ScanOperationConsent(scan, [approval], TimeProvider.System);
+        var none = new ScanOperationConsent(scan, [], TimeProvider.System);
+        var id = new WindowsApprovedFileIdentity.Identity(123, 456, 789);
+        var first = new WindowsApprovedFileIdentity.Sample(id, "Present", "DaclProtected", "Present");
+        var second = new WindowsApprovedFileIdentity.Sample(id with { Low = 999 }, "Present", null, "NotAccessible");
+        int reads = 0;
+        (WindowsApprovedFileIdentity.Sample, WindowsApprovedFileIdentity.Sample) Provider(
+            WindowsExplicitDataText.Selection x, WindowsExplicitDataText.Selection y, CancellationToken token)
+        {
+            reads++;
+            return (first, second);
+        }
+        Collection Run(ScanOperationConsent consent, WindowsExplicitDataText.Selection x, WindowsExplicitDataText.Selection y) =>
+            WindowsApprovedFileIdentity.ReadCore(consent, scan, x, y, default, Provider);
+        check(Run(none, a, b).ErrorCode == "IdentityConsentRequiresConsent" &&
+            Run(owner, a, b with { Name = "c.txt" }).ErrorCode == "IdentityConsentRequiresConsent" && reads == 0,
+            "An exact pair is authorized before any native file opens");
+        var result = Run(owner, a, b);
+        check(result.Observations.Any(row => row.Field == "identityComparison" && row.Value is "DifferentObservedIdentity") &&
+            result.Observations.Any(row => row.Field == "aclShape" && row.Value is "DaclProtected") &&
+            result.Observations.Any(row => row.Field == "aclShape" && row.ValueStatus == "NotAccessible") &&
+            Run(owner, a, b).ErrorCode == "IdentityConsentBudgetExceeded" && reads == 1,
+            "Independent ACL denial retains identity evidence and a second read is denied");
+        check(result.Observations.All(row => row.Classification == DataClassification.Restricted &&
+            row.Value is not WindowsApprovedFileIdentity.Identity &&
+            !Convert.ToString(row.Value)!.Contains("456", StringComparison.Ordinal)),
+            "No raw native identity is exported");
+        var same = WindowsApprovedFileIdentity.Project(first, first, now);
+        var missing = WindowsApprovedFileIdentity.Project(first, second with { FileIdentity = null }, now);
+        check(same.Observations.Any(row => row.Value is "SameObservedIdentity") &&
+            missing.Observations.Any(row => row.Value is "NotComparable"), "Comparison requires two valid identities");
+        check(WindowsApprovedFileIdentity.AclLabel(0, false) == "DaclNotPresent" &&
+            WindowsApprovedFileIdentity.AclLabel(4, false) == "NullDacl" &&
+            WindowsApprovedFileIdentity.AclLabel(0x1004, true) == "DaclProtected" &&
+            WindowsApprovedFileIdentity.AclLabel(4, true) == "DaclNotProtected",
+            "Coarse DACL structure is distinct from access rights");
+        bool rejected = false;
+        try { WindowsApprovedFileIdentity.Request(scan, a, b with { Root = @"E:\Other" }); }
+        catch (ArgumentException) { rejected = true; }
+        check(rejected, "The pair cannot cross an explicitly selected folder");
+    }
+
     internal static void Run(Action<bool, string> check)
     {
+        CheckExactFileIdentityConsent(check);
         CheckExactContentConsent(check);
         var scanId = Guid.NewGuid();
         var clock = TimeProvider.System;
