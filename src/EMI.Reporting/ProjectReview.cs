@@ -61,18 +61,33 @@ public static partial class ReportWriter
 
     private static IEnumerable<OverrideNotice> CompareSettings(ProjectReview review)
     {
+        // Compare Windows paths consistently even when report fixtures use forward slashes.
+        var baselines = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
+        var paths = review.Files.Select(f => f.Path.Replace('/', '\\')).ToArray();
+        for (int i = 0; i < paths.Length; i++)
+        {
+            int separator = paths[i].LastIndexOf('\\');
+            if (!paths[i][(separator + 1)..].Equals("appsettings.json", StringComparison.OrdinalIgnoreCase))
+                continue;
+            string folder = paths[i][..(separator + 1)];
+            if (!baselines.TryGetValue(folder, out var matches))
+                baselines.Add(folder, matches = []);
+            matches.Add(i);
+        }
+
         for (int i = 0; i < review.Files.Count; i++)
         {
             var file = review.Files[i];
-            int separator = file.Path.LastIndexOf('\\');
-            string name = file.Path[(separator + 1)..];
+            int separator = paths[i].LastIndexOf('\\');
+            string name = paths[i][(separator + 1)..];
             if (file.Status != "Evaluated" || file.ComparableSettings is null || name.Length <= "appsettings..json".Length ||
                 !name.StartsWith("appsettings.", StringComparison.OrdinalIgnoreCase) ||
                 !name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) continue;
-            string folder = file.Path[..(separator + 1)];
-            int baseline = review.Files.FindIndex(f => f.Path.StartsWith(folder, StringComparison.Ordinal) &&
-                f.Path[folder.Length..].Equals("appsettings.json", StringComparison.OrdinalIgnoreCase));
-            if (baseline < 0 || review.Files[baseline].Status != "Evaluated" ||
+            string folder = paths[i][..(separator + 1)];
+            // Duplicate baseline records do not establish which declaration should be compared.
+            if (!baselines.TryGetValue(folder, out var matches) || matches.Count != 1) continue;
+            int baseline = matches[0];
+            if (review.Files[baseline].Status != "Evaluated" ||
                 review.Files[baseline].ComparableSettings is not { } settings) continue;
             foreach (var (key, value) in file.ComparableSettings)
                 if (settings.TryGetValue(key, out var original) && original != value)
