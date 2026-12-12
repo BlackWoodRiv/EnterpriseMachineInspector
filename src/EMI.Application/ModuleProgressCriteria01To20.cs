@@ -35,7 +35,7 @@ public static class ModuleProgressCriteria01To20
                 new("Report native virtual-memory allocation granularity independently of page size.", "WIN-03G"),
                 new("Report bounded physical-core and topology logical counts without exposing processor affinity masks.", "WIN-03I"),
                 new("Aggregate observed cache line-size range and distinct known types by cache level.", "WIN-03K"),
-                new("Inventory physical CPU topology, cache, clocks, and memory modules."),
+                new("Inventory physical CPU topology, cache, clocks, and memory modules.", "WIN-03-CPU-DIMM-NATIVE-01"),
                 new("Inventory GPUs and display, device, battery, sensor, and TPM evidence with unknowns preserved."),
                 new("Inventory physical disks and distinguish them from virtual devices without treating unsupported sensors as zero.")),
             new("04", ModulePlatformValidation.WindowsPartial,

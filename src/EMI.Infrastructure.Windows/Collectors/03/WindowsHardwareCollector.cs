@@ -34,10 +34,12 @@ public sealed partial class WindowsHardwareCollector : ICollector
     private readonly Func<CancellationToken, WindowsProcessorTopology.PackageAssessment> readPackages;
     private readonly Func<CancellationToken, WindowsProcessorTopology.CoreAssessment> readCores;
     private readonly Func<CancellationToken, WindowsProcessorTopology.CacheAssessment> readCaches;
+    private readonly Func<CancellationToken, IReadOnlyList<Observation>> readCpuDimms;
 
     public WindowsHardwareCollector() : this(OperatingSystem.IsWindows, ReadMemory, ReadRegistry, ReadInstalledKilobytes,
         ReadActiveProcessors, static () => Environment.SystemPageSize, ReadAllocationGranularity,
-        WindowsProcessorTopology.ReadPackages, WindowsProcessorTopology.ReadCores, WindowsProcessorTopology.ReadCaches)
+        WindowsProcessorTopology.ReadPackages, WindowsProcessorTopology.ReadCores, WindowsProcessorTopology.ReadCaches,
+        WindowsCpuDimmInventory.Read)
     {
     }
 
@@ -47,7 +49,8 @@ public sealed partial class WindowsHardwareCollector : ICollector
         Func<uint> readAllocationGranularity,
         Func<CancellationToken, WindowsProcessorTopology.PackageAssessment>? readPackages = null,
         Func<CancellationToken, WindowsProcessorTopology.CoreAssessment>? readCores = null,
-        Func<CancellationToken, WindowsProcessorTopology.CacheAssessment>? readCaches = null)
+        Func<CancellationToken, WindowsProcessorTopology.CacheAssessment>? readCaches = null,
+        Func<CancellationToken, IReadOnlyList<Observation>>? readCpuDimms = null)
     {
         this.isSupported = isSupported;
         this.readMemory = readMemory;
@@ -59,6 +62,7 @@ public sealed partial class WindowsHardwareCollector : ICollector
         this.readPackages = readPackages ?? (_ => new(null, "NotCollected"));
         this.readCores = readCores ?? (_ => new(null, null, "NotCollected", "NotCollected"));
         this.readCaches = readCaches ?? (_ => new("NotCollected", [], 0));
+        this.readCpuDimms = readCpuDimms ?? (_ => []);
     }
 
     public CollectorDescriptor Descriptor { get; } = new("03", "Hardware");
@@ -163,6 +167,9 @@ public sealed partial class WindowsHardwareCollector : ICollector
             observations.Add(new Observation(entity, "cacheUnresolvedTypeCount", level.OmittedTypes,
                 cacheSource, now, "count", EvidenceType: "Inferred"));
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        observations.AddRange(readCpuDimms(cancellationToken));
 
         foreach (var (entity, field, path, registryName) in HardwareFields)
         {

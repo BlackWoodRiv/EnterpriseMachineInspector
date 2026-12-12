@@ -11,6 +11,7 @@ internal static class WindowsHardwareTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckHardwareComponents(check);
+        CheckNativeCpuDimms(check);
         CheckSuppliedDriveEvidence(check);
         CheckSuppliedDisplayEvidence(check);
         CheckSuppliedBatteryEvidence(check);
@@ -718,4 +719,38 @@ internal static class WindowsHardwareTests
             "An overflowed or unavailable total does not become an observed zero capacity");
     }
 
+
+    private static void CheckNativeCpuDimms(Action<bool, string> check)
+    {
+        var at = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var cpus = new WindowsCpuDimmInventory.Sample<WindowsCpuDimmInventory.Cpu>("Observed",
+            [new(8, 16, 3000, 4500), new(8, 4, 0, null)]);
+        var dimms = new WindowsCpuDimmInventory.Sample<WindowsCpuDimmInventory.Dimm>("Observed",
+            [new(8589934592UL, 3200), new(8589934592UL, 0)]);
+        var rows = WindowsCpuDimmInventory.Project(cpus, dimms, at, at.AddSeconds(1));
+        check(rows.Any(o => o is { Entity: "cpu:firmware:1", Field: "firmwareReportedCurrentClock", Value: 3000u, Unit: "MHz", EvidenceType: "Configured" }) &&
+            rows.Any(o => o is { Entity: "cpu:firmware:2", Field: "reportedLogicalProcessorCount", Value: null }) &&
+            rows.Any(o => o is { Entity: "cpu:firmware", Field: "inventoryCoverage", Value: "Partial" }),
+            "Firmware clock labels are not measured frequencies; contradictory counts remain unresolved.");
+        check(rows.Any(o => o is { Entity: "memory:modules", Field: "knownCapacitySubtotal", Value: 17179869184UL }) &&
+            rows.Any(o => o is { Entity: "memory:modules", Field: "observedModuleCount", Value: 2 }) &&
+            rows.Any(o => o is { Entity: "memory:module:2", Field: "providerConfiguredClock", Value: null }) &&
+            rows.Any(o => o is { Entity: "memory:modules", Field: "inventoryCoverage", Value: "Partial" }),
+            "Equal-capacity modules are distinct; missing speed does not erase capacity.");
+        var denied = WindowsCpuDimmInventory.Project(new("AccessDenied", []), dimms, at, at);
+        check(denied.Any(o => o is { Entity: "cpu:firmware", Field: "observedProcessorRecordCount", Value: null }) &&
+            denied.Any(o => o is { Entity: "memory:modules", Field: "observedModuleCount", Value: 2 }),
+            "Independent DIMM evidence survives a CPU-source denial.");
+        var overflow = WindowsCpuDimmInventory.Project(cpus,
+            new("Observed", [new(ulong.MaxValue, 1), new(1, 1)]), at, at);
+        check(overflow.Any(o => o is { Field: "knownCapacitySubtotal", Value: null }) &&
+            overflow.Any(o => o is { Field: "capacityCoverageComplete", Value: false }),
+            "Overflow cannot become a plausible capacity total.");
+        check(WindowsCpuDimmInventory.ToULong("8589934592") == 8589934592UL &&
+            WindowsCpuDimmInventory.ToULong("0") is null &&
+            WindowsCpuDimmInventory.ToULong("-1") is null &&
+            WindowsCpuDimmInventory.ToUInt("4294967296") is null &&
+            WindowsCpuDimmInventory.ToULong(1.5) is null,
+            "WMI numeric variants are bounded without rounding or signed conversion.");
+    }
 }
