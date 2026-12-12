@@ -740,6 +740,27 @@ def main():
     ):
         rejected = imported("08", invalid_software)
         assert rejected.returncode == 2 and not rejected.stdout and "PRIVATE_CANARY" not in rejected.stderr
+    database = {"capturedAt": captured, "instances": {"status": "Supplied", "count": 1},
+                "databases": {"status": "Supplied", "count": 0},
+                "schemas": {"status": "AccessDenied", "count": None}, "objects": None,
+                "files": {"status": "Supplied", "roles": [{"role": "Data"}, {"role": "TransactionLog"}]}}
+    supplied_database = imported("14", database)
+    assert supplied_database.returncode == 0, supplied_database.stderr
+    database_rows = {(r["entity"], r["field"]): r["value"]
+                     for r in json.loads(supplied_database.stdout)["observations"]}
+    assert database_rows["database.instances", "independentlyObservedInstances"] == 1
+    assert database_rows["database.catalog.databases", "suppliedCatalogEntries"] == 0
+    assert database_rows["database.catalog.schemas", "coverage"] == "AccessDenied"
+    assert not any(key[0] == "database.catalog.objects" for key in database_rows)
+    assert database_rows["database.fileMetadata", "transactionLogFileCount"] == 1
+    for invalid_database in (
+        {**database, "instances": {"status": "Supplied", "count": 257}},
+        {**database, "schemas": {"status": "AccessDenied", "count": 0}},
+        {**database, "files": {"status": "Supplied", "roles": [{"role": "Data", "path": "PRIVATE_CANARY"}]}},
+        {**database, "files": {"status": "Supplied", "roles": [{"role": "Unspecified"}]}},
+    ):
+        rejected = imported("14", invalid_database)
+        assert rejected.returncode == 2 and not rejected.stdout and "PRIVATE_CANARY" not in rejected.stderr
     service = {"capturedAt": captured, "members": [
         {"catalog": "Listed", "publisher": "Windows", "standard": "Visible", "elevated": "Visible"},
         {"catalog": "NotListed", "publisher": "Other", "standard": "AccessDenied", "elevated": "Visible"}]}
