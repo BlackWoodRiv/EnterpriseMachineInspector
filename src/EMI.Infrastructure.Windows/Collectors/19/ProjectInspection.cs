@@ -117,7 +117,7 @@ public static class ProjectInspection
                     continue;
                 }
                 if (Path.GetExtension(item.Name).ToLowerInvariant() is not
-                    (".json" or ".config" or ".xml" or ".ini" or ".yaml" or ".yml" or ".txt" or ".jsonc" or ".csproj" or ".targets" or ".props" or ".conf" or ".toml" or ".cnf" or ".properties")) continue;
+                    (".json" or ".config" or ".xml" or ".ini" or ".yaml" or ".yml" or ".txt" or ".jsonc" or ".json5" or ".csproj" or ".targets" or ".props" or ".conf" or ".toml" or ".cnf" or ".properties")) continue;
                 if (!WindowsExplicitDataText.TrySelect(path, [parent], out var selection) || selection is null)
                 {
                     limited = true;
