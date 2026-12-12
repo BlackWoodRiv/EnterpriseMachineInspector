@@ -11,14 +11,54 @@ public sealed record ApprovedStreamInput(Guid Scope, Guid Snapshot, Guid Root, G
 /// The caller retains stream ownership. A successful read consumes the stream from position zero.</summary>
 public static class ApprovedStreamHash
 {
+    /// <summary>Creates a single-use comparison for two caller-owned streams. Each slot is
+    /// bound to the approved entry before either stream can be consumed. No path is opened.</summary>
+    public static ScopedFileIdentityCollector CreateCollector(ApprovedFileIdentityScope approval,
+        ApprovedStreamInput? first, ApprovedStreamInput? second, TimeProvider clock)
+    {
+        int consumed = 0;
+        async ValueTask<SuppliedFileIdentityInputs> Supply(ApprovedFileIdentityScope scope, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            if (scope.SuppliedHashByteLimit is null ||
+                (first is not null && second is not null && ReferenceEquals(first.Content, second.Content)) ||
+                Interlocked.Exchange(ref consumed, 1) != 0)
+                return default;
+
+            async ValueTask<SuppliedFileMetadataFact<SuppliedFileHashSample>?> Slot(
+                ApprovedStreamInput? input, Guid expected)
+            {
+                if (input is null) return null;
+                if (input.Entry != expected)
+                    return new SuppliedFileMetadataFact<SuppliedFileHashSample>(input.Scope, input.Snapshot,
+                        input.Root, input.Entry, clock.GetUtcNow(), SuppliedFileMetadataCoverage.NotCollected);
+                return await ReadAsync(scope, input, clock, token).ConfigureAwait(false);
+            }
+
+            var left = await Slot(first, scope.FirstEntry).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            var right = await Slot(second, scope.SecondEntry).ConfigureAwait(false);
+            return new SuppliedFileIdentityInputs { FirstHash = left, SecondHash = right };
+        }
+        return new ScopedFileIdentityCollector(approval, Supply, clock);
+    }
+
     public static async ValueTask<SuppliedFileMetadataFact<SuppliedFileHashSample>> ReadAsync(
         ApprovedFileIdentityScope approval, ApprovedStreamInput input, TimeProvider clock, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var started = clock.GetUtcNow();
         SuppliedFileMetadataFact<SuppliedFileHashSample> Fact(SuppliedFileMetadataCoverage coverage,
-            SuppliedFileHashSample? value = null) =>
-            new(input.Scope, input.Snapshot, input.Root, input.Entry, clock.GetUtcNow(), coverage, value);
+            SuppliedFileHashSample? value = null)
+        {
+            token.ThrowIfCancellationRequested();
+            var captured = clock.GetUtcNow();
+            if (captured < started || captured >= approval.ExpiresAt ||
+                (value is { } sample && sample.After.ObservedAt > captured))
+                return new(input.Scope, input.Snapshot, input.Root, input.Entry, captured,
+                    SuppliedFileMetadataCoverage.NotCollected);
+            return new(input.Scope, input.Snapshot, input.Root, input.Entry, captured, coverage, value);
+        }
         SuppliedFileMetadataFact<SuppliedFileHashSample> Missing() =>
             Fact(SuppliedFileMetadataCoverage.NotCollected);
         bool Active()
@@ -69,7 +109,8 @@ public static class ApprovedStreamHash
                     after.Version == Guid.Empty || after.SizeBytes < 0) return Missing();
                 if (before.Version != after.Version || before.SizeBytes != after.SizeBytes)
                     return Fact(SuppliedFileMetadataCoverage.Observed, new SuppliedFileHashSample(before, after, null));
-                if (length != before.SizeBytes || position != length) return Missing();
+                if (length != before.SizeBytes || position != length ||
+                    input.Content.Length != length || input.Content.Position != position || !Active()) return Missing();
                 byte[] digest = hash.GetHashAndReset();
                 try
                 {

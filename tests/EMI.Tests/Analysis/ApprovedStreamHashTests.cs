@@ -50,6 +50,48 @@ internal static class ApprovedStreamHashTests
             report.Observations.Any(x => x.Field == "hashComparison" && x.Value is "NotComparable"),
             "A same-length replacement cannot produce a digest comparison.");
 
+        using var other = new MemoryStream("abc"u8.ToArray());
+        var right = input with { Entry = scope.SecondEntry, Content = other };
+        stream.Position = 0;
+        var swapped = await ApprovedStreamHash.CreateCollector(scope, right, input, clock).CollectAsync(default);
+        check(stream.Position == 0 && other.Position == 0 &&
+            swapped.Observations.Count(x => x.Value is "ScopeMismatch") == 2,
+            "Swapping entries cannot redirect a read.");
+        var alias = await ApprovedStreamHash.CreateCollector(scope, input, right with { Content = stream }, clock)
+            .CollectAsync(default);
+        check(stream.Position == 0 && alias.Observations.Any(x => x.Value is "NotComparable"),
+            "A shared cursor cannot serve as two independent observations.");
+        var pair = ApprovedStreamHash.CreateCollector(scope, input, right, clock);
+        var match = await pair.CollectAsync(default);
+        check(match.Observations.Any(x => x.Value is "MatchingSuppliedDigests") &&
+            match.Observations.All(x => !Equals(x.Value, valid.Value?.Sha256)),
+            "A matched pair publishes the assessment without the digest.");
+        stream.Position = other.Position = 0;
+        var replay = await pair.CollectAsync(default);
+        check(replay.Observations.Any(x => x.Value is "NotComparable") && stream.Position == 0 && other.Position == 0,
+            "Rewinding cannot replay a consumed pair.");
+        var failedLeft = input with { Observe = () => throw new UnauthorizedAccessException() };
+        var isolated = await ApprovedStreamHash.CreateCollector(scope, failedLeft, right, clock).CollectAsync(default);
+        check(isolated.Observations.Any(x => x.Value is "NotAccessible") &&
+            isolated.Observations.Any(x => x.Value is "StableSuppliedDigest") &&
+            isolated.Observations.Any(x => x.Value is "NotComparable"),
+            "A denied first entry preserves the independently approved second assessment.");
+        other.Position = 0;
+        var disabled = await ApprovedStreamHash.CreateCollector(scope with { SuppliedHashByteLimit = null },
+            input, right, clock).CollectAsync(default);
+        check(stream.Position == 0 && other.Position == 0 &&
+            disabled.Observations.All(x => !x.Field.StartsWith("hash", StringComparison.Ordinal)),
+            "Pair integration never enables a disabled hash scope.");
+        var moved = await ApprovedStreamHash.ReadAsync(scope, input with
+        {
+            Observe = () =>
+            {
+                if (stream.Position == stream.Length) stream.Position = 0;
+                return stamp;
+            }
+        }, clock, default);
+        check(moved.Value is null, "A final observer that repositions the stream invalidates the digest.");
+
         using var interrupted = new ShortStream();
         var truncated = await ApprovedStreamHash.ReadAsync(scope, input with { Content = interrupted }, clock, default);
         check(truncated.Value is null, "Early EOF cannot yield a prefix digest.");
