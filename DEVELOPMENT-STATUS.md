@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| LOG-16-SERILOG-AUDIT-01 | Jarvis | 2026-12-12 20:30 UTC | Supplied log configuration parser, report projection and portable tests only; no APP-16K acquisition or workflow overlap | Other collectors independent |
 
 
 
