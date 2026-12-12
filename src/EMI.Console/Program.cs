@@ -35,6 +35,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi plan [--profile NAME | --module ID ...]
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
       emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] [--iis-peer-parent LOCAL_DIRECTORY] [--iis-topology-stdin] --confirm-iis-metadata [--confirm-iis-config-content] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 28 --confirm-wsl-metadata [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 19 --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --profile full --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--data-config-stdin json|xml|text] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --profile full --data-config-folder LOCAL_PROJECT_FOLDER --data-config-file EXACT_FILE --confirm-data-config-files
@@ -179,6 +180,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool iisTopologyStdin = false;
     var dataRoots = new List<string>();
     bool confirmDataMetadata = false;
+    bool confirmWslMetadata = false;
     InferenceInput? dataConfigurationFormat = null;
     var projects = new List<string>();
     var suppliedFilePaths = new List<string>();
@@ -254,6 +256,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--confirm-data-metadata" when command == "scan" && !confirmDataMetadata:
                 confirmDataMetadata = true;
                 break;
+            case "--confirm-wsl-metadata" when command == "scan" && !confirmWslMetadata:
+                confirmWslMetadata = true;
+                break;
             case "--dry-run" when command == "scan" && !dryRun:
                 dryRun = true;
                 break;
@@ -264,6 +269,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
 
     if ((profile is not null && (!Catalog.IsNamedProfile(profile) || modules.Count > 0)) ||
         modules.Any(id => !Catalog.All.Any(module => module.Id == id)))
+        return InvalidArguments();
+
+    if (confirmWslMetadata && (modules is not ["28"] || profile is not null))
         return InvalidArguments();
 
     bool appDiscovery = iisTopologyStdin && modules.Count == 2 && modules.Contains("11") && modules.Contains("12");
@@ -349,6 +357,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     var plan = selectedProfile == "custom"
         ? Catalog.All.Where(module => modules.Contains(module.Id)).ToArray()
         : Catalog.ForProfile(selectedProfile);
+
+    if (confirmWslMetadata && !dryRun)
+        registry = new CollectorRegistry([WindowsVirtualizationCollector.ForApprovedCurrentUserWslMetadata()]);
 
     if (command != "scan" || dryRun)
     {

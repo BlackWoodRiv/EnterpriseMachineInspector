@@ -12,7 +12,7 @@ For release decisions, use the [current evidence and open gates](docs/release-ve
 
 ## Development snapshot
 
-**201 of 232 plan criteria (86.6%)** have implementation evidence, and **24 of 40 modules** meet their implementation rubric. **31 criteria remain open.** See the [generated per-module status](docs/project-status.md) for what is complete; scoped Windows CI does not establish full production support.
+**202 of 232 plan criteria (87.1%)** have implementation evidence, and **24 of 40 modules** meet their implementation rubric. **30 criteria remain open.** See the [generated per-module status](docs/project-status.md) for what is complete; scoped Windows CI does not establish full production support.
 
 - **IIS:** approved physical folders and explicitly selected neighbors can produce bounded, read-only metadata reports. Supplied topology can narrow the approved list. Separate opt-in content checks apply to `web.config` and `appsettings.json` only. [Metadata fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48527543042/job/149086129976) and [content fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48528228111/job/149088515483) passed on temporary Windows CI. Automatic discovery from installed IIS and authorized log-source discovery/correlation remain open.
 - **Data volumes:** opt-in [aggregate inventory](docs/data-volume-metadata-inventory.md) skips the Windows installation volume, does not open file contents, and reports when its depth or entry budget limits coverage. The [isolated Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48531411185/job/149099489998) passed on one disposable virtual disk; this is not acceptance on production data.
@@ -104,3 +104,7 @@ See the [security policy](SECURITY.md) for private vulnerability reporting and t
 - Contributors should read [AGENTS.md](AGENTS.md), reserve the owned files before editing, and record precise test evidence in the [development ledger](DEVELOPMENT-STATUS.md).
 
 The [Master Plan](EMI-MASTER-PLAN-v1.0.0.md) defines the product goal and release gates; the [status page](docs/project-status.md) is the evidence-backed view of where the implementation stands.
+
+### Explicit current-user WSL registration metadata
+
+Run `emi scan --module 28 --confirm-wsl-metadata` only when authorized to inventory the current user's local WSL registrations. Ordinary scans and profiles do not read WSL registrations. The report contains bounded registration counts, WSL 1/2 generation declarations, and unknown/denied coverage, not names, registry keys, guest paths or files. It does not start WSL, query guest runtime state, or assume an absent registration store proves WSL is not installed. Use `--dry-run` to preview without reading inventory. Native Windows acceptance is separate.

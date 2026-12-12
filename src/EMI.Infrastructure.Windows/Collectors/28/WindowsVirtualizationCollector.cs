@@ -14,17 +14,24 @@ public sealed partial class WindowsVirtualizationCollector : ICollector
     private readonly Func<bool> isSupported;
     private readonly Func<uint, bool> readFeature;
     private readonly Func<int?> readCpuidFeatures;
+    private readonly Func<CancellationToken, IReadOnlyList<Observation>>? readWslRegistrations;
 
     public WindowsVirtualizationCollector() : this(OperatingSystem.IsWindows, IsProcessorFeaturePresent, ReadCpuidFeatures)
     {
     }
 
+    /// <summary>Only use after explicit approval of current-user WSL registration metadata.</summary>
+    public static WindowsVirtualizationCollector ForApprovedCurrentUserWslMetadata() =>
+        new(OperatingSystem.IsWindows, IsProcessorFeaturePresent, ReadCpuidFeatures, WindowsWslRegistrationInventory.Read);
+
     internal WindowsVirtualizationCollector(
-        Func<bool> isSupported, Func<uint, bool> readFeature, Func<int?> readCpuidFeatures)
+        Func<bool> isSupported, Func<uint, bool> readFeature, Func<int?> readCpuidFeatures,
+        Func<CancellationToken, IReadOnlyList<Observation>>? readWslRegistrations = null)
     {
         this.isSupported = isSupported;
         this.readFeature = readFeature;
         this.readCpuidFeatures = readCpuidFeatures;
+        this.readWslRegistrations = readWslRegistrations;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("28", "Virtualization");
@@ -56,8 +63,13 @@ public sealed partial class WindowsVirtualizationCollector : ICollector
             hypervisorBit switch { true => "ObservedBitSet", false => "ObservedBitClear", null => "NotSupported" },
             cpuidSource, observedAt, EvidenceType: "Inferred"));
 
+        cancellationToken.ThrowIfCancellationRequested();
+        if (readWslRegistrations is not null)
+            observations.AddRange(readWslRegistrations(cancellationToken));
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Processor features and the x86/x64 hypervisor-present bit visible to the running process. Hypervisor identity, nested virtualization and VM inventory were not queried.",
+            readWslRegistrations is null
+                ? "Processor features and the x86/x64 hypervisor-present bit visible to the running process. Hypervisor identity, nested virtualization and VM inventory were not queried."
+                : "Processor features and explicitly approved current-user WSL registration metadata. Guest runtime state, contents and Hyper-V VM inventory were not queried.",
             observations));
 
         Observation Read(string field, uint feature, string nativeName)

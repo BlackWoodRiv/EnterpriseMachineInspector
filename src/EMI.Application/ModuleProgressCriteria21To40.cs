@@ -54,7 +54,7 @@ internal static class ModuleProgressCriteria21To40
             new("Report Windows-visible processor virtualization capability flags", "WIN-28A"),
             new("Record observed x86 or x64 CPUID hypervisor-presence evidence", "WIN-28B"),
             new("Inventory approved Hyper-V VM state, CPU and RAM plus virtual disk and network associations"),
-            new("Report WSL distribution metadata within the approved scope without starting guests")),
+            new("Report WSL distribution metadata within the approved scope without starting guests", "WIN-28-WSL-REGISTRATION-01")),
 
         new("29", ModulePlatformValidation.NotVerified,
             new("Report the explicitly authorized local container engine version and daemon access limitations"),

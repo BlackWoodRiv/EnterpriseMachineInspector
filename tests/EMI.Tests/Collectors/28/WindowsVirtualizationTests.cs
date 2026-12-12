@@ -4,8 +4,67 @@ using EMI.Infrastructure.Windows.Collectors;
 
 internal static class WindowsVirtualizationTests
 {
+    private static async Task CheckApprovedWslRegistrationAsync(Action<bool, string> check)
+    {
+        var now = DateTimeOffset.UtcNow;
+        const string group = "virtualization:wsl:registrations";
+        IReadOnlyList<Observation> Project(string status, params WindowsWslRegistrationInventory.Registration[] records) =>
+            WindowsWslRegistrationInventory.Project(new(status, records), now, default);
+        Observation Find(IReadOnlyList<Observation> rows, string entity, string field) =>
+            rows.Single(row => row.Entity == entity && row.Field == field);
+
+        var valid = Project("Observed", new(1, "Present"), new(2, "Present"));
+        check(Find(valid, group, "registeredDistributionCount").Value is 2 &&
+            Find(valid, group, "sampledWsl1Count").Value is 1 &&
+            Find(valid, group, "sampledWsl2Count").Value is 1 &&
+            Find(valid, group + ":2", "distributionGeneration").Value is 2,
+            "Approved registration metadata distinguishes WSL generations");
+        check(valid.Where(row => row.Field == "distributionState").All(row =>
+            row.Value is null && row.ValueStatus == "NotCollected") &&
+            valid.All(row => row.Classification == DataClassification.Restricted),
+            "Registry registration never implies guest runtime state");
+        var partial = Project("Observed", new(1, "Present"), new(null, "NotAccessible"), new(3, "Present"));
+        check(Find(partial, group, "registrationCoverage").Value is "Partial" &&
+            Find(partial, group, "registeredDistributionCount").Value is null &&
+            Find(partial, group, "sampledUnknownGenerationCount").Value is 2 &&
+            Find(partial, group + ":2", "distributionGeneration").ValueStatus == "NotAccessible",
+            "Missing and invalid generation metadata do not become known or a complete count");
+        check(Find(Project("Observed"), group, "registeredDistributionCount").Value is 0 &&
+            Find(Project("RegistrationStoreNotFound"), group, "registeredDistributionCount").Value is null &&
+            Find(Project("AccessDenied"), group, "registeredDistributionCount").ValueStatus == "NotAccessible",
+            "Empty registration store, absent store and access denial remain distinct");
+        var bounded = Project("Observed", Enumerable.Repeat(
+            new WindowsWslRegistrationInventory.Registration(2, "Present"),
+            WindowsWslRegistrationInventory.MaximumRegistrations + 1).ToArray());
+        check(Find(bounded, group, "registrationCoverage").Value is "Partial" &&
+            Find(bounded, group, "sampledRegistrationCount").Value is WindowsWslRegistrationInventory.MaximumRegistrations,
+            "Oversized provider rows cannot claim an exact registration count");
+        check(WindowsWslRegistrationInventory.NormalizeGeneration(1) == 1 &&
+            WindowsWslRegistrationInventory.NormalizeGeneration(2) == 2 &&
+            WindowsWslRegistrationInventory.NormalizeGeneration("2") is null &&
+            WindowsWslRegistrationInventory.NormalizeGeneration(0) is null,
+            "Only explicit supported DWORD generations are accepted");
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+        bool cancelled = false;
+        try { WindowsWslRegistrationInventory.Project(new("Observed", []), now, cancel.Token); }
+        catch (OperationCanceledException) { cancelled = true; }
+        check(cancelled, "Registration projection observes cancellation");
+        int reads = 0;
+        var approved = new WindowsVirtualizationCollector(() => true, _ => false, () => 0,
+            _ => { reads++; return valid; });
+        var result = await approved.CollectAsync(default);
+        check(reads == 1 && result.Observations.Any(row => row.Field == "registeredDistributionCount") &&
+            result.Observations.Any(row => row.Field == "hypervisorPresentReported"),
+            "The explicitly scoped collector combines registration and baseline CPU evidence");
+        var ordinary = await new WindowsVirtualizationCollector(() => true, _ => false, () => 0).CollectAsync(default);
+        check(!ordinary.Observations.Any(row => row.Entity.StartsWith(group, StringComparison.Ordinal)),
+            "Ordinary module 28 never expands into WSL registration collection");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        await CheckApprovedWslRegistrationAsync(check);
         var requests = new List<uint>();
         var collector = new WindowsVirtualizationCollector(() => true, feature =>
         {
