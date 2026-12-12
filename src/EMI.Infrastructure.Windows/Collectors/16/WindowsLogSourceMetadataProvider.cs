@@ -1,5 +1,4 @@
 using EMI.Abstractions;
-using EMI.Application.Analysis;
 using EMI.Domain;
 using EMI.Infrastructure.Windows.Security;
 

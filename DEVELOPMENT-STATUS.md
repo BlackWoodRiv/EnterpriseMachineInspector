@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
-| FIX-16-CONTRACT-LAYER-01 | Jarvis | 2026-12-12 | src/EMI.Domain/LogSourceEvidence.cs; src/EMI.Application/Analysis/ApplicationLogSourceManifest.cs; src/EMI.Infrastructure.Windows/Collectors/16/WindowsLogSourceMetadataProvider.cs; DEVELOPMENT-STATUS.md | Other modules may proceed. |
 
 
 
@@ -79,7 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| FIX-16-CONTRACT-LAYER-01 | In progress | Move log source approval/declaration contracts to Domain to resolve infrastructure build errors | Hosted CI failure 48999139208; no new native access. |
+| FIX-16-CONTRACT-LAYER-01 | Implemented (CI rerun pending) | Move shared source approval and declaration contracts to Domain; retain manifest in Application and native provider in Infrastructure | [Hosted build failure](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48999139208) CS0234/CS0246 addressed without adding a project dependency. |
 | LOG-16-EXACT-METADATA-01 | Implemented (CI pending) | Exact operator-mapped local log source attributes provider using pinned Windows handles and separate one-item module-16 metadata consent | Six portable assertions; SDK and native Windows unrun; automatic source discovery and CLI integration remain open for 16.4. |
 | MOD29-STATS-COVERAGE-02 | Implemented (CI pending) | Separate attempted and complete Docker resource samples; reject negative counters and incomplete coverage | Two portable regression assertions; local SDK and Windows unrun; no new API access or criterion credit. |
 | MOD09-ORIGIN-BOUNDS-02 | Implemented (CI pending) | Freeze bounded approved service scope and reject declared/enumerated source cardinality mismatches independently | Three synthetic regression assertions added; local SDK and Windows unrun; criterion 09.9 remains open. |
@@ -2026,3 +2025,7 @@ Owner-directed review confirmed the already delivered files are unchanged since 
 ### LOG-16-EXACT-METADATA-01 delivery (2026-12-12)
 
 Implemented the concrete local attributes-only provider for an explicitly mapped source. Exact source approval, separate cumulative file-metadata consent, pinned non-reparse handles, expiry and cancellation checks. Six synthetic assertions added. No file content, enumeration, path output or framework activation claim. Local SDK and Windows unrun; hosted CI pending. Automatic discovery and CLI integration remain open; no criterion credit. Reservation released.
+
+### FIX-16-CONTRACT-LAYER-01 delivery (2026-12-12)
+
+Hosted CI on `250688c4` failed compilation because Infrastructure does not reference Application. Moved the shared immutable source contracts to Domain, which is already referenced via Abstractions. The manifest algorithm, provider behavior and existing regression assertions are unchanged. No new dependency or criterion credit. Local SDK unrun; hosted rerun pending. Reservation released.
