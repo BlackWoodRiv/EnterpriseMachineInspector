@@ -15,6 +15,8 @@ internal static class IisTopologyCoverageTests
         CheckDataMetadataInventory(check);
         CheckSafeConfigurationContent(check);
         CheckConfigurationInferenceRules(check);
+        ValueProfileTests.Run(check);
+        ConfigurationScaleTests.Run(check);
         CheckApprovedConfigurationRoots(check).GetAwaiter().GetResult();
         CheckApprovedLocalConfiguration(check);
         CheckApprovedLogCorrelation(check);
@@ -158,7 +160,7 @@ internal static class IisTopologyCoverageTests
             check(!Infer(InferenceInput.Text, candidate).Findings.Any(f => f.Outcome == "Commented"),
                 "Quoted markers, URLs, ordinary settings and disabled flags do not produce comment findings.");
         var all = new[] { json, xml, text, commented, broken, commentedXml, commentText }.SelectMany(result => result.Findings).ToArray();
-        check(ConfigurationInference.Catalog.Count == 60 && all.Select(finding => finding.Id).Distinct().Count() == 60 &&
+        check(ConfigurationInference.Catalog.Count == 300 && all.Select(finding => finding.Id).Distinct().Count() == 60 &&
             new[] { json, xml, text }.Select(result => result.Findings.Count).SequenceEqual([20, 15, 15]),
             "Every one of the 60 catalogued inference criteria responds to a representative positive fixture.");
         check(all.Any(finding => finding is { Id: "J20", Outcome: "DeclaredHashedUnverified" }) &&

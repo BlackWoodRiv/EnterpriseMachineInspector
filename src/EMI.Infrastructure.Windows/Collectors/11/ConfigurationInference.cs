@@ -13,7 +13,11 @@ public sealed record InferenceFinding(string Id, string Category, string Outcome
 {
     public string Basis { get; init; } = string.Empty;
 }
-public sealed record InferenceResult(string Coverage, InferenceInput Format, int CriteriaAvailable, IReadOnlyList<InferenceFinding> Findings);
+public sealed record InferenceResult(string Coverage, InferenceInput Format, int CriteriaAvailable, IReadOnlyList<InferenceFinding> Findings)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyDictionary<string, bool>? Switches { get; init; }
+}
 
 /// <summary>Bounded format-aware categorization. Evaluates fixed signals and never emits extracted values.</summary>
 public static class ConfigurationInference
@@ -100,21 +104,88 @@ public static class ConfigurationInference
     ];
 
     public static IReadOnlyList<InferenceCriterion> Catalog { get; } =
-        Array.AsReadOnly(Rules.Select(rule => rule.Criterion).ToArray());
+        Array.AsReadOnly(Rules.Select(rule => rule.Criterion).Concat(ConfigurationValues.Specs.Select(spec => spec.Criterion)).ToArray());
 
     public static InferenceResult Check(InferenceInput format, ReadOnlyMemory<byte> bytes) =>
         CheckWithBound(format, bytes, MaximumBytes);
 
-    // Used only after a bounded, individually approved file read; IIS and stdin retain MaximumBytes.
-    internal static InferenceResult CheckExplicitFile(InferenceInput format, ReadOnlyMemory<byte> bytes) =>
-        CheckWithBound(format, bytes, ExplicitTextSelectionLimits.MaximumFileBytes);
+    // A project file may be mislabeled. Supplemental evidence never changes a failed parse to success.
+    internal static InferenceResult CheckExplicitFile(InferenceInput format, ReadOnlyMemory<byte> bytes)
+    {
+        const int limit = ExplicitTextSelectionLimits.MaximumFileBytes;
+        var primary = CheckWithBound(format, bytes, limit);
+        if (primary.Coverage is not ("Evaluated" or "Malformed" or "UnsupportedShape")) return primary;
+        if (format == InferenceInput.Xml || format == InferenceInput.Json && primary.Coverage == "Evaluated")
+            return primary;
+
+        var findings = primary.Findings.ToList();
+        var ids = findings.Select(f => f.Id).ToHashSet(StringComparer.Ordinal);
+        int available = primary.CriteriaAvailable;
+        if (format == InferenceInput.Json)
+        {
+            var text = CheckWithBound(InferenceInput.Text, bytes, limit);
+            if (text.Coverage != "Evaluated") return primary;
+            available += text.CriteriaAvailable;
+            foreach (var item in text.Findings.Where(f => f.Id.StartsWith("VT", StringComparison.Ordinal) || f.Outcome == "Commented"))
+                Include(item, "Text-only evidence in an unparsed document.");
+        }
+        else
+        {
+            string content = DecodeText(bytes.Span).TrimStart('\uFEFF');
+            var lines = content.ReplaceLineEndings("\n").Split('\n');
+            bool attempted = false;
+            if (content.AsSpan().TrimStart().StartsWith("{", StringComparison.Ordinal))
+            {
+                var document = CheckWithBound(InferenceInput.Json, Encoding.UTF8.GetBytes(content), limit);
+                if (document.Coverage == "Evaluated")
+                {
+                    attempted = true;
+                    foreach (var item in document.Findings) Include(item, "JSON document in a text file.");
+                }
+            }
+            if (!attempted)
+            {
+                CheckTextComments(lines, (_, _) => { });
+                int candidates = 0;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    var line = lines[i].Trim();
+                    if (!line.StartsWith('{') || !line.EndsWith('}')) continue;
+                    if (++candidates > 32)
+                        return primary with { Coverage = "PartialCoverage", Findings = findings.AsReadOnly(), CriteriaAvailable = available };
+                    var fragment = CheckWithBound(InferenceInput.Json, Encoding.UTF8.GetBytes(line), limit);
+                    if (fragment.Coverage != "Evaluated") continue;
+                    if (!attempted) available += fragment.CriteriaAvailable;
+                    attempted = true;
+                    foreach (var item in fragment.Findings)
+                        Include(item, FormattableString.Invariant($"Embedded JSON at file line {i + 1}. Positions below are fragment-relative."));
+                }
+            }
+            else available += Catalog.Count(c => c.Format == InferenceInput.Json);
+        }
+        return primary with { Findings = findings.AsReadOnly(), CriteriaAvailable = available };
+
+        void Include(InferenceFinding item, string origin)
+        {
+            if (!ids.Add(item.Id)) return;
+            findings.Add(item with
+            {
+                Outcome = item.Outcome is "Commented" or "AmbiguousDeclaration" ? item.Outcome : "SupplementalEvidence",
+                Description = "Unverified pattern: " + item.Description,
+                Basis = origin + " " + item.Basis
+            });
+        }
+    }
 
     private static InferenceResult CheckWithBound(InferenceInput format, ReadOnlyMemory<byte> bytes, int maximumBytes)
     {
         if (!Enum.IsDefined(format)) throw new ArgumentOutOfRangeException(nameof(format));
         var rules = Rules.Where(rule => rule.Criterion.Format == format).ToArray();
+        int available = Catalog.Count(item => item.Format == format && !item.Id.StartsWith("VP", StringComparison.Ordinal));
+        IReadOnlyDictionary<string, bool>? switches = null;
+        var review = new ConfigurationValues.Review();
         InferenceResult Result(string coverage, IReadOnlyList<InferenceFinding>? items = null) =>
-            new(coverage, format, rules.Length, items ?? []);
+            new(coverage, format, available, items ?? []);
         if (bytes.Length > maximumBytes) return Result("LimitExceeded");
         if (bytes.IsEmpty) return Result("Empty");
         if (bytes.Span.StartsWith(new byte[] { 0xEF, 0xBB, 0xBF })) bytes = bytes[3..];
@@ -129,6 +200,7 @@ public static class ConfigurationInference
                     { MaxDepth = 16, AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }))
                     {
                         if (document.RootElement.ValueKind != JsonValueKind.Object) return Result("UnsupportedShape");
+                        switches = ReadSwitches(document.RootElement);
                         foreach (var rule in rules)
                         {
                             if (rule.Condition == "diagnostic") continue;
@@ -138,6 +210,7 @@ public static class ConfigurationInference
                             else Add(rule, outcome);
                         }
                     }
+                    review.ReadJson(bytes.Span);
                     JsonDiagnostics(bytes.Span, null, Add);
                     break;
                 case InferenceInput.Xml:
@@ -147,7 +220,14 @@ public static class ConfigurationInference
                     using (var xml = XmlReader.Create(input, new XmlReaderSettings
                     { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = maximumBytes }))
                     {
-                        if (xml.MoveToContent() != XmlNodeType.Element || xml.Name != "configuration" || xml.NamespaceURI.Length != 0)
+                        if (xml.MoveToContent() != XmlNodeType.Element) return Result("UnsupportedShape");
+                        if (xml.LocalName == "Project" && xml.NamespaceURI is "" or "http://schemas.microsoft.com/developer/msbuild/2003")
+                        {
+                            available = ConfigurationValues.Specs.Count(item => item.Id[1] == 'P');
+                            if (!review.ReadProject(xml)) return Result("LimitExceeded");
+                            break;
+                        }
+                        if (xml.Name != "configuration" || xml.NamespaceURI.Length != 0)
                             return Result("UnsupportedShape");
                         if (xml.GetAttribute("configSource") is not null) return Result("ExternalDeclaration");
                         var names = new string[17];
@@ -166,6 +246,7 @@ public static class ConfigurationInference
                             names[xml.Depth] = xml.NamespaceURI.Length == 0 ? xml.Name : string.Empty;
                             external[xml.Depth] = external[xml.Depth - 1] || xml.GetAttribute("configSource") is not null;
                             string path = string.Join('/', names, 1, xml.Depth);
+                            if (!external[xml.Depth]) review.ReadXml(xml, path);
                             foreach (var rule in rules)
                             {
                                 if (rule.Condition == "comment") continue;
@@ -186,9 +267,10 @@ public static class ConfigurationInference
                     }
                     break;
                 case InferenceInput.Text:
-                    string[] lines = new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes.Span).Split('\n');
+                    string[] lines = DecodeText(bytes.Span).ReplaceLineEndings("\n").Split('\n');
                     if (lines.Length > MaximumLines) return Result("LimitExceeded");
                     CheckTextComments(lines, RecordComment);
+                    review.ReadText(lines);
                     foreach (var rule in rules)
                     {
                         if (rule.Condition == "comment") continue;
@@ -214,10 +296,16 @@ public static class ConfigurationInference
             JsonDiagnostics(bytes.Span, error, Add);
             return Result("Malformed", findings.AsReadOnly());
         }
+        catch (InvalidOperationException) when (format == InferenceInput.Json)
+        {
+            // Escaped lone UTF-16 surrogates can pass structural parsing but fail string decoding.
+            return Result("InvalidEncoding");
+        }
         catch (XmlException) { return Result("Malformed"); }
         catch (DecoderFallbackException) { return Result("InvalidEncoding"); }
         catch (RegexMatchTimeoutException) { return Result("LimitExceeded"); }
-        return Result("Evaluated", findings.AsReadOnly());
+        review.AppendTo(findings);
+        return Result("Evaluated", findings.AsReadOnly()) with { Switches = switches };
 
         void RecordComment(string id, int line)
         {
@@ -238,6 +326,32 @@ public static class ConfigurationInference
             findings.Add(new(rule.Criterion.Id, rule.Criterion.Category, outcome, description)
             { Basis = detail is null ? basis : basis + " " + detail });
         }
+    }
+
+    // Compare only known boolean declarations. Skip missing, inherited and ambiguous values.
+    private static Dictionary<string, bool> ReadSwitches(JsonElement root)
+    {
+        var result = new Dictionary<string, bool>(StringComparer.Ordinal);
+        foreach (var path in Rules.Where(r => r.Criterion.Format == InferenceInput.Json && r.Condition == "true")
+            .Select(r => r.Criterion.Signal).Concat(ConfigurationValues.Specs.Where(s =>
+                s.Format == InferenceInput.Json && s.Condition == "bool").Select(s => s.Key)))
+        {
+            JsonElement current = root;
+            foreach (var segment in path.Split('/'))
+            {
+                if (current.ValueKind != JsonValueKind.Object) { current = default; break; }
+                JsonElement next = default;
+                foreach (var property in current.EnumerateObject())
+                {
+                    if (!property.Name.Equals(segment, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (next.ValueKind != JsonValueKind.Undefined) { next = default; break; }
+                    next = property.Value;
+                }
+                current = next;
+            }
+            if (current.ValueKind is JsonValueKind.True or JsonValueKind.False) result[path] = current.GetBoolean();
+        }
+        return result;
     }
 
     private static IEnumerable<string> XmlCommentRules(string text, int limit)
@@ -267,39 +381,75 @@ public static class ConfigurationInference
         return ids;
     }
 
+    private static string DecodeText(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.StartsWith(new byte[] { 0xff, 0xfe, 0, 0 }) || bytes.StartsWith(new byte[] { 0, 0, 0xfe, 0xff }))
+            return new UTF32Encoding(bytes[0] == 0, false, true).GetString(bytes[4..]);
+        if (bytes.StartsWith(new byte[] { 0xff, 0xfe }) || bytes.StartsWith(new byte[] { 0xfe, 0xff }))
+            return new UnicodeEncoding(bytes[0] == 0xfe, false, true).GetString(bytes[2..]);
+        return new UTF8Encoding(false, true).GetString(bytes);
+    }
+
     private static void CheckTextComments(string[] lines, Action<string, int> record)
     {
         bool block = false;
         for (int i = 0; i < lines.Length; i++)
         {
-            string body = lines[i].Trim();
-            if (!block && body.StartsWith("/*", StringComparison.Ordinal))
+            string line = lines[i];
+            var active = new StringBuilder(line.Length);
+            char quote = '\0';
+            for (int j = 0; j < line.Length; j++)
             {
-                block = true;
-                body = body[2..];
-            }
-            if (block)
-            {
-                int end = body.IndexOf("*/", StringComparison.Ordinal);
-                lines[i] = end < 0 ? "" : body[(end + 2)..].TrimStart();
-                if (end >= 0)
+                if (block)
                 {
+                    int end = line.IndexOf("*/", j, StringComparison.Ordinal);
+                    Inspect(line[j..(end < 0 ? line.Length : end)].TrimStart().TrimStart('*'), i + 1);
+                    if (end < 0) break;
                     block = false;
-                    body = body[..end];
+                    j = end + 1;
+                    active.Append(' ');
+                    continue;
                 }
-                body = body.TrimStart().TrimStart('*').TrimStart();
+                char c = line[j];
+                if (quote != '\0')
+                {
+                    active.Append(c);
+                    if (c == '\\' && j + 1 < line.Length) active.Append(line[++j]);
+                    else if (c == quote) quote = '\0';
+                    continue;
+                }
+                if (c is '"' or '\'') quote = c;
+                bool boundary = j == 0 || char.IsWhiteSpace(line[j - 1]);
+                if (boundary && c == '/' && j + 1 < line.Length && line[j + 1] == '*')
+                {
+                    block = true;
+                    j++;
+                    continue;
+                }
+                bool slash = c == '/' && j + 1 < line.Length && line[j + 1] == '/';
+                if (boundary && (c is '#' or ';' || slash))
+                {
+                    // W3C log headers are data for the existing format checks.
+                    if (j == 0 && c == '#' && (line.StartsWith("#Fields:", StringComparison.OrdinalIgnoreCase) ||
+                        line.StartsWith("#Version:", StringComparison.OrdinalIgnoreCase) ||
+                        line.StartsWith("#Software:", StringComparison.OrdinalIgnoreCase))) active.Append(line);
+                    else Inspect(line[(j + (slash ? 2 : 1))..], i + 1);
+                    break;
+                }
+                active.Append(c);
             }
-            else if (body.StartsWith("//", StringComparison.Ordinal)) body = body[2..];
-            else if (body.StartsWith('#') || body.StartsWith(';')) body = body[1..];
-            else continue;
+            lines[i] = active.ToString().TrimEnd();
+        }
 
+        void Inspect(string body, int lineNumber)
+        {
             int split = body.IndexOfAny(['=', ':']);
-            if (split <= 0) continue;
+            if (split <= 0) return;
             var key = body[..split].Trim().ToLowerInvariant();
             var value = body[(split + 1)..].Trim().ToLowerInvariant();
-            if (key == "debug" && value == "true") record("T16", i + 1);
-            if (key == "detailederrors" && value == "true") record("T17", i + 1);
-            if (key == "loglevel" && value is "trace" or "verbose" or "debug") record("T18", i + 1);
+            if (key == "debug" && value == "true") record("T16", lineNumber);
+            if (key == "detailederrors" && value == "true") record("T17", lineNumber);
+            if (key == "loglevel" && value is "trace" or "verbose" or "debug") record("T18", lineNumber);
         }
     }
 

@@ -103,6 +103,9 @@ public static class ReportValidator
             if (!actual.AsSpan().SequenceEqual(expected))
                 return new(false, "ChecksumListMismatch");
 
+            if (manifest.Supplemental is { } files && !ValidateSupplemental(directory, files))
+                return new(false, "SupplementalIntegrityMismatch");
+
             if (summary is not null)
             {
                 var parsed = SnapshotSummary.Read(summary, comparison ? manifest.SchemaVersion : null);
@@ -152,6 +155,30 @@ public static class ReportValidator
         return Convert.ToHexStringLower(sha256.GetHashAndReset());
     }
 
+    private static bool ValidateSupplemental(DirectoryInfo parent, Dictionary<string, string> files)
+    {
+        // Only fixed names and contiguous file numbers can be opened, regardless of manifest content.
+        string[] reports = ["RuleCoverage.json", "Findings.json", "Statistics.json", "SkippedFiles.json", "CrossFile.json"];
+        int count = files.Count - reports.Length - 1;
+        if (count < 0 || count > ExplicitTextSelectionLimits.MaximumFiles) return false;
+        long remaining = MaxArtifactBytes;
+        bool Verify(string subfolder, string name)
+        {
+            if (!files.TryGetValue(subfolder + "/" + name, out var expected) || expected is not { Length: 64 }) return false;
+            var folder = new DirectoryInfo(Path.Combine(parent.FullName, subfolder));
+            if (!folder.Exists || folder.Attributes.HasFlag(FileAttributes.ReparsePoint)) return false;
+            using var stream = OpenReportFile(folder, name);
+            long length = stream.Length;
+            if (length > remaining) return false;
+            remaining -= length;
+            return HashArtifact(stream, length).Equals(expected, StringComparison.OrdinalIgnoreCase);
+        }
+        if (!Verify("InspectedFiles", "manifest.json") || !reports.All(name => Verify("Analysis", name))) return false;
+        for (int i = 1; i <= count; i++)
+            if (!Verify("InspectedFiles", FormattableString.Invariant($"file-{i:D3}.json"))) return false;
+        return true;
+    }
+
     private static byte[] ReadSmallFile(DirectoryInfo directory, string name, int maximum)
     {
         using var stream = OpenReportFile(directory, name);
@@ -180,7 +207,7 @@ public static class ReportValidator
 
     private sealed record Manifest(
         string? SchemaVersion, Guid ScanId, Artifact?[]? Artifacts, string? MachineId, string? Profile, string? Classification,
-        JsonElement ToolVersion, JsonElement Status, JsonElement GeneratedAtUtc);
+        JsonElement ToolVersion, JsonElement Status, JsonElement GeneratedAtUtc, Dictionary<string, string>? Supplemental = null);
     private sealed record Artifact(string? Path, long? SizeBytes, string? Sha256, JsonElement Classification);
 }
 

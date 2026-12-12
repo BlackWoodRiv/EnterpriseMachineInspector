@@ -28,7 +28,7 @@ public static partial class ReportWriter
             ["summary.json"] = JsonSerializer.SerializeToUtf8Bytes(report, Json),
             ["index.html"] = Encoding.UTF8.GetBytes(RenderHtml(report, classification, review))
         };
-        if (review is not null) WriteReview(directory, review);
+        var supplemental = review is null ? null : WriteReview(directory, review);
         var checksums = new StringBuilder();
         var entries = artifacts.Select(artifact =>
         {
@@ -40,11 +40,13 @@ public static partial class ReportWriter
         foreach (var artifact in artifacts)
             WriteAtomic(directory, artifact.Key, artifact.Value);
         WriteAtomic(directory, "checksums.sha256", Encoding.UTF8.GetBytes(checksums.ToString()));
-        WriteAtomic(directory, "manifest.json", JsonSerializer.SerializeToUtf8Bytes(new
+        var manifest = JsonSerializer.SerializeToNode(new
         {
             report.SchemaVersion, report.ToolVersion, report.ScanId, report.MachineId, report.Profile,
             report.Status, classification, generatedAtUtc = DateTimeOffset.UtcNow, artifacts = entries
-        }, Json));
+        }, Json)!.AsObject();
+        if (supplemental is not null) manifest["supplemental"] = JsonSerializer.SerializeToNode(supplemental, Json);
+        WriteAtomic(directory, "manifest.json", JsonSerializer.SerializeToUtf8Bytes(manifest, Json));
     }
 
     private static void WriteAtomic(DirectoryInfo directory, string name, byte[] bytes)
@@ -622,6 +624,7 @@ public static partial class ReportWriter
                         "UnavailableOrExcluded" => "File unavailable or excluded; content was not evaluated",
                         "WindowsVolumeExcluded" => "Windows volume excluded; content was not evaluated",
                         "UnsupportedFormat" => "Unsupported format; content was not evaluated",
+                        "PartialCoverage" => "Partial content check. Embedded document limit reached",
                         "Malformed" => "Parsing failed. Structured analysis incomplete",
                         "InvalidEncoding" => "Text encoding not supported; no criteria evaluated",
                         "Empty" => "File empty; no criteria evaluated",
@@ -739,6 +742,8 @@ public static partial class ReportWriter
             "DeclaredHashedUnverified" => "Hashing declared, not verified",
             "DeclaredEncryptedUnverified" => "Encryption declared, not verified",
             "DeclaredExternalReferenceUnverified" => "External reference declared, not verified",
+            "SupplementalEvidence" => "Supplemental match, unverified",
+            "ProfileMismatch" => "Outside review profile",
             "Commented" => "Comment only",
             "ParseFailure" => "Parsing failed",
             "IncompleteDeclaration" => "Incomplete input, unverified",

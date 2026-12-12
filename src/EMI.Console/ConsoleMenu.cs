@@ -138,7 +138,7 @@ internal static class ConsoleMenu
         return selected.SelectMany(root => new[] { "--data-root", root }).ToArray();
     }
 
-    internal static string? ReadProjectFolder(string[] roots, Func<string, ProjectInspection.FolderList> list,
+    internal static string[]? ReadProjectFolders(string[] roots, Func<string, ProjectInspection.FolderList> list,
         TextReader input, TextWriter output)
     {
         var history = new Stack<string[]>();
@@ -151,7 +151,7 @@ internal static class ConsoleMenu
         string[] current = choices.ToArray();
         while (true)
         {
-            output.WriteLine("Project folders: number selects, +number opens subfolders, 0 goes back.");
+            output.WriteLine("Project folders: select up to four by number (1,3), +number opens subfolders, 0 goes back.");
             for (int i = 0; i < current.Length; i++)
                 output.WriteLine(FormattableString.Invariant($"  {i + 1}. {current[i]}"));
             if (current.Length == 0) output.WriteLine("No folders listed. Enter a full path or go back.");
@@ -159,7 +159,8 @@ internal static class ConsoleMenu
             {
                 output.Write("Project folder under a selected root (number or full path, blank for metadata only): ");
                 var value = input.ReadLine()?.Trim();
-                if (value is null or "") return value;
+                if (value is null) return null;
+                if (value.Length == 0) return [];
                 var digits = new string(value.Select(c => c switch
                 {
                     >= '۰' and <= '۹' => (char)('0' + c - '۰'),
@@ -171,12 +172,19 @@ internal static class ConsoleMenu
                     current = previous;
                     break;
                 }
+                if (digits.Length > 0 && char.IsAsciiDigit(digits[0]) && digits.Contains(','))
+                {
+                    var picked = new List<string>();
+                    if (DataDrivePicker.TryAdd(digits, current, picked)) return picked.ToArray();
+                    output.WriteLine("Choose up to four distinct, non-overlapping folder numbers.");
+                    continue;
+                }
                 bool browse = digits.StartsWith('+');
                 if (int.TryParse(digits.AsSpan(browse ? 1 : 0), NumberStyles.None, CultureInfo.InvariantCulture,
                         out int index) && index >= 1 && index <= current.Length)
                 {
                     string selected = current[index - 1];
-                    if (!browse) return selected;
+                    if (!browse) return [selected];
                     var children = Children(selected);
                     if (children.Length == 0)
                     {
@@ -188,7 +196,7 @@ internal static class ConsoleMenu
                     break;
                 }
                 if (WindowsDataMetadataInventory.TryNormalizeRoot(value.Trim('"'), out var folder) &&
-                    ProjectInspection.InScope(folder, roots)) return folder;
+                    ProjectInspection.InScope(folder, roots)) return [folder];
                 output.WriteLine("Choose a project directory inside a selected root by number or path.");
             }
         }
@@ -221,12 +229,12 @@ internal static class ConsoleMenu
                 selection = [.. selection, .. roots];
                 if (await runCommand(["scan", .. selection, "--dry-run"], true) != 0) return;
                 includeData = true;
-                Console.WriteLine("Optional project analysis includes subfolders, up to 64 visible JSON, CONFIG, XML, INI, YAML or TXT files (100 KiB each).");
+                Console.WriteLine("Optional project analysis includes subfolders, up to 64 visible configuration, project or text files (100 KiB each).");
                 Console.WriteLine("Local reports include file paths and findings. Keep them private. Source values are excluded.");
                 var approvedRoots = roots.Where((_, i) => i % 2 == 1).ToArray();
-                var folder = ReadProjectFolder(approvedRoots, ProjectInspection.ListFolders, Console.In, Console.Out);
-                if (folder is null) return;
-                if (folder.Length > 0)
+                var folders = ReadProjectFolders(approvedRoots, ProjectInspection.ListFolders, Console.In, Console.Out);
+                if (folders is null) return;
+                foreach (var folder in folders)
                 {
                     Console.WriteLine("Project content scope: " + folder);
                     selection = [.. selection, "--interactive-project", folder];

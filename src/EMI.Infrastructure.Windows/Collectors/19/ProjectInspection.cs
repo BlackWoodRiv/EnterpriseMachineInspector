@@ -42,6 +42,25 @@ public static class ProjectInspection
         return new(folders, listing.EntryLimitReached);
     }
 
+    public static Batch Combine(IReadOnlyList<Batch> batches)
+    {
+        if (batches.Count == 1) return batches[0];
+        var files = new List<WindowsExplicitDataText.Selection>();
+        for (int i = 0; i < WindowsExplicitDataText.MaximumFiles; i++)
+        {
+            int before = files.Count;
+            foreach (var batch in batches)
+            {
+                if (i >= batch.Files.Count) continue;
+                if (files.Count == WindowsExplicitDataText.MaximumFiles) return new("PartialCoverage", files);
+                files.Add(batch.Files[i]);
+            }
+            if (files.Count == before) break;
+        }
+        bool complete = batches.All(b => b.Coverage == "CompletedWithinScope");
+        return new(complete ? "CompletedWithinScope" : "PartialCoverage", files);
+    }
+
     public static Batch Discover(string folder, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -97,7 +116,7 @@ public static class ProjectInspection
                     continue;
                 }
                 if (Path.GetExtension(item.Name).ToLowerInvariant() is not
-                    (".json" or ".config" or ".xml" or ".ini" or ".yaml" or ".yml" or ".txt")) continue;
+                    (".json" or ".config" or ".xml" or ".ini" or ".yaml" or ".yml" or ".txt" or ".jsonc" or ".csproj" or ".targets" or ".props" or ".conf" or ".toml" or ".cnf" or ".properties")) continue;
                 if (!WindowsExplicitDataText.TrySelect(path, [parent], out var selection) || selection is null)
                 {
                     limited = true;

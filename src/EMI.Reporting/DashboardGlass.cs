@@ -187,7 +187,7 @@ public static partial class ReportWriter
     private const string DashboardSummaryScript = """
         (() => {
           "use strict";
-          const normalize = value => value.normalize("NFKC").toLowerCase().trim().replace(/s+/gu, " ");
+          const normalize = value => value.normalize("NFKC").toLowerCase().trim().replace(/\s+/gu, " ");
           function button(label) {
             const node = document.createElement("button");
             node.type = "button";
@@ -273,10 +273,59 @@ public static partial class ReportWriter
             search.autocomplete = "off";
             search.setAttribute("aria-controls", table.id);
             label.append(search);
+            let resetOrder = () => {};
+            const filters = [];
+            const related = [];
+            const selects = [];
+            if (table.id === "project-review") {
+              const dropdown = (title, values, first = "All") => {
+                const wrapper = document.createElement("label");
+                wrapper.textContent = title;
+                const select = document.createElement("select");
+                select.setAttribute("aria-controls", table.id);
+                select.add(new Option(first, ""));
+                for (const value of [...new Set(values)].sort()) select.add(new Option(value, value));
+                select.addEventListener("change", () => { current = 0; update(); });
+                selects.push(select);
+                wrapper.append(select);
+                fields.append(wrapper);
+                return select;
+              };
+              for (const item of rows) {
+                item.path = item.row.cells[1].textContent;
+                item.extension = item.path.split(".").pop().toLowerCase();
+                item.status = item.row.cells[2].textContent;
+                item.findings = Array.from(item.row.querySelectorAll("strong[data-priority]"), node => node.dataset);
+                item.number = Number(item.row.cells[0].textContent);
+              }
+              fields.append(label);
+              for (const [title, key] of [["Extension","extension"],["Assessment","status"]]) {
+                const select = dropdown(title, rows.map(item => item[key]));
+                filters.push(item => !select.value || item[key] === select.value);
+              }
+              for (const [title, key] of [["Priority","priority"],["Confidence","confidence"],["Evidence","outcome"]]) {
+                const select = dropdown(title, rows.flatMap(item => item.findings.map(f => f[key])));
+                related.push({key, select});
+              }
+              const order = dropdown("Sort by", ["Path", "Most findings", "Largest file"], "File number");
+              const bytes = item => Number(item.row.cells[3].textContent) || 0;
+              const sort = () => {
+                rows.sort((a,b) => {
+                  if (order.value === "Path") return a.path.localeCompare(b.path);
+                  if (order.value === "Most findings") return b.findings.length - a.findings.length || a.number - b.number;
+                  if (order.value === "Largest file") return bytes(b) - bytes(a) || a.number - b.number;
+                  return a.number - b.number;
+                });
+                table.tBodies[0].append(...rows.map(item => item.row));
+              };
+              order.addEventListener("change", sort);
+              resetOrder = sort;
+            }
             const previous = button("Previous page");
             const next = button("Next page");
-            const reset = button("Clear search");
-            fields.append(label, previous, next, reset);
+            const reset = button(table.id === "project-review" ? "Reset filters" : "Clear search");
+            if (!label.parentNode) fields.append(label);
+            fields.append(previous, next, reset);
             const info = document.createElement("p");
             info.setAttribute("role", "status");
             info.setAttribute("aria-live", "polite");
@@ -286,12 +335,15 @@ public static partial class ReportWriter
             let current = 0;
             function update() {
               const terms = normalize(search.value.slice(0, 160)).split(" ").filter(Boolean);
-              const matches = rows.filter(item => terms.every(term => item.text.includes(term)));
+              const active = related.filter(f => f.select.value);
+              const matches = rows.filter(item => terms.every(term => item.text.includes(term)) &&
+                filters.every(test => test(item)) && (!active.length ||
+                  item.findings.some(f => active.every(test => f[test.key] === test.select.value))));
               const visible = new Set(matches.slice(current * pageSize, (current + 1) * pageSize));
               for (const item of rows) item.row.classList.toggle("evidence-excluded", !visible.has(item));
               previous.disabled = current === 0;
               next.disabled = (current + 1) * pageSize >= matches.length;
-              reset.disabled = !search.value && current === 0;
+              reset.disabled = !search.value && current === 0 && !selects.some(s => s.value);
               info.textContent = matches.length > 0
                 ? (current * pageSize + 1) + "–" + (current * pageSize + visible.size) + " of " + matches.length +
                   " matching rows · " + rows.length + " total"
@@ -300,7 +352,14 @@ public static partial class ReportWriter
             search.addEventListener("input", () => { current = 0; update(); });
             previous.addEventListener("click", () => { current--; update(); if (previous.disabled) next.focus(); });
             next.addEventListener("click", () => { current++; update(); if (next.disabled) previous.focus(); });
-            reset.addEventListener("click", () => { search.value = ""; current = 0; update(); search.focus(); });
+            reset.addEventListener("click", () => {
+              search.value = "";
+              for (const select of selects) select.value = "";
+              resetOrder();
+              current = 0;
+              update();
+              search.focus();
+            });
             update();
           }
         })();

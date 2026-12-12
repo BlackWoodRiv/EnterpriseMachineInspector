@@ -18,7 +18,8 @@ if (args is ["--verify-windows-time-zones"])
 
 
 bool emitSummary = args is ["--emit-summary"];
-bool emitHtml = args is ["--emit-html"];
+bool reviewHtml = args is ["--emit-review-html"];
+bool emitHtml = reviewHtml || args is ["--emit-html"];
 bool emitFixture = emitSummary || emitHtml;
 if (args.Length != 0 && !emitFixture)
     throw new ArgumentException("Expected no arguments, --emit-summary, or --emit-html.");
@@ -103,7 +104,12 @@ try
                             Finding("J01", "Diagnostics", "SignalObserved", "Verbose logging")
                         ]) : new Collection(RunStatus.NotSupported, "Synthetic navigation-only module", [])))]
     }) : report;
-    ReportWriter.Write(dashboardFixture, directory);
+    ProjectReview? preview = reviewHtml ? new(@"D:\Demo", "CompletedWithinScope", [
+        new(@"D:\Demo\settings.json", "Evaluated", [new("J12", "Detailed errors", "Synthetic"), new("J21", "Comment", "Synthetic", "Commented")], 70),
+        new(@"D:\Demo\app.config", "Evaluated", [new("VX01", "Duration", "Synthetic", "ProfileMismatch")], 400),
+        new(@"D:\Demo\empty.txt", "Empty", [], 0)
+    ]) : null;
+    ReportWriter.Write(dashboardFixture, directory, preview);
     string Read(string name) => File.ReadAllText(Path.Combine(directory.FullName, name));
     string summaryJson = Read("summary.json");
     if (emitSummary)

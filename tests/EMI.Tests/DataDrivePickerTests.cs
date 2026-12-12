@@ -11,17 +11,23 @@ internal static class DataDrivePickerTests
             new("hidden", FileAttributes.Directory | FileAttributes.Hidden),
             new("file.txt", FileAttributes.Normal), new("..", FileAttributes.Directory)], true));
         check(folders.Limited && folders.Paths.SequenceEqual([@"D:\Api", @"D:\Zed"]), "Picker excludes unsafe entries and sorts folders.");
-        string? Pick(string input) => ConsoleMenu.ReadProjectFolder([@"D:\", @"E:\"], root => root switch
+        string[]? Pick(string input) => ConsoleMenu.ReadProjectFolders([@"D:\", @"E:\"], root => root switch
         {
             @"D:\" => folders,
             @"D:\Api" => new([@"D:\Api\Shop"]),
             @"E:\" => new([@"E:\Tools"]),
             _ => new([], Unavailable: true)
         }, new StringReader(input), TextWriter.Null);
-        check(Pick("۳") == @"E:\Tools" && Pick("+۱\n١") == @"D:\Api\Shop", "Numbering spans drives and supports Persian and Arabic digits.");
-        check(Pick("+1\n0\n2") == @"D:\Zed" && Pick("+2\n99\n1") == @"D:\Api", "Back and failed navigation retain the correct index.");
-        check(Pick("") is null && Pick("\n") == "" && Pick("0\n1,2\n9") is null, "EOF cancels, blank skips and invalid numbers never select.");
+        check(Pick("۳") is [@"E:\Tools"] && Pick("+۱\n١") is [@"D:\Api\Shop"], "Numbering spans drives and supports Persian and Arabic digits.");
+        check(Pick("+1\n0\n2") is [@"D:\Zed"] && Pick("+2\n99\n1") is [@"D:\Api"], "Back and failed navigation retain the correct index.");
+        check(Pick("") is null && Pick("\n") is [] && Pick("0\n1,4\n9") is null, "EOF cancels, blank skips and invalid numbers never select.");
 
+        check(Pick("۱,۳") is [@"D:\Api", @"E:\Tools"] && Pick("1,1") is null, "Multi-select rejects duplicates and supports localized digits.");
+        var shared = ProjectInspection.Combine([
+            new("CompletedWithinScope", Enumerable.Range(1,64).Select(n => new WindowsExplicitDataText.Selection(@"D:\Api", $"{n}.json", InferenceInput.Json)).ToArray()),
+            new("CompletedWithinScope", [new(@"E:\Tools", "config.json", InferenceInput.Json)])]);
+        check(shared.Coverage == "PartialCoverage" && shared.Files.Count == 64 && shared.Files[1].Root == @"E:\Tools",
+            "Projects share the scan cap in round-robin order.");
         var roots = DataDrivePicker.SelectCandidates([
             (@"e:\", DriveType.Fixed), (@"C:\", DriveType.Fixed), (@"D:\", DriveType.Fixed),
             (@"Z:\", DriveType.Network), (@"F:\", DriveType.Removable), (@"E:\", DriveType.Fixed),

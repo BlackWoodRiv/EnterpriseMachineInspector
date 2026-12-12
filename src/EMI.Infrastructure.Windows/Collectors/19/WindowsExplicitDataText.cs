@@ -22,9 +22,9 @@ public static class WindowsExplicitDataText
             return false; // Exact, immediate child of an explicitly selected folder, never a drive root.
         InferenceInput? format = Path.GetExtension(name).ToLowerInvariant() switch
         {
-            ".json" => InferenceInput.Json,
-            ".xml" or ".config" => InferenceInput.Xml,
-            ".txt" or ".md" or ".ini" or ".yaml" or ".yml" or ".toml" or ".properties" or ".cnf" => InferenceInput.Text,
+            ".json" or ".jsonc" => InferenceInput.Json,
+            ".xml" or ".config" or ".csproj" or ".targets" or ".props" => InferenceInput.Xml,
+            ".txt" or ".conf" or ".md" or ".ini" or ".yaml" or ".yml" or ".toml" or ".properties" or ".cnf" => InferenceInput.Text,
             _ => null
         };
         if (format is null) return false;

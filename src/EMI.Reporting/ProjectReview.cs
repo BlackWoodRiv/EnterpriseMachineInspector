@@ -6,11 +6,25 @@ namespace EMI.Reporting;
 
 public sealed record ProjectReview(string Folder, string Coverage, List<ProjectFile> Files);
 public sealed record ProjectFile(string Path, string Status, ProjectFinding[] Findings,
-    long? Bytes = null, DateTime? CreatedUtc = null, DateTime? ModifiedUtc = null);
+    long? Bytes = null, DateTime? CreatedUtc = null, DateTime? ModifiedUtc = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyDictionary<string, bool>? Switches { get; init; }
+    public int AvailableRules { get; init; }
+}
 public sealed record ProjectFinding(string Id, string Description, string Basis, string Outcome = "SignalObserved")
 {
+    public string Confidence => Outcome switch
+    {
+        "AmbiguousDeclaration" or "ExternalDeclaration" or "IncompleteDeclaration" => "Unknown",
+        "SupplementalEvidence" or "InferredFromStructure" or "PotentiallySensitiveLabel" or "HashLikeNotVerified" => "Low",
+        "ProfileMismatch" when Id.StartsWith("VT", StringComparison.Ordinal) => "Low",
+        "ProfileMismatch" or "ParseFailure" => "High",
+        _ => "Medium"
+    };
+
     private bool Unresolved => Outcome is "AmbiguousDeclaration" or "ExternalDeclaration";
-    public string Priority => Unresolved ? "Review" : Id switch
+    public string Priority => Unresolved || Outcome is "ProfileMismatch" or "SupplementalEvidence" ? "Review" : Id switch
     {
         "X01" or "X03" or "X04" or "X06" or "X13" or "J12" => "High",
         "J23" or "J24" => "Review",
@@ -21,6 +35,8 @@ public sealed record ProjectFinding(string Id, string Description, string Basis,
 
     public string Recommendation => Unresolved
         ? "Resolve conflicting declarations or verify the approved external source before changing settings."
+        : Outcome == "SupplementalEvidence" ? "Confirm the source format and whether this fragment is used before changing it."
+        : Outcome == "ProfileMismatch" ? "Check the expected type or range against the deployed application schema."
         : Id switch
     {
         "J21" or "J22" or "X16" or "X17" or "X18" or "T16" or "T17" or "T18" => "Review outdated comments separately from deployed settings.",
@@ -41,18 +57,63 @@ public sealed record ProjectFinding(string Id, string Description, string Basis,
 
 public static partial class ReportWriter
 {
-    private static void WriteReview(DirectoryInfo directory, ProjectReview review)
+    private sealed record OverrideNotice(int Baseline, int Variant, string Setting);
+
+    private static IEnumerable<OverrideNotice> CompareSettings(ProjectReview review)
     {
-        var folder = directory.CreateSubdirectory("InspectedFiles");
         for (int i = 0; i < review.Files.Count; i++)
-            WriteAtomic(folder, FormattableString.Invariant($"file-{i + 1:D3}.json"),
-                JsonSerializer.SerializeToUtf8Bytes(review.Files[i], Json));
-        WriteAtomic(folder, "manifest.json", JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            var file = review.Files[i];
+            int separator = file.Path.LastIndexOf('\\');
+            string name = file.Path[(separator + 1)..];
+            if (file.Status != "Evaluated" || file.Switches is null || name.Length <= "appsettings..json".Length ||
+                !name.StartsWith("appsettings.", StringComparison.OrdinalIgnoreCase) ||
+                !name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) continue;
+            string folder = file.Path[..(separator + 1)];
+            int baseline = review.Files.FindIndex(f => f.Path.StartsWith(folder, StringComparison.Ordinal) &&
+                f.Path[folder.Length..].Equals("appsettings.json", StringComparison.OrdinalIgnoreCase));
+            if (baseline < 0 || review.Files[baseline].Status != "Evaluated" ||
+                review.Files[baseline].Switches is not { } settings) continue;
+            foreach (var (key, value) in file.Switches)
+                if (settings.TryGetValue(key, out var original) && original != value)
+                    yield return new(baseline + 1, i + 1, key);
+        }
+    }
+
+    private static Dictionary<string, string> WriteReview(DirectoryInfo directory, ProjectReview review)
+    {
+        var hashes = new Dictionary<string, string>();
+        var folder = directory.CreateSubdirectory("InspectedFiles");
+        var analysis = directory.CreateSubdirectory("Analysis");
+        void Save(DirectoryInfo target, string name, object data)
+        {
+            byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(data, Json);
+            WriteAtomic(target, name, bytes);
+            hashes.Add(target.Name + "/" + name, Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)));
+        }
+
+        for (int i = 0; i < review.Files.Count; i++)
+            Save(folder, FormattableString.Invariant($"file-{i + 1:D3}.json"), review.Files[i]);
+        Save(folder, "manifest.json", new
         {
             review.Folder, review.Coverage,
             files = review.Files.Select((file, i) => new { file.Path, file.Status,
                 summary = FormattableString.Invariant($"file-{i + 1:D3}.json") })
-        }, Json));
+        });
+        Save(analysis, "RuleCoverage.json", review.Files.Select((file, i) => new
+        {
+            number = i + 1, file.Status, file.AvailableRules, matched = file.Findings.Select(f => f.Id)
+        }));
+        Save(analysis, "Findings.json", review.Files.Select((file, i) => new { number = i + 1, file.Findings }));
+        Save(analysis, "Statistics.json", new
+        {
+            discovery = review.Coverage, attempted = review.Files.Count,
+            evaluated = review.Files.Count(f => f.Status == "Evaluated"),
+            byPriority = review.Files.SelectMany(f => f.Findings).GroupBy(f => f.Priority).ToDictionary(g => g.Key, g => g.Count())
+        });
+        Save(analysis, "SkippedFiles.json", review.Files.Where(f => f.Status != "Evaluated").Select(f => new { f.Path, f.Status }));
+        Save(analysis, "CrossFile.json", CompareSettings(review));
+        return hashes;
     }
 
     private static void AppendReview(StringBuilder page, ProjectReview review)
@@ -60,8 +121,28 @@ public static partial class ReportWriter
         static string Encode(string value) => WebUtility.HtmlEncode(value);
         page.Append("<h3>Project review</h3><p><bdi dir=\"auto\">").Append(Encode(review.Folder))
             .Append("</bdi> · ").Append(Encode(review.Coverage)).Append(" · Files checked or attempted: ")
-            .Append(review.Files.Count).Append("</p><p>Private paths. Review priority assumes production use. InspectedFiles contains finding summaries only, outside the main checksum set.</p>");
+            .Append(review.Files.Count).Append("</p><p>Private paths. Review priority assumes production use. InspectedFiles and Analysis contain summaries checked against the report manifest.</p>");
         if (review.Files.Count == 0) return;
+        int total = review.Files.Sum(f => f.Findings.Length);
+        page.Append("<h4>Review priorities</h4><p>Evaluated ").Append(review.Files.Count(f => f.Status == "Evaluated"))
+            .Append(" of ").Append(review.Files.Count).Append(" files · ").Append(total).Append(" findings</p>");
+        foreach (var priority in new[] { "High", "Review", "Information" })
+        {
+            int count = review.Files.Sum(f => f.Findings.Count(item => item.Priority == priority));
+            page.Append("<p>").Append(priority).Append(" · ").Append(count).Append(" <meter min=\"0\" max=\"")
+                .Append(Math.Max(1, total)).Append("\" value=\"").Append(count).Append("\" aria-label=\"")
+                .Append(priority).Append(" findings\"></meter></p>");
+        }
+        var differences = CompareSettings(review).ToArray();
+        if (differences.Length > 0)
+        {
+            OpenGrid(page, "project-overrides", "Different boolean declarations in sibling appsettings files. Runtime precedence unverified",
+                ["Base file", "Variant file", "Setting"]);
+            foreach (var item in differences)
+                page.Append("<tr><td>").Append(item.Baseline).Append("</td><td>").Append(item.Variant)
+                    .Append("</td><td>").Append(Encode(item.Setting)).Append("</td></tr>");
+            CloseGrid(page);
+        }
         OpenGrid(page, "project-review", "Project files and recommended actions",
             ["File", "Path", "Assessment", "Bytes", "Created / modified (UTC)", "Findings", "Summary"]);
         int number = 0;
@@ -79,8 +160,10 @@ public static partial class ReportWriter
             {
                 page.Append("<details><summary>").Append(file.Findings.Length).Append(" findings</summary>");
                 foreach (var finding in file.Findings)
-                    page.Append("<p><strong>").Append(Encode(finding.Id)).Append(" · ").Append(finding.Priority)
-                        .Append("</strong> ").Append(Encode(finding.Description)).Append(" — ").Append(Encode(finding.Basis))
+                    page.Append("<p><strong data-priority=\"").Append(finding.Priority)
+                        .Append("\" data-confidence=\"").Append(finding.Confidence)
+                        .Append("\" data-outcome=\"").Append(Encode(finding.Outcome)).Append("\">").Append(Encode(finding.Id)).Append(" · ").Append(finding.Priority)
+                        .Append(" · ").Append(finding.Confidence).Append(" confidence in evidence</strong> ").Append(Encode(finding.Description)).Append(" — ").Append(Encode(finding.Basis))
                         .Append("</p><p>").Append(Encode(finding.Recommendation)).Append("</p>");
                 page.Append("</details>");
             }

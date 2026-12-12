@@ -1,6 +1,8 @@
-# Configuration inference: 60 bounded criteria
+# Configuration inference and validation
 
-Use a **single explicitly selected** JSON, XML, or UTF-8 text file. On Windows, pipe it into `emi inspect-config --format json|xml|text --output EXISTING_LOCAL_DIRECTORY` to produce the offline HTML and JSON bundle. Omit `--output` for JSON on stdout or use `emi inspect-config --list-rules` to list the catalog. For example, `Get-Content -Raw -Encoding utf8 -LiteralPath .\selected.txt | emi inspect-config --format text --output .`. The usual IIS report also uses the applicable rules for the two separately approved configuration files when content inspection is explicitly enabled.
+The 300-entry catalog contains 60 inference rules below and [240 literal value checks](config-value-rules.md). A file is assessed against its own format. There are 104 JSON checks, 78 configuration XML checks, 60 MSBuild checks and 58 text checks. A profile mismatch asks for review against the application contract. It does not establish a vulnerability.
+
+Use a **single explicitly selected** JSON, XML, or text file. On Windows, pipe it into `emi inspect-config --format json|xml|text --output EXISTING_LOCAL_DIRECTORY` to produce the offline HTML and JSON bundle. Omit `--output` for JSON on stdout or use `emi inspect-config --list-rules` to list the catalog. For example, `Get-Content -Raw -Encoding utf8 -LiteralPath .\selected.txt | emi inspect-config --format text --output .`. The usual IIS report also uses the applicable rules for the two separately approved configuration files when content inspection is explicitly enabled.
 
 The HTML groups matching signals by category and distinguishes declared, ambiguous, inferred, and unverified evidence. These matches do not establish active settings, actual exposure, storage security, or compliance; no match is not a safety verdict. An apparent hash envelope is not proof of hashing, a sensitive-looking key is not proof of a plaintext value, and a storage-mode declaration is unverified. No raw text, secret values, hashes, addresses, or connection strings are exported. External XML files are never resolved. Standalone and IIS checks accept 32 KiB. The [project review](data-volume-metadata-inventory.md) applies these rules to eligible project files up to 100 KiB each. Text checks accept up to 2,048 lines.
 
@@ -14,7 +16,7 @@ The HTML groups matching signals by category and distinguishes declared, ambiguo
 
 JSON comment rules accept standalone quoted key and value pairs on comment lines, including a trailing comma or leading block-comment star. They report the first comment opening per rule. Markers in quoted strings are ignored. J24 recognizes only the exact root key and a boolean true token. Positions are one-based lines and UTF-8 byte columns after BOM removal. Invalid UTF-8 is rejected. Parse errors never promote a partial declaration to an active finding.
 
-XML comment checks accept well-formed fragments inside the configuration root. They report the first matching comment line. External resources and DTDs are disabled. Text checks recognize whole-line #, ; and // prefixes and line-leading /* blocks. Use = or : with unquoted names and values. The reported line is the first matching assignment. These text conventions are heuristic and do not establish active application behavior. Inline comments after code are outside this scope.
+XML comment checks accept well-formed fragments inside the configuration root. They report the first matching comment line. External resources and DTDs are disabled. Text checks recognize whole-line and inline `#`, `;`, `//` and `/* ... */` markers. Use = or : with unquoted names and values. The reported line is the first matching assignment. These text conventions are heuristic and do not establish active application behavior. Inline markers require preceding whitespace outside single and double quotes. Escaped quotes remain within a string. Text decoding accepts UTF-8 or BOM-marked UTF-16 and UTF-32.
 
 ## Implemented catalog
 
@@ -84,3 +86,9 @@ XML comment checks accept well-formed fragments inside the configuration root. T
 The HTML findings panel has its own search (including rule ID and normalized status), category and evidence-status filters, a live count, and keyboard reset. Filters affect only the screen: print and the no-JavaScript view retain all findings.
 
 The HTML table's **How it was inferred** column records the input format, the catalog-defined property/element path or text marker class, and the check that matched. Evidence states and explanations identify what was not verified (including actual secret storage); they never reproduce source values, lines, or excerpts. Older reports without a recorded basis display that explicitly.
+
+## Supplemental project evidence
+
+The project file reader tries a complete JSON object in text and up to 32 individual object lines mixed with plain text. It keeps the first result for each rule. A higher count marks coverage partial. JSON-looking samples in text are examples until verified. A malformed JSON file keeps its failed status even if line-based checks recover a profile mismatch or a comment. XML parse failures cannot open linked files. Standalone inspect-config keeps the requested format.
+
+These checks do not implement a general JSON5, YAML, TOML or INI grammar. A typed declaration may differ from a deployed value. Confidence describes evidence quality. It is not a probability of exposure.
