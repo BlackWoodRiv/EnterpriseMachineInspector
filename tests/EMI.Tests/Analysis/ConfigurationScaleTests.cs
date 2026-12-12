@@ -451,6 +451,11 @@ internal static class ConfigurationScaleTests
             "CONF brace blocks are recognized without evaluation.");
         check(Conf("<VirtualHost fixture>\n  Option fixture\n</VirtualHost>").Findings.Any(f => f.Id == "T08"),
             "CONF angle blocks are recognized without evaluation.");
+        check(Conf("[section]\nmode=one\n[invalid\nmode=two").Findings.Any(f => f.Id == "T09" &&
+            f.Outcome == "SupplementalEvidence" && f.Location is { Line: 3 }),
+            "An invalid CONF section cannot cause a false duplicate in the preceding scope.");
+        check(Conf("http {\n listen 80;\n").Findings.Any(f => f.Id == "T09" && f.Location is { Line: 1 }),
+            "An unclosed CONF block points to its opening line.");
         check(Conf("<VirtualHost fixture>\n</Directory>").Findings.Any(f => f.Id == "T09" && f.Location is { Line: 2 }),
             "Mismatched angle blocks are unresolved.");
         check(Conf("http {\n include other.conf;\n}").Findings.Any(f => f.Id == "T09" && f.Location is { Line: 2 }),
