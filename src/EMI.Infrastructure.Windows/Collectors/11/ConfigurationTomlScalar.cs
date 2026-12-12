@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace EMI.Infrastructure.Windows.Collectors;
 
-// Bounded single-line TOML value recognition. No values are returned or persisted.
+// Bounded TOML value recognition. No values are returned or persisted.
 internal static class ConfigurationTomlScalar
 {
     private static readonly Regex Number = new(
@@ -23,37 +23,100 @@ internal static class ConfigurationTomlScalar
         while (p < text.Length && text[p] is ' ' or '\t') p++;
     }
 
+    private static void SkipArraySpace(string text, ref int p)
+    {
+        while (p < text.Length)
+        {
+            if (text[p] is ' ' or '\t' or '\n' or '\r') { p++; continue; }
+            if (text[p] != '#') break;
+            while (p < text.Length && text[p] is not ('\n' or '\r')) p++;
+        }
+    }
+
+    private static readonly Regex Temporal = new(
+        @"\A(?:(?<date>[0-9]{4}-[0-9]{2}-[0-9]{2})(?:[Tt ](?<time>[0-9]{2}:[0-9]{2}:[0-9]{2})(?:\.[0-9]+)?(?<zone>[Zz]|[+-][0-9]{2}:[0-9]{2})?)?|(?<time>[0-9]{2}:[0-9]{2}:[0-9]{2})(?:\.[0-9]+)?)\z",
+        RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+
+    private static bool IsTemporal(string atom)
+    {
+        var match = Temporal.Match(atom);
+        if (!match.Success) return false;
+        var date = match.Groups["date"];
+        var time = match.Groups["time"];
+        var zone = match.Groups["zone"];
+        if (date.Success && !DateOnly.TryParseExact(date.Value, "yyyy-MM-dd",
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out _)) return false;
+        if (time.Success && !TimeOnly.TryParseExact(time.Value, "HH:mm:ss",
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out _)) return false;
+        if (zone.Success && zone.Value.Length > 1)
+        {
+            var z = zone.Value;
+            if (!int.TryParse(z.AsSpan(1, 2), NumberStyles.None, CultureInfo.InvariantCulture, out int h) ||
+                !int.TryParse(z.AsSpan(4, 2), NumberStyles.None, CultureInfo.InvariantCulture, out int m) ||
+                h > 23 || m > 59) return false;
+        }
+        return true;
+    }
+
+    // Inline tables support bare keys only, independently scoped at each depth.
+    // Repeated or unsupported keys make coverage incomplete, not successful.
+    private static bool ReadInlineTable(string text, ref int p, int depth)
+    {
+        int start = p++;
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        SkipSpace(text, ref p);
+        if (p < text.Length && text[p] == '}') { p++; return true; }
+        while (p < text.Length)
+        {
+            int keyStart = p;
+            while (p < text.Length && (char.IsAsciiLetterOrDigit(text[p]) || text[p] is '_' or '-')) p++;
+            if (p == keyStart || p - keyStart > 128 || !keys.Add(text[keyStart..p])) return false;
+            SkipSpace(text, ref p);
+            if (p == text.Length || text[p++] != '=') return false;
+            if (!ReadValue(text, ref p, depth + 1)) return false;
+            // TOML 1.0 inline tables must be on one line.
+            if (text.AsSpan(start, p - start).IndexOfAny('\r', '\n') >= 0) return false;
+            SkipSpace(text, ref p);
+            if (p == text.Length) return false;
+            if (text[p] == '}') { p++; return true; }
+            if (text[p++] != ',') return false;
+            SkipSpace(text, ref p);
+        }
+        return false;
+    }
+
     private static bool ReadValue(string text, ref int p, int depth)
     {
         if (depth > 16) return false;
         SkipSpace(text, ref p);
         if (p == text.Length) return false;
         if (text[p] is '"' or '\'') return ReadString(text, ref p);
+        if (text[p] == '{') return ReadInlineTable(text, ref p, depth);
         if (text[p] == '[')
         {
             p++;
-            SkipSpace(text, ref p);
+            SkipArraySpace(text, ref p);
             if (p < text.Length && text[p] == ']') { p++; return true; }
             while (ReadValue(text, ref p, depth + 1))
             {
-                SkipSpace(text, ref p);
+                SkipArraySpace(text, ref p);
                 if (p == text.Length) return false;
                 if (text[p] == ']') { p++; return true; }
                 if (text[p++] != ',') return false;
-                SkipSpace(text, ref p);
+                SkipArraySpace(text, ref p);
                 if (p < text.Length && text[p] == ']') { p++; return true; }
             }
             return false;
         }
         int start = p;
-        while (p < text.Length && text[p] is not (',' or ']' or '#'))
+        while (p < text.Length && text[p] is not (',' or ']' or '}' or '#' or '\r' or '\n'))
         {
             if (p - start >= 256) return false;
             p++;
         }
         string atom = text[start..p].TrimEnd(' ', '\t');
         return atom is "true" or "false" or "inf" or "+inf" or "-inf" or "nan" or "+nan" or "-nan" ||
-            Number.IsMatch(atom);
+            Number.IsMatch(atom) || IsTemporal(atom);
     }
 
     private static bool ReadString(string text, ref int p)
