@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-29-DOCKER-LOCAL-01 | Jarvis | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/29/ApprovedDockerInventoryCollector.cs, tests/EMI.Tests/Analysis/LocalContainerEngineEvidenceTests.cs; shared: CLI Program.cs, ConsoleMenuSmoke.py, ledger 21–40, docs/project-status.md, README.md, DEVELOPMENT-STATUS.md | Other modules may proceed outside shared paths. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-29-DOCKER-LOCAL-01 | In progress | Approved local Docker named-pipe version, container/image inventory and bounded operational metadata | Native acceptance separate. |
 | WIN-22-POSTURE-NATIVE-01 | Implemented (criteria 22.2–22.4; CI pending) | Explicit local Defender, TPM, OS-volume BitLocker, VBS and separate policy declarations with bounded singleton source and unsupported/denied/ambiguous distinctions | Ten portable assertions plus CLI consent/preview checks. No remediation, keys, remote queries or third-party assessment. Windows acceptance unrun; module 22 implementation 4/4. |
 | WIN-27-WINRM-LOCAL-01 | Implemented (criterion 27.3; CI pending) | Explicit local WSMan listener/auth declarations and built-in remote-management role presence, bounded XML and independent source coverage | Nine portable assertions plus CLI consent/preview checks. No remote connection, member enumeration or service changes; Windows acceptance unrun. Module 27 implementation 4/4. |
 | WIN-26-SIGNER-NATIVE-01 | Implemented (criterion 26.4; CI pending) | Explicit local WMI signer, reported signed state and INF package metadata with bounded independent coverage and no driver modification | Eight portable assertions plus CLI consent/preview checks. No independent binary trust claim. Windows acceptance unrun. Module 26 implementation 4/4. |
