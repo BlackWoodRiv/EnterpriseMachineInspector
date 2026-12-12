@@ -10,8 +10,9 @@ internal static class ConfigurationConf
         int section = 0, assignment = 0, directive = 0, duplicate = 0, uncertain = 0;
         var sections = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var blocks = new Stack<string>();
+        var blocks = new Stack<(string Name, int Line)>();
         string scope = "";
+        bool scopeKnown = true;
         int dialect = 0;
         void Unknown(int n) { if (uncertain == 0) uncertain = n; }
         void Dialect(int d, int n) { if (dialect != 0 && dialect != d) Unknown(n); else dialect = d; }
@@ -29,9 +30,11 @@ internal static class ConfigurationConf
                 Dialect(1, n);
                 int end = line.IndexOf(']');
                 if (end < 2 || !string.IsNullOrWhiteSpace(line[(end + 1)..]) || blocks.Count != 0)
-                { Unknown(n); continue; }
+                { scopeKnown = false; Unknown(n); continue; }
                 scope = line[1..end].Trim();
-                if (scope.Length == 0 || scope.Any(char.IsControl)) { Unknown(n); continue; }
+                if (scope.Length is 0 or > 1024 || scope.Any(char.IsControl))
+                { scopeKnown = false; Unknown(n); continue; }
+                scopeKnown = true;
                 if (section == 0) section = n;
                 if (!sections.Add(scope) && duplicate == 0) duplicate = n;
                 continue;
@@ -47,12 +50,14 @@ internal static class ConfigurationConf
                 if (!Name(name) || closing && name != body) { Unknown(n); continue; }
                 if (closing)
                 {
-                    if (blocks.Count == 0 || !blocks.Pop().Equals(name, StringComparison.OrdinalIgnoreCase)) Unknown(n);
+                    if (blocks.Count == 0 || !blocks.Peek().Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+                    { Unknown(n); continue; }
+                    blocks.Pop();
                 }
                 else
                 {
                     if (blocks.Count >= 16) { Unknown(n); break; }
-                    blocks.Push(name);
+                    blocks.Push((name, n));
                     if (section == 0) section = n;
                 }
                 continue;
@@ -60,14 +65,15 @@ internal static class ConfigurationConf
             if (line == "}")
             {
                 Dialect(2, n);
-                if (blocks.Count == 0 || blocks.Pop() != "{") Unknown(n);
+                if (blocks.Count == 0 || blocks.Peek().Name != "{") { Unknown(n); continue; }
+                blocks.Pop();
                 continue;
             }
             if (line.EndsWith('{'))
             {
                 Dialect(2, n);
                 if (!Name(FirstWord(line[..^1].TrimEnd())) || blocks.Count >= 16) { Unknown(n); continue; }
-                blocks.Push("{");
+                blocks.Push(("{", n));
                 if (section == 0) section = n;
                 continue;
             }
@@ -80,7 +86,7 @@ internal static class ConfigurationConf
             if (Name(key) && dialect is not (2 or 3))
             {
                 Dialect(1, n);
-                if (External(key)) { Unknown(n); continue; }
+                if (!scopeKnown || External(key)) { Unknown(n); continue; }
                 if (assignment == 0) assignment = n;
                 if (!keys.Add(scope + "\0" + key) && duplicate == 0) duplicate = n;
                 continue;
@@ -90,7 +96,7 @@ internal static class ConfigurationConf
             if (dialect == 1 || dialect == 2 && !line.EndsWith(';')) Unknown(n);
             if (directive == 0) directive = n;
         }
-        if (blocks.Count != 0) Unknown(Math.Max(1, lines.Length));
+        if (blocks.Count != 0) Unknown(blocks.Last().Line);
         if (dialect == 0 && directive != 0) Unknown(directive);
         return new(section, assignment, directive, duplicate, uncertain);
     }
