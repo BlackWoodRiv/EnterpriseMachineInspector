@@ -560,6 +560,20 @@ def main():
                       ["scan", "--profile", "full", "--confirm-local-rdp-policy"]):
         assert subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, timeout=10).returncode == 2
 
+    vpn = ["scan", "--module", "06", "--confirm-current-user-vpn"]
+    vpn_preview = subprocess.run([*command, *vpn, "--confirm-current-user-proxy", "--confirm-local-rdp-policy",
+                                  "--dry-run"], capture_output=True, text=True, timeout=10)
+    assert vpn_preview.returncode == 0, vpn_preview.stderr
+    all_network = json.loads(vpn_preview.stdout)
+    assert all_network["currentUserProxy"] == proxy_plan
+    assert all_network["localRdpPolicy"] == both_network["localRdpPolicy"]
+    assert all_network["currentUserVpn"] == {"approved": True, "readOnly": True, "currentUserOnly": True,
+                                              "maximumProfiles": 4096, "maximumSeconds": 15, "connectionChecks": False}
+    for arguments in ([*vpn, "--confirm-current-user-vpn"],
+                      ["scan", "--profile", "full", "--confirm-current-user-vpn"],
+                      ["scan", "--module", "08", "--confirm-current-user-vpn"]):
+        assert subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, timeout=10).returncode == 2
+
     features = ["scan", "--module", "08", "--confirm-windows-features"]
     feature_plan = subprocess.run([*command, *features, "--dry-run"], capture_output=True, text=True, timeout=10)
     assert feature_plan.returncode == 0

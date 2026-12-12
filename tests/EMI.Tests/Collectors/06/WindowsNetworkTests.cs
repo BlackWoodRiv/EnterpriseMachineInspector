@@ -67,11 +67,46 @@ internal static class WindowsNetworkTests
             "Missing and non-boolean remote desktop settings are not treated as disabled");
     }
 
+    private static async Task CheckCurrentUserVpnProfilesAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var clock = new ProxyClock(now);
+        var baseline = new ApprovedLocalRemoteDesktopPolicyCollector(new WindowsNetworkCollector(() => true, () => []),
+            now, clock, _ => new("Present", true));
+        check(ApprovedCurrentUserVpnCollector.Parse("4096") is { Coverage: "Observed", Count: 4096 } &&
+            ApprovedCurrentUserVpnCollector.Parse("4097") is { Coverage: "LimitExceeded", Count: null } &&
+            ApprovedCurrentUserVpnCollector.Parse("0\nprivate") is { Coverage: "Unavailable", Count: null },
+            "VPN scalar protocol refuses extra output and distinguishes the sampling ceiling");
+        foreach (var (fixture, status, count) in new (string, string, int?)[]
+        {
+            ("0", "Present", 0), ("17", "Present", 17), ("AccessDenied", "NotAccessible", null),
+            ("Unsupported", "NotSupported", null), ("Unavailable", "Unresolved", null)
+        })
+        {
+            var collector = new ApprovedCurrentUserVpnCollector(baseline, now, clock, _ => Task.FromResult(fixture));
+            var rows = (await collector.CollectAsync(default)).Observations;
+            check(rows.Any(r => r.Field == "configuredVpnProfileCount" &&
+                r.ValueStatus == status && object.Equals(r.Value, count)) &&
+                rows.Any(r => r is { Field: "policyAllowsRemoteDesktop", Value: true }),
+                "VPN coverage and zero are independent of Remote Desktop declarations");
+        }
+        int reads = 0;
+        var expired = new ApprovedCurrentUserVpnCollector(baseline, now.AddMinutes(-2), clock, _ =>
+        {
+            reads++;
+            return Task.FromResult("0");
+        });
+        var result = await expired.CollectAsync(default);
+        check(reads == 0 && result.Observations.Any(r => r is { Field: "configuredVpnProfileCount",
+            Value: null, ValueStatus: "NotCollected" }), "Expired VPN consent blocks the local query");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedNetworkContext(check);
         await CheckCurrentUserProxyAsync(check);
         await CheckRemoteDesktopDeclarationsAsync(check);
+        await CheckCurrentUserVpnProfilesAsync(check);
         await CheckScopedNetworkConfigurationAsync(check);
         await CheckScopedLocalEndpointAsync(check);
         CheckPassiveRouteCoverage(check);
