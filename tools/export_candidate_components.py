@@ -2,6 +2,8 @@
 
 This is a projection of supplied package-list evidence, not a confirmed
 binary SBOM, dependency graph, completeness claim, or signed attestation.
+Version 2 accepts independently supplied per-package license coverage; version 1
+remains compatible and does not invent license evidence.
 """
 
 import argparse
@@ -22,6 +24,35 @@ CANDIDATE_VERSION = re.compile(
     rf"(?:\+{IDENTIFIER}(?:\.{IDENTIFIER})*)?"
 )
 RELATIONSHIPS = {"direct", "transitive"}
+# Deliberately bounded SPDX ID subset. Other expressions and identifiers
+# must be represented as unsupported, not silently mapped to a license.
+SUPPORTED_LICENSE_IDS = frozenset({
+    "0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0",
+    "CC0-1.0", "EPL-2.0", "GPL-2.0-only", "GPL-2.0-or-later",
+    "GPL-3.0-only", "GPL-3.0-or-later", "ISC", "LGPL-2.1-only",
+    "LGPL-2.1-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later",
+    "MIT", "MPL-2.0", "Unlicense", "Zlib",
+})
+LICENSE_STATES = frozenset({"declared", "missing", "not-collected", "access-denied", "unsupported"})
+
+
+def apply_license_evidence(component, evidence):
+    check_object(evidence, ("status",), ("id",))
+    status = evidence["status"]
+    if not isinstance(status, str) or status not in LICENSE_STATES:
+        raise ValueError("Invalid license coverage")
+    if status == "declared":
+        license_id = evidence.get("id")
+        if not isinstance(license_id, str) or license_id not in SUPPORTED_LICENSE_IDS:
+            raise ValueError("Unsupported declared license identifier")
+        component["licenses"] = [{"license": {"id": license_id}}]
+    elif "id" in evidence:
+        raise ValueError("License ID conflicts with coverage status")
+    component["properties"].extend([
+        {"name": "emi:license:coverage", "value": status},
+        {"name": "emi:license:source", "value": "supplied-declaration;not-verified"},
+    ])
+    return status
 
 
 def require_candidate_version(version):
@@ -38,15 +69,20 @@ def require_candidate_version(version):
 def component_evidence(inventory, candidate_version):
     require_candidate_version(candidate_version)
     check_object(inventory, ("schema_version", "packages"))
-    if type(inventory["schema_version"]) is not int or inventory["schema_version"] != 1:
+    schema = inventory["schema_version"]
+    if type(schema) is not int or schema not in (1, 2):
         raise ValueError("Unsupported inventory version")
     packages = inventory["packages"]
     if not isinstance(packages, list) or len(packages) > MAX_PACKAGE_ENTRIES:
         raise ValueError("Invalid inventory size")
 
     components = {}
+    license_counts = dict.fromkeys(sorted(LICENSE_STATES), 0)
     for package in packages:
-        check_object(package, ("id", "version", "relationships"))
+        required = ("id", "version", "relationships")
+        if schema == 2:
+            required += ("license",)
+        check_object(package, required)
         package_id, version = package_identity({
             "id": package["id"], "resolvedVersion": package["version"],
         })
@@ -66,10 +102,18 @@ def component_evidence(inventory, candidate_version):
             "bom-ref": purl, "purl": purl,
             "properties": [{"name": "emi:nuget:relationship", "value": ",".join(sorted(relationships))}],
         }
+        if schema == 2:
+            component = components[purl]
+            component["properties"].append({
+                "name": "emi:nuget:relationship-source",
+                "value": "supplied-aggregate-package-labels;edges-not-established",
+            })
+            status = apply_license_evidence(component, package["license"])
+            license_counts[status] += 1
 
     # CycloneDX v1.6: https://cyclonedx.org/docs/1.6/json/
     # No dependency edges can be inferred from aggregate direct/transitive labels.
-    return {
+    result = {
         "bomFormat": "CycloneDX",
         "specVersion": "1.6",
         "version": 1,
@@ -84,6 +128,12 @@ def component_evidence(inventory, candidate_version):
         "components": [components[purl] for purl in sorted(components)],
         "compositions": [{"aggregate": "unknown", "assemblies": [ROOT_COMPONENT]}],
     }
+    if schema == 2:
+        result["metadata"]["properties"].extend(
+            {"name": f"emi:license:{status}-count", "value": str(count)}
+            for status, count in license_counts.items()
+        )
+    return result
 
 
 def main():
