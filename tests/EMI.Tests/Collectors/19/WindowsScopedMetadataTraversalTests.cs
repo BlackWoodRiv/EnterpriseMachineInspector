@@ -62,5 +62,45 @@ internal static class WindowsScopedMetadataTraversalTests
             reads == 1, "The adapter enforces the cumulative allowance before opening again");
         check(!JsonSerializer.Serialize(approved.Audit).Contains("Owned", StringComparison.Ordinal),
             "Audit metadata contains no scoped path");
+
+        var exclusions = new[] { @"Private\Nested", "Restricted" };
+        var scopedRequest = WindowsScopedMetadataTraversal.CreateRequest(scanId, @"D:\Owned", 2, 5, exclusions);
+        var scopedGrant = new OperationApproval(Guid.NewGuid(), scopedRequest.Scope, scopedRequest.Budget, now, now.AddMinutes(15));
+        var scopedOwner = new ScanOperationConsent(scanId, [scopedGrant], clock);
+        int scopedReads = 0;
+        var scoped = new WindowsScopedMetadataTraversal((root, depth, limit, token, excluded) =>
+        {
+            scopedReads++;
+            check(excluded.SequenceEqual(exclusions) && root == @"D:\Owned" && depth == 2 && limit == 5,
+                "The approved frozen exclusions and bounds reach the provider");
+            return new([], 0, 0, 0, 0, 0, false);
+        });
+        check(scoped.Walk(scopedOwner, scanId, @"D:\Owned", 2, 5, default).Traversal is null &&
+            scoped.Walk(scopedOwner, scanId, @"D:\Owned", 2, 5, default, ["Restricted"]).Traversal is null &&
+            scopedReads == 0, "Removing exclusions cannot reuse approval");
+        check(scoped.Walk(scopedOwner, scanId, @"D:\Owned", 2, 5, default,
+            ["Restricted", @"Private\Nested"]).Audit.Decision == OperationConsentResult.Approved &&
+            scopedReads == 1, "Order-independent exact exclusion policy is approved");
+        foreach (var (depth, count) in new[] { (13, 5), (2, 20001) })
+        {
+            try
+            {
+                scoped.Walk(scopedOwner, scanId, @"D:\Owned", depth, count, default, exclusions);
+                check(false, "Excessive traversal bounds must fail");
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                check(scopedReads == 1, "Excessive limits fail before provider access");
+            }
+        }
+        try
+        {
+            scoped.Walk(scopedOwner, scanId, @"D:\Owned", 2, 5, default, [@"..\Outside"]);
+            check(false, "Invalid exclusion path must fail");
+        }
+        catch (ArgumentException)
+        {
+            check(scopedReads == 1, "Invalid exclusion paths fail before provider access");
+        }
     }
 }
