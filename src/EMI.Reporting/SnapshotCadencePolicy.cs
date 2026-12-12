@@ -45,6 +45,20 @@ public static class SnapshotCadencePolicy
             (longest == TimeSpan.Zero) != (cadence.EqualInstantIntervals == cadence.ObservedCount - 1))
             return SnapshotCadencePolicyResult.Unknown;
 
+        // The reported span is the sum of adjacent intervals. Zero intervals are
+        // counted explicitly; the observed extrema must each fit in that sum.
+        // Decimal arithmetic avoids overflow for caller-supplied TimeSpan values.
+        int positiveIntervals = cadence.ObservedCount - 1 - cadence.EqualInstantIntervals;
+        decimal minimumPositiveTicks = shortest.Ticks == 0 ? 1m : shortest.Ticks;
+        decimal minimumSpanTicks = positiveIntervals == 0 ? 0m :
+            longest.Ticks + (positiveIntervals - 1) * minimumPositiveTicks;
+        decimal maximumSpanTicks = positiveIntervals == 0 ? 0m :
+            shortest.Ticks == 0 ? positiveIntervals * (decimal)longest.Ticks :
+            shortest.Ticks + (positiveIntervals - 1) * (decimal)longest.Ticks;
+        if (span.Ticks < minimumSpanTicks || span.Ticks > maximumSpanTicks ||
+            span.Ticks > DateTimeOffset.MaxValue.UtcTicks)
+            return SnapshotCadencePolicyResult.Unknown;
+
         if (cadence.ObservedCount < minimumObservedCount)
             return SnapshotCadencePolicyResult.TooFewObservedSnapshots;
         return longest > maximumObservedInterval

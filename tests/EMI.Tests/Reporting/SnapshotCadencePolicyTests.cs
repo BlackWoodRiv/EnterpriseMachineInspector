@@ -29,6 +29,20 @@ internal static class SnapshotCadencePolicyTests
             SnapshotCadencePolicyResult.Unknown &&
             SnapshotCadencePolicy.Evaluate(complete with { MissingCount = 1 }, 2, span) ==
             SnapshotCadencePolicyResult.Unknown, "Inconsistent aggregate input cannot pass");
+        check(SnapshotCadencePolicy.Evaluate(complete with { ObservedSpan = span }, 3, span) ==
+            SnapshotCadencePolicyResult.Unknown, "Two ten-minute intervals cannot fit in a ten-minute span");
+        check(SnapshotCadencePolicy.Evaluate(complete with { ObservedSpan = span * 3 }, 3, span) ==
+            SnapshotCadencePolicyResult.Unknown, "Two ten-minute intervals cannot span thirty minutes");
+        check(SnapshotCadencePolicy.Evaluate(repeated with { ObservedSpan = TimeSpan.FromTicks(1) }, 2, span) ==
+            SnapshotCadencePolicyResult.Unknown, "All zero intervals require a zero span");
+        var mixed = SnapshotCadence.Summarize([start, start, start + span, start + span + span]);
+        check(SnapshotCadencePolicy.Evaluate(mixed, 4, span) == SnapshotCadencePolicyResult.Pass &&
+            SnapshotCadencePolicy.Evaluate(mixed with { ObservedSpan = span * 3 }, 4, span) ==
+            SnapshotCadencePolicyResult.Unknown, "Duplicate instants contribute no extra span");
+        var extreme = new SnapshotCadence(SnapshotCadenceState.Ready, SnapshotCadence.MaximumEntries,
+            0, 0, TimeSpan.MaxValue, TimeSpan.MaxValue, TimeSpan.MaxValue, TimeSpan.MaxValue);
+        check(SnapshotCadencePolicy.Evaluate(extreme, 2, TimeSpan.MaxValue) == SnapshotCadencePolicyResult.Unknown,
+            "Impossible extreme intervals are rejected without arithmetic overflow");
         check(Rejected(() => SnapshotCadencePolicy.Evaluate(complete, 1, span)) &&
             Rejected(() => SnapshotCadencePolicy.Evaluate(complete, SnapshotCadence.MaximumEntries + 1, span)) &&
             Rejected(() => SnapshotCadencePolicy.Evaluate(complete, 2, TimeSpan.FromTicks(-1))),

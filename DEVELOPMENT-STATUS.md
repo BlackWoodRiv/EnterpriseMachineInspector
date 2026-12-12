@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-05C-CONSISTENCY-01 | Jarvis | 2026-12-12 | src/EMI.Reporting/SnapshotCadencePolicy.cs, tests/EMI.Tests/Reporting/SnapshotCadencePolicyTests.cs; shared: DEVELOPMENT-STATUS.md (head-checked) | Other modules may proceed. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-05C-CONSISTENCY-01 | In progress | Reject impossible supplied cadence aggregates before policy decisions | Portable synthetic boundary checks |
+| REPORT-05C-CONSISTENCY-01 | Implemented (CI pending) | Reject impossible supplied cadence spans using interval extrema, count and zero-gap evidence | Five synthetic regression assertions added; local .NET execution not performed. No rubric credit. |
 | WIN-08-FEATURE-NATIVE-01 | Implemented (partial software criterion; CI pending) | Add explicitly selected local Win32_OptionalFeature state counts with bounded rows, approval window and independent uninstall inventory; CLI preview | Five portable assertions and CLI denial/preview checks. No feature changes, remote queries or descriptions. MSIX and approved portable application native inventory remain open; no criterion credit. |
 | WIN-02-LEDGER-REGRESSION-01 | Implemented (CI pending) | Permit completed module 02 in historical slice regression while retaining exact evidence and Windows gate assertions | Previous Windows smoke passed; portable suite failed on historical open-criterion assertion in run 48989322838. No new implementation credit. |
 | WIN-02-POSTURE-INTEGRATION-01 | Implemented (criterion 02.7 scoped delivery; CI pending) | Explicit module 02 CLI composes selected native security indicators, approved local stored update history, processor virtualization indicators and separately declared recovery evidence | Four portable composition checks and CLI preview/denial checks added. Recovery declarations are not native WinRE verification; broader provider/TPM/BitLocker/VBS and independent Windows acceptance remain separate. No update actions or recovery operations. |
@@ -1947,3 +1946,7 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-12 | FS-19-STREAM | Added authorized stream hashing and scoped collector integration fixtures. | Tests cover exact and invalid budgets, denied and missing evidence, empty content, same-size replacement, truncation, expiry and cancellation. .NET execution pending. No new rubric credit. |
 | 2026-12-12 | WIN-18-FINAL-READ | Recheck cancellation, timeout and expiry after final event read. Validate full status page including fingerprint and commit reference. | Six Python tests and status regeneration check passed. Three portable .NET checks added, execution pending. |
 | 2026-12-12 | FS-19-PAIR | Added single-use pairing for explicitly approved existing streams. Reject shared cursors, swapped slots and cursor drift. Preserve independent evidence on denial. | Seven C# assertions added, unrun. Six Python status tests and whitespace checks passed. No path opening or additional rubric credit. Reservation released. |
+
+### REPORT-05C-CONSISTENCY-01 delivery (2026-12-12)
+
+Added overflow-safe necessary span bounds to snapshot cadence policy evaluation, including all-zero and mixed-gap cases and the UTC timestamp domain. Added five portable regression assertions. Source reviewed; build and tests not run locally; hosted CI pending. No new collection behavior or module completion credit. Reservation released.
