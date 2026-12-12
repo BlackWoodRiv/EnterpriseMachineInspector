@@ -155,8 +155,8 @@ public sealed class ScopedSoftwareInventoryCollector(ApprovedSoftwareInventorySc
             if (acceptedAt < now || acceptedAt >= allowed.ExpiresAt)
                 problem = "OutsideCaptureWindow";
             bool accepted = problem is null;
-            int present = unique.Values.Count(state => state == PortableMarkerState.Present);
-            int missing = unique.Values.Count(state => state == PortableMarkerState.Missing);
+            int present = unique.Values.Count(value => value == PortableMarkerState.Present);
+            int missing = unique.Values.Count(value => value == PortableMarkerState.Missing);
             bool complete = accepted && present + missing == unique.Count;
             string state = problem ?? (complete ? "CompleteSourceSample" : "Partial");
             rows.Add(new(entity, "evidenceCoverage", state, source, now,
