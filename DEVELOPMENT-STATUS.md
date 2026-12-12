@@ -29,7 +29,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| ANALYSIS-V2-18 | ChatGPT | 2026-12-12 | ConfigurationInference.cs, ConfigurationJson5.cs, WindowsExplicitDataText.cs, ProjectInspection.cs (extension dispatch only), tests/EMI.Tests/Analysis/ConfigurationScaleTests.cs, tests/EMI.Tests/DataDrivePickerTests.cs, docs/config-analysis-v2-status.md, docs/data-volume-metadata-inventory.md; shared DEVELOPMENT-STATUS.md | FS-19G metadata protected-subtree logic remains untouched |
 
 
 
@@ -88,7 +87,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-V2-01 | Verified (portable) | Precision and evidence for project settings | Preserve menu |
 | ANALYSIS-V2-02 | Verified (portable) | Separate JSON comments and incomplete settings from active declarations | Preserve menu |
 | ANALYSIS-V2-03 | Verified (portable) | XML and text comment context | Preserve menu |
-| ANALYSIS-V2-18 | In progress | Add bounded JSON5 configuration normalization, selection and synthetic fixtures | Portable fixtures; native acceptance separate |
+| ANALYSIS-V2-18 | Implemented; CI pending | Add bounded JSON5 configuration normalization, selection and synthetic fixtures | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-17 | Verified (hosted portable and Windows smoke; synthetic exact-size boundary) | Verify exact 100 MiB project byte boundary with synthetic JSON and reduce unnecessary text comment allocations | Portable fixtures; native and large-report acceptance separate |
 | ANALYSIS-V2-16 | Verified (portable, Windows smoke and browser; current catalog recommendations) | Complete recommendation coverage for the existing 300-rule catalog and verify outcome precedence | Portable catalog and report fixtures |
 | ANALYSIS-V2-15 | Verified (hosted portable and Windows smoke; supported evidence coordinates) | Normalize known evidence coordinates and explicit unknown positions in project HTML and JSON | Portable fixtures; native acceptance separate |
@@ -1831,3 +1830,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-12 | ANALYSIS-V2-15 | Added typed evidence coordinates with explicit unknown location, JSON byte/XML reader column units, supported structural/profile positions and embedded fragment line rebasing. Added HTML/JSON rendering and regression fixtures. CI 1780 confirmed ANALYSIS-V2-14; removed its verification item from the remaining-only queue. | Source and fixtures pushed; exact CI retest pending. Additional rule-specific recommendations and location coverage review remain. No raw source values exported. |
 | 2026-12-12 | ANALYSIS-V2-16 | Mapped recommendations for all 300 current IDs, with category-specific profile guidance and evidence-outcome precedence. Added 600 assertions. CI 1790 confirmed evidence coordinates; portable run in dashboard 482 passed 4579 assertions and report review 528 passed. Browser 482 failed a URL timing assertion; corrected fixture to wait for URL and focus before asserting. | Pushed implementation and synchronized browser fixture; exact browser retest and native project acceptance remain open. Reservation released. |
 | 2026-12-12 | ANALYSIS-V2-17 | Avoid eager line-sized comment buffers where no delimiter is present. Add synthetic exact 100 MiB and one-byte-over JSON boundary fixtures and text fast-path regression checks. CI 1794/1796 and browser 483 confirmed ANALYSIS-V2-16; removed its remaining verification item. | Pushed implementation and tests; exact retest pending. Representative memory measurement, large-report acceptance and native project tests remain. |
+| 2026-12-12 | ANALYSIS-V2-18 | Added bounded JSON5 data normalization, fixed-rule inference, approved selection and synthetic tests covering finite numeric extensions, strings, identifiers, arrays, duplicate declarations, malformed input and size/depth budgets. CI 1803 verified ANALYSIS-V2-17 exact synthetic 100 MiB boundary. | Implementation pushed; JSON5 CI pending. Non-finite values, source coordinates, comment findings and remaining grammar edge cases are not claimed complete; native reads and memory acceptance separate. Reservation released. |
