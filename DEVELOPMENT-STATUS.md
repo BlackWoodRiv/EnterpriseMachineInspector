@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-01-ASINVOKER-01 | ChatGPT | 2026-12-12 | src/EMI.Console/EMI.Console.csproj; src/EMI.Console/app.manifest; tests/EMI.Tests/Collectors/01/WindowsContextTests.cs; tests/WindowsExecutionContextMatrix.ps1; tests/test_execution_manifest.py; docs/execution-context-matrix.md; DEVELOPMENT-STATUS.md | Other modules may proceed. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-01-ASINVOKER-01 | In progress | Explicit asInvoker application manifest, portable regression coverage and operator-run execution context matrix | 01.3; no account creation, token changes or automatic elevation. |
+| WIN-01-ASINVOKER-01 | Implemented (criterion 01.3 preparation; CI pending) | Declare asInvoker and uiAccess=false in the console manifest; test ordinary and system token projections; add portable manifest checks and an operator-run native matrix probe | No account creation, impersonation, token changes or elevation; native normal/elevated/service execution verification and packaged manifest acceptance remain open. No criterion credit yet; SDK unavailable locally. |
 | WIN-26-SIGNED-QUALITY-01 | Implemented (partial criterion 26.4; CI pending) | Enforce actual signed-driver enumeration budget and declared-count agreement; surface contradictory duplicate records at batch level while preserving independent SCM evidence | Three new synthetic assertions and one strengthened existing assertion. No native acquisition changes; no local .NET SDK; build and fixtures pending hosted CI. Criterion 26.4 remains open. |
 | WIN-19-IDENTITY-01 | Implemented (partial criterion 19.6; CI pending) | Exact same-folder pair metadata consent, pinned attribute handles, independent read-control handle, file identity comparisons and coarse DACL structure; reject hidden/system/reparse and multi-link files | Six synthetic assertions added. No names, raw identifiers, effective rights, principal data or contents exported. Native adapter not yet wired to operator CLI; criterion remains open. |
 | WIN-19-PROJECT-SMOKE-01 | Implemented; CI pending | Update console PTY and scoped dry-run smoke coverage for explicit picker confirmation, declined picker, and structured metadata/content budget preview; assert reduced and rejected limits | Prior run 48983882885: build passed (0 warnings/errors), 4983 assertions passed, Windows smoke passed; portable console smoke failed on old picker prompt. Re-run via new push; no implementation criteria added. |

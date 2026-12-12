@@ -197,6 +197,16 @@ internal static class WindowsContextTests
         check(full["elevationType"].Value is "Full" && full["integrityLevel"].Value is "High" &&
             full["isElevated"].Value is true, "Full and high token metadata remain distinct from role membership");
 
+        var standard = await Read(new Context(12, false, false, 1, 0x2000, time));
+        check(standard["elevationType"].Value is "Default" &&
+            standard["effectiveAdministrator"].Value is false && standard["isElevated"].Value is false,
+            "An ordinary unsplit token is not interpreted as an elevated administrator");
+
+        var service = await Read(new Context(13, true, true, 1, 0x4000, time));
+        check(service["elevationType"].Value is "Default" && service["integrityLevel"].Value is "System" &&
+            service["effectiveAdministrator"].Value is true && service["isElevated"].Value is true,
+            "An unsplit system token preserves its own role and integrity, without requiring Full elevation type");
+
         var unknown = await Read(new Context(12, false, null, 99, 0x1234, time));
         check(unknown["elevationTypeCode"].Value is 99 && unknown["elevationType"].ValueStatus == "Unresolved" &&
             unknown["integrityRid"].Value is 0x1234u && unknown["integrityLevel"].ValueStatus == "Unresolved" &&
