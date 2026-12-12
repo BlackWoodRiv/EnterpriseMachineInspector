@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [a3722692](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/a37226922e86fdb9a768dabcda41e1b4ad4973fa).
+Evidence snapshot: **2026-12-12 UTC** at [6a5fc892](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/6a5fc89257ea8702122f1b5e9fbbb7e1b2078faa).
 
-**Implementation coverage: 194/232 criteria (83.6%).**
+**Implementation coverage: 195/232 criteria (84.1%).**
 Modules: 22 complete, 18 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
@@ -27,7 +27,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 01 | [Execution context](#module-01) | 3/6 (50%) | Partial | Scoped Windows |
 | 02 | [Operating system](#module-02) | 5/7 (71%) | Partial | Scoped Windows |
 | 03 | [Hardware](#module-03) | 10/12 (83%) | Partial | Scoped Windows |
-| 04 | [Storage](#module-04) | 5/9 (55%) | Partial | Scoped Windows |
+| 04 | [Storage](#module-04) | 6/9 (66%) | Partial | Scoped Windows |
 | 05 | [Windows users and groups](#module-05) | 5/5 (100%) | Complete | Scoped Windows |
 | 06 | [Network infrastructure](#module-06) | 6/8 (75%) | Partial | Scoped Windows |
 | 07 | [Windows Firewall](#module-07) | 5/5 (100%) | Complete | Scoped Windows |
@@ -116,7 +116,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-04F): Report selected basic file-system feature flags for fixed volumes with explicit unreadable evidence.
 - Delivered (WIN-04K): Calculate reported allocation-unit bytes for supported sampled fixed roots with independent availability.
 - Open: Inventory physical disks, partition layout, and physical-to-volume associations.
-- Open: Discover mount-only and other supported volume types, with coverage by type.
+- Delivered (WIN-04-MOUNT-INVENTORY-01): Discover mount-only and other supported volume types, with coverage by type.
 - Delivered (MOD-G04): Expose free bytes, GiB, and percentage separately; preserve missing and inconsistent capacity.
 - Open: Report applicable filesystem, online state and BitLocker metadata.
 - Open: Report bounded optional storage performance and existing snapshot metadata without creating snapshots.
