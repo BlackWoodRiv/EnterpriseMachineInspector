@@ -11,15 +11,25 @@ internal sealed class ScopedDataMetadataScan : ICollector
     private readonly IReadOnlyList<string> roots;
     private readonly Action<FileInventoryProgress>? progress;
     private readonly TimeProvider time;
+    private readonly DataMetadataBudget budget;
+    private readonly ScanOperationConsent consent;
 
     public ScopedDataMetadataScan(IReadOnlyList<string> roots, TimeProvider time,
-        Action<FileInventoryProgress>? progress = null)
+        Action<FileInventoryProgress>? progress = null, DataMetadataBudget? budget = null)
     {
-        if (roots.Count is < 1 or > WindowsDataMetadataInventory.MaximumRoots)
-            throw new ArgumentException("Expected a bounded set of expressly approved data roots.");
+        ArgumentNullException.ThrowIfNull(roots);
+        ArgumentNullException.ThrowIfNull(time);
+        this.budget = budget ?? DataMetadataBudget.Default;
+        if (roots.Count is < 1 or > WindowsDataMetadataInventory.MaximumRoots || !this.budget.IsValid)
+            throw new ArgumentException("Expected a bounded set of expressly approved data roots and limits.");
         this.roots = Array.AsReadOnly(roots.ToArray());
         this.time = time;
         this.progress = progress;
+        var approvedAt = time.GetUtcNow();
+        var grants = this.roots.Select(root => WindowsDataMetadataInventory.Request(operation, root, this.budget))
+            .Select(request => new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget,
+                approvedAt, approvedAt.AddMinutes(3))).ToArray();
+        consent = new ScanOperationConsent(operation, grants, time);
     }
 
     public CollectorDescriptor Descriptor { get; } = new("19", "File system");
@@ -32,13 +42,9 @@ internal sealed class ScopedDataMetadataScan : ICollector
         {
             cancellationToken.ThrowIfCancellationRequested();
             int rootNumber = i + 1;
-            var now = time.GetUtcNow();
-            var request = WindowsDataMetadataInventory.Request(operation, roots[i]);
-            var consent = new ScanOperationConsent(operation,
-                [new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, now, now.AddMinutes(1))], time);
             progress?.Invoke(new(rootNumber, roots.Count, null, null));
             var (coverage, summary) = WindowsDataMetadataInventory.Read(consent, operation, roots[i], cancellationToken,
-                progress is null ? null : counts => progress(new(rootNumber, roots.Count, counts, null)));
+                progress is null ? null : counts => progress(new(rootNumber, roots.Count, counts, null)), budget, time);
             progress?.Invoke(new(rootNumber, roots.Count,
                 summary is null ? null : new(summary.Examined, summary.Files, summary.Folders), coverage));
             var entity = FormattableString.Invariant($"fileSystem.dataScope.{i + 1}");
@@ -46,11 +52,11 @@ internal sealed class ScopedDataMetadataScan : ICollector
             Add("dataInventoryCoverage", coverage);
             // The chosen drive letter labels the selection without exporting its folder path.
             Add("selectedDriveLetter", roots[i][..2].ToUpperInvariant());
+            Add("entryBudget", budget.Entries, "entries");
+            Add("depthBudget", budget.Depth, "levels");
+            Add("traversalTimeBudget", budget.Seconds, "seconds");
             if (summary is { } sample)
             {
-                Add("entryBudget", WindowsDataMetadataInventory.MaximumEntries, "entries");
-                Add("depthBudget", WindowsDataMetadataInventory.MaximumDepth, "levels");
-                Add("traversalTimeBudget", WindowsDataMetadataInventory.MaximumTraversalSeconds, "seconds");
                 Add("directoryCandidateBudget", WindowsDataMetadataInventory.DirectoryCandidateBudget, "entries");
                 Add("directoryRetainedFileBudget", WindowsDataMetadataInventory.DirectoryRetainedFileBudget, "files");
                 Add("candidateEntriesExamined", sample.CandidateEntriesExamined, "count");

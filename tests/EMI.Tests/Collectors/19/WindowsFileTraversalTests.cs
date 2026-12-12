@@ -153,6 +153,57 @@ internal static class WindowsFileTraversalTests
             timed.Entries.Count == 2 && deadlineReads == 2,
             "Cooperative deadline preserves completed evidence and prevents the next provider read");
 
+        var shortClock = new TraversalClock();
+        int shortReads = 0;
+        IEnumerable<FileTraversalEntry> ShortFixture(string path, int remaining, CancellationToken token)
+        {
+            shortReads++;
+            yield return new("first.txt", false);
+            shortReads++;
+            shortClock.Advance(TimeSpan.FromSeconds(2));
+            yield return new("second.txt", false);
+            throw new InvalidOperationException("Provider called after the reduced deadline.");
+        }
+        var shortened = WindowsFileTraversal.Walk(ShortFixture, 2, 20, default,
+            timeProvider: shortClock, maximumSeconds: 2);
+        check(shortened.TimeLimitReached && shortReads == 2,
+            "An operator-reduced deadline stops subsequent provider reads");
+        var alreadyStarted = new TraversalClock();
+        long started = alreadyStarted.GetTimestamp();
+        alreadyStarted.Advance(TimeSpan.FromSeconds(2));
+        int expiredReads = 0;
+        IEnumerable<FileTraversalEntry> ExpiredFixture(string path, int remaining, CancellationToken token)
+        {
+            expiredReads++;
+            yield return new("unexpected.txt", false);
+        }
+        var expired = WindowsFileTraversal.Walk(ExpiredFixture, 1, 5, default,
+            timeProvider: alreadyStarted, maximumSeconds: 2, startedTimestamp: started);
+        check(expired.TimeLimitReached && expiredReads == 0,
+            "Root opening time counts against the same deadline");
+        var budget = new DataMetadataBudget(5, 2, 2);
+        var scan = Guid.NewGuid();
+        var request = WindowsDataMetadataInventory.Request(scan, @"D:\Owned", budget);
+        check(budget.IsValid && !default(DataMetadataBudget).IsValid &&
+            !new DataMetadataBudget(20_001, 2, 2).IsValid &&
+            !new DataMetadataBudget(5, 13, 2).IsValid &&
+            !new DataMetadataBudget(5, 2, 31).IsValid, "Budget limits cannot be increased or set to zero");
+        check(request.Scope.ResourceId.EndsWith("|depth=2|seconds=2|type=metadata", StringComparison.Ordinal) &&
+            request.Budget.Limit == 5, "The exact depth, time, type and item allowance enter the authorized request");
+        check(WindowsDataMetadataInventory.Request(scan, @"D:\Owned", budget with { Depth = 3 }).Scope != request.Scope &&
+            WindowsDataMetadataInventory.Request(scan, @"D:\Owned", budget with { Seconds = 3 }).Scope != request.Scope,
+            "Changing time or depth cannot reuse the same approval scope");
+        var now = DateTimeOffset.UtcNow;
+        var approval = new EMI.Domain.OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, now, now.AddMinutes(1));
+        var authorizer = new EMI.Application.ScanOperationConsent(scan, [approval], TimeProvider.System);
+        check(authorizer.TryCharge(WindowsDataMetadataInventory.Request(scan, @"D:\Owned",
+            budget with { Entries = 6 })).Decision == EMI.Domain.OperationConsentResult.BudgetExceeded &&
+            authorizer.TryCharge(WindowsDataMetadataInventory.Request(scan, @"D:\Owned",
+                budget with { Seconds = 3 })).Decision == EMI.Domain.OperationConsentResult.RequiresConsent &&
+            authorizer.TryCharge(request).Decision == EMI.Domain.OperationConsentResult.Approved &&
+            authorizer.TryCharge(request).Decision == EMI.Domain.OperationConsentResult.BudgetExceeded,
+            "Reduced per-root allowance is cumulative and bound to the exact approved scope");
+
         int moves = 0;
         IEnumerable<FileTraversalEntry> CountMoves(string _, int __, CancellationToken ___)
         {

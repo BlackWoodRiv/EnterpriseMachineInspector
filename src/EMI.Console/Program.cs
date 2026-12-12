@@ -37,7 +37,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] [--iis-peer-parent LOCAL_DIRECTORY] [--iis-topology-stdin] --confirm-iis-metadata [--confirm-iis-config-content] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 28 --confirm-wsl-metadata [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 28 --confirm-hyperv-metadata [--output EXISTING_LOCAL_DIRECTORY]
-      emi scan --module 19 --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 19 --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--data-max-entries N] [--data-max-depth N] [--data-max-seconds N] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --profile full --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--data-config-stdin json|xml|text] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --profile full --data-config-folder LOCAL_PROJECT_FOLDER --data-config-file EXACT_FILE --confirm-data-config-files
       emi inspect-config --format json|xml|text [--output EXISTING_LOCAL_DIRECTORY]
@@ -181,6 +181,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool iisTopologyStdin = false;
     var dataRoots = new List<string>();
     bool confirmDataMetadata = false;
+    int? dataMaxEntries = null, dataMaxDepth = null, dataMaxSeconds = null;
     bool confirmWslMetadata = false;
     bool confirmHyperVMetadata = false;
     InferenceInput? dataConfigurationFormat = null;
@@ -255,6 +256,18 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 dataConfigurationFormat = ParseInferenceInput(args[++i]);
                 if (dataConfigurationFormat is null) return InvalidArguments();
                 break;
+            case "--data-max-entries" when command == "scan" && dataMaxEntries is null && i + 1 < args.Length:
+                if (!TryPositiveBudget(args[++i], WindowsDataMetadataInventory.MaximumEntries, out int entries)) return InvalidArguments();
+                dataMaxEntries = entries;
+                break;
+            case "--data-max-depth" when command == "scan" && dataMaxDepth is null && i + 1 < args.Length:
+                if (!TryPositiveBudget(args[++i], WindowsDataMetadataInventory.MaximumDepth, out int depth)) return InvalidArguments();
+                dataMaxDepth = depth;
+                break;
+            case "--data-max-seconds" when command == "scan" && dataMaxSeconds is null && i + 1 < args.Length:
+                if (!TryPositiveBudget(args[++i], WindowsDataMetadataInventory.MaximumTraversalSeconds, out int seconds)) return InvalidArguments();
+                dataMaxSeconds = seconds;
+                break;
             case "--confirm-data-metadata" when command == "scan" && !confirmDataMetadata:
                 confirmDataMetadata = true;
                 break;
@@ -291,6 +304,16 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                     WindowsIisFolderMetadataReader.IsDirectParent(parent.Path, app.Path))) ||
             (!dryRun && !confirmIisMetadata)))
         return InvalidArguments();
+    static bool TryPositiveBudget(string text, int maximum, out int result) =>
+        int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture,
+            out result) && result >= 1 && result <= maximum;
+
+    bool customDataBudget = dataMaxEntries.HasValue || dataMaxDepth.HasValue || dataMaxSeconds.HasValue;
+    if (customDataBudget && (dataRoots.Count == 0 || projects.Count != 0))
+        return InvalidArguments();
+    var dataBudget = new DataMetadataBudget(dataMaxEntries ?? WindowsDataMetadataInventory.MaximumEntries,
+        dataMaxDepth ?? WindowsDataMetadataInventory.MaximumDepth, dataMaxSeconds ?? WindowsDataMetadataInventory.MaximumTraversalSeconds);
+
     bool scopedDataPlan = modules is ["19"] && profile is null ||
         profile == "full" && modules.Count == 0;
     if (confirmDataMetadata && dataRoots.Count == 0 || dataRoots.Count > 0 &&
@@ -430,7 +453,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             if (dataRoots.Count > 0)
             {
                 var scopedData = new ScopedDataMetadataScan(dataRoots, TimeProvider.System,
-                    display is null ? null : display.FileInventoryProgress);
+                    display is null ? null : display.FileInventoryProgress, dataBudget);
                 registry = new CollectorRegistry(Catalog.All.Where(item => item.Id != "19")
                     .Select(item => registry.Find(item.Id)).OfType<EMI.Abstractions.ICollector>().Append(scopedData));
             }

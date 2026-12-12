@@ -60,14 +60,17 @@ internal static class WindowsFileTraversal
         int maximumDepth, int maximumEntries, CancellationToken cancellationToken,
         Action<DataMetadataProgress>? progress = null,
         IReadOnlyCollection<string>? protectedRelativePaths = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null, int maximumSeconds = MaximumTraversalSeconds,
+        long? startedTimestamp = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumDepth);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumEntries);
+        if (maximumSeconds is < 1 or > MaximumTraversalSeconds)
+            throw new ArgumentOutOfRangeException(nameof(maximumSeconds));
         var exclusions = new HashSet<string>(FreezeExclusions(protectedRelativePaths), StringComparer.OrdinalIgnoreCase);
 
         var clock = timeProvider ?? TimeProvider.System;
-        long started = clock.GetTimestamp();
+        long started = startedTimestamp ?? clock.GetTimestamp();
         bool timeLimited = false;
         int denied = 0, missing = 0, ioFailure = 0;
 
@@ -76,7 +79,7 @@ internal static class WindowsFileTraversal
         bool Expired()
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return timeLimited |= clock.GetElapsedTime(started) >= TimeSpan.FromSeconds(MaximumTraversalSeconds);
+            return timeLimited |= clock.GetElapsedTime(started) >= TimeSpan.FromSeconds(maximumSeconds);
         }
 
         var pending = new Queue<(string Path, int EntryDepth)>();

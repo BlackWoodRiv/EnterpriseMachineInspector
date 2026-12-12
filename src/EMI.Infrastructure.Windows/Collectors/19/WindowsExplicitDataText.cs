@@ -9,6 +9,7 @@ public static class WindowsExplicitDataText
 {
     public const int MaximumFiles = ExplicitTextSelectionLimits.MaximumFiles;
     public const int MaximumFolders = ExplicitTextSelectionLimits.MaximumFolders;
+    public const int MaximumReadSeconds = 30;
     public sealed record Selection(string Root, string Name, InferenceInput Format);
 
     internal static bool IsDockerfileName(string name) =>
@@ -49,7 +50,8 @@ public static class WindowsExplicitDataText
             || verified != selected)
             throw new ArgumentException("Expected an exact validated file selection.", nameof(selected));
         return new(new(scan, "19", ScopedOperation.FileContent,
-            selected.Root + "\\" + selected.Name + "|format=" + selected.Format),
+            selected.Root + "\\" + selected.Name + "|format=" + selected.Format +
+                "|seconds=" + MaximumReadSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             new(OperationBudgetUnit.Bytes, ExplicitTextSelectionLimits.MaximumFileBytes + 1L));
     }
 
@@ -76,7 +78,21 @@ public static class WindowsExplicitDataText
         if (decision != OperationConsentResult.Approved)
             return new("ContentConsent" + decision, selected.Format, ConfigurationInference.Catalog.Count, []);
         token.ThrowIfCancellationRequested();
-        return reader(selected, token, out metadata);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(TimeSpan.FromSeconds(MaximumReadSeconds));
+        try
+        {
+            var result = reader(selected, deadline.Token, out metadata);
+            token.ThrowIfCancellationRequested();
+            if (!deadline.IsCancellationRequested) return result;
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested && deadline.IsCancellationRequested)
+        {
+            // A timed-out read must not return partially evaluated content.
+        }
+        token.ThrowIfCancellationRequested();
+        metadata = null;
+        return new("ContentTimeLimitExceeded", selected.Format, ConfigurationInference.Catalog.Count, []);
     }
 
     public static InferenceResult Read(Selection selected, CancellationToken token) => Read(selected, token, out _);

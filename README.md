@@ -116,3 +116,7 @@ Run `emi scan --module 28 --confirm-hyperv-metadata` only when authorized to inv
 ### Exact-file content approval
 
 File content inspection requires explicit exact-file selection with `--confirm-data-config-files`; project-folder discovery is metadata-only and does not authorize reading discovered contents. Each validated file receives a two-minute, single-read approval for the normal 100 KiB limit plus one growth-detection byte. File-metadata approval cannot substitute for content approval. Changed length or creation/modification timestamps reject the sample. Existing root restrictions remain in force.
+
+### Reduced metadata budgets
+
+With an explicit `--data-root` and `--confirm-data-metadata`, optionally pass `--data-max-entries` (1–20000), `--data-max-depth` (1–12), and `--data-max-seconds` (1–30). Defaults are the existing ceilings. Each approved root receives its own cumulative item allowance and exact type/depth/time scope; approval is established before traversal. Time limits are cooperative, so an already running native call may return after its deadline; no next read is started. Custom limits cannot be combined with separate interactive project discovery. Exact-file inspection retains its fixed byte allowance and a cooperative 30-second content deadline. No automatic content approval is granted.

@@ -22,6 +22,17 @@ public sealed record DataMetadataSummary(int Examined, int Files, int Folders, i
         SkippedReparsePoints != 0 || ProtectedEntries != 0 || DepthLimitedDirectories != 0;
 }
 
+/// <summary>Operator-selected reductions to the existing per-root limits. A default value is invalid.</summary>
+public readonly record struct DataMetadataBudget(int Entries, int Depth, int Seconds)
+{
+    public static DataMetadataBudget Default => new(WindowsDataMetadataInventory.MaximumEntries,
+        WindowsDataMetadataInventory.MaximumDepth, WindowsDataMetadataInventory.MaximumTraversalSeconds);
+
+    public bool IsValid => Entries is >= 1 and <= WindowsDataMetadataInventory.MaximumEntries &&
+        Depth is >= 1 and <= WindowsDataMetadataInventory.MaximumDepth &&
+        Seconds is >= 1 and <= WindowsDataMetadataInventory.MaximumTraversalSeconds;
+}
+
 /// <summary>Read-only, aggregate, explicitly scoped inventory of a fixed non-Windows volume.</summary>
 public static class WindowsDataMetadataInventory
 {
@@ -43,30 +54,37 @@ public static class WindowsDataMetadataInventory
         return true;
     }
 
-    public static OperationRequest Request(Guid operation, string root)
+    public static OperationRequest Request(Guid operation, string root, DataMetadataBudget? budget = null)
     {
-        if (operation == Guid.Empty || !TryNormalizeRoot(root, out var canonical))
-            throw new ArgumentException("Expected a bounded explicit local data root.");
-        return new(new(operation, "19", ScopedOperation.FileMetadata, canonical + "|data-volume-inventory"),
-            new(OperationBudgetUnit.Items, MaximumEntries));
+        var limits = budget ?? DataMetadataBudget.Default;
+        if (operation == Guid.Empty || !TryNormalizeRoot(root, out var canonical) || !limits.IsValid)
+            throw new ArgumentException("Expected a bounded explicit local data root and valid limits.");
+        string resource = FormattableString.Invariant(
+            $"{canonical}|data-volume-inventory|depth={limits.Depth}|seconds={limits.Seconds}|type=metadata");
+        return new(new(operation, "19", ScopedOperation.FileMetadata, resource),
+            new(OperationBudgetUnit.Items, limits.Entries));
     }
 
     public static (string Coverage, DataMetadataSummary? Summary) Read(IScopedOperationAuthorizer authorizer,
-        Guid operation, string root, CancellationToken token, Action<DataMetadataProgress>? progress = null)
+        Guid operation, string root, CancellationToken token, Action<DataMetadataProgress>? progress = null,
+        DataMetadataBudget? budget = null, TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(authorizer);
         token.ThrowIfCancellationRequested();
-        var request = Request(operation, root);
+        var limits = budget ?? DataMetadataBudget.Default;
+        var request = Request(operation, root, limits);
         if (authorizer.TryCharge(request).Decision != OperationConsentResult.Approved)
             return ("NotAuthorized", null);
         token.ThrowIfCancellationRequested();
         _ = TryNormalizeRoot(root, out string canonical);
+        var clock = timeProvider ?? TimeProvider.System;
+        long started = clock.GetTimestamp();
         try
         {
             using var boundary = WindowsDirectoryBoundary.OpenApprovedDataRoot(canonical);
             if (boundary is null) return ("WindowsVolumeExcluded", null);
             var result = Summarize((relative, limit, ct) => boundary.ReadEntriesBelow(relative, limit, ct).Entries,
-                MaximumDepth, MaximumEntries, token, progress);
+                limits.Depth, limits.Entries, token, progress, clock, limits.Seconds, started);
             return (result.CoverageLimited ? "PartialCoverage" : "CompletedWithinScope", result);
         }
         catch (UnauthorizedAccessException) { return ("AccessDenied", null); }
@@ -79,20 +97,23 @@ public static class WindowsDataMetadataInventory
         Func<string, int, CancellationToken, IEnumerable<WindowsDirectoryEntry>> enumerate,
         int maximumDepth, int maximumEntries, CancellationToken token = default,
         Action<DataMetadataProgress>? progress = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null, int maximumSeconds = MaximumTraversalSeconds,
+        long? startedTimestamp = null)
     {
         ArgumentNullException.ThrowIfNull(enumerate);
-        if (maximumDepth is < 1 or > MaximumDepth || maximumEntries is < 1 or > MaximumEntries)
+        if (!new DataMetadataBudget(maximumEntries, maximumDepth, maximumSeconds).IsValid)
             throw new ArgumentOutOfRangeException(nameof(maximumEntries), "Expected bounded traversal limits.");
         int protectedCount = 0;
         int examinedCandidates = 0, omittedFiles = 0, saturatedWindows = 0;
         int denied = 0, missing = 0, ioFailure = 0;
         var clock = timeProvider ?? TimeProvider.System;
-        long started = clock.GetTimestamp();
+        long started = startedTimestamp ?? clock.GetTimestamp();
         bool timeLimited = false;
-        bool Expired() => timeLimited |= clock.GetElapsedTime(started) >= TimeSpan.FromSeconds(MaximumTraversalSeconds);
+        bool Expired() => timeLimited |= clock.GetElapsedTime(started) >= TimeSpan.FromSeconds(maximumSeconds);
         var sample = WindowsFileTraversal.Walk((path, limit, ct) => Guarded(path, limit, ct),
-            maximumDepth, maximumEntries, token, progress, timeProvider: clock);
+            maximumDepth, maximumEntries, token, progress, timeProvider: clock,
+            maximumSeconds: maximumSeconds, startedTimestamp: started);
+        Expired();
         int files = 0, folders = 0;
         var counts = new Dictionary<IisEntryPurpose, (int Files, int Folders)>();
         foreach (var row in sample.Entries)
