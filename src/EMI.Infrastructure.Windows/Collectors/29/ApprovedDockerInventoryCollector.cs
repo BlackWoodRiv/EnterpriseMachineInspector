@@ -70,27 +70,37 @@ public sealed class ApprovedDockerInventoryCollector : ICollector
         Add("container.engine", "defaultLoggingDriver", info.Coverage == "Observed" ? category : null);
         Add("container.engine", "defaultLoggingCoverage", info.Coverage == "Observed" && category is null ? "Unresolved" : info.Coverage);
         Add("container.engine", "perContainerLoggingCoverage", "NotCollected");
-        int sampled = 0;
+        int attempted = 0, completeSamples = 0;
+        bool expired = false;
         foreach (var (id, entity) in ids.Take(MaximumStats))
         {
             var stats = await Read("/containers/" + id + "/stats?stream=false&one-shot=true").ConfigureAwait(false);
             if (stats.Coverage == "ApprovalExpired")
             {
                 Add(entity, "resourceUsageCoverage", stats.Coverage);
+                expired = true;
                 break;
             }
             long? memory = IntegerField(ObjectField(stats.Body, "memory_stats"), "usage");
             long? limit = IntegerField(ObjectField(stats.Body, "memory_stats"), "limit");
             long? cpu = IntegerField(ObjectField(ObjectField(stats.Body, "cpu_stats"), "cpu_usage"), "total_usage");
             bool observed = stats.Coverage == "Observed";
-            Add(entity, "memoryUsageBytes", observed && memory >= 0 ? memory : null, "bytes");
-            Add(entity, "reportedMemoryLimitBytes", observed && limit > 0 ? limit : null, "bytes");
-            Add(entity, "reportedCpuUsageCounter", observed && cpu >= 0 ? cpu : null);
-            Add(entity, "resourceUsageCoverage", observed && memory is null && cpu is null ? "Partial" : stats.Coverage);
-            sampled++;
+            bool validMemory = observed && memory is >= 0;
+            bool validLimit = observed && limit is > 0;
+            bool validCpu = observed && cpu is >= 0;
+            bool complete = validMemory && validLimit && validCpu;
+            Add(entity, "memoryUsageBytes", validMemory ? memory : null, "bytes");
+            Add(entity, "reportedMemoryLimitBytes", validLimit ? limit : null, "bytes");
+            Add(entity, "reportedCpuUsageCounter", validCpu ? cpu : null);
+            Add(entity, "resourceUsageCoverage", observed && !complete ? "Partial" : stats.Coverage);
+            attempted++;
+            if (complete) completeSamples++;
         }
+        Add("container.engine", "resourceSamplingAttemptedCount", attempted, "count");
+        Add("container.engine", "resourceSamplingCompleteCount", completeSamples, "count");
         Add("container.engine", "resourceSamplingCoverage",
-            ids.Count > MaximumStats ? "LimitExceeded" : sampled < ids.Count ? "Partial" : "SelectedSample");
+            expired ? "ApprovalExpired" : ids.Count > MaximumStats ? "LimitExceeded" :
+            ids.Count == 0 ? "NotCollected" : completeSamples < ids.Count ? "Partial" : "SelectedSample");
         return new(RunStatus.Partial, "Approved Docker local pipe metadata. No environment, inspect, logs, remote endpoint or workload actions. Default logging driver is not per-container configuration.", rows.AsReadOnly());
 
         bool Active()

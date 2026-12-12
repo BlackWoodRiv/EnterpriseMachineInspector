@@ -109,6 +109,25 @@ internal static class LocalContainerEngineEvidenceTests
                 : Read(path, token), () => true).CollectAsync(default);
         check(oversized.Observations.Any(r => r is { Entity: "container.inventory", Field: "sourceCoverage", Value: "LimitExceeded" }) &&
             oversized.Observations.All(r => r.Field != "containerId"), "Oversized inventory fails closed");
+        var incomplete = await new ApprovedDockerInventoryCollector(now, clock,
+            (path, token) => path.EndsWith("/stats?stream=false&one-shot=true", StringComparison.Ordinal)
+                ? Task.FromResult(new ApprovedDockerInventoryCollector.Reply("Observed",
+                    JsonSerializer.SerializeToElement(new { memory_stats = new { usage = -1L, limit = 0L },
+                        cpu_stats = new { cpu_usage = new { total_usage = 3L } } })))
+                : Read(path, token), () => true).CollectAsync(default);
+        check(incomplete.Observations.Any(r => r is { Field: "resourceUsageCoverage", Value: "Partial" }) &&
+            incomplete.Observations.Any(r => r is { Field: "resourceSamplingCoverage", Value: "Partial" }) &&
+            incomplete.Observations.Any(r => r is { Field: "resourceSamplingCompleteCount", Value: 0 }) &&
+            incomplete.Observations.Any(r => r is { Field: "reportedCpuUsageCounter", Value: 3L }),
+            "Invalid memory counters do not certify a complete sample or erase valid CPU evidence");
+        var inaccessible = await new ApprovedDockerInventoryCollector(now, clock,
+            (path, token) => path.EndsWith("/stats?stream=false&one-shot=true", StringComparison.Ordinal)
+                ? Task.FromResult(new ApprovedDockerInventoryCollector.Reply("NotAccessible"))
+                : Read(path, token), () => true).CollectAsync(default);
+        check(inaccessible.Observations.Any(r => r is { Field: "resourceSamplingAttemptedCount", Value: 1 }) &&
+            inaccessible.Observations.Any(r => r is { Field: "resourceSamplingCompleteCount", Value: 0 }) &&
+            inaccessible.Observations.Any(r => r is { Field: "resourceSamplingCoverage", Value: "Partial" }),
+            "A denied attempt is not a successful resource sample");
         int before = calls.Count;
         clock.Utc = now.AddMinutes(2);
         check((await collector.CollectAsync(default)).Status == RunStatus.Skipped && calls.Count == before,
