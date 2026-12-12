@@ -1,8 +1,8 @@
 # Project status
 
-Ledger snapshot **2026-12-12 UTC** · SHA-256 `6723e757989c7b2268320ce51ec1ba8c5b2043e2e73eacef7ce38ab22dd7b245`
+Ledger snapshot **2026-12-12 UTC** · SHA-256 `340eac506deabf4a29bf44edf5720d255a523076ee7277547c83f8d88033c924`
 
-**Implementation coverage: 225/232 criteria (97.0%).**
+**Implementation coverage: 226/232 criteria (97.4%).**
 Modules: 34 complete, 6 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
@@ -31,7 +31,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 05 | [Windows users and groups](#module-05) | 5/5 (100%) | Complete | Scoped Windows |
 | 06 | [Network infrastructure](#module-06) | 8/8 (100%) | Complete | Scoped Windows |
 | 07 | [Windows Firewall](#module-07) | 5/5 (100%) | Complete | Scoped Windows |
-| 08 | [Installed software](#module-08) | 5/7 (71%) | Partial | Portable fixtures |
+| 08 | [Installed software](#module-08) | 6/7 (85%) | Partial | Portable fixtures |
 | 09 | [Windows services](#module-09) | 8/9 (88%) | Partial | Scoped Windows |
 | 10 | [Processes and performance](#module-10) | 7/8 (87%) | Partial | Scoped Windows |
 | 11 | [IIS infrastructure](#module-11) | 6/7 (85%) | Partial | Scoped Windows |
@@ -161,7 +161,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-08A): Read bounded machine and current-user uninstall registry display inventory with source coverage.
 - Delivered (WIN-08C): Report bounded registration date declarations without asserting a first-install date.
 - Delivered (WIN-08E): Distinguish blank, valid and unavailable uninstall-registry date declarations by view.
-- Open: Add supported MSIX/AppX, Windows feature and approved portable-application inventory.
+- Delivered (SW-08-INVENTORY-IMPLEMENTATION-01): Add supported MSIX/AppX, Windows feature and approved portable-application inventory.
 - Delivered (WIN-08H): Distinguish application and runtime architectures, package identities, and non-registry runtime coverage.
 - Delivered (MOD-G47): Preserve unresolved duplicates and unavailable installation dates without asserting that installed software is running.
 - Open: Verify broader read-only sources, provenance and permissions in Windows acceptance fixtures.

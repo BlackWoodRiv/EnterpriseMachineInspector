@@ -361,6 +361,14 @@ internal static class WindowsSoftwareTests
             combinedRows.Any(o => o is { Field: "enabledFeatureCount", Value: 1 }) &&
             combinedRows.Any(o => o is { Field: "registeredPackageCount", ValueStatus: "NotAccessible" }),
             "The same scan preserves registry and feature evidence even when AppX is denied");
+        var positive = new ApprovedAppxPackageCollector(featureBaseline, now, clock,
+            _ => Task.FromResult(ApprovedAppxPackageCollector.ParseResult("1:1:0:0:0:0:0:1:0:0")));
+        var positiveRows = (await positive.CollectAsync(default)).Observations;
+        check(positiveRows.Count(o => o.Field == "sameDisplayLabelCrossViewCandidateGroups") == 1 &&
+            positiveRows.Any(o => o is { Field: "enabledFeatureCount", Value: 1 }) &&
+            positiveRows.Any(o => o is { Field: "registeredX86PackageCount", Value: 1 }) &&
+            positiveRows.Any(o => o is { Field: "calculatorAppxRegistrationCount", Value: 1 }),
+            "The same scan preserves the independent feature and AppX inventories with one baseline registry pass");
         int reads = 0;
         var refused = new ApprovedAppxPackageCollector(baseline, now.AddMinutes(-2), clock, _ =>
         {

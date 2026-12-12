@@ -6,7 +6,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 CI passed. Module 03.10 CI passed. Module 04.6 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
 
-The [generated project status](docs/project-status.md) records **225/232 criteria (97.0%)**, **34/40 complete modules** and **7 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+The [generated project status](docs/project-status.md) records **226/232 criteria (97.4%)**, **34/40 complete modules** and **6 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
 - [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.
@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| SW-08-INVENTORY-IMPLEMENTATION-01 | Jarvis | 2026-12-12 23:00 UTC | Module 08 rubric, composition regression test, generated status and README; no native fixture or runtime code | Other collectors independent |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| SW-08-KNOWN-APPX-01 | Implemented (CI pending) | Report registration counts for fixed Calculator, Store and Notepad AppX families from the existing current-user query | Portable tests preserve observed zero and reject incompatible counts; arbitrary package identifiers are never exported; no native acceptance. |
+| SW-08-INVENTORY-IMPLEMENTATION-01 | Verified (scoped implementation) | Close 08.4: existing opt-in CLI combines current-user AppX registration counts, selected known package families and architecture, selected optional Windows feature states, and approved portable executable marker outcomes | AppX [exact push CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/49034886686), optional features [CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/49028703938), portable markers [CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/49031804894). Acceptance W100-030 and criterion 08.7 remain open; no native verification claim. |
+| SW-08-KNOWN-APPX-01 | Verified (ordinary push CI) | Report registration counts for fixed Calculator, Store and Notepad AppX families from the existing current-user query | Portable tests preserve observed zero and reject incompatible counts; arbitrary package identifiers are never exported; no native acceptance. |
 | SW-08-PORTABLE-SLOTS-01 | Verified (ordinary push CI) | Report each explicitly selected portable executable marker by its scan-local ordinal and outcome, alongside aggregate counts | Portable tests check stable ordering, aggregate-only default and invalid-evidence suppression; no name/path/reference export, new file access or native acceptance. |
 | SW-08-KNOWN-FEATURES-01 | Verified (ordinary push CI) | Report the states of four known Windows features under the existing opt-in, read-only local feature scan | Portable fixtures distinguish duplicate, conflicting, absent-from-source and unknown states; no arbitrary names exported, no native acceptance. |
 | LOG-16-EXACT-OBSERVATION-01 | Verified (ordinary push CI) | Compare active and archive literal declarations against the same explicitly selected source's attributes-only observation | Portable exact, relative, access-denied and invalid-config cases; no runtime binding, new file reads or criterion closure. |
