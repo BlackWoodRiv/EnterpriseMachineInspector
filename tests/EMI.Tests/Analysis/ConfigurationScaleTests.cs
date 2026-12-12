@@ -137,8 +137,21 @@ internal static class ConfigurationScaleTests
             Encoding.UTF8.GetBytes("mode='''" + new string('x', 32 * 1024) + "'''"), false, projectFile: true);
         check(oversizedMultiline.Coverage == "PartialCoverage",
             "The internal multiline character budget remains separate from the project file byte limit.");
-        check(Structure("mode=[\"\"\"nested\"\"\"]", false).Coverage == "PartialCoverage",
-            "Nested multiline strings remain outside the bounded top-level subset.");
+        check(Structure("mode=[\"\"\"nested\"\"\"]", false).Coverage == "Evaluated",
+            "Nested multiline strings are recognized in TOML arrays.");
+        check(Structure("mode=[\n \"\"\"first\nsecond\"\"\",\n '''literal\ntext'''\n]\nnext=true", false).Coverage == "Evaluated",
+            "Nested multiline values preserve array boundaries and the next declaration.");
+        check(Structure("mode={a=\"\"\"first\nsecond\"\"\"}\nnext=true", false).Coverage == "Evaluated",
+            "Inline tables can contain a multiline string value.");
+        check(Structure("mode=[\"\"\"bad\\q\"\"\"]", false).Coverage == "PartialCoverage",
+            "Invalid nested multiline escapes stay partial.");
+        check(Structure("[[a]]\nx=1\n[[a]]\nx=2\n[a.details]\ny=3", false).Coverage == "Evaluated",
+            "Array-table elements have independent keys and child tables.");
+        check(Structure("[[a]]\n[[a.b]]\nx=1\n[[a]]\n[[a.b]]\nx=2", false).Coverage == "Evaluated",
+            "Nested array tables follow the latest parent element.");
+        foreach (string conflict in new[] { "a=[]\n[[a]]", "[a]\n[[a]]", "[[a]]\n[a]", "[[a]]\nx=1\nx=2" })
+            check(Structure(conflict, false).Coverage == "PartialCoverage",
+                "Array-table namespace collisions and duplicate element keys stay partial.");
         check(Structure("a.b=1\na.c=2\n\"a.b\"=3\n'quoted key'=4\n\"\"=5", false).Coverage == "Evaluated",
             "Dotted paths, literal dots in quoted keys, quoted spaces and empty quoted keys remain distinct.");
         check(Structure("[a.b]\nx=1\n[a]\ny=2", false).Coverage == "Evaluated",
@@ -153,8 +166,8 @@ internal static class ConfigurationScaleTests
             check(Structure(conflict, false).Coverage == "PartialCoverage", "TOML conflicting namespace is not complete.");
         check(Structure("a..b=1", false).Coverage == "PartialCoverage" &&
             Structure("\"bad\\q\"=1", false).Coverage == "PartialCoverage" &&
-            Structure("[[a]]\nx=1", false).Coverage == "PartialCoverage",
-            "Invalid keys and unsupported arrays of tables remain explicitly partial.");
+            Structure("[[a]\nx=1", false).Coverage == "PartialCoverage",
+            "Invalid keys and incomplete array-table headers remain explicitly partial.");
         var yaml = Structure("one:\n  mode: true\ntwo:\n  mode: false", true);
         check(yaml.Coverage == "Evaluated" && yaml.Findings.Any(f => f.Id == "T09" && f.Outcome == "InferredFromStructure"),
             "YAML indentation creates independent mapping scopes.");
@@ -167,8 +180,25 @@ internal static class ConfigurationScaleTests
             "YAML block scalar is not treated as active configuration.");
         check(Structure("# mode: true", true).Findings.All(f => f.Id != "T09"),
             "YAML comments are not structural assignments.");
-        check(Structure("one: &anchor true", true).Coverage == "PartialCoverage",
-            "YAML anchors are not evaluated.");
+        check(Structure("one: &anchor true\ntwo: *anchor", true).Coverage == "Evaluated",
+            "A declared YAML anchor and backward alias are recognized structurally, never expanded.");
+        check(Structure("one: *missing", true).Coverage == "PartialCoverage",
+            "An unresolved alias stays partial.");
+        check(Structure("one: &a true\ntwo: &a false", true).Coverage == "PartialCoverage",
+            "Repeated anchor labels remain outside the conservative subset.");
+        check(Structure("items:\n  - one\n  - two\nnext: true", true).Coverage == "Evaluated",
+            "Indented block sequences of simple scalars are recognized.");
+        check(Structure("items: [one, 'two, three', true,]\nempty: []", true).Coverage == "Evaluated",
+            "Bounded simple flow sequences support quoted commas and empty arrays.");
+        check(Structure("items: [one,,two]", true).Coverage == "PartialCoverage",
+            "Empty intermediate flow sequence entries stay partial.");
+        check(Structure("items:\n  - one\n  key: two", true).Coverage == "PartialCoverage",
+            "A structural scope cannot mix mapping and sequence items.");
+        var malformedEmbedded = ConfigurationInference.CheckExplicitFile(InferenceInput.Text,
+            Encoding.UTF8.GetBytes("header\n{\"DetailedErrors\":true, invalid}\nfooter"));
+        check(malformedEmbedded.Coverage == "PartialCoverage" &&
+            malformedEmbedded.Findings.Any(f => f.Id == "J23" && f.Location is { Line: 2 }),
+            "Malformed balanced embedded JSON retains only supplemental parse diagnostics with rebased location.");
         static InferenceResult Properties(string content) =>
             ConfigurationInference.CheckPropertiesFile(Encoding.UTF8.GetBytes(content));
         var properties = Properties("one:alpha\ntwo beta\nthree=gamma");
