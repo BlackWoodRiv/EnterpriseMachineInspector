@@ -1,4 +1,5 @@
-# EMI Development Status and Backlog
+# EMI Development Sta| WIN-01-LOCAL-CONTEXT-01 | In progress | Criterion 01.4: native coarse execution metadata, independent fields, no raw identities | Portable fixture coverage; Windows acceptance separate. |
+tus and Backlog
 
 This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v1.0.0.md). Follow [AGENTS.md](AGENTS.md) when claiming, implementing, reviewing or integrating a task. Module numbers and acceptance criteria come from the plan.
 
@@ -31,6 +32,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-01-LOCAL-CONTEXT-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/01/WindowsExecutionContextCollector.cs, src/EMI.Infrastructure.Windows/Collectors/01/WindowsLocalExecutionMetadata.cs, tests/EMI.Tests/Collectors/01/WindowsContextTests.cs; shared: ModuleProgressCriteria01To20.cs, ModuleProgressLedgerTests.cs, DEVELOPMENT-STATUS.md, README.md, docs/project-status.md | Other modules may proceed outside shared paths. |
 
 
 
