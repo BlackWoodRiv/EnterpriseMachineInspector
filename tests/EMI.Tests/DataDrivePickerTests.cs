@@ -26,8 +26,8 @@ internal static class DataDrivePickerTests
         var shared = ProjectInspection.Combine([
             new("CompletedWithinScope", Enumerable.Range(1,64).Select(n => new WindowsExplicitDataText.Selection(@"D:\Api", $"{n}.json", InferenceInput.Json)).ToArray()),
             new("CompletedWithinScope", [new(@"E:\Tools", "config.json", InferenceInput.Json)])]);
-        check(shared.Coverage == "PartialCoverage" && shared.Files.Count == 64 && shared.Files[1].Root == @"E:\Tools",
-            "Projects share the scan cap in round-robin order.");
+        check(shared.Coverage == "CompletedWithinScope" && shared.Files.Count == 65 && shared.Files[1].Root == @"E:\Tools",
+            "Projects retain all discovered files in round-robin order.");
         var roots = DataDrivePicker.SelectCandidates([
             (@"e:\", DriveType.Fixed), (@"C:\", DriveType.Fixed), (@"D:\", DriveType.Fixed),
             (@"Z:\", DriveType.Network), (@"F:\", DriveType.Removable), (@"E:\", DriveType.Fixed),
