@@ -116,8 +116,26 @@ internal static class ConfigurationScaleTests
         foreach (string temporal in new[] { "2023-02-29", "25:00:00", "12:60:00", "2024-01-02T03:04:05+24:00",
             "2024-01-02T03:04:05+01:60", "2024-01-02T03:04", "2024-13-01" })
             check(Structure("mode=" + temporal, false).Coverage == "PartialCoverage", "TOML invalid temporal literal.");
-        check(Structure("mode=\"\"\"sample\"\"\"", false).Coverage == "PartialCoverage",
-            "Multiline TOML string syntax is not interpreted as a simple scalar.");
+        check(Structure("mode=\"\"\"sample\"\"\"", false).Coverage == "Evaluated",
+            "A bounded top-level TOML basic multiline string is recognized structurally.");
+        check(Structure("mode='''first\nsecond # literal\n'''\nnext=true", false).Coverage == "Evaluated",
+            "A literal multiline string preserves its structural boundary.");
+        check(Structure("mode=\"\"\"first\\\n  second \\u0041\n\"\"\" # note\nnext=true", false).Coverage == "Evaluated",
+            "A basic multiline string accepts supported escapes and continuation.");
+        var multiline = Structure("mode=\"\"\"\nmode=false\n# note\n\"\"\"\nnext=true", false);
+        check(multiline.Coverage == "Evaluated" && multiline.Findings.All(f => f.Id == "T09"),
+            "Line-oriented findings are withheld for documents with recognized multiline strings.");
+        check(Structure("mode='''one\n two\n'''\nmode=false", false).Findings.Any(f => f.Id == "T09" &&
+            f.Outcome == "AmbiguousDeclaration" && f.Location is { Line: 4 }),
+            "The declaration following a multiline string retains its original line number.");
+        foreach (string invalidString in new[] { "mode=\"\"\"unfinished", "mode=\"\"\"\\q\"\"\"",
+            "mode=\"\"\"\\uD800\"\"\"", "mode='''sample''' trailing", "mode='''sample''''''",
+            "mode='''\n" + new string('\n', 64) + "'''",
+            "mode='''" + new string('x', 32 * 1024) + "'''" })
+            check(Structure(invalidString, false).Coverage == "PartialCoverage",
+                "Malformed or over-budget TOML multiline strings stay partial.");
+        check(Structure("mode=[\"\"\"nested\"\"\"]", false).Coverage == "PartialCoverage",
+            "Nested multiline strings remain outside the bounded top-level subset.");
         check(Structure("a.b=1\na.c=2\n\"a.b\"=3\n'quoted key'=4\n\"\"=5", false).Coverage == "Evaluated",
             "Dotted paths, literal dots in quoted keys, quoted spaces and empty quoted keys remain distinct.");
         check(Structure("[a.b]\nx=1\n[a]\ny=2", false).Coverage == "Evaluated",
