@@ -233,11 +233,11 @@ internal static class ModuleProgressLedgerTests
         var securityPosture = definitions.Single(item => item.Id == "22");
         var drivers = definitions.Single(item => item.Id == "26");
         check(fileSystem.Criteria.Count(item => item.EvidenceTask == "WIN-19-IDENTITY-CLI-01") == 1 &&
-            ModuleDeliveryProgress.Calculate(fileSystem) is { DeliveredCriteria: 6, TotalCriteria: 7,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial } &&
-            fileSystem.Criteria.Any(item => item.EvidenceTask is null &&
-                item.Title.Contains("hashing", StringComparison.Ordinal)),
-            "Explicit ACL and file identity delivery does not close the independent hashing criterion");
+            ModuleDeliveryProgress.Calculate(fileSystem) is { DeliveredCriteria: 7, TotalCriteria: 7,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial } &&
+            fileSystem.Criteria.Count(item => item.EvidenceTask == "WIN-19-HASH-PAIR-01" &&
+                item.Title.Contains("hashing", StringComparison.Ordinal)) == 1,
+            "Independent exact-file metadata, hash and parser delivery completes implementation without full Windows acceptance");
         check(securityPosture.Criteria.Count(item => item.EvidenceTask == "WIN-22-POSTURE-NATIVE-01") == 3 &&
             ModuleDeliveryProgress.Calculate(securityPosture) is { DeliveredCriteria: 4, TotalCriteria: 4,
                 State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial } &&

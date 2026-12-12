@@ -2,11 +2,14 @@ using EMI.Application;
 using EMI.Application.Analysis;
 using EMI.Domain;
 using EMI.Reporting;
+using EMI.Infrastructure.Windows.Collectors;
+using System.Security.Cryptography;
 
 internal static class ScopedFileHashTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        CheckNativeHash(check);
         var now = new DateTimeOffset(2026, 12, 10, 5, 0, 0, TimeSpan.Zero);
         var scope = new ApprovedFileIdentityScope(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
             Guid.NewGuid(), now.AddHours(-1), now.AddMinutes(1)) { SuppliedHashByteLimit = 12 };
@@ -134,6 +137,67 @@ internal static class ScopedFileHashTests
             }
         }
         finally { folder.Delete(recursive: true); }
+    }
+
+    private static void CheckNativeHash(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var stamp = new WindowsApprovedFileHash.Stamp(3, now.UtcDateTime, now.UtcDateTime);
+        using var input = new MemoryStream(new byte[] { 1, 2, 3 });
+        var sample = WindowsApprovedFileHash.Capture(input, () => stamp, default);
+        check(sample is { Coverage: "StableDoubleRead", Digest.Length: 32 } &&
+            CryptographicOperations.FixedTimeEquals(sample.Digest!, SHA256.HashData(new byte[] { 1, 2, 3 })),
+            "Two bounded matching passes produce a digest only for internal comparison");
+        CryptographicOperations.ZeroMemory(sample.Digest!);
+        int reads = 0;
+        var changed = WindowsApprovedFileHash.Capture(input, () =>
+        {
+            if (++reads == 2) { input.Position = 0; input.WriteByte(9); }
+            return stamp;
+        }, default);
+        check(changed is { Coverage: "ObservedChange", Digest: null },
+            "Same-length mutation with unchanged metadata is detected by the second pass");
+        check(WindowsApprovedFileHash.Capture(input, () => stamp with { Length = 2 }, default)
+                is { Coverage: "ObservedChange", Digest: null } &&
+            WindowsApprovedFileHash.Capture(input, () => stamp with { Length = WindowsApprovedFileHash.MaximumBytes + 1L }, default)
+                is { Coverage: "OutsideByteBudget", Digest: null },
+            "Length change and oversized input cannot yield a comparable digest");
+        reads = 0;
+        check(WindowsApprovedFileHash.Capture(input, () => ++reads == 1 ? stamp :
+                stamp with { Modified = stamp.Modified.AddSeconds(1) }, default) is { Coverage: "ObservedChange", Digest: null },
+            "Timestamp change suppresses digest even when contents match");
+        var first = new WindowsExplicitDataText.Selection(@"D:\Fixture", "a.json", InferenceInput.Json);
+        var second = first with { Name = "b.json" };
+        var operation = Guid.NewGuid();
+        var requests = new[] { WindowsApprovedFileHash.Request(operation, first), WindowsApprovedFileHash.Request(operation, second) };
+        var clock = new FixedClock(now);
+        ScanOperationConsent Consent(IEnumerable<OperationRequest> selected) => new(operation,
+            selected.Select(request => new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, now, now.AddMinutes(1))), clock);
+        int calls = 0;
+        byte[] digest = SHA256.HashData(new byte[] { 1, 2, 3 });
+        var denied = WindowsApprovedFileHash.ReadPairCore(Consent(requests.Take(1)), operation, first, second, default,
+            (_, _) => { calls++; return new("StableDoubleRead", digest); });
+        check(calls == 1 && digest.All(value => value == 0) &&
+            denied.Observations.Any(r => r is { Field: "hashCoverage", Value: "HashConsentRequiresConsent" }) &&
+            denied.Observations.Any(r => r is { Field: "hashComparison", Value: "NotComparable" }),
+            "The exact per-file approval gates I/O and clears retained digest on denial");
+        var both = WindowsApprovedFileHash.ReadPairCore(Consent(requests), operation, first, second, default,
+            (_, _) => new("StableDoubleRead", SHA256.HashData(new byte[] { 1, 2, 3 })));
+        check(both.Observations.Any(r => r is { Field: "hashComparison", Value: "MatchingObservedDigests" }) &&
+            both.Observations.All(r => r.Value is string && r.Classification == DataClassification.Restricted),
+            "Only the restricted digest comparison, never raw hash bytes, is exported");
+        var failures = WindowsApprovedFileHash.ReadPairCore(Consent(requests), operation, first, second, default,
+            (selection, _) => selection == first ? throw new FileNotFoundException() : throw new UnauthorizedAccessException());
+        check(failures.Observations.Any(r => r is { Field: "hashCoverage", Value: "Missing" }) &&
+            failures.Observations.Any(r => r is { Field: "hashCoverage", Value: "NotAccessible" }) &&
+            failures.Observations.Any(r => r is { Field: "hashComparison", Value: "NotComparable" }),
+            "Missing and denied evidence remain distinct");
+        using var canceled = new CancellationTokenSource();
+        canceled.Cancel();
+        bool observedCancellation = false;
+        try { _ = WindowsApprovedFileHash.Capture(input, () => stamp, canceled.Token); }
+        catch (OperationCanceledException) { observedCancellation = true; }
+        check(observedCancellation, "Canceled hash capture never reads the stream");
     }
 
     private sealed class FixedClock(DateTimeOffset utc) : TimeProvider

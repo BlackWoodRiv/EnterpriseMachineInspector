@@ -6,7 +6,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 CI passed. Module 03.10 CI passed. Module 04.6 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
 
-The [generated project status](docs/project-status.md) records **219/232 criteria (94.4%)**, **31/40 complete modules** and **13 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+The [generated project status](docs/project-status.md) records **220/232 criteria (94.8%)**, **32/40 complete modules** and **12 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
 - [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.
@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
-| WIN-19-HASH-PAIR-01 | Jarvis | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/19/WindowsApprovedFileHash.cs, src/EMI.Console/ScopedFileIdentityScan.cs, tests/EMI.Tests/Analysis/ScopedFileHashTests.cs; shared: CLI Program.cs, ConsoleMenuSmoke.py, ledger 01–20, ModuleProgressLedgerTests.cs, docs/project-status.md, README.md, DEVELOPMENT-STATUS.md | Other modules may proceed outside shared paths. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-19-HASH-PAIR-01 | In progress | Explicit exact-file hash comparison and independent bounded parser outcome with pinned handles and change detection | Windows acceptance separate. |
+| WIN-19-HASH-PAIR-01 | Implemented (criterion 19.7; CI pending) | Exact-file opt-in bounded double-read SHA-256 comparison, change detection and separately authorized existing parser outcome | Eight synthetic assertions and CLI preview/denial checks; no raw hashes, paths or content emitted. Native acceptance unrun. Module 19 implementation 7/7. |
 | FIX-LEDGER-RECENT-01 | Implemented (CI rerun pending) | Align stale 18, 27 and 29 expectations with exact evidence keys and add 19/22/26 implementation versus platform-grade assertions | Build passed and old WinRM assertion failed on hosted portable run 48996661097. No criterion change; rerun pending. |
 | WIN-19-IDENTITY-CLI-01 | Implemented (criterion 19.6; CI pending) | Operator CLI exact-file pair selection, preview and expiring metadata-only consent for existing pinned identity/ACL native provider | Existing synthetic provider tests plus CLI preview and five denial cases. Native Windows and local SDK execution unrun. Criterion 19.7 remains open. |
 | FIX-08-PORTABLE-BUILD-01 | Implemented (CI rerun pending) | Correct nullable marker-list flow and reject declared/enumerated count mismatch | Hosted build 48996429204 failed with CS8602 at lines 131/136. Explicit non-null enumeration guard plus null-input regression; no new rubric credit. |
@@ -1997,3 +1996,7 @@ Wired existing pinned Windows file identity and coarse ACL provider into module 
 ### FIX-LEDGER-RECENT-01 delivery (2026-12-12)
 
 Hosted [CI 48996661097](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48996661097) passed the previously failing build and Windows smoke; the portable suite stopped at the stale WinRM ledger expectation. Updated exact 18/27/29 evidence expectations and added 19/22/26 assertions without changing criterion definitions or platform grades. Latest CI pending; reservation released.
+
+### WIN-19-HASH-PAIR-01 delivery (2026-12-12)
+
+Implemented criterion 19.7 with separate exact-file content budgets for bounded double-pass SHA-256 and existing bounded parser outcome. Pinned local handles, length/timestamp/digest change detection, explicit missing/denied/unsupported evidence and digest/buffer zeroing. Eight synthetic assertions and CLI preview/denial cases added. No raw digests, paths, parser findings or contents exported in this mode. Double-read stability is not an immutable-file guarantee. Local SDK and native Windows execution unrun per owner direction; hosted CI pending. Module 19 implementation 7/7. Reservation released.

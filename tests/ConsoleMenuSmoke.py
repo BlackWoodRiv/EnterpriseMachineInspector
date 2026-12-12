@@ -444,6 +444,15 @@ def main():
     assert identity_scope["exactFiles"] == 2 and identity_scope["sameFolder"] and identity_scope["readOnly"]
     assert not identity_scope["contentReads"] and not identity_scope["rawIdentifiers"]
     assert "ProjectA" not in identity_plan.stdout
+    assert not identity_scope["hashComparison"] and not identity_scope["parserOutcome"]
+    for flag, key in (("--confirm-file-hash", "hashComparison"), ("--confirm-file-parser", "parserOutcome")):
+        preview = subprocess.run([*command, *identity, flag], capture_output=True, text=True, timeout=10)
+        assert preview.returncode == 0
+        scope = json.loads(preview.stdout)["fileIdentity"]
+        assert scope[key] and scope["contentReads"] and not scope["rawDigests"]
+        assert scope["maximumHashBytesPerPass"] == 102400
+        for invalid in (["scan", "--module", "19", flag, "--dry-run"], [*identity, flag, flag]):
+            assert subprocess.run([*command, *invalid], capture_output=True, timeout=10).returncode == 2
     for invalid in (
         [item for item in identity if item != "--confirm-file-identity"],
         [r"D:\ProjectA\a.json" if item == r"D:\ProjectA\b.txt" else item for item in identity],

@@ -1,9 +1,9 @@
 # Project status
 
-Ledger snapshot **2026-12-12 UTC** · SHA-256 `345657b8da86aad146d50defec5c732d970bb32e3b480d84979a11316f39afd3`
+Ledger snapshot **2026-12-12 UTC** · SHA-256 `88965841c03c906a3a317ac42bc58b41293267211adf296aa8e26b0e21a3ff3a`
 
-**Implementation coverage: 219/232 criteria (94.4%).**
-Modules: 31 complete, 9 partial, 0 not started, out of 40.
+**Implementation coverage: 220/232 criteria (94.8%).**
+Modules: 32 complete, 8 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -42,7 +42,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 16 | [Application logs](#module-16) | 7/8 (87%) | Partial | Portable fixtures |
 | 17 | [Certificates and PKI](#module-17) | 10/10 (100%) | Complete | Scoped Windows |
 | 18 | [Windows event logs](#module-18) | 5/5 (100%) | Complete | Scoped Windows |
-| 19 | [File system](#module-19) | 6/7 (85%) | Partial | Scoped Windows |
+| 19 | [File system](#module-19) | 7/7 (100%) | Complete | Scoped Windows |
 | 20 | [Scheduled tasks](#module-20) | 5/5 (100%) | Complete | Scoped Windows |
 | 21 | [Startup](#module-21) | 4/4 (100%) | Complete | Scoped Windows |
 | 22 | [Security posture](#module-22) | 4/4 (100%) | Complete | Scoped Windows |
@@ -297,7 +297,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (FS-19D): Classify bounded supplied byte-prefix evidence for specified benign file types without opening files.
 - Delivered (WIN-19-PROJECT-CONSENT-01): Wire trusted consent and declared root, type, time, depth and byte budgets to the operator workflow.
 - Delivered (WIN-19-IDENTITY-CLI-01): Report authorized ACL and file identity metadata without following out-of-scope paths.
-- Open: Verify approved hashing and changed-file races, bounded parsers, and missing or denied evidence handling.
+- Delivered (WIN-19-HASH-PAIR-01): Verify approved hashing and changed-file races, bounded parsers, and missing or denied evidence handling.
 
 ### Module 20
 
