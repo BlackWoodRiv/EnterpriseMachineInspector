@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| FIX-PROC-10-IDENTITY-CLOCK-01 | Jarvis | 2026-12-12 19:01 | WindowsProcessTests and ledger only; do not alter production permissions or guards | Repair the expired fixture chronology after hosted CI failure |
 
 
 
