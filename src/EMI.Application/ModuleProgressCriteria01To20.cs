@@ -46,7 +46,7 @@ public static class ModuleProgressCriteria01To20
                 new("Inventory physical disks, partition layout, and physical-to-volume associations.", "WIN-04-BACKING-01"),
                 new("Discover mount-only and other supported volume types, with coverage by type.", "WIN-04-MOUNT-INVENTORY-01"),
                 new("Expose free bytes, GiB, and percentage separately; preserve missing and inconsistent capacity.", "MOD-G04"),
-                new("Report applicable filesystem, online state and BitLocker metadata."),
+                new("Report applicable filesystem, online state and BitLocker metadata.", "WIN-04-POSTURE-02"),
                 new("Report bounded optional storage performance and existing snapshot metadata without creating snapshots.")),
             new("05", ModulePlatformValidation.WindowsPartial,
                 new("Return bounded visible local group names with classification and explicit coverage.", "WIN-05A"),

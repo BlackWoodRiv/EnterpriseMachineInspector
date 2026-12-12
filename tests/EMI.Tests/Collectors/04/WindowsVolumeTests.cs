@@ -194,6 +194,44 @@ internal static class WindowsVolumeTests
             Enumerable.Repeat(new WindowsVolumePosture.Protection(key, 1), WindowsCpuDimmInventory.MaximumRows + 1).ToArray()));
         check(Find(bounded, "bitLockerProtectionState").ValueStatus == "PartialSource",
             "Over-budget protection source cannot claim complete coverage");
+        var availability = new WindowsCpuDimmInventory.Sample<WindowsVolumePosture.Availability>("Observed", [new(key, 3)]);
+        var current = WindowsVolumePosture.Project(volumes, partitions, new("Observed", [new(key, 0, 1)]),
+            now, now, now, default, availability, now);
+        check(Find(current, "volumeAvailability").Value is "RunningOrFullPower" &&
+            Find(current, "volumeOnlineState").Value is "RunningReported" &&
+            Find(current, "bitLockerProtectionState").Value is "Off" &&
+            Find(current, "bitLockerConversionState").Value is "FullyEncrypted",
+            "Provider running state and protection off with encrypted conversion remain independent");
+        var offline = WindowsVolumePosture.Project(volumes, partitions, new("Observed", [new(key, 2, 0)]),
+            now, now, now, default, new("Observed", [new(key, 8)]), now);
+        check(Find(offline, "volumeOnlineState").Value is "OfflineReported" &&
+            Find(offline, "bitLockerProtectionState").ValueStatus == "Unresolved" &&
+            Find(offline, "bitLockerConversionState").Value is "FullyDecrypted",
+            "Explicit offline and valid conversion survive unknown protection; partition state does not override them");
+        var notReady = WindowsVolumePosture.Project(volumes, partitions, protection,
+            now, now, now, default, new("Observed", [new(key, 19)]), now);
+        check(Find(notReady, "volumeAvailability").Value is "NotReady" &&
+            Find(notReady, "volumeOnlineState").ValueStatus == "Unresolved",
+            "Not-ready is not interpreted as offline");
+        var unavailable = WindowsVolumePosture.Project(volumes, partitions, protection,
+            now, now, now, default, new("AccessDenied", []), now);
+        check(Find(unavailable, "volumeOnlineState").ValueStatus == "NotAccessible" &&
+            Find(unavailable, "associatedPartitionOnlineState").Value is "Online",
+            "Independent availability denial does not erase partition evidence");
+        var old = WindowsVolumePosture.Project(volumes, partitions, protection,
+            now, now, now, default, availability, now.AddMinutes(3));
+        check(Find(old, "volumeAvailability").ValueStatus == "OutsideComparisonWindow",
+            "Stale availability cannot establish volume state");
+        var ambiguous = WindowsVolumePosture.Project(volumes, partitions, protection,
+            now, now, now, default, new("Observed", [new(key, 3), new(key, 8)]), now);
+        check(Find(ambiguous, "volumeAvailability").ValueStatus == "AmbiguousAvailabilityRecord",
+            "Duplicate availability records are not guessed");
+        check(WindowsVolumePosture.ConversionLabel(2) == "Encrypting" &&
+            WindowsVolumePosture.ConversionLabel(3) == "Decrypting" &&
+            WindowsVolumePosture.ConversionLabel(4) == "EncryptionPaused" &&
+            WindowsVolumePosture.ConversionLabel(5) == "DecryptionPaused" &&
+            WindowsVolumePosture.ConversionLabel(6) is null && WindowsVolumePosture.AvailabilityLabel(2) is null,
+            "Provider code tables preserve direction and unknown values");
     }
 
     internal static async Task RunAsync(Action<bool, string> check)

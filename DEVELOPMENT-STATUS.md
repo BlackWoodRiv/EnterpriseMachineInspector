@@ -6,7 +6,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 CI passed. Module 03.10 CI passed. Module 04.6 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
 
-The [generated project status](docs/project-status.md) records **199/232 criteria (85.8%)**, **23/40 complete modules** and **33 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+The [generated project status](docs/project-status.md) records **200/232 criteria (86.2%)**, **23/40 complete modules** and **32 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
 - [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.
@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-04-POSTURE-02 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/04/WindowsVolumePosture.cs, tests/EMI.Tests/Collectors/04/WindowsVolumeTests.cs; shared: DEVELOPMENT-STATUS.md, README.md, ModuleProgressCriteria01To20.cs, docs/project-status.md | Other modules may proceed. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-04-POSTURE-02 | In progress | Criterion 04.8: independent Win32_Volume availability and conversion snapshot metadata | Portable fixtures; Windows acceptance separate; read-only. |
+| WIN-04-POSTURE-02 | Implemented (criterion 04.8; CI pending) | Add independent Win32_Volume availability snapshot and Win32_EncryptableVolume conversion snapshot to filesystem, associated partition state and protection metadata from WIN-04-POSTURE-01 | Seven synthetic assertions added. Provider RunningOrFullPower is not proof of mounting or caller access; offline reported only from explicit availability code. No encryption changes, key queries, or volume-content reads. Windows runtime acceptance deferred. |
 | WIN-04-POSTURE-01 | Implemented (partial criterion 04.8; CI pending) | Native MSFT_Volume filesystem and associated MSFT_Partition.IsOffline evidence; independent provider-snapshot BitLocker protection status, bounded GUID-only in-memory joins, missing/denied/ambiguous states | Ten synthetic assertions added. No protector, recovery information, encryption operations or volume-content reads. Partition online state does not establish volume accessibility; conversion state not collected. Native acceptance pending. |
 | WIN-04-BACKING-01 | Implemented (criterion 04.5; CI pending) | Extend native disk/partition/volume layout with bounded physical disk inventory, MSFT_VirtualDiskToDisk and MSFT_VirtualDiskToPhysicalDisk association joins, and exact shared provider identity evidence for directly exposed disks | Ten synthetic assertions added. Native acceptance pending; opaque RAID/controller topology remains explicitly unknown. No device opens, remote reference traversal, raw correlation keys, or storage changes. |
 | WIN-04-LAYOUT-01 | Implemented (partial criterion 04.5; CI pending) | Add bounded native MSFT_Disk, MSFT_Partition and MSFT_Volume metadata with report-local ordinal joins, extent validation, duplicate and overlap handling, independent source coverage and capture-window checks | Thirteen synthetic assertions added; local SDK unavailable. OS-visible disk layout does not establish physical backing associations on Storage Spaces/RAID or all volume types. Criterion remains open; no raw volume keys, disk handles or storage changes. |
