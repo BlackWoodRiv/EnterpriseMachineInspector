@@ -558,6 +558,24 @@ def main():
         refused = subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, timeout=10)
         assert refused.returncode == 2
 
+    portable_markers = ["scan", "--module", "08", "--portable-app-root", r"D:\Portable",
+                        "--portable-app-marker", "one.exe", "--portable-app-marker", "two.EXE"]
+    portable_preview = subprocess.run([*command, *portable_markers, "--confirm-portable-app-markers", "--dry-run"],
+                                      text=True, capture_output=True, timeout=10)
+    assert portable_preview.returncode == 0, portable_preview.stderr
+    portable_scope = json.loads(portable_preview.stdout)["portableAppMarkers"]
+    assert portable_scope == {"approved": True, "count": 2, "maximumMarkers": 16,
+                              "attributesOnly": True, "enumeration": False, "readsContent": False}
+    assert "Portable" not in portable_preview.stdout and "one.exe" not in portable_preview.stdout
+    for extra in (["--portable-app-marker", r"nested\bad.exe"], ["--portable-app-marker", "ONE.EXE"],
+                  ["--portable-app-marker", "notes.txt"], ["--portable-app-marker", "bad.exe:stream"],
+                  ["--confirm-appx-current-user"]):
+        rejected = subprocess.run([*command, *portable_markers, "--confirm-portable-app-markers", *extra,
+                                   "--dry-run"], capture_output=True, timeout=10)
+        assert rejected.returncode == 2
+    no_marker_consent = subprocess.run([*command, *portable_markers, "--dry-run"], capture_output=True, timeout=10)
+    assert no_marker_consent.returncode == 2
+
     posture = ["scan", "--module", "02", "--confirm-os-posture"]
     posture_plan = subprocess.run([*command, *posture, "--os-recovery-config", "disabled",
                                    "--os-recovery-availability", "available", "--dry-run"],

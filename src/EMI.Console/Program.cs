@@ -46,6 +46,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 22 --confirm-platform-posture [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 27 --confirm-winrm-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 08 --confirm-windows-features [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 08 --portable-app-root LOCAL_DIRECTORY --portable-app-marker NAME.exe --confirm-portable-app-markers [--dry-run]
       emi scan --module 08 --confirm-appx-current-user [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 28 --confirm-wsl-metadata [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 28 --confirm-hyperv-metadata [--output EXISTING_LOCAL_DIRECTORY]
@@ -206,7 +207,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool applicationEvents = false;
     int eventLevel = 0;
     bool confirmDriverPackages = false, presentDevices = false, includeDeviceIdentifiers = false, includeDriverSigners = false;
-    bool confirmAppxCurrentUser = false;
+    bool confirmAppxCurrentUser = false, confirmPortableMarkers = false;
+    string? portableMarkerRoot = null;
+    var portableMarkers = new List<string>();
     bool confirmWindowsFeatures = false, confirmWinRmMetadata = false, confirmPlatformPosture = false, confirmLocalDocker = false;
     bool? osRecoveryConfigured = null;
     RecoveryAvailability? osRecoveryAvailability = null;
@@ -383,6 +386,16 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--confirm-winrm-metadata" when command == "scan" && !confirmWinRmMetadata:
                 confirmWinRmMetadata = true;
                 break;
+            case "--portable-app-root" when command == "scan" && portableMarkerRoot is null && i + 1 < args.Length:
+                portableMarkerRoot = args[++i];
+                break;
+            case "--portable-app-marker" when command == "scan" && i + 1 < args.Length &&
+                portableMarkers.Count < WindowsPortableMarkerProvider.MaximumMarkers:
+                portableMarkers.Add(args[++i]);
+                break;
+            case "--confirm-portable-app-markers" when command == "scan" && !confirmPortableMarkers:
+                confirmPortableMarkers = true;
+                break;
             case "--confirm-appx-current-user" when command == "scan" && !confirmAppxCurrentUser:
                 confirmAppxCurrentUser = true;
                 break;
@@ -471,6 +484,14 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         return InvalidArguments();
     if (confirmWinRmMetadata && (modules is not ["27"] || profile is not null))
         return InvalidArguments();
+    if (confirmPortableMarkers || portableMarkerRoot is not null || portableMarkers.Count > 0)
+    {
+        if (!confirmPortableMarkers || portableMarkerRoot is null || modules is not ["08"] ||
+            profile is not null || confirmAppxCurrentUser || confirmWindowsFeatures)
+            return InvalidArguments();
+        try { _ = ScopedPortableSoftwareScan.Validate(Guid.NewGuid(), portableMarkerRoot, portableMarkers); }
+        catch (ArgumentException) { return InvalidArguments(); }
+    }
     if ((confirmWindowsFeatures || confirmAppxCurrentUser) &&
         (modules is not ["08"] || profile is not null || confirmWindowsFeatures && confirmAppxCurrentUser))
         return InvalidArguments();
@@ -693,6 +714,16 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                     roleMembership = false }
             }, ReportWriter.Json));
         }
+        else if (confirmPortableMarkers)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                modules = availability,
+                portableAppMarkers = new { approved = true, count = portableMarkers.Count,
+                    maximumMarkers = WindowsPortableMarkerProvider.MaximumMarkers, attributesOnly = true,
+                    enumeration = false, readsContent = false }
+            }, ReportWriter.Json));
+        }
         else if (confirmAppxCurrentUser)
         {
             Console.WriteLine(JsonSerializer.Serialize(new
@@ -793,6 +824,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             registry = new CollectorRegistry([new ApprovedPlatformPostureCollector(DateTimeOffset.UtcNow)]);
         if (confirmWinRmMetadata)
             registry = new CollectorRegistry([new ApprovedWinRmCollector(DateTimeOffset.UtcNow)]);
+        if (confirmPortableMarkers)
+            registry = new CollectorRegistry([ScopedPortableSoftwareScan.Create(portableMarkerRoot!, portableMarkers, TimeProvider.System)]);
         if (confirmAppxCurrentUser)
             registry = new CollectorRegistry([new ApprovedAppxPackageCollector(DateTimeOffset.UtcNow)]);
         if (confirmWindowsFeatures)

@@ -114,7 +114,7 @@ public sealed partial class WindowsDirectoryBoundary : IDisposable
         }
     }
 
-    private static unsafe SafeFileHandle OpenComponent(string path, nint parent, uint access, uint objectType)
+    private static unsafe SafeFileHandle OpenComponent(string path, nint parent, uint access, uint objectType, bool reportMissing = false)
     {
         if (path.Length > ushort.MaxValue / sizeof(char) - 1)
             throw new IOException("A directory component exceeds the Windows path limit.");
@@ -138,6 +138,8 @@ public sealed partial class WindowsDirectoryBoundary : IDisposable
                 ShareReadWrite, objectType | SynchronousIoNonAlert | OpenReparsePoint);
             if (objectType == NonDirectoryFile && status == unchecked((int)0xC0000022))
                 throw new UnauthorizedAccessException("Access to file ownership metadata was denied.");
+            if (reportMissing && (status == unchecked((int)0xC0000034) || status == unchecked((int)0xC000000F)))
+                throw new FileNotFoundException("The approved file is missing.");
             if (status < 0)
                 throw new IOException($"Scoped open failed without following reparse points (NTSTATUS 0x{status:X8}).");
 

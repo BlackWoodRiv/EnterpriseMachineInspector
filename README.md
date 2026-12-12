@@ -245,6 +245,10 @@ NLog JSON `targets` declarations are also supported. Exact literal matches are c
 
 `emi scan --module 08 --confirm-appx-current-user --dry-run` previews the read scope without starting PowerShell. Remove `--dry-run` on a supported Windows system to add registration counts to the standard module report. Windows PowerShell queries the built-in Appx provider for the current account only; there is no elevation, all-user enumeration, package launch or installation. Main, framework, resource, bundle and optional package records may all contribute, so this is not a count of distinct applications. Unsupported, denied, unavailable, timed-out and over-limit results are not displayed as zero. The query has a 15-second deadline and an 8,192-record reporting ceiling; no package names, publishers or install paths are exported. Run separately from the optional-feature scan.
 
+### Check explicitly approved portable-application markers (module 08)
+
+Use `emi scan --module 08 --portable-app-root "D:\Portable" --portable-app-marker tool.exe --confirm-portable-app-markers --dry-run` to preview. Repeat the marker flag for up to 16 distinct direct `.exe` names. Remove `--dry-run` to check only those file attributes on a fixed local Windows drive, without following reparse points. The report shows observed, missing, denied or uncollected counts, without executable names or paths. It does not list directories, read executable bytes or launch anything. Presence is a marker, not proof of installation. Run separately from the AppX or Windows feature checks.
+
 ### Inspect an MSIX/AppX manifest (module 08)
 
 Pipe a single, explicitly selected manifest into `emi inspect-msix-manifest`. The command accepts up to 64 KiB of XML and returns version, architecture and declaration counts in collection JSON on stdout. It reports empty, malformed, unsupported and over-limit input separately. It does not open a package, enumerate installed software, resolve dependencies, or output package names, publishers or executable paths. Exit code 0 means the supplied input was evaluated; an input error or timeout returns 2.
