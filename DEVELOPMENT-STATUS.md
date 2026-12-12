@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-19-BUDGET-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/19/WindowsDataMetadataInventory.cs, WindowsFileTraversal.cs, WindowsExplicitDataText.cs; src/EMI.Console/ScopedDataMetadataScan.cs, tests/EMI.Tests/Collectors/19/WindowsFileTraversalTests.cs; shared: src/EMI.Console/Program.cs, DEVELOPMENT-STATUS.md, README.md, ModuleProgressCriteria01To20.cs, docs/project-status.md | Other modules may proceed. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-19-BUDGET-01 | In progress | Criterion 19.5: operator-declared reductions to metadata entry/depth/time budget, exact scope and content time cap | No expansion of existing limits or content access. |
 | WIN-19-CONTENT-CONSENT-01 | Implemented (partial criterion 19.5; CI pending) | Enforce exact explicit file and format, cumulative byte authorization at the content I/O boundary, expiry and cancellation; project discovery remains metadata-only rather than implicitly authorizing content reads; verify file timestamps as well as length | Nine portable assertions added. CLI exact-file approvals expire after two minutes and permit one bounded read. No expansion of content access. Broader operator-declared metadata/time/depth policy still open. Local SDK unavailable; Windows acceptance separate. |
 | WIN-28-HYPERV-01 | Implemented (criterion 28.3; CI pending) | Explicit standalone module-28 local Hyper-V V2 provider inventory of VM state, processor quantity, allocated memory and realized-configuration virtual disk/network association counts | Eleven synthetic assertions added. Bounded non-atomic provider snapshots; no guest names, paths, network addresses, guest access, remote reference traversal or VM actions. CLI opt-in only; default profiles unchanged. SDK unavailable locally; native acceptance separate. |
 | WIN-28-WSL-REGISTRATION-01 | Implemented (criterion 28.4; CI pending) | Explicit standalone module-28 WSL registration scope; bounded current-user generation inventory, ordinal-only observations, independent coverage and no runtime-state inference | Nine synthetic assertions added. CLI opt-in only; default profiles unchanged. Registry Version is a declaration; live guest state remains not collected. No WSL commands, names, identifiers, paths, guest filesystem or environment. Local SDK unavailable; Windows acceptance deferred. |
