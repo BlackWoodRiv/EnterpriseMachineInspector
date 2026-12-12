@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
+| LOG-16-EXACT-METADATA-01 | Jarvis | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/16/WindowsLogSourceMetadataProvider.cs; src/EMI.Infrastructure.Windows/Security/WindowsDirectoryBoundary.BackupAttributes.cs; tests/EMI.Tests/Analysis/LogSourceManifestTests.cs; DEVELOPMENT-STATUS.md | Other modules may proceed. |
 
 
 
@@ -78,6 +79,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| LOG-16-EXACT-METADATA-01 | In progress | Exact approved local log-file metadata provider with separate file consent | No content reads, directory discovery or credential collection. |
 | MOD29-STATS-COVERAGE-02 | Implemented (CI pending) | Separate attempted and complete Docker resource samples; reject negative counters and incomplete coverage | Two portable regression assertions; local SDK and Windows unrun; no new API access or criterion credit. |
 | MOD09-ORIGIN-BOUNDS-02 | Implemented (CI pending) | Freeze bounded approved service scope and reject declared/enumerated source cardinality mismatches independently | Three synthetic regression assertions added; local SDK and Windows unrun; criterion 09.9 remains open. |
 | WIN-19-HASH-PAIR-01 | Implemented (criterion 19.7; CI pending) | Exact-file opt-in bounded double-read SHA-256 comparison, change detection and separately authorized existing parser outcome | Eight synthetic assertions and CLI preview/denial checks; no raw hashes, paths or content emitted. Native acceptance unrun. Module 19 implementation 7/7. |
