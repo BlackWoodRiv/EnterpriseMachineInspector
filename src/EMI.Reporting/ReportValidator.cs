@@ -7,7 +7,7 @@ namespace EMI.Reporting;
 
 public static class ReportValidator
 {
-    private const int MaxManifestBytes = 16 * 1024;
+    private const int MaxManifestBytes = 16 * 1024 * 1024;
     private const int MaxChecksumsBytes = 1024;
     private const int MaxSnapshotBytes = 16 * 1024 * 1024;
     private const long MaxArtifactBytes = 256L * 1024 * 1024;
@@ -160,7 +160,7 @@ public static class ReportValidator
         // Only fixed names and contiguous file numbers can be opened, regardless of manifest content.
         string[] reports = ["RuleCoverage.json", "Findings.json", "Statistics.json", "SkippedFiles.json", "CrossFile.json"];
         int count = files.Count - reports.Length - 1;
-        if (count < 0 || count > ExplicitTextSelectionLimits.MaximumFiles) return false;
+        if (count < 0 || count > ExplicitTextSelectionLimits.MaximumProjectReportFiles) return false;
         long remaining = MaxArtifactBytes;
         bool Verify(string subfolder, string name)
         {
