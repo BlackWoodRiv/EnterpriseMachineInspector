@@ -229,7 +229,7 @@ internal static class ConsoleMenu
                 selection = [.. selection, .. roots];
                 if (await runCommand(["scan", .. selection, "--dry-run"], true) != 0) return;
                 includeData = true;
-                Console.WriteLine("Optional project analysis includes eligible configuration, project or text files in subfolders (100 KiB each; traversal limits apply).");
+                Console.WriteLine("Optional project analysis includes eligible configuration, project or text files in subfolders (100 MiB each; traversal limits apply).");
                 Console.WriteLine("Local reports include file paths and findings. Keep them private. Source values are excluded.");
                 var approvedRoots = roots.Where((_, i) => i % 2 == 1).ToArray();
                 var folders = ReadProjectFolders(approvedRoots, ProjectInspection.ListFolders, Console.In, Console.Out);
