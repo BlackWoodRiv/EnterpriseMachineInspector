@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
+| LOG-16-PROVENANCE-02 | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/ApprovedLogConfigurationEvidence.cs; src/EMI.Console/ScopedLogSourceScan.cs; tests/EMI.Tests/Analysis/LogSourceManifestTests.cs; README.md; DEVELOPMENT-STATUS.md | Independent modules may proceed. |
 
 
 
@@ -78,6 +79,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| LOG-16-PROVENANCE-02 | In progress | Support NLog JSON and reject ambiguous or external framework declarations with exact per-framework match coverage | Supplied inert documents only; no additional file or log access. |
 | LOG-16-CONFIG-PROVENANCE-01 | Implemented (CI pending) | Bounded inert Serilog, NLog and log4net file-sink configuration analyzer, exact approved path correlation and CLI stdin integration | Seven portable assertions and CLI smoke preview/two refusals; SDK and Windows unrun. Automatic acquisition of configured sources and broader provider coverage remain open for 16.4. |
 | LOG-16-DIRECTORY-01 | Implemented (CI pending) | Bounded approved immediate directory metadata enumeration and lexical configured/framework/rolled candidates with CLI preview | Five portable assertions and CLI smoke preview/four refusals; SDK and Windows unrun. Configured source declaration acquisition and framework-specific provenance remain open for 16.4. |
 | LOG-16-CLI-01 | Implemented (CI pending) | Module 16 exact-file metadata CLI, explicit category and confirmation, no-I/O preview and scanner registration | CLI smoke preview plus five rejection cases; local SDK unrun; automatic discovery remains open for criterion 16.4. |
