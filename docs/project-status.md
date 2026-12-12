@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [c06551b8](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c06551b825bdcad099ebcdca620704eb23b04c5b).
+Evidence snapshot: **2026-12-12 UTC** at [90cf3220](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/90cf32204f921ab02be9affb8ef0cc9d827c5046).
 
-**Implementation coverage: 197/232 criteria (84.9%).**
-Modules: 22 complete, 18 partial, 0 not started, out of 40.
+**Implementation coverage: 198/232 criteria (85.3%).**
+Modules: 23 complete, 17 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -26,7 +26,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | --- | --- | ---: | --- | --- |
 | 01 | [Execution context](#module-01) | 4/6 (66%) | Partial | Scoped Windows |
 | 02 | [Operating system](#module-02) | 5/7 (71%) | Partial | Scoped Windows |
-| 03 | [Hardware](#module-03) | 11/12 (91%) | Partial | Scoped Windows |
+| 03 | [Hardware](#module-03) | 12/12 (100%) | Complete | Scoped Windows |
 | 04 | [Storage](#module-04) | 6/9 (66%) | Partial | Scoped Windows |
 | 05 | [Windows users and groups](#module-05) | 5/5 (100%) | Complete | Scoped Windows |
 | 06 | [Network infrastructure](#module-06) | 6/8 (75%) | Partial | Scoped Windows |
@@ -104,7 +104,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-03I): Report bounded physical-core and topology logical counts without exposing processor affinity masks.
 - Delivered (WIN-03K): Aggregate observed cache line-size range and distinct known types by cache level.
 - Delivered (WIN-03-CPU-DIMM-NATIVE-01): Inventory physical CPU topology, cache, clocks, and memory modules.
-- Open: Inventory GPUs and display, device, battery, sensor, and TPM evidence with unknowns preserved.
+- Delivered (WIN-03-COMPONENTS-01): Inventory GPUs and display, device, battery, sensor, and TPM evidence with unknowns preserved.
 - Delivered (WIN-03-DISK-INVENTORY-01): Inventory physical disks and distinguish them from virtual devices without treating unsupported sensors as zero.
 
 ### Module 04
