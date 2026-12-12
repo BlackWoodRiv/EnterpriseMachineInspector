@@ -67,13 +67,18 @@ public sealed partial class ApprovedCurrentUserProxyCollector : ICollector
     private static Reading ReadLocal()
     {
         if (!OperatingSystem.IsWindows()) return new("NotSupported");
-        // RRF_RT_REG_DWORD only (not RRF_RT_DWORD, which also admits REG_BINARY); never expand or copy strings.
+        var raw = ReadTypedDword(false, @"Software\Microsoft\Windows\CurrentVersion\Internet Settings", "ProxyEnable");
+        return Interpret(raw.Status, raw.Length, raw.Data);
+    }
+
+    internal static (int Status, uint Length, uint Data) ReadTypedDword(bool machine, string subKey, string value)
+    {
+        // REG_DWORD only. Do not copy or expand any strings.
         const uint flags = 0x00000010 | 0x10000000 | 0x20000000;
         uint length = sizeof(uint);
-        var key = (nint)unchecked((int)0x80000001);
-        int status = ReadDword(key, @"Software\Microsoft\Windows\CurrentVersion\Internet Settings",
-            "ProxyEnable", flags, 0, out uint data, ref length);
-        return Interpret(status, length, data);
+        var key = (nint)(machine ? unchecked((int)0x80000002) : unchecked((int)0x80000001));
+        int status = ReadDword(key, subKey, value, flags, 0, out uint data, ref length);
+        return (status, length, data);
     }
 
     [LibraryImport("advapi32.dll", EntryPoint = "RegGetValueW", StringMarshalling = StringMarshalling.Utf16)]

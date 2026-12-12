@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| NET-06-LOCAL-RDP-POLICY-01 | Jarvis | 2026-12-12 18:46 | Module 06 registry declaration collectors, console, portable tests and docs | Two fixed local DWORDs; no service or network actions |
 
 
 
@@ -79,8 +78,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| NET-06-LOCAL-RDP-POLICY-01 | Implemented (CI pending; native provider not accepted) | Report read-only local and machine policy Remote Desktop declarations as independent scoped module 06 observations | Two fixed typed DWORDs, no listeners, endpoint checks or claims of effective access; may combine with independently approved proxy flags. Static checks completed and synthetic tests added. VPN and native acceptance remain open. |
 | NET-06-LOCAL-PROXY-FLAG-01 | Implemented (CI pending; native provider not accepted) | Add current-user WinINet manual proxy declaration to module 06 with exact opt-in | Read one DWORD only; preserve zero, missing, denied and unresolved separately, no effective-route inference, machine policy, traffic or addresses. Static checks completed, synthetic CLI and projection scenarios added. VPN and remote-access native declarations remain open. |
-| SW-08-COMBINE-SOURCES-01 | Implemented (CI pending) | Compose AppX, optional features and exact portable markers into one module 08 scan without changing explicit consent flags | The ordinary inventory is collected once, each source retains provenance and coverage, and dry run shows only approved sources. Static checks completed, portable composition scenarios added. Native AppX and portable marker acceptance still open. |
+| SW-08-COMBINE-SOURCES-01 | Implemented (all four hosted workflows passed) | Compose AppX, optional features and exact portable markers into one module 08 scan without changing explicit consent flags | The ordinary inventory is collected once, each source retains provenance and coverage, and dry run shows only approved sources. Static checks completed, portable composition scenarios added. Native AppX and portable marker acceptance still open. |
 | SW-08-PORTABLE-LOCAL-01 | Implemented (standard hosted CI passed; provider not yet accepted) | Add attributes-only Windows inventory for up to 16 exact, operator-approved executable markers in one local folder | Per-marker consent and fixed local no-reparse handles; report counts only. No directory listing, read of executable bytes, launch or installation inference. Static checks completed, CLI scenarios added. Native source acceptance remains open. |
 | SW-08-LOCAL-APPX-01 | Implemented (all four hosted workflows passed; provider not yet accepted) | Add an explicitly approved local current-user MSIX/AppX registered-package count to module 08 | Uses the built-in Appx provider with bounded category query and deadline; exports only count and coverage. Default scan unchanged. Static checks completed and synthetic tests added. Native AppX acceptance and remaining package/portable coverage are open. |
 | SW-08-MSIX-STDIN-01 | Implemented (all four hosted workflows passed) | Inspect one explicitly supplied MSIX/AppX manifest through an offline CLI and return selected declaration metadata | Bounded XML, standards-based validation outcomes, no raw identities or paths, synthetic CLI tests. Static checks passed. Installed-package collection and Windows acceptance remain open. |

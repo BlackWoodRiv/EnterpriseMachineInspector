@@ -41,10 +41,37 @@ internal static class WindowsNetworkTests
         public override DateTimeOffset GetUtcNow() => at;
     }
 
+    private static async Task CheckRemoteDesktopDeclarationsAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var clock = new ProxyClock(now);
+        var baseline = new ApprovedCurrentUserProxyCollector(new WindowsNetworkCollector(() => true, () => []),
+            now, clock, () => new("Present", false));
+        var configured = new ApprovedLocalRemoteDesktopPolicyCollector(baseline, now, clock,
+            policy => ApprovedLocalRemoteDesktopPolicyCollector.Interpret(0, 4, policy ? 1u : 0u));
+        var rows = (await configured.CollectAsync(default)).Observations;
+        check(rows.Any(r => r is { Field: "manualProxyDeclaredEnabled", Value: false }) &&
+            rows.Any(r => r is { Field: "policyAllowsRemoteDesktop", Value: false }) &&
+            rows.Any(r => r is { Field: "localSettingAllowsRemoteDesktop", Value: true }) &&
+            rows.Any(r => r is { Field: "declarationAgreement", Value: "Differs" }),
+            "The local and policy declarations stay separate from each other and the proxy");
+        var denied = new ApprovedLocalRemoteDesktopPolicyCollector(baseline, now, clock,
+            policy => ApprovedLocalRemoteDesktopPolicyCollector.Interpret(policy ? 5 : 0, 4, 0));
+        rows = (await denied.CollectAsync(default)).Observations;
+        check(rows.Any(r => r is { Field: "policyAllowsRemoteDesktop", Value: null, ValueStatus: "NotAccessible" }) &&
+            rows.Any(r => r is { Field: "localSettingAllowsRemoteDesktop", Value: true }) &&
+            rows.Any(r => r is { Field: "declarationAgreement", Value: "NotComparable" }),
+            "Inaccessible policy cannot hide the local declaration or imply either agreement or denial");
+        check(ApprovedLocalRemoteDesktopPolicyCollector.Interpret(2, 4, 0) is { Status: "Missing", Allows: null } &&
+            ApprovedLocalRemoteDesktopPolicyCollector.Interpret(0, 4, 2) is { Status: "Unresolved", Allows: null },
+            "Missing and non-boolean remote desktop settings are not treated as disabled");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedNetworkContext(check);
         await CheckCurrentUserProxyAsync(check);
+        await CheckRemoteDesktopDeclarationsAsync(check);
         await CheckScopedNetworkConfigurationAsync(check);
         await CheckScopedLocalEndpointAsync(check);
         CheckPassiveRouteCoverage(check);

@@ -257,6 +257,10 @@ Pipe a single, explicitly selected manifest into `emi inspect-msix-manifest`. Th
 
 `emi scan --module 06 --confirm-current-user-proxy --dry-run` previews a read-only query of the current user's `ProxyEnable` DWORD. Remove `--dry-run` to include the boolean declaration and its coverage in the report. An unavailable value is not reported as disabled. This does not read proxy addresses, PAC content, machine policy, VPN settings or remote-access settings, and does not determine the effective route or send traffic. See the [WinINet registry behavior](https://learn.microsoft.com/en-us/windows/desktop/WinInet/enabling-internet-functionality).
 
+### Check local Remote Desktop declarations (module 06)
+
+`emi scan --module 06 --confirm-local-rdp-policy --dry-run` previews two fixed local read-only Registry values. Remove `--dry-run` to report the machine policy and local declaration independently, including whether the two agree when both can be read. An absent or inaccessible setting is not reported as disabled. No listener, service, firewall, remote system or network connection is checked. This option can be combined with the separately approved current-user proxy option. See [Microsoft's documented settings](https://learn.microsoft.com/en-us/troubleshoot/windows-server/remote/remote-desktop-cannot-connect-remote-computer).
+
 ### Supplied inventory snapshots
 
 `emi inspect-supplied-inventory --module 06|08|09|14|29` (choose one module) accepts one JSON document on redirected stdin and returns the standard collection JSON on stdout. The importer accepts at most 64 KiB, 128 members, a supplied ISO-8601 capture timestamp within the past 24 hours, and only the documented exact categorical fields. It performs no host scan, elevation, daemon inspection, or log retrieval. Capture times and categories are caller assertions, not independently verified. The command returns 0 for an evaluated input (including partial coverage), or 2 for invalid or unavailable input. Generated opaque references are not exported.

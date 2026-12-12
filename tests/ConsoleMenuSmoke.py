@@ -546,6 +546,20 @@ def main():
                  [*proxy, "--confirm-current-user-proxy"]):
         assert subprocess.run([*command, *args, "--dry-run"], capture_output=True, timeout=10).returncode == 2
 
+    rdp = ["scan", "--module", "06", "--confirm-local-rdp-policy"]
+    rdp_preview = subprocess.run([*command, *rdp, "--confirm-current-user-proxy", "--dry-run"],
+                                 capture_output=True, text=True, timeout=10)
+    assert rdp_preview.returncode == 0, rdp_preview.stderr
+    both_network = json.loads(rdp_preview.stdout)
+    assert both_network["currentUserProxy"] == proxy_plan
+    assert both_network["localRdpPolicy"] == {"approved": True, "readOnly": True, "localOnly": True,
+                                              "maxRegistryValues": 2, "listenerChecks": False,
+                                              "networkRequests": False}
+    for arguments in ([*rdp, "--confirm-local-rdp-policy"],
+                      ["scan", "--module", "08", "--confirm-local-rdp-policy"],
+                      ["scan", "--profile", "full", "--confirm-local-rdp-policy"]):
+        assert subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, timeout=10).returncode == 2
+
     features = ["scan", "--module", "08", "--confirm-windows-features"]
     feature_plan = subprocess.run([*command, *features, "--dry-run"], capture_output=True, text=True, timeout=10)
     assert feature_plan.returncode == 0
