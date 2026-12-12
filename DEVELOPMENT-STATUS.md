@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| NET-06-LOCAL-TABLES-01 | Jarvis | 2026-12-12 18:52 | Module 06 local IP Helper provider and decoder, console, portable tests and docs | Passive IPv4/IPv6 TCP/UDP categories only; no addresses, ports, PID values or traffic |
 
 
 
