@@ -44,15 +44,16 @@ public static class ProjectInspection
 
     public static Batch Combine(IReadOnlyList<Batch> batches)
     {
+        if (batches.Count == 0) return new("CompletedWithinScope", []);
         if (batches.Count == 1) return batches[0];
         var files = new List<WindowsExplicitDataText.Selection>();
-        for (int i = 0; i < WindowsExplicitDataText.MaximumFiles; i++)
+        int longest = batches.Max(b => b.Files.Count);
+        for (int i = 0; i < longest; i++)
         {
             int before = files.Count;
             foreach (var batch in batches)
             {
                 if (i >= batch.Files.Count) continue;
-                if (files.Count == WindowsExplicitDataText.MaximumFiles) return new("PartialCoverage", files);
                 files.Add(batch.Files[i]);
             }
             if (files.Count == before) break;
