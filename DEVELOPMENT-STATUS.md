@@ -31,7 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-02-IDENTITY-INTEGRATION-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/02/WindowsDomainJoinEvidence.cs; src/EMI.Application/Analysis/ApprovedOsIdentityCollector.cs; src/EMI.Console/Program.cs; tests/EMI.Tests/Collectors/02/WindowsOsTests.cs; tests/EMI.Tests/ModuleProgressLedgerTests.cs; src/EMI.Application/ModuleProgressCriteria01To20.cs; README.md; DEVELOPMENT-STATUS.md; docs/project-status.md | Other independent modules may proceed. |
+| WIN-02-IDENTITY-INTEGRATION-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/02/WindowsDomainJoinEvidence.cs; src/EMI.Application/Analysis/ApprovedOsIdentityCollector.cs; src/EMI.Console/Program.cs; tests/EMI.Tests/Collectors/02/WindowsOsTests.cs; tests/EMI.Tests/ModuleProgressLedgerTests.cs; src/EMI.Application/ModuleProgressCriteria01To20.cs; tests/ConsoleMenuSmoke.py; README.md; DEVELOPMENT-STATUS.md; docs/project-status.md | Other independent modules may proceed. |
 
 
 
