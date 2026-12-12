@@ -29,6 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| MOD04-STORAGE-FRESHNESS-01 | ChatGPT | 2026-12-12 | src/EMI.Application/Analysis/StorageObservationAssessment.cs, tests/EMI.Tests/StorageObservationAssessmentTests.cs; shared: DEVELOPMENT-STATUS.md | Other modules may proceed. |
 
 
 
@@ -70,6 +71,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD04-STORAGE-FRESHNESS-01 | In progress | Separate stale capacity/free pairs from intrinsically invalid individual samples | Portable normalized storage only; no native access or new criterion credit. |
 | MOD03-DISPLAY-BOUND-01 | Implemented; CI pending | Distinguish over-budget supplied display and graphics evidence from missing evidence; preserve the independent valid source | Four regression assertions cover separate and simultaneous limits, exact boundary and absent inputs. Build/tests not run locally; 03.11 native acceptance remains open. |
 | MOD03-TPM-CAPABILITIES-01 | Verified (portable partial) | Separate supplied readiness and reported specification family, with independent denied and missing evidence | Criterion 03.11 slice; no physical TPM operation or acceptance claim. |
 | MOD03-DISK-COVERAGE-01 | Verified (portable partial) | Distinguish approved physical, virtual and unclassified disks and retain independent sensor evidence | Criterion 03.12 still requires representative hardware. Scope is supplied evidence only; no native access or host-wide counts. |
