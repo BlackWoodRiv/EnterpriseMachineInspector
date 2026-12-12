@@ -85,9 +85,10 @@ public static class StorageObservationAssessment
         var assessment = StorageCapacityHealth.Classify(capacity, free, warningPercent, criticalPercent);
         if (capacityState == StorageSampleFreshness.Invalid || freeState == StorageSampleFreshness.Invalid)
             assessment = new(StorageCapacityStatus.InvalidEvidence, null);
-        else if (assessment.Status != StorageCapacityStatus.InvalidEvidence &&
-            (capacityState == StorageSampleFreshness.Stale || freeState == StorageSampleFreshness.Stale))
-            assessment = new(StorageCapacityStatus.Unknown, null);
+        else if (capacityState == StorageSampleFreshness.Stale || freeState == StorageSampleFreshness.Stale)
+            // Individual impossible values remain invalid; stale values cannot establish a relationship.
+            assessment = new(capacity is <= 0 || free is < 0
+                ? StorageCapacityStatus.InvalidEvidence : StorageCapacityStatus.Unknown, null);
         var timing = StoragePairTiming.Unassessed;
         if (maximumPairSkew is TimeSpan limit &&
             capacityState == StorageSampleFreshness.Fresh && freeState == StorageSampleFreshness.Fresh)

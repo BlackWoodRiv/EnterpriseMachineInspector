@@ -68,6 +68,22 @@ internal static class StorageObservationAssessmentTests
         check(Freshness(capacity, free with { ObservedAtUtc = atBoundary }).Health is
             { Status: StorageCapacityStatus.Unknown, FreePercent: null },
             "A stale measurement cannot yield a health verdict even with a fresh companion");
+        check(Freshness(capacity, free with { Value = 1200L, ObservedAtUtc = atBoundary }) is
+            { Capacity: StorageSampleFreshness.Stale, Free: StorageSampleFreshness.Fresh,
+                Health.Status: StorageCapacityStatus.Unknown, Health.FreePercent: null },
+            "Stale capacity cannot establish an impossible relationship with fresh free space");
+        check(Freshness(capacity with { ObservedAtUtc = atBoundary }, free with { Value = 1200L }) is
+            { Capacity: StorageSampleFreshness.Fresh, Free: StorageSampleFreshness.Stale,
+                Health.Status: StorageCapacityStatus.Unknown, Health.FreePercent: null },
+            "Stale free space cannot establish an impossible relationship with fresh capacity");
+        check(Freshness(capacity with { Value = 0L }, free with { ObservedAtUtc = atBoundary }).Health.Status ==
+                StorageCapacityStatus.InvalidEvidence &&
+            Freshness(capacity with { ObservedAtUtc = atBoundary }, free with { Value = -1L }).Health.Status ==
+                StorageCapacityStatus.InvalidEvidence,
+            "Staleness never hides independently impossible capacity or free-space values");
+        check(Freshness(capacity with { ObservedAtUtc = atBoundary },
+            free with { Value = 1200L, ObservedAtUtc = atBoundary }).Health.Status == StorageCapacityStatus.InvalidEvidence,
+            "Fresh contradictory capacity and free space remain invalid");
         check(Freshness(capacity, free with { ObservedAtUtc = observedAt.AddMinutes(3) }) is
             { Free: StorageSampleFreshness.Invalid, Health.Status: StorageCapacityStatus.InvalidEvidence },
             "A sample from the future is invalid and not classified as fresh");
