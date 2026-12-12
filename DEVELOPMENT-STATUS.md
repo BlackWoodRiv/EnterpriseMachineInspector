@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| FS-19-PAIR | ChatGPT | 2026-12-12 | src/EMI.Application/Analysis/ApprovedStreamHash.cs, tests/EMI.Tests/Analysis/ApprovedStreamHashTests.cs, DEVELOPMENT-STATUS.md (own rows) | Independent tasks may proceed. |
 
 
 
@@ -524,6 +525,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD-H02 | Implemented (portable partial) | Project IIS topology, path presence and binding provenance without exposing names or paths | Portable caller-supplied topology only; approved inert fixture can verify separately, no effective config or active server access. |
 | MOD-H07 | Implemented (portable partial) | Count bounded synthetic W3C and JSONL log segments without retaining payloads | Portable synthetic parser slice for 16.5; no log discovery, filesystem reads, archived formats, real payloads, or APP-16K edits. |
 | WAVE-60H-PLAN | Verified (planning and documentation) | Create a 60-task module completion queue tied to the open rubric and refresh the README | Planning only, no task completion, elevation, live reads, or release claim; preserve prior ownership and nine Wave G gates. |
+| FS-19-PAIR | In progress | Bind approved stream pairs to the scoped identity collector and isolate invalid inputs. | No filesystem discovery. |
 | FS-19-STREAM | Partial | Produce SHA-256 evidence for pre-authorized seekable streams, verify version and size at both ends, enforce expiry and byte limits. | No path opening or new default read. Native binding and runtime verification remain open. |
 | WIN-18-UTC | Implemented (runtime verification pending) | Query retained Application counts for one explicit level across the preceding 30 UTC days. | Local aggregate only. No full retention claim. |
 | WIN-18E | Verified (portable partial) | Bound an injected Windows Event Log read by record budget, filter scope and cancellation | Injected synthetic cursor only; no native channel registration, data access, or full criterion credit. |
