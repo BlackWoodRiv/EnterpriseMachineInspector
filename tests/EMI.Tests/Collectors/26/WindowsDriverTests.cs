@@ -13,6 +13,30 @@ using SignedMetadata = EMI.Infrastructure.Windows.Collectors.WindowsDriverCollec
 
 internal static class WindowsDriverTests
 {
+    private static void CheckPresentPackages(Action<bool, string> check)
+    {
+        var category = Guid.NewGuid();
+        var at = DateTimeOffset.UnixEpoch;
+        var row = WindowsDriverCollector.DeviceFields(7, category, " Example ", "4.5.6.7", "12/9/2026", at);
+        check(row.All(x => x.Entity == "presentDriver:7" && x.ObservedAtUtc == at) &&
+            row.Select(x => x.Value).SequenceEqual(new object[] {
+                category.ToString("D"), "Observed", "Example", "4.5.6.7", "2026-12-09" }),
+            "The same device row carries its class and all three fixture package values.");
+        var other = WindowsDriverCollector.DeviceFields(8, category, "Other", null, "invalid", at);
+        check(other[0].Entity != row[0].Entity && other[1].Value is "Partial" && other[2].Value is "Other" &&
+            other.Skip(3).All(x => x.Value is null && x.ValueStatus == "Unresolved"),
+            "Two devices of one class cannot borrow each other's version or date.");
+        foreach (var reason in new[] { "NotAccessible", "MissingKey", "ReadFailed" })
+        {
+            var failed = WindowsDriverCollector.DeviceFields(9, category, "stale", "1.0", "1/1/2020", at, reason);
+            check(Equals(failed[1].Value, reason) && failed.Skip(2).All(x => x.Value is null),
+                "A failed device read discards stale fields and retains its reason.");
+        }
+        var absent = WindowsDriverCollector.DeviceFields(10, Guid.Empty, null, null, null, at);
+        check(absent[0].Value is null && absent[1].Value is "NoMetadata",
+            "Empty device metadata cannot establish package coverage.");
+    }
+
     private static async Task CheckScopedSignatureAsync(Action<bool, string> check)
     {
         var now = new DateTimeOffset(2026, 12, 10, 4, 0, 0, TimeSpan.Zero);
@@ -183,6 +207,7 @@ internal static class WindowsDriverTests
         var partialFields = WindowsDriverCollector.PackageFields(2, null, "1.2", null, DateTimeOffset.UnixEpoch);
         check(partialFields.Count(x => x.Value is not null) == 1 && partialFields[1].Value is "1.2",
             "A missing provider and date preserve independent version evidence.");
+        CheckPresentPackages(check);
         CheckApprovedDeviceReport(check);
         CheckApprovedDriverProvenance(check);
         await CheckScopedSignatureAsync(check);

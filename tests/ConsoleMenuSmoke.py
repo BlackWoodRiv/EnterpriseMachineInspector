@@ -397,7 +397,15 @@ def main():
     assert preview.returncode == 0
     scope = json.loads(preview.stdout)["driverPackages"]
     assert scope["maximumRows"] == 1024 and scope["readOnly"] and not scope["binaryReads"]
-    for invalid in (["scan", "--module", "02", packages[-1]], ["scan", "--profile", "full", packages[-1]],
+    attached = subprocess.run([*command, *packages, "--present-devices", "--dry-run"],
+                              capture_output=True, text=True, timeout=10)
+    assert attached.returncode == 0
+    device_scope = json.loads(attached.stdout)["driverPackages"]
+    assert device_scope["presentDevices"] and not device_scope["localClassRegistry"]
+    assert not device_scope["deviceIdentifiers"] and not scope["presentDevices"]
+    for invalid in (["scan", "--module", "26", "--present-devices"],
+                    [*packages, "--present-devices", "--present-devices"],
+                    ["scan", "--module", "02", packages[-1]], ["scan", "--profile", "full", packages[-1]],
                     [*packages, packages[-1]]):
         assert subprocess.run([*command, *invalid, "--dry-run"], capture_output=True, timeout=10).returncode == 2
 

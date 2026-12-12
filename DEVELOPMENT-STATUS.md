@@ -6,7 +6,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 CI passed. Module 03.10 CI passed. Module 04.6 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
 
-The [generated project status](docs/project-status.md) records **208/232 criteria (89.7%)**, **27/40 complete modules** and **24 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+The [generated project status](docs/project-status.md) records **209/232 criteria (90.1%)**, **27/40 complete modules** and **23 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
 - [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.
@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-26-PRESENT | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/26/WindowsDriverCollector.Installed.cs, src/EMI.Infrastructure.Windows/Collectors/26/WindowsDriverCollector.cs, tests/EMI.Tests/Collectors/26/WindowsDriverTests.cs, src/EMI.Console/Program.cs, tests/ConsoleMenuSmoke.py, src/EMI.Infrastructure.Windows/Collectors/26/WindowsDriverCollector.Present.cs, src/EMI.Application/ModuleProgressCriteria21To40.cs, README.md, docs/project-status.md, DEVELOPMENT-STATUS.md | Other modules outside shared paths may proceed. |
 
 
 
@@ -893,7 +892,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-37A | Verified (portable and Windows CI) | Add Windows edition SKU evidence via GetProductInfo without collecting product keys. | Local read API only |
 | WIN-37 | Partial | Add activation and approved vendor license evidence. | Local licensing APIs and policy |
 | WIN-26A | Verified (portable and Windows CI) | Read driver service names, types and states through the local SCM. | Local read APIs |
-| WIN-26-PRESENT | In progress | Bind package fields directly to present device software keys | Explicit module 26 scope. |
+| WIN-26-PRESENT | Implemented (runtime verification pending) | Bind package fields directly to present device software keys | Explicit module 26 scope. |
 | WIN-26-PACKAGES | Partial (CI pending) | Explicit local installed driver package metadata | Module 26 only, bounded read-only class records. |
 | WIN-26 | Partial | Add PnP device, INF package and binary metadata. | Local read APIs and scoped policy |
 | WIN-20A | Verified (portable and Windows CI) | Read names and states in the local Task Scheduler root and two fixed Windows folders. | Local Task Scheduler API |
@@ -1938,3 +1937,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-12 | MOD04-STORAGE-TIME-01 | Applied reference-time validation to both numeric and unavailable storage observations. Added three synthetic tests for future-denied, future-missing and exact reference boundary. | CI pending; no new native access or rubric credit. Reservation released. |
 | 2026-12-12 | FS-19-HASH-TIME | Compare supplied digest completion times as well as capture timestamps. Preserve independent coverage. | Four portable cases added including exact ten minutes and one tick beyond. Source reviewed, CI pending. No file reads or new rubric credit. Reservation released. |
 | 2026-12-12 | WIN-26-PACKAGES | Added scan --module 26 --confirm-driver-packages and dry-run preview. Read local class records separately from SCM with provider, version and declared date. | Console smoke syntax passed. Three field fixtures and CLI consent tests added, runtime pending. Class records may be stale. Device binding and Windows fixture agreement remain open. No rubric credit. Reservation released. |
+| 2026-12-12 | WIN-26-PRESENT | Module 26.3 binds provider, version and declared driver date to present device software keys. Added six fixture assertions and CLI scope cases. | Python smoke syntax and status generation passed. .NET execution and representative Windows comparison pending. Device identifiers and signer criteria remain open. Reservation released. |

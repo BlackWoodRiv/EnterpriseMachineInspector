@@ -136,3 +136,16 @@ Use `emi scan --module 02 --confirm-os-posture --dry-run` to preview the explici
 ### Approved Windows optional-feature inventory
 
 `emi scan --module 08 --confirm-windows-features --dry-run` previews an explicit local read. Removing dry-run collects bounded counts of enabled, disabled, absent and unknown optional-feature states via Win32_OptionalFeature.InstallState, independently of uninstall registrations. A denied or incomplete source does not become an empty inventory. The cap is 8192 rows with a two-minute approval window and the scanner's cooperative module deadline. No feature descriptions, installation, changes, remote queries or other software sources are requested. Windows runtime acceptance is separate.
+
+### Driver packages (module 26)
+
+Preview with `emi scan --module 26 --confirm-driver-packages --present-devices --dry-run`.
+Remove `--dry-run` to read local Windows software keys for present devices for up to two minutes
+and 1,024 rows. Each report-local ordinal groups a device class GUID with its provider, version
+and declared driver date. The date does not establish when the driver was installed.
+Ordinals can change across scans. Missing or denied metadata does not prove a driver is absent.
+No instance identifiers, binaries or signature checks are requested.
+
+Omit `--present-devices` to review class registry records which may include older installations.
+Omit both flags for the default service-only view. The optional switch requires explicit package
+approval and module 26 alone. Invalid combinations return exit code 2.

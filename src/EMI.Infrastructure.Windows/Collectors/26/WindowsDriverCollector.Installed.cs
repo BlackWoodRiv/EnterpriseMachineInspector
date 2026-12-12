@@ -14,21 +14,28 @@ public sealed partial class WindowsDriverCollector
     /// <summary>Enables local class metadata for two minutes after explicit module 26 approval.</summary>
     public WindowsDriverCollector(DateTimeOffset approvedAtUtc) : this() => packageApproval = approvedAtUtc;
 
-    private static void AddInstalled(List<Observation> rows, DateTimeOffset approved, CancellationToken token)
+    private void AddInstalled(List<Observation> rows, DateTimeOffset approved, CancellationToken token)
     {
         string status;
         int count = 0;
         try
         {
-            status = OperatingSystem.IsWindows() ? ReadClasses(rows, approved, token, ref count) : "NotSupported";
+            status = !OperatingSystem.IsWindows() ? "NotSupported" :
+                presentOnly ? ReadPresent(rows, approved, token, ref count) :
+                ReadClasses(rows, approved, token, ref count);
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException)
         {
             status = "NotAccessible";
         }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+        {
+            status = "NotSupported";
+        }
         catch (IOException) { status = "ReadFailed"; }
-        rows.Add(new("localDrivers:coverage", "installedPackageCoverage", status, InstalledSource, DateTimeOffset.UtcNow));
-        rows.Add(new("localDrivers:coverage", "installedPackageRows", count, InstalledSource, DateTimeOffset.UtcNow, "count"));
+        string source = presentOnly ? DeviceSource : InstalledSource;
+        rows.Add(new("localDrivers:coverage", "installedPackageCoverage", status, source, DateTimeOffset.UtcNow));
+        rows.Add(new("localDrivers:coverage", "installedPackageRows", count, source, DateTimeOffset.UtcNow, "count"));
     }
 
     [SupportedOSPlatform("windows")]

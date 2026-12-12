@@ -95,7 +95,9 @@ public sealed partial class WindowsDriverCollector : ICollector
         if (packageApproval is { } approved)
         {
             AddInstalled(observations, approved, cancellationToken);
-            coverage = "SCM services and separately scoped local driver class records. Class entries may be stale; no service binding, device identity or binary verification.";
+            coverage = presentOnly
+                ? "SCM services and software keys of present devices. Device ordinals are scan-local. No binary verification."
+                : "SCM services and separately scoped local driver class records. Class entries may be stale; no service binding, device identity or binary verification.";
         }
         if (signedDriverEvidence is not null)
             coverage += " Independently supplied signed-driver declaration evidence.";
