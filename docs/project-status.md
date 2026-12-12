@@ -1,8 +1,8 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [3ca0773b](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/3ca0773b2fb4b545373e51ac6138d7f30e093469).
+Evidence snapshot: **2026-12-12 UTC** at [5a9c7546](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/5a9c75468ee063961c834d2f86f3aba94827de80).
 
-**Implementation coverage: 203/232 criteria (87.5%).**
+**Implementation coverage: 204/232 criteria (87.9%).**
 Modules: 25 complete, 15 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
@@ -42,7 +42,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 16 | [Application logs](#module-16) | 7/8 (87%) | Partial | Portable fixtures |
 | 17 | [Certificates and PKI](#module-17) | 10/10 (100%) | Complete | Scoped Windows |
 | 18 | [Windows event logs](#module-18) | 4/5 (80%) | Partial | Scoped Windows |
-| 19 | [File system](#module-19) | 4/7 (57%) | Partial | Scoped Windows |
+| 19 | [File system](#module-19) | 5/7 (71%) | Partial | Scoped Windows |
 | 20 | [Scheduled tasks](#module-20) | 5/5 (100%) | Complete | Scoped Windows |
 | 21 | [Startup](#module-21) | 4/4 (100%) | Complete | Scoped Windows |
 | 22 | [Security posture](#module-22) | 1/4 (25%) | Partial | Scoped Windows |
@@ -295,7 +295,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (FS-19B): Read bounded batches of immediate metadata from verified Windows directory handles.
 - Delivered (FS-19C): Verify pinned parent-relative traversal, junction refusal and cumulative entry limits on disposable Windows fixtures.
 - Delivered (FS-19D): Classify bounded supplied byte-prefix evidence for specified benign file types without opening files.
-- Open: Wire trusted consent and declared root, type, time, depth and byte budgets to the operator workflow.
+- Delivered (WIN-19-PROJECT-CONSENT-01): Wire trusted consent and declared root, type, time, depth and byte budgets to the operator workflow.
 - Open: Report authorized ACL and file identity metadata without following out-of-scope paths.
 - Open: Verify approved hashing and changed-file races, bounded parsers, and missing or denied evidence handling.
 
