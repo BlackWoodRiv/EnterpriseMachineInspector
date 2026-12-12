@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-10 UTC** at [b4e23006](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/b4e23006127d09ac4e5dab37a38d9363757b6f81).
+Evidence snapshot: **2026-12-12 UTC** at [6ae2c7aa](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/6ae2c7aa3b8c31b00a8c7f02562ccfc1c138bc17).
 
-**Implementation coverage: 187/232 criteria (80.6%).**
-Modules: 16 complete, 24 partial, 0 not started, out of 40.
+**Implementation coverage: 188/232 criteria (81.0%).**
+Modules: 17 complete, 23 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -40,7 +40,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 14 | [Databases](#module-14) | 5/7 (71%) | Partial | Portable fixtures |
 | 15 | [Dependencies and packages](#module-15) | 5/6 (83%) | Partial | Portable fixtures |
 | 16 | [Application logs](#module-16) | 7/8 (87%) | Partial | Portable fixtures |
-| 17 | [Certificates and PKI](#module-17) | 9/10 (90%) | Partial | Scoped Windows |
+| 17 | [Certificates and PKI](#module-17) | 10/10 (100%) | Complete | Scoped Windows |
 | 18 | [Windows event logs](#module-18) | 4/5 (80%) | Partial | Scoped Windows |
 | 19 | [File system](#module-19) | 4/7 (57%) | Partial | Scoped Windows |
 | 20 | [Scheduled tasks](#module-20) | 4/5 (80%) | Partial | Scoped Windows |
@@ -273,7 +273,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-17F): Report the declared X.509 CA flag and optional path length without inferring trust.
 - Delivered (WIN-17I): Count observed, missing and unavailable public extension declarations in each sampled store.
 - Delivered (WIN-17J): Summarize the duration of public certificate validity intervals independently from current expiry and trust.
-- Open: Cover additional approved stores and preserve the same certificate's distinct store associations.
+- Delivered (WIN-17-W100-058): Cover additional approved stores and preserve the same certificate's distinct store associations.
 - Delivered (MOD-G55): Separate expiry from chain trust and preserve explicitly unchecked revocation coverage.
 - Delivered (APP-17C): Verify authorized local binding associations and offline behavior without private key access.
 
