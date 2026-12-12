@@ -54,6 +54,64 @@ internal static class WindowsFileTraversalTests
         check(result.Entries.Single(entry => entry.RelativePath == "junction").IsReparsePoint,
             "A skipped link remains visible as metadata");
 
+        var protectedOpened = new List<string>();
+        IEnumerable<FileTraversalEntry> ProtectedFixture(string path, int remaining, CancellationToken token)
+        {
+            protectedOpened.Add(path);
+            if (path.Length == 0)
+            {
+                yield return new("Private", true);
+                yield return new("Private-copy", true);
+                yield return new("Public", true);
+                yield return new("restricted.txt", false);
+            }
+            else if (path == "Private-copy")
+                yield return new("fixture.txt", false);
+            else if (path == "Public")
+            {
+                yield return new("Nested", true);
+                yield return new("Sibling", true);
+            }
+            else if (path == @"Public\Sibling")
+                yield return new("fixture.txt", false);
+            else
+                throw new InvalidOperationException("Protected directory must never be opened.");
+        }
+        var exclusions = new[] { "private", @"Public\Nested", "restricted.txt" };
+        var protectedResult = WindowsFileTraversal.Walk(ProtectedFixture, 3, 20, default,
+            protectedRelativePaths: exclusions);
+        check(protectedOpened.SequenceEqual(["", "Private-copy", "Public", @"Public\Sibling"]),
+            "Protected subtrees are excluded before descent while similarly named siblings remain independent");
+        check(protectedResult is { ProtectedEntries: 3, ExaminedEntries: 8, RejectedNames: 0 } &&
+            protectedResult.Entries.Count == 5,
+            "Protected entries consume budget but remain distinct from invalid names and retained evidence");
+        check(!protectedResult.Entries.Any(e => e.RelativePath.Equals("Private", StringComparison.OrdinalIgnoreCase) ||
+            e.RelativePath.StartsWith(@"Private\", StringComparison.OrdinalIgnoreCase) ||
+            e.RelativePath.Equals(@"Public\Nested", StringComparison.OrdinalIgnoreCase) ||
+            e.RelativePath.Equals("restricted.txt", StringComparison.OrdinalIgnoreCase)),
+            "No protected entry appears in retained observations");
+        protectedOpened.Clear();
+        var protectedCap = WindowsFileTraversal.Walk(ProtectedFixture, 3, 1, default,
+            protectedRelativePaths: exclusions);
+        check(protectedCap is { ProtectedEntries: 1, ExaminedEntries: 1, EntryLimitReached: true } &&
+            protectedCap.Entries.Count == 0 && protectedOpened.SequenceEqual([""]),
+            "Exclusions still consume the global candidate budget");
+        foreach (string invalid in new[] { "", @"..\Private", @"D:\Private", @"Public\\Nested", "Public/Nested" })
+        {
+            protectedOpened.Clear();
+            try
+            {
+                WindowsFileTraversal.Walk(ProtectedFixture, 3, 20, default,
+                    protectedRelativePaths: new[] { invalid });
+                check(false, "Invalid exclusion syntax must be rejected");
+            }
+            catch (ArgumentException error)
+            {
+                check(error.ParamName == "protectedRelativePaths" && protectedOpened.Count == 0,
+                    "Invalid exclusion syntax fails before provider access");
+            }
+        }
+
         int moves = 0;
         IEnumerable<FileTraversalEntry> CountMoves(string _, int __, CancellationToken ___)
         {
