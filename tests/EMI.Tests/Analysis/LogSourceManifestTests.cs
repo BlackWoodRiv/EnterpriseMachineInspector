@@ -164,6 +164,12 @@ internal static class LogSourceManifestTests
             return new([
                 new("synthetic.log", FileAttributes.Normal),
                 new("synthetic.log.1.gz", FileAttributes.Archive),
+                new("synthetic.log.2.zip", FileAttributes.Archive),
+                new("synthetic.log20261212", FileAttributes.Normal),
+                new("synthetic.log.2024-02-29.gz", FileAttributes.Archive),
+                new("synthetic.log.2026-02-29.gz", FileAttributes.Archive),
+                new("synthetic.log.2026-12-12.tmp", FileAttributes.Normal),
+                new("synthetic.log.zip", FileAttributes.Archive),
                 new("skip.log", FileAttributes.ReparsePoint),
                 new("child.log", FileAttributes.Directory),
                 new("not-a-log.txt", FileAttributes.Normal)
@@ -174,7 +180,10 @@ internal static class LogSourceManifestTests
         var result = await collector.CollectAsync(default);
         check(result.Status == RunStatus.Success && calls == 1 &&
             result.Observations.Any(r => r is { Field: "frameworkCandidateCount", Value: 1 }) &&
-            result.Observations.Any(r => r is { Field: "rolledCandidateCount", Value: 1 }) &&
+            result.Observations.Any(r => r is { Field: "rolledCandidateCount", Value: 5 }) &&
+            result.Observations.Any(r => r is { Field: "datedRolloverNameCount", Value: 2 }) &&
+            result.Observations.Any(r => r is { Field: "numberedRolloverNameCount", Value: 2 }) &&
+            result.Observations.Any(r => r is { Field: "compressedRolloverNameCount", Value: 4 }) &&
             result.Observations.Any(r => r is { Field: "excludedEntryCount", Value: 2 }),
             "Directory metadata classifies lexical candidates and excludes directories and reparse points");
         check(!JsonSerializer.Serialize(result).Contains("synthetic.log", StringComparison.OrdinalIgnoreCase),

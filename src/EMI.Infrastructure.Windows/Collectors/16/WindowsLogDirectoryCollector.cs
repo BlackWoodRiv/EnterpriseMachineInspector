@@ -1,3 +1,4 @@
+using System.Globalization;
 using EMI.Abstractions;
 using EMI.Domain;
 using EMI.Infrastructure.Windows.Security;
@@ -74,6 +75,7 @@ public sealed class WindowsLogDirectoryCollector : ICollector
             return Task.FromResult(new Collection(RunStatus.Partial, Summary, [], "LogDirectoryBudgetExceeded"));
 
         int observed = 0, configured = 0, framework = 0, rolled = 0, excluded = 0;
+        int dated = 0, numbered = 0, compressed = 0;
         var seen = new HashSet<string>(StringComparer.Ordinal);
         bool invalid = false;
         foreach (var item in listing.Entries)
@@ -86,7 +88,14 @@ public sealed class WindowsLogDirectoryCollector : ICollector
             if ((item.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint | FileAttributes.Device)) != 0)
             { excluded++; continue; }
 
-            if (IsRolledName(item.Name)) rolled++;
+            var (pattern, compression) = ClassifyRolledName(item.Name);
+            if (pattern != RollPattern.None)
+            {
+                rolled++;
+                if (pattern == RollPattern.Date) dated++;
+                if (pattern == RollPattern.Number) numbered++;
+                if (compression) compressed++;
+            }
             else if (item.Name.EndsWith(".log", StringComparison.OrdinalIgnoreCase))
             {
                 if (kind == ApplicationLogSourceKind.Configured) configured++;
@@ -110,6 +119,9 @@ public sealed class WindowsLogDirectoryCollector : ICollector
         Add("configuredCandidateCount", configured);
         Add("frameworkCandidateCount", framework);
         Add("rolledCandidateCount", rolled);
+        Add("datedRolloverNameCount", dated);
+        Add("numberedRolloverNameCount", numbered);
+        Add("compressedRolloverNameCount", compressed);
         return Task.FromResult(new Collection(partial ? RunStatus.Partial : RunStatus.Success, Summary, rows.AsReadOnly()));
 
         void Add(string field, object value, string evidence = "Inferred") =>
@@ -118,15 +130,32 @@ public sealed class WindowsLogDirectoryCollector : ICollector
                 Classification: DataClassification.Restricted));
     }
 
-    private static bool IsRolledName(string name)
+    private enum RollPattern { None, Date, Number, CompressionOnly }
+
+    private static (RollPattern Pattern, bool Compressed) ClassifyRolledName(string name)
     {
-        int marker = name.LastIndexOf(".log.", StringComparison.OrdinalIgnoreCase);
-        if (marker <= 0) return false;
-        string suffix = name[(marker + 5)..];
-        if (suffix.Equals("gz", StringComparison.OrdinalIgnoreCase) || suffix.Equals("zip", StringComparison.OrdinalIgnoreCase))
-            return true;
-        if (suffix.EndsWith(".gz", StringComparison.OrdinalIgnoreCase)) suffix = suffix[..^3];
-        return suffix.Length is > 0 and <= 16 && suffix.All(char.IsAsciiDigit);
+        int marker = name.LastIndexOf(".log", StringComparison.OrdinalIgnoreCase);
+        if (marker <= 0) return default;
+        ReadOnlySpan<char> tail = name.AsSpan(marker + 4);
+        if (tail.Equals(".gz", StringComparison.OrdinalIgnoreCase) || tail.Equals(".zip", StringComparison.OrdinalIgnoreCase))
+            return (RollPattern.CompressionOnly, true);
+        bool gzip = tail.EndsWith(".gz", StringComparison.OrdinalIgnoreCase);
+        bool compressed = gzip || tail.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+        if (compressed) tail = tail[..^(gzip ? 3 : 4)];
+        bool separated = !tail.IsEmpty && tail[0] == '.';
+        if (separated) tail = tail[1..];
+        if ((tail.Length == 8 && DateOnly.TryParseExact(tail, "yyyyMMdd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out _)) ||
+            (tail.Length == 10 && DateOnly.TryParseExact(tail, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out _)))
+            return (RollPattern.Date, compressed);
+        if (separated && tail.Length is > 0 and <= 16)
+        {
+            foreach (char digit in tail)
+                if (!char.IsAsciiDigit(digit)) return default;
+            return (RollPattern.Number, compressed);
+        }
+        return default;
     }
 
     private static WindowsDirectoryListing Read(string path, CancellationToken token)
