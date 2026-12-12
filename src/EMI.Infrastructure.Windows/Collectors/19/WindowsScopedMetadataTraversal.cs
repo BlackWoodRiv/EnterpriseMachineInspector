@@ -67,7 +67,7 @@ internal sealed class WindowsScopedMetadataTraversal
         {
             // Path components forbid pipes. A digest binds the exact frozen policy
             // to consent without inflating the resource identifier with its paths.
-            var encoded = System.Text.Encoding.UTF8.GetBytes(string.Join('|', exclusions));
+            var encoded = new System.Text.UTF8Encoding(false, true).GetBytes(string.Join('|', exclusions));
             resource += "|exclude=" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(encoded));
         }
         return (canonicalRoot, new(new(scanId, "19", ScopedOperation.FileMetadata, resource),
