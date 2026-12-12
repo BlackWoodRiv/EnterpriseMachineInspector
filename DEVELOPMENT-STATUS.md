@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
+| WIN-19-HASH-PAIR-01 | Jarvis | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/19/WindowsApprovedFileHash.cs, src/EMI.Console/ScopedFileIdentityScan.cs, tests/EMI.Tests/Analysis/ScopedFileHashTests.cs; shared: CLI Program.cs, ConsoleMenuSmoke.py, ledger 01–20, ModuleProgressLedgerTests.cs, docs/project-status.md, README.md, DEVELOPMENT-STATUS.md | Other modules may proceed outside shared paths. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-19-HASH-PAIR-01 | In progress | Explicit exact-file hash comparison and independent bounded parser outcome with pinned handles and change detection | Windows acceptance separate. |
 | FIX-LEDGER-RECENT-01 | Implemented (CI rerun pending) | Align stale 18, 27 and 29 expectations with exact evidence keys and add 19/22/26 implementation versus platform-grade assertions | Build passed and old WinRM assertion failed on hosted portable run 48996661097. No criterion change; rerun pending. |
 | WIN-19-IDENTITY-CLI-01 | Implemented (criterion 19.6; CI pending) | Operator CLI exact-file pair selection, preview and expiring metadata-only consent for existing pinned identity/ACL native provider | Existing synthetic provider tests plus CLI preview and five denial cases. Native Windows and local SDK execution unrun. Criterion 19.7 remains open. |
 | FIX-08-PORTABLE-BUILD-01 | Implemented (CI rerun pending) | Correct nullable marker-list flow and reject declared/enumerated count mismatch | Hosted build 48996429204 failed with CS8602 at lines 131/136. Explicit non-null enumeration guard plus null-input regression; no new rubric credit. |
