@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [366dc384](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/366dc384b5c68afed1cb1757e302c5d3722f42d6).
+Evidence snapshot: **2026-12-12 UTC** at [3ca0773b](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/3ca0773b2fb4b545373e51ac6138d7f30e093469).
 
-**Implementation coverage: 202/232 criteria (87.1%).**
-Modules: 24 complete, 16 partial, 0 not started, out of 40.
+**Implementation coverage: 203/232 criteria (87.5%).**
+Modules: 25 complete, 15 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -51,7 +51,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 25 | [NTFS permissions](#module-25) | 4/4 (100%) | Complete | Scoped Windows |
 | 26 | [Drivers](#module-26) | 1/4 (25%) | Partial | Scoped Windows |
 | 27 | [Remote access](#module-27) | 3/4 (75%) | Partial | Scoped Windows |
-| 28 | [Virtualization](#module-28) | 3/4 (75%) | Partial | Scoped Windows |
+| 28 | [Virtualization](#module-28) | 4/4 (100%) | Complete | Scoped Windows |
 | 29 | [Containers](#module-29) | 1/4 (25%) | Partial | Not verified |
 | 30 | [Backup](#module-30) | 4/4 (100%) | Complete | Scoped Windows |
 | 31 | [Environment](#module-31) | 7/7 (100%) | Complete | Scoped Windows |
@@ -378,7 +378,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 - Delivered (WIN-28A): Report Windows-visible processor virtualization capability flags
 - Delivered (WIN-28B): Record observed x86 or x64 CPUID hypervisor-presence evidence
-- Open: Inventory approved Hyper-V VM state, CPU and RAM plus virtual disk and network associations
+- Delivered (WIN-28-HYPERV-01): Inventory approved Hyper-V VM state, CPU and RAM plus virtual disk and network associations
 - Delivered (WIN-28-WSL-REGISTRATION-01): Report WSL distribution metadata within the approved scope without starting guests
 
 ### Module 29
