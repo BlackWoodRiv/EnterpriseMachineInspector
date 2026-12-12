@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| PKG04-CONTAINER-TOPOLOGY-01 | Dot | 2026-12-12 | ScopedContainerInventoryCollector.cs, SuppliedInventoryImport.cs, ConsoleMenuSmoke.py; preserve existing importer and native paths. | Supply only aggregate mount and binding counts, without endpoint, host or path data. |
 
 
 
