@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-19-IDENTITY-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/19/WindowsApprovedFileIdentity.cs, src/EMI.Infrastructure.Windows/Security/WindowsDirectoryBoundary.Identity.cs, tests/EMI.Tests/Collectors/19/WindowsScopedMetadataTraversalTests.cs; shared: DEVELOPMENT-STATUS.md | Other modules may proceed. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-19-IDENTITY-01 | In progress | Criterion 19.6: bounded exact-file handle identity and ACL shape metadata, independent consent and coverage | No file contents, ACL principals, effective access, or raw identifiers. |
 | WIN-19-PROJECT-SMOKE-01 | Implemented; CI pending | Update console PTY and scoped dry-run smoke coverage for explicit picker confirmation, declined picker, and structured metadata/content budget preview; assert reduced and rejected limits | Prior run 48983882885: build passed (0 warnings/errors), 4983 assertions passed, Windows smoke passed; portable console smoke failed on old picker prompt. Re-run via new push; no implementation criteria added. |
 | WIN-19-PROJECT-CONSENT-01 | Implemented (criterion 19.5; CI pending) | Separate exact project metadata approvals with frozen root/type/depth/time/item limits, bounded picker with explicit consent and dry-run budget preview; completes WIN-19-CONTENT-CONSENT-01 and WIN-19-BUDGET-01 | Seven synthetic assertions added; project discovery remains metadata-only, no automatic content approval. Separate per-project default caps; reduced root limits cannot be combined with independent project traversal. Deadlines cooperative; native acceptance separate. |
 | WIN-19-BUDGET-01 | Implemented (partial criterion 19.5; CI pending) | Operator reductions to metadata per-root entries, depth and cooperative elapsed-time limits; exact metadata scope binds type/depth/time and cumulative items, approvals frozen before traversal; exact-file content has a cooperative 30-second deadline in addition to prior byte allowance | Six synthetic assertions added. Custom metadata limits cannot be combined with independent project discovery. Remaining work: unify project-discovery authorization and operator budget preview; no expansion of content access. Local SDK unavailable; Windows acceptance separate. |
