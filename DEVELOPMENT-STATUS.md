@@ -29,6 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| MOD15-SBOM-VERIFY-02 | ChatGPT | 2026-12-12 | tools/verify_candidate_evidence.py; tests/test_verify_candidate_evidence.py; tests/test_compare_candidate_components.py; docs/component-evidence.md; shared ledger | Canonical v2 validation and existing candidate comparison integration; no release workflow edits or external resolution. |
 
 
 
@@ -848,6 +849,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | FS-19C | Verified (Windows CI) | Walk directory metadata beneath a pinned root via parent-relative handle opens and a shared traversal budget. | FS-19A, FS-19B and disposable Windows fixtures |
 | FS-19E | Verified (portable fixtures) | Require matching scan consent for an exact root, depth and entry budget before opening a metadata traversal scope. | CORE-02E, FS-19C and synthetic authorization fixtures |
 | FS-19F | Verified (Windows CI) | Verify that scan consent gates native metadata traversal on Windows and that spent approvals cannot reopen a scope. | FS-19E and the dedicated Windows boundary fixture |
+| MOD15-SBOM-VERIFY-02 | In progress | Integrate version-2 license evidence into candidate verifier and comparator; reject contradictory coverage and noncanonical fields | Portable tests; pinned official schema approval separate. |
 | MOD15-SBOM-LICENSE-01 | Implemented; CI pending | CycloneDX 1.6 candidate projection accepts version-2 normalized NuGet license declarations and explicit relationship provenance; v1 unchanged | [Release tools CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48968841905) pending. Full schema conformance, product integration, source relationships and complete SPDX coverage remain open. |
 | MOD26-PACKAGE-BOUND-01 | Verified (hosted portable, Windows smoke, report review and browser) | Normalize bounded supplied driver package evidence matching and preserve conflicting or oversized coverage | [Exact CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48968263170) passed; no native PnP, package or signer collection claim. |
 | FS-19J | Verified (hosted portable, Windows smoke, report review and browser) | Preserve already observed metadata through bounded provider enumeration failures and deadline checks | [Exact commit checks](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/582d8225493ea1ba9a3e0b78dbb6bac3ac9c1697/checks) passed; no native acceptance claim. |
