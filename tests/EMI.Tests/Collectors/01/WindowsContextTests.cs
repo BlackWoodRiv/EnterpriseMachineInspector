@@ -330,6 +330,31 @@ internal static class WindowsContextTests
             ExecutionCapabilitySummary.Create(true).LocalCapabilities.All(item => item.State == LocalCapabilityState.Unknown),
             "Duplicate or missing evidence cannot invent availability or permission denial");
 
+        var expanded = observed with
+        {
+            Observations = [.. observed.Observations, .. Enumerable.Range(1, 256).SelectMany(i => new Observation[]
+            {
+                new($"execution:tokenPrivilege:{i}", "privilegeName", "SeFixturePrivilege", "Fixture", time),
+                new($"execution:tokenPrivilege:{i}", "privilegeEnabled", false, "Fixture", time)
+            })]
+        };
+        check(ExecutionCapabilitySummary.Create(true, expanded).LocalCapabilities.SequenceEqual(summary.LocalCapabilities),
+            "Bounded privilege observations must not suppress independent fixed capability probes");
+        var large = expanded with
+        {
+            Observations = [.. expanded.Observations, .. Enumerable.Repeat(
+                new Observation("fixture", "extra", null, "Fixture", time), 1024)]
+        };
+        check(ExecutionCapabilitySummary.Create(true, large).LocalCapabilities.All(item => item.State == LocalCapabilityState.Unknown),
+            "An oversized context still fails closed");
+        var expandedDuplicate = expanded with
+        {
+            Observations = [.. expanded.Observations, .. observed.Observations.Where(item => item.Field == "registryRead")]
+        };
+        check(ExecutionCapabilitySummary.Create(true, expandedDuplicate).LocalCapabilities[0].State == LocalCapabilityState.Unknown &&
+            ExecutionCapabilitySummary.Create(true, expandedDuplicate).LocalCapabilities[2].State == LocalCapabilityState.Available,
+            "Duplicate capability evidence remains ambiguous even with a large valid privilege inventory");
+
         var unsupported = new WindowsExecutionContextCollector(() => null);
         check((await unsupported.CollectAsync(default)).Status == RunStatus.NotSupported &&
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "01") is WindowsExecutionContextCollector,

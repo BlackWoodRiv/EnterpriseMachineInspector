@@ -10,6 +10,8 @@ public sealed record ExecutionCapabilitySummary(
     bool PlatformSupported, IReadOnlyList<LocalCapabilityResult> LocalCapabilities,
     bool ScopedFileMetadataRequiresConsent)
 {
+    // Includes the bounded privilege inventory (up to 515 rows), local context and probes.
+    private const int MaximumObservations = 1024;
     private static readonly string[] KnownCapabilities = ["registryRead", "serviceEnumeration", "machineRootStoreRead"];
 
     /// <summary>
@@ -22,7 +24,11 @@ public sealed record ExecutionCapabilitySummary(
             return new(false, Array.AsReadOnly(KnownCapabilities.Select(id =>
                 new LocalCapabilityResult(id, LocalCapabilityState.PlatformUnavailable)).ToArray()), true);
 
-        var validEvidence = evidence is { Observations.Count: <= 64 } ? evidence.Observations : [];
+        var validEvidence = evidence is { Observations.Count: <= MaximumObservations }
+            ? evidence.Observations.Take(MaximumObservations + 1).ToArray() : [];
+        if (validEvidence.Length > MaximumObservations ||
+            (evidence is not null && validEvidence.Length != evidence.Observations.Count))
+            validEvidence = [];
         var probes = validEvidence.Where(item => item is { Entity: "capability" } &&
             KnownCapabilities.Contains(item.Field, StringComparer.Ordinal)).ToLookup(item => item.Field, StringComparer.Ordinal);
         return new(true, Array.AsReadOnly(KnownCapabilities.Select(id =>
