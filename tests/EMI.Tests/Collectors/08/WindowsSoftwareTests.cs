@@ -306,6 +306,14 @@ internal static class WindowsSoftwareTests
                     o.ValueStatus == status && object.Equals(o.Value, expectedCount)),
                 "AppX preserves ordinary evidence and distinguishes coverage from observed zero");
         }
+        var featureBaseline = new ApprovedWindowsFeatureCollector(baseline, now, now.AddMinutes(2), clock, _ => [1]);
+        var combined = new ApprovedAppxPackageCollector(featureBaseline, now, clock,
+            _ => Task.FromResult(ApprovedAppxPackageCollector.ParseResult("AccessDenied")));
+        var combinedRows = (await combined.CollectAsync(default)).Observations;
+        check(combinedRows.Count(o => o.Field == "sameDisplayLabelCrossViewCandidateGroups") == 1 &&
+            combinedRows.Any(o => o is { Field: "enabledFeatureCount", Value: 1 }) &&
+            combinedRows.Any(o => o is { Field: "registeredPackageCount", ValueStatus: "NotAccessible" }),
+            "The same scan preserves registry and feature evidence even when AppX is denied");
         int reads = 0;
         var refused = new ApprovedAppxPackageCollector(baseline, now.AddMinutes(-2), clock, _ =>
         {

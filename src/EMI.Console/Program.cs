@@ -487,13 +487,13 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     if (confirmPortableMarkers || portableMarkerRoot is not null || portableMarkers.Count > 0)
     {
         if (!confirmPortableMarkers || portableMarkerRoot is null || modules is not ["08"] ||
-            profile is not null || confirmAppxCurrentUser || confirmWindowsFeatures)
+            profile is not null)
             return InvalidArguments();
         try { _ = ScopedPortableSoftwareScan.Validate(Guid.NewGuid(), portableMarkerRoot, portableMarkers); }
         catch (ArgumentException) { return InvalidArguments(); }
     }
     if ((confirmWindowsFeatures || confirmAppxCurrentUser) &&
-        (modules is not ["08"] || profile is not null || confirmWindowsFeatures && confirmAppxCurrentUser))
+        (modules is not ["08"] || profile is not null))
         return InvalidArguments();
 
     if ((confirmWslMetadata || confirmHyperVMetadata) && (modules is not ["28"] || profile is not null ||
@@ -714,32 +714,18 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                     roleMembership = false }
             }, ReportWriter.Json));
         }
-        else if (confirmPortableMarkers)
+        else if (confirmPortableMarkers || confirmAppxCurrentUser || confirmWindowsFeatures)
         {
             Console.WriteLine(JsonSerializer.Serialize(new
             {
                 modules = availability,
-                portableAppMarkers = new { approved = true, count = portableMarkers.Count,
+                portableAppMarkers = confirmPortableMarkers ? new { approved = true, count = portableMarkers.Count,
                     maximumMarkers = WindowsPortableMarkerProvider.MaximumMarkers, attributesOnly = true,
-                    enumeration = false, readsContent = false }
-            }, ReportWriter.Json));
-        }
-        else if (confirmAppxCurrentUser)
-        {
-            Console.WriteLine(JsonSerializer.Serialize(new
-            {
-                modules = availability,
-                appxPackages = new { approved = true, readOnly = true, currentUserOnly = true,
+                    enumeration = false, readsContent = false } : null,
+                appxPackages = confirmAppxCurrentUser ? new { approved = true, readOnly = true, currentUserOnly = true,
                     maximumPackages = ApprovedAppxPackageCollector.MaximumPackages,
-                    maximumSeconds = ApprovedAppxPackageCollector.MaximumSeconds }
-            }, ReportWriter.Json));
-        }
-        else if (confirmWindowsFeatures)
-        {
-            Console.WriteLine(JsonSerializer.Serialize(new
-            {
-                modules = availability,
-                windowsFeatures = new { approved = true, maximumRows = 8192, readOnly = true }
+                    maximumSeconds = ApprovedAppxPackageCollector.MaximumSeconds } : null,
+                windowsFeatures = confirmWindowsFeatures ? new { approved = true, maximumRows = 8192, readOnly = true } : null
             }, ReportWriter.Json));
         }
         else if (confirmOsIdentity || confirmOsPosture)
@@ -824,14 +810,17 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             registry = new CollectorRegistry([new ApprovedPlatformPostureCollector(DateTimeOffset.UtcNow)]);
         if (confirmWinRmMetadata)
             registry = new CollectorRegistry([new ApprovedWinRmCollector(DateTimeOffset.UtcNow)]);
-        if (confirmPortableMarkers)
-            registry = new CollectorRegistry([ScopedPortableSoftwareScan.Create(portableMarkerRoot!, portableMarkers, TimeProvider.System)]);
-        if (confirmAppxCurrentUser)
-            registry = new CollectorRegistry([new ApprovedAppxPackageCollector(DateTimeOffset.UtcNow)]);
-        if (confirmWindowsFeatures)
+        if (confirmPortableMarkers || confirmAppxCurrentUser || confirmWindowsFeatures)
         {
             var approvedAt = DateTimeOffset.UtcNow;
-            registry = new CollectorRegistry([new ApprovedWindowsFeatureCollector(approvedAt, approvedAt.AddMinutes(2))]);
+            EMI.Abstractions.ICollector software =
+                confirmWindowsFeatures ? new ApprovedWindowsFeatureCollector(approvedAt, approvedAt.AddMinutes(2)) :
+                new WindowsSoftwareCollector();
+            if (confirmAppxCurrentUser)
+                software = new ApprovedAppxPackageCollector(software, approvedAt);
+            if (confirmPortableMarkers)
+                software = ScopedPortableSoftwareScan.Create(software, portableMarkerRoot!, portableMarkers, TimeProvider.System);
+            registry = new CollectorRegistry([software]);
         }
         if (confirmOsIdentity)
         {

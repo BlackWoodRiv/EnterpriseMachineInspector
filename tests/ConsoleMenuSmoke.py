@@ -553,8 +553,7 @@ def main():
     assert appx_scope["maximumPackages"] == 8192 and appx_scope["maximumSeconds"] == 15
     for arguments in (["scan", "--module", "02", "--confirm-appx-current-user"],
                       ["scan", "--profile", "full", "--confirm-appx-current-user"],
-                      [*appx_current_user, "--confirm-appx-current-user"],
-                      [*appx_current_user, "--confirm-windows-features"]):
+                      [*appx_current_user, "--confirm-appx-current-user"]):
         refused = subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, timeout=10)
         assert refused.returncode == 2
 
@@ -569,10 +568,19 @@ def main():
     assert "Portable" not in portable_preview.stdout and "one.exe" not in portable_preview.stdout
     for extra in (["--portable-app-marker", r"nested\bad.exe"], ["--portable-app-marker", "ONE.EXE"],
                   ["--portable-app-marker", "notes.txt"], ["--portable-app-marker", "bad.exe:stream"],
-                  ["--confirm-appx-current-user"]):
+                  ["--confirm-portable-app-markers"]):
         rejected = subprocess.run([*command, *portable_markers, "--confirm-portable-app-markers", *extra,
                                    "--dry-run"], capture_output=True, timeout=10)
         assert rejected.returncode == 2
+    combined = subprocess.run([*command, *portable_markers, "--confirm-portable-app-markers",
+                               "--confirm-appx-current-user", "--confirm-windows-features", "--dry-run"],
+                              text=True, capture_output=True, timeout=10)
+    assert combined.returncode == 0, combined.stderr
+    combined_plan = json.loads(combined.stdout)
+    assert len(combined_plan["modules"]) == 1
+    assert combined_plan["portableAppMarkers"] == portable_scope
+    assert combined_plan["appxPackages"] == appx_scope
+    assert combined_plan["windowsFeatures"] == json.loads(feature_plan.stdout)["windowsFeatures"]
     no_marker_consent = subprocess.run([*command, *portable_markers, "--dry-run"], capture_output=True, timeout=10)
     assert no_marker_consent.returncode == 2
 

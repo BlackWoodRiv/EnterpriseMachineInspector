@@ -16,7 +16,7 @@ internal static class ScopedPortableSoftwareScan
         return requests;
     }
 
-    internal static ICollector Create(string root, IReadOnlyList<string> markers, TimeProvider clock)
+    internal static ICollector Create(ICollector baseline, string root, IReadOnlyList<string> markers, TimeProvider clock)
     {
         var scope = Guid.NewGuid();
         var snapshot = Guid.NewGuid();
@@ -48,7 +48,7 @@ internal static class ScopedPortableSoftwareScan
             return ValueTask.FromResult(new SuppliedSoftwareInventoryInputs(PortableMarkerBatch:
                 new(scope, snapshot, clock.GetUtcNow(), results.AsReadOnly())));
         }, clock);
-        return new CombinedCollector(new WindowsSoftwareCollector(), scoped);
+        return new CombinedCollector(baseline, scoped);
     }
 
     private sealed class CombinedCollector(ICollector baseline, ICollector portable) : ICollector

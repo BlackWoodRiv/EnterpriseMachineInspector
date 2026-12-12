@@ -38,8 +38,8 @@ public sealed class ApprovedAppxPackageCollector : ICollector
     private readonly TimeProvider clock;
     private readonly Func<CancellationToken, Task<Result>> read;
 
-    public ApprovedAppxPackageCollector(DateTimeOffset approvedAt)
-        : this(new WindowsSoftwareCollector(), approvedAt, TimeProvider.System, ReadLocalAsync) { }
+    public ApprovedAppxPackageCollector(ICollector baseline, DateTimeOffset approvedAt)
+        : this(baseline, approvedAt, TimeProvider.System, ReadLocalAsync) { }
 
     internal ApprovedAppxPackageCollector(ICollector baseline, DateTimeOffset approvedAt,
         TimeProvider clock, Func<CancellationToken, Task<Result>> read)
