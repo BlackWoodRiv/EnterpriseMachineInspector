@@ -342,7 +342,7 @@ static void CheckReportValidation(DirectoryInfo directory)
     Expect("UnsupportedSchema");
     File.WriteAllText(manifestPath, "{ malformed");
     Expect("InvalidManifest");
-    File.WriteAllText(manifestPath, new string(' ', 17 * 1024));
+    File.WriteAllText(manifestPath, new string(' ', 16 * 1024 * 1024 + 1));
     Expect("InvalidReportFile");
     File.WriteAllText(manifestPath, originalManifest);
 
