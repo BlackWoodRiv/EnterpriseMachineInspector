@@ -10,4 +10,5 @@ public static class ExplicitTextSelectionLimits
     public const int MaximumProjectEntriesPerFolder = 20_000;
     public const int MaximumProjectReportFiles = MaximumProjectFolders * MaximumProjectEntriesPerFolder;
     public const int MaximumFileBytes = 100 * 1024;
+    public const int MaximumProjectFileBytes = 100 * 1024 * 1024;
 }
