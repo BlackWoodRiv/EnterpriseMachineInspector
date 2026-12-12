@@ -78,12 +78,74 @@ internal static class WindowsVolumeTests
             "Native layout evidence integrates independently of existing drive-letter coverage");
     }
 
+    private static void CheckNativeStorageBacking(Action<bool, string> check)
+    {
+        var now = DateTimeOffset.UtcNow;
+        const string disk = "MSFT_Disk.ObjectId=\"fixture-disk\"";
+        const string virt = "MSFT_VirtualDisk.ObjectId=\"fixture-virtual\"";
+        const string p1 = "MSFT_PhysicalDisk.ObjectId=\"fixture-physical-one\"";
+        const string p2 = "MSFT_PhysicalDisk.ObjectId=\"fixture-physical-two\"";
+        check(WindowsStorageBacking.Key(@"\\HOST\root\Microsoft\Windows\Storage:" + disk, "MSFT_Disk", "HOST") == disk &&
+            WindowsStorageBacking.Key(@"\\OTHER\root\Microsoft\Windows\Storage:" + disk, "MSFT_Disk", "HOST") is null &&
+            WindowsStorageBacking.Key(p1, "MSFT_Disk", "HOST") is null,
+            "Reference keys accept only the expected class and local namespace");
+        var disks = new WindowsCpuDimmInventory.Sample<WindowsStorageLayout.Disk>("Observed",
+            [new(0, 1000, 2, disk, "shared-id", 8, 16)]);
+        var physical = new WindowsCpuDimmInventory.Sample<WindowsStorageBacking.Physical>("Observed",
+            [new(p1, "physical-one", 8, 2000, 17), new(p2, "physical-two", 8, 2000, 17)]);
+        var dLinks = new WindowsCpuDimmInventory.Sample<WindowsStorageBacking.Link>("Observed", [new(virt, disk)]);
+        var pLinks = new WindowsCpuDimmInventory.Sample<WindowsStorageBacking.Link>("Observed", [new(virt, p1), new(virt, p2)]);
+        IReadOnlyList<Observation> Project(WindowsCpuDimmInventory.Sample<WindowsStorageLayout.Disk> d,
+            WindowsCpuDimmInventory.Sample<WindowsStorageBacking.Physical> p,
+            WindowsCpuDimmInventory.Sample<WindowsStorageBacking.Link> a,
+            WindowsCpuDimmInventory.Sample<WindowsStorageBacking.Link> b) =>
+            WindowsStorageBacking.Project(d, p, a, b, now, now, now, now, default);
+        const string entity = "storage:layout:disk:1";
+        Observation Find(IReadOnlyList<Observation> rows, string field) =>
+            rows.Single(row => row.Entity == entity && row.Field == field);
+        var resolved = Project(disks, physical, dLinks, pLinks);
+        check(Find(resolved, "physicalBackingCoverage").Value is "ProviderBackingAssociations" &&
+            Find(resolved, "physicalBackingOrdinals").Value is "1,2",
+            "Virtual-disk provider associations connect one OS disk with two observed physical records");
+        check(resolved.All(row => !Convert.ToString(row.Value)!.Contains("fixture-", StringComparison.Ordinal) &&
+            !Convert.ToString(row.Value)!.Contains("shared-id", StringComparison.Ordinal)),
+            "No raw provider correlation keys appear in the report");
+        var partial = Project(disks, physical, dLinks, new("Observed", [new(virt, p1), new(virt, "missing")]));
+        check(Find(partial, "physicalBackingCoverage").Value is "IncompleteBackingAssociations" &&
+            Find(partial, "physicalBackingOrdinals").Value is "1",
+            "A missing target does not manufacture a complete association");
+        var denied = Project(disks, physical, dLinks, new("AccessDenied", []));
+        check(Find(denied, "physicalBackingCoverage").Value is "PartialAssociationSource" &&
+            denied.All(row => row.Field != "physicalBackingOrdinals"), "Denied association sources cannot prove backing");
+        var ambiguous = Project(disks, physical, new("Observed", [new(virt, disk), new("other-virtual", disk)]), pLinks);
+        check(Find(ambiguous, "physicalBackingCoverage").Value is "VirtualDiskNotUniquelyAssociated",
+            "Ambiguous virtual disk mappings do not produce physical links");
+        var directDisk = new WindowsCpuDimmInventory.Sample<WindowsStorageLayout.Disk>("Observed",
+            [new(0, 2000, 2, disk, "physical-one", 8, 17)]);
+        var direct = Project(directDisk, physical, new("Observed", []), new("Observed", []));
+        check(Find(direct, "physicalBackingCoverage").Value is "SharedProviderIdentity" &&
+            Find(direct, "physicalBackingOrdinals").Value is "1",
+            "Direct provider correlation requires exact unique identity, format, size and bus");
+        var raid = Project(new("Observed", [directDisk.Rows[0] with { Bus = 8 }]),
+            physical, new("Observed", []), new("Observed", []));
+        check(Find(raid, "physicalBackingCoverage").Value is "ControllerOrBusTopologyUnknown" &&
+            raid.All(row => row.Field != "physicalBackingOrdinals"), "Opaque RAID topology is never guessed");
+        var stale = WindowsStorageBacking.Project(disks, physical, dLinks, pLinks, now, now,
+            now.AddMinutes(3), now, default);
+        check(Find(stale, "physicalBackingCoverage").Value is "OutsideComparisonWindow", "Stale association evidence is rejected");
+        var duplicate = Project(disks, new("Observed", [physical.Rows[0], physical.Rows[0], physical.Rows[1]]),
+            dLinks, pLinks);
+        check(Find(duplicate, "physicalBackingCoverage").Value is "IncompleteBackingAssociations" &&
+            Find(duplicate, "physicalBackingOrdinals").Value is "3", "Duplicate provider keys remain unresolved");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedStorageTopology(check);
         CheckApprovedVolumeMounts(check);
         await CheckNativeVolumeMountsAsync(check);
         await CheckNativeStorageLayoutAsync(check);
+        CheckNativeStorageBacking(check);
         await CheckScopedStorageScan(check);
         CheckApprovedVolumeProtection(check);
         CheckApprovedStorageActivity(check);

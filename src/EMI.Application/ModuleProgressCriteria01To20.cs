@@ -43,7 +43,7 @@ public static class ModuleProgressCriteria01To20
                 new("Bound the drive-letter sample and distinguish complete, truncated, and inaccessible enumeration.", "WIN-04B"),
                 new("Report selected basic file-system feature flags for fixed volumes with explicit unreadable evidence.", "WIN-04F"),
                 new("Calculate reported allocation-unit bytes for supported sampled fixed roots with independent availability.", "WIN-04K"),
-                new("Inventory physical disks, partition layout, and physical-to-volume associations."),
+                new("Inventory physical disks, partition layout, and physical-to-volume associations.", "WIN-04-BACKING-01"),
                 new("Discover mount-only and other supported volume types, with coverage by type.", "WIN-04-MOUNT-INVENTORY-01"),
                 new("Expose free bytes, GiB, and percentage separately; preserve missing and inconsistent capacity.", "MOD-G04"),
                 new("Report applicable filesystem, online state and BitLocker metadata."),
