@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| FS-19-HASH-TIME | ChatGPT | 2026-12-12 | src/EMI.Application/Analysis/ScopedFileIdentityCollector.cs, tests/EMI.Tests/Analysis/ScopedFileHashTests.cs, DEVELOPMENT-STATUS.md (own rows) | Independent modules may proceed. |
 
 
 
