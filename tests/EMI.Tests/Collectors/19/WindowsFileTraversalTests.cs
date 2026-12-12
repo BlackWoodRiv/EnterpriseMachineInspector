@@ -112,6 +112,47 @@ internal static class WindowsFileTraversalTests
             }
         }
 
+        var failureOpened = new List<string>();
+        IEnumerable<FileTraversalEntry> Failures(string path, int remaining, CancellationToken token)
+        {
+            failureOpened.Add(path);
+            if (path.Length == 0)
+            {
+                yield return new("denied", true);
+                yield return new("missing", true);
+                yield return new("io", true);
+                yield return new("sibling", true);
+            }
+            else if (path == "denied")
+                throw new UnauthorizedAccessException("synthetic");
+            else if (path == "missing")
+                throw new DirectoryNotFoundException("synthetic");
+            else if (path == "io")
+                throw new IOException("synthetic");
+            else if (path == "sibling")
+                yield return new("fixture.txt", false);
+        }
+        var failureResult = WindowsFileTraversal.Walk(Failures, 2, 20, default);
+        check(failureResult is { UnreadableDirectories: 3, DeniedDirectories: 1, MissingDirectories: 1, IoFailureDirectories: 1 } &&
+            failureResult.Entries.Any(e => e.RelativePath == @"sibling\fixture.txt"),
+            "Read failures preserve separate counts and independent sibling evidence");
+
+        var deadlineClock = new TraversalClock();
+        int deadlineReads = 0;
+        IEnumerable<FileTraversalEntry> TimedFixture(string path, int remaining, CancellationToken token)
+        {
+            deadlineReads++;
+            yield return new("first.txt", false);
+            deadlineReads++;
+            deadlineClock.Advance(TimeSpan.FromSeconds(30));
+            yield return new("second.txt", false);
+            throw new InvalidOperationException("Traversal started another read after its time budget.");
+        }
+        var timed = WindowsFileTraversal.Walk(TimedFixture, 2, 20, default, timeProvider: deadlineClock);
+        check(timed is { TimeLimitReached: true, ExaminedEntries: 2, EntryLimitReached: false } &&
+            timed.Entries.Count == 2 && deadlineReads == 2,
+            "Cooperative deadline preserves completed evidence and prevents the next provider read");
+
         int moves = 0;
         IEnumerable<FileTraversalEntry> CountMoves(string _, int __, CancellationToken ___)
         {
@@ -142,4 +183,13 @@ internal static class WindowsFileTraversalTests
             check(error.CancellationToken == cancellation.Token, "Traversal propagates the caller's cancellation");
         }
     }
+
+    private sealed class TraversalClock : TimeProvider
+    {
+        private long ticks;
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => ticks;
+        public void Advance(TimeSpan duration) => ticks += duration.Ticks;
+    }
+
 }
