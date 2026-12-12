@@ -34,6 +34,13 @@ internal static class DataDrivePickerTests
             new("linked.json5", FileAttributes.ReparsePoint)], false), CancellationToken.None);
         check(json5Files.Coverage == "CompletedWithinScope" && json5Files.Files is [{ Name: "config.JSON5", Format: InferenceInput.Json }],
             "JSON5 selection retains existing visible scoped file boundaries.");
+        var dockerFiles = ProjectInspection.Select(@"D:\Api", (_, _, _) => new([
+            new("Dockerfile", FileAttributes.Normal), new("Dockerfile.dev", FileAttributes.Normal),
+            new("worker.dockerfile", FileAttributes.Normal), new("Dockerfile.hidden", FileAttributes.Hidden),
+            new("Dockerfile.link", FileAttributes.ReparsePoint)], false), CancellationToken.None);
+        check(dockerFiles.Coverage == "CompletedWithinScope" && dockerFiles.Files.Count == 3 &&
+            dockerFiles.Files.All(f => f.Format == InferenceInput.Text),
+            "Dockerfile recognition does not bypass visible scoped project selection.");
         var roots = DataDrivePicker.SelectCandidates([
             (@"e:\", DriveType.Fixed), (@"C:\", DriveType.Fixed), (@"D:\", DriveType.Fixed),
             (@"Z:\", DriveType.Network), (@"F:\", DriveType.Removable), (@"E:\", DriveType.Fixed),
