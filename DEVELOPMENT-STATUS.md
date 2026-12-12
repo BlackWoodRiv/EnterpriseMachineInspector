@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| DB-14-FILE-APP-ASSOCIATION-01 | Jarvis | 2026-12-12 19:11 | Module 14 bounded app declaration parser and exact file collector, tests and docs | Relate explicit numeric slots to selected metadata; no connection details |
 
 
 
