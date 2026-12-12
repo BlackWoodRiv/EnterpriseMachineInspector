@@ -17,4 +17,14 @@ internal static class ScopedLogSourceScan
         var provider = new WindowsLogSourceMetadataProvider(approval, root, relativeFile, authorizer, clock);
         return new ScopedApplicationLogSourceCollector(scope, [approval], provider.ReadAsync, clock);
     }
+    internal static WindowsLogDirectoryCollector CreateDirectory(string root, ApplicationLogSourceKind kind, TimeProvider clock)
+    {
+        var scope = Guid.NewGuid();
+        var now = clock.GetUtcNow();
+        var expires = now.AddMinutes(2);
+        var request = WindowsLogDirectoryCollector.CreateRequest(scope, root);
+        var authorizer = new ScanOperationConsent(scope,
+            [new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, now, expires)], clock);
+        return new WindowsLogDirectoryCollector(scope, root, kind, expires, authorizer, clock);
+    }
 }

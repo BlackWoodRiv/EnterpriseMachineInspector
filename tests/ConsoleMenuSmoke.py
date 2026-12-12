@@ -479,6 +479,21 @@ def main():
     ):
         assert subprocess.run([*command, *invalid, "--dry-run"], capture_output=True, timeout=10).returncode == 2
 
+    discovery = ["scan", "--module", "16", "--log-source-folder", r"D:\EMI-Synthetic",
+                 "--log-source-kind", "framework", "--discover-log-sources", "--confirm-log-source-metadata"]
+    preview = subprocess.run([*command, *discovery, "--dry-run"], capture_output=True, text=True, timeout=10)
+    assert preview.returncode == 0
+    scope = json.loads(preview.stdout)["logSourceMetadata"]
+    assert scope["directoryDiscovery"] and scope["maximumEntries"] == 256 and scope["exactFiles"] == 0
+    assert not scope["recursive"] and not scope["contentReads"] and "EMI-Synthetic" not in preview.stdout
+    for invalid in (
+        [*discovery, "--log-source-file", "synthetic.log"],
+        [item for item in discovery if item != "--confirm-log-source-metadata"],
+        [r"D:\\" if item == r"D:\EMI-Synthetic" else item for item in discovery],
+        [*discovery, "--discover-log-sources"],
+    ):
+        assert subprocess.run([*command, *invalid, "--dry-run"], capture_output=True, timeout=10).returncode == 2
+
     docker = ["scan", "--module", "29", "--confirm-local-docker"]
     docker_plan = subprocess.run([*command, *docker, "--dry-run"], capture_output=True, text=True, timeout=10)
     assert docker_plan.returncode == 0

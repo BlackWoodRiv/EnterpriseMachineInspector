@@ -41,6 +41,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 02 --confirm-os-posture [--os-recovery-config enabled|disabled] [--os-recovery-availability available|unavailable] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 19 --identity-folder LOCAL_FOLDER --identity-file EXACT_FILE --identity-file EXACT_FILE --confirm-file-identity [--confirm-file-hash] [--confirm-file-parser] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 16 --log-source-folder LOCAL_FOLDER --log-source-file RELATIVE_FILE --log-source-kind configured|framework|rolled --confirm-log-source-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 16 --log-source-folder LOCAL_FOLDER --log-source-kind configured|framework|rolled --discover-log-sources --confirm-log-source-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 29 --confirm-local-docker [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 22 --confirm-platform-posture [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 27 --confirm-winrm-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
@@ -212,7 +213,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool confirmConfigurationFiles = false;
     string? logSourceFolder = null, logSourceFile = null;
     ApplicationLogSourceKind? logSourceKind = null;
-    bool confirmLogSourceMetadata = false;
+    bool confirmLogSourceMetadata = false, discoverLogSources = false;
     for (int i = 1; i < args.Length; i++)
     {
         switch (args[i])
@@ -277,6 +278,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                     _ => null
                 };
                 if (logSourceKind is null) return InvalidArguments();
+                break;
+            case "--discover-log-sources" when command == "scan" && !discoverLogSources:
+                discoverLogSources = true;
                 break;
             case "--confirm-log-source-metadata" when command == "scan" && !confirmLogSourceMetadata:
                 confirmLogSourceMetadata = true;
@@ -422,14 +426,18 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     if (includeDriverSigners && !confirmDriverPackages) return InvalidArguments();
     if (confirmDriverPackages && (modules is not ["26"] || profile is not null))
         return InvalidArguments();
-    if (confirmLogSourceMetadata || logSourceFolder is not null || logSourceFile is not null || logSourceKind.HasValue)
+    if (confirmLogSourceMetadata || discoverLogSources || logSourceFolder is not null || logSourceFile is not null || logSourceKind.HasValue)
     {
-        if (!confirmLogSourceMetadata || logSourceFolder is null || logSourceFile is null || !logSourceKind.HasValue ||
+        if (!confirmLogSourceMetadata || logSourceFolder is null || (discoverLogSources == (logSourceFile is not null)) || !logSourceKind.HasValue ||
             modules is not ["16"] || profile is not null || dataRoots.Count != 0 || iisFolders.Count != 0 ||
             projects.Count != 0 || contentFolders.Count != 0 || suppliedFilePaths.Count != 0 ||
             identityFolder is not null || identityPaths.Count != 0)
             return InvalidArguments();
-        try { _ = WindowsLogSourceMetadataProvider.CreateRequest(Guid.NewGuid(), logSourceFolder, logSourceFile); }
+        try
+        {
+            _ = discoverLogSources ? WindowsLogDirectoryCollector.CreateRequest(Guid.NewGuid(), logSourceFolder)
+                : WindowsLogSourceMetadataProvider.CreateRequest(Guid.NewGuid(), logSourceFolder, logSourceFile!);
+        }
         catch (ArgumentException) { return InvalidArguments(); }
     }
     if (confirmLocalDocker && (modules is not ["29"] || profile is not null))
@@ -623,8 +631,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             Console.WriteLine(JsonSerializer.Serialize(new
             {
                 modules = availability,
-                logSourceMetadata = new { approved = true, exactFiles = 1, category = logSourceKind!.Value.ToString(),
-                    localOnly = true, readOnly = true, contentReads = false, directoryDiscovery = false, rawPaths = false }
+                logSourceMetadata = new { approved = true, exactFiles = discoverLogSources ? 0 : 1, category = logSourceKind!.Value.ToString(),
+                    localOnly = true, readOnly = true, contentReads = false, directoryDiscovery = discoverLogSources, rawPaths = false,
+                    maximumEntries = discoverLogSources ? WindowsLogDirectoryCollector.MaximumEntries : 1, recursive = false }
             }, ReportWriter.Json));
         }
         else if (confirmLocalDocker)
@@ -715,7 +724,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         if (confirmFileIdentity)
             registry = new CollectorRegistry([new ScopedFileIdentityScan(identityFiles[0], identityFiles[1], TimeProvider.System, confirmFileHash, confirmFileParser)]);
         if (confirmLogSourceMetadata)
-            registry = new CollectorRegistry([ScopedLogSourceScan.Create(logSourceFolder!, logSourceFile!, logSourceKind!.Value, TimeProvider.System)]);
+            registry = new CollectorRegistry([discoverLogSources
+                ? ScopedLogSourceScan.CreateDirectory(logSourceFolder!, logSourceKind!.Value, TimeProvider.System)
+                : ScopedLogSourceScan.Create(logSourceFolder!, logSourceFile!, logSourceKind!.Value, TimeProvider.System)]);
         if (confirmLocalDocker)
             registry = new CollectorRegistry([new ApprovedDockerInventoryCollector(DateTimeOffset.UtcNow)]);
         if (confirmPlatformPosture)

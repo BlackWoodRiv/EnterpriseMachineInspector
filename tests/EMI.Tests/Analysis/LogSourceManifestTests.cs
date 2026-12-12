@@ -3,6 +3,7 @@ using EMI.Application.Analysis;
 using EMI.Domain;
 using EMI.Application;
 using EMI.Infrastructure.Windows.Collectors;
+using EMI.Infrastructure.Windows.Security;
 
 internal static class LogSourceManifestTests
 {
@@ -35,6 +36,7 @@ internal static class LogSourceManifestTests
             "Only aggregate source counts leave the manifest");
         CheckCollector(check, scope, now, sources, rows).GetAwaiter().GetResult();
         CheckExactMetadata(check, sources[0], now).GetAwaiter().GetResult();
+        CheckDirectory(check, scope, now).GetAwaiter().GetResult();
     }
 
     private static async Task CheckCollector(Action<bool, string> check, Guid scope, DateTimeOffset now,
@@ -114,6 +116,48 @@ internal static class LogSourceManifestTests
         try { _ = WindowsLogSourceMetadataProvider.CreateRequest(source.Scope, root, @"..\outside.log"); }
         catch (ArgumentException) { rejected = true; }
         check(rejected, "Traversal is rejected before consent or metadata access");
+    }
+
+    private static async Task CheckDirectory(Action<bool, string> check, Guid scope, DateTimeOffset now)
+    {
+        const string root = @"D:\EMI-Synthetic";
+        var clock = new ManifestClock(now);
+        var request = WindowsLogDirectoryCollector.CreateRequest(scope, root);
+        var grant = new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, now, now.AddMinutes(1));
+        int calls = 0;
+        WindowsDirectoryListing Read(string path, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            calls++;
+            return new([
+                new("synthetic.log", FileAttributes.Normal),
+                new("synthetic.log.1.gz", FileAttributes.Archive),
+                new("skip.log", FileAttributes.ReparsePoint),
+                new("child.log", FileAttributes.Directory),
+                new("not-a-log.txt", FileAttributes.Normal)
+            ], false);
+        }
+        var collector = new WindowsLogDirectoryCollector(scope, root, ApplicationLogSourceKind.Framework,
+            grant.ExpiresAt, new ScanOperationConsent(scope, [grant], clock), clock, Read, () => true);
+        var result = await collector.CollectAsync(default);
+        check(result.Status == RunStatus.Success && calls == 1 &&
+            result.Observations.Any(r => r is { Field: "frameworkCandidateCount", Value: 1 }) &&
+            result.Observations.Any(r => r is { Field: "rolledCandidateCount", Value: 1 }) &&
+            result.Observations.Any(r => r is { Field: "excludedEntryCount", Value: 2 }),
+            "Directory metadata classifies lexical candidates and excludes directories and reparse points");
+        check(!JsonSerializer.Serialize(result).Contains("synthetic.log", StringComparison.OrdinalIgnoreCase),
+            "No candidate names leave the directory collector");
+        check((await collector.CollectAsync(default)).Status == RunStatus.Skipped && calls == 1,
+            "A spent directory budget cannot enumerate again");
+        var bounded = new WindowsLogDirectoryCollector(scope, root, ApplicationLogSourceKind.Configured,
+            grant.ExpiresAt, new ScanOperationConsent(scope, [grant], clock), clock,
+            (_, _) => new([new("synthetic.log", FileAttributes.Normal)], true), () => true);
+        check((await bounded.CollectAsync(default)).Observations.Any(r => r is
+            { Field: "directoryCoverage", Value: "EntryLimitReached" }), "A bounded directory sample is not complete");
+        var denied = new WindowsLogDirectoryCollector(scope, root, ApplicationLogSourceKind.Configured,
+            grant.ExpiresAt, new ScanOperationConsent(scope, [], clock), clock, Read, () => true);
+        check((await denied.CollectAsync(default)).Status == RunStatus.Skipped && calls == 1,
+            "No directory consent means no enumeration");
     }
 
     private sealed class ManifestClock(DateTimeOffset utc) : TimeProvider

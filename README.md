@@ -228,3 +228,11 @@ emi scan --module 16 --log-source-folder 'D:\SyntheticApp' --log-source-file 'sy
 ```
 
 Remove `--dry-run` to request attributes-only inspection on Windows. The source category (configured, framework, or rolled) is operator supplied; this does not verify active logging or discover other files. The report contains restricted aggregate counts, not paths or content. Approval expires after two minutes.
+
+For metadata-only candidate discovery in a specific approved directory, use:
+
+```powershell
+emi scan --module 16 --log-source-folder 'D:\SyntheticApp\Logs' --log-source-kind framework --discover-log-sources --confirm-log-source-metadata --dry-run
+```
+
+Remove `--dry-run` to enumerate up to 256 immediate entries through the pinned Windows directory boundary. The report distinguishes declared directory category, lexical .log and supported rotated-name candidates, exclusions and bounded coverage. No recursion, file opening, raw names, paths, or log contents are included. Candidate names do not prove active logging.
