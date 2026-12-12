@@ -17,17 +17,18 @@ public static partial class ReportWriter
     };
 
     // The caller supplies a new, empty, access-controlled directory.
-    public static void Write(ScanReport report, DirectoryInfo directory)
+    public static void Write(ScanReport report, DirectoryInfo directory, ProjectReview? review = null)
     {
-        string classification = report.Runs.Any(run => run.Result.Observations.Any(
+        string classification = review is not null || report.Runs.Any(run => run.Result.Observations.Any(
             observation => observation.Classification == DataClassification.Restricted))
             ? DataClassification.Restricted
             : DataClassification.Internal;
         var artifacts = new Dictionary<string, byte[]>
         {
             ["summary.json"] = JsonSerializer.SerializeToUtf8Bytes(report, Json),
-            ["index.html"] = Encoding.UTF8.GetBytes(RenderHtml(report, classification))
+            ["index.html"] = Encoding.UTF8.GetBytes(RenderHtml(report, classification, review))
         };
+        if (review is not null) WriteReview(directory, review);
         var checksums = new StringBuilder();
         var entries = artifacts.Select(artifact =>
         {
@@ -356,7 +357,7 @@ public static partial class ReportWriter
         })();
         """;
 
-    private static string RenderHtml(ScanReport report, string classification)
+    private static string RenderHtml(ScanReport report, string classification, ProjectReview? review)
     {
         static string Html(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
         static string Bidi(string? value) => "<bdi dir=\"auto\">" + Html(value) + "</bdi>";
@@ -581,8 +582,9 @@ public static partial class ReportWriter
             <h2 id="data-drive-heading" tabindex="-1" aria-describedby="data-drive-scope">
             """).Append(ReportIcon("folder")).Append("""
             Files &amp; folders</h2>
-            <p class="eyeline" id="data-drive-scope">Inventory counts cover only selected non-Windows roots. Text results are shown only for explicitly confirmed inputs; raw text and paths are never displayed here. Unrecorded counts do not mean zero.</p>
+            <p class="eyeline" id="data-drive-scope">Inventory counts cover only selected non-Windows roots. Only approved inputs are assessed. Project reviews include local paths but no raw content. Unrecorded counts do not mean zero.</p>
             """);
+        if (review is not null) AppendReview(page, review);
         var suppliedDataChecks = report.Runs.Where(run => run.Collector.Id == "19").SelectMany(run => run.Result.Observations)
             .Where(item => item.Entity == "suppliedDataConfiguration" && item.Source == "Bounded configuration inference" &&
                 item.Classification == DataClassification.Restricted && item.Field == "configurationInferenceCoverage").Take(2).ToArray();
@@ -595,8 +597,10 @@ public static partial class ReportWriter
                 .Where(item => item.Entity.StartsWith("selectedDataText.", StringComparison.Ordinal) &&
                     item.Source == "Bounded configuration inference" && item.Classification == DataClassification.Restricted &&
                     item.Field == "configurationInferenceCoverage").Take(ExplicitTextSelectionLimits.MaximumFiles).ToArray();
-            if (selectedChecks.Length == 0)
-                page.Append("<p><strong>File content:</strong> Not assessed by the drive scan. Only metadata was checked when roots were selected. To include criterion results in a new report, choose 1, then Full scan, select data roots and approve a list of files.</p>");
+            if (selectedChecks.Length == 0 && review is not null)
+                page.Append("<p>No project files were assessed. Check the discovery status above.</p>");
+            else if (selectedChecks.Length == 0)
+                page.Append("<p><strong>File content:</strong> Not assessed by the drive scan. Only metadata was checked when roots were selected. To include criterion results in a new report, choose 1, then Full scan, select data roots and specify a project folder.</p>");
             else
             {
                 var selectedFindings = inference.Where(item => report.Runs[item.ModuleIndex].Collector.Id == "19")

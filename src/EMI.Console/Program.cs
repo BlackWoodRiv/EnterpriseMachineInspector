@@ -176,6 +176,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     var dataRoots = new List<string>();
     bool confirmDataMetadata = false;
     InferenceInput? dataConfigurationFormat = null;
+    string? project = null;
     var suppliedFilePaths = new List<string>();
     var contentFolders = new List<string>();
     bool confirmConfigurationFiles = false;
@@ -222,6 +223,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                         dataRoot.StartsWith(existing.EndsWith('\\') ? existing : existing + "\\", StringComparison.OrdinalIgnoreCase)))
                     return InvalidArguments();
                 dataRoots.Add(dataRoot);
+                break;
+            case "--interactive-project" when interactive && command == "scan" && project is null && i + 1 < args.Length:
+                project = args[++i];
                 break;
             case "--data-config-folder" when command == "scan" && i + 1 < args.Length &&
                     contentFolders.Count < WindowsExplicitDataText.MaximumFolders:
@@ -275,6 +279,10 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
 
     if (dataConfigurationFormat is not null &&
         (dataRoots.Count == 0 || !confirmDataMetadata || iisTopologyStdin || !Console.IsInputRedirected || interactive))
+        return InvalidArguments();
+
+    if (project is not null && (profile != "full" || dryRun || !confirmDataMetadata ||
+        suppliedFilePaths.Count != 0 || !ProjectInspection.InScope(project, dataRoots)))
         return InvalidArguments();
 
     var selectedFiles = new List<WindowsExplicitDataText.Selection>();
@@ -412,12 +420,32 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 contentEvidence.AddRange(ScopedIisFolderScan.InferenceObservations(supplied, "suppliedDataConfiguration", report.CompletedAtUtc));
                 incompleteContent = supplied.Coverage != "Evaluated";
             }
+            ProjectReview? review = null;
+            if (project is not null && !cancellation.IsCancellationRequested)
+            {
+                display?.SetStage("Listing project configuration files...");
+                try
+                {
+                    var batch = ProjectInspection.Discover(project, cancellation.Token);
+                    selectedFiles.AddRange(batch.Files);
+                    incompleteContent = batch.Coverage != "CompletedWithinScope";
+                    review = new(project, batch.Coverage, []);
+                    contentEvidence.Add(new("projectInspection", "discoveryCoverage", batch.Coverage,
+                        "Scoped project inventory", DateTimeOffset.UtcNow, Classification: DataClassification.Restricted));
+                }
+                catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+            }
             for (int i = 0; i < selectedFiles.Count && !cancellation.IsCancellationRequested; i++)
             {
-                display?.SetStage($"Checking explicitly selected text file {i + 1}/{selectedFiles.Count}...");
+                display?.SetStage($"Checking text file {i + 1}/{selectedFiles.Count}...");
                 InferenceResult result;
-                try { result = WindowsExplicitDataText.Read(selectedFiles[i], cancellation.Token); }
+                WindowsExplicitDataText.Metadata? metadata;
+                try { result = WindowsExplicitDataText.Read(selectedFiles[i], cancellation.Token, out metadata); }
                 catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { break; }
+                var file = selectedFiles[i];
+                review?.Files.Add(new(file.Root + "\\" + file.Name, result.Coverage,
+                    result.Findings.Select(f => new ProjectFinding(f.Id, f.Description, f.Basis)).ToArray(),
+                    metadata?.Length, metadata?.Creation, metadata?.Modified));
                 incompleteContent |= result.Coverage != "Evaluated";
                 contentEvidence.AddRange(ScopedIisFolderScan.InferenceObservations(result,
                     FormattableString.Invariant($"selectedDataText.{i + 1}"), DateTimeOffset.UtcNow));
@@ -439,7 +467,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             }
             display?.SetStage("Generating HTML and JSON report, manifest and checksums...");
             destination = CreatePrivateDirectory(parent, report.ScanId);
-            ReportWriter.Write(report, destination);
+            if (review is not null && cancellation.IsCancellationRequested) review = review with { Coverage = "Cancelled" };
+            ReportWriter.Write(report, destination, review);
         }
         if (interactive)
         {

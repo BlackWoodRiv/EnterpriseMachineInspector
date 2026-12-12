@@ -13,4 +13,12 @@ Each root is limited to 12 directory levels and 20,000 examined entries. The rep
 
 Portable fixtures and CLI dry-run verify scope handling and aggregation. The [approved one-shot Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48531411185/job/149099489998) also passed the two-empty-file data-volume scan, Windows-volume rejection before enumeration, report validation and cleanup.
 
-From the interactive menu choose **1. Quick / Full scan → 2. Full scan**. It previews selected scopes, reminds you of the 20,000-entry (files and directories) and 12-level limits, and requires explicit confirmation. Leave the file list blank for metadata alone. To include normalized findings, paste exact supported file paths under the chosen roots and approve the numbered batch before starting the scan. New offline HTML reports have a **Data drive inspection** section with separate coverage, file and directory counts, budgets, and skip/limit reasons per selection. An excluded or unavailable volume is not shown as an empty drive. The underlying read scope is unchanged.
+## Interactive project review
+
+Choose **1. Quick / Full scan → 2. Full scan**. Choose the data drive or folder, then an optional project directory within that scope. Blank skips all project content. A drive root cannot be the project. Enter the output folder before confirming. Discovery starts after confirmation and needs no further input.
+
+The project pass processes up to 64 visible JSON, CONFIG, XML, TXT, YAML, YML or INI files, each up to 100 KiB. YAML and INI use text rules. It examines up to 256 entries per directory, 20,000 overall and 12 levels including the project folder. Directory traversal is breadth first. It skips dot names, hidden/system entries, reparse points, protected locations and bin, obj, node_modules and InspectedFiles directories. Use a smaller project scope if coverage is partial. An unavailable file has a separate status from a file with no matching criteria.
+
+The private HTML project table includes paths, file metadata when available, investigation priorities and advice. Search by path, extension, rule or priority. Expand findings to read the reasons. Priorities assume production use and do not establish exposure. The existing per-file criterion table retains the same numbering.
+
+InspectedFiles/manifest.json maps paths to numbered JSON finding summaries. These contain no source text or values. They are separate from the main artifact checksum set. Keep the whole directory private and consult the verified HTML report for authoritative results. The exact-file CLI remains separate.

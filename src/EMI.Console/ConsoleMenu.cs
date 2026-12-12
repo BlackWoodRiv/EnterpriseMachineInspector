@@ -138,67 +138,6 @@ internal static class ConsoleMenu
         return selected.SelectMany(root => new[] { "--data-root", root }).ToArray();
     }
 
-    private static string[]? ReadFullTextBatch(string[] rootArguments)
-    {
-        if (rootArguments.Length == 0) return [];
-        var roots = rootArguments.Where((_, index) => index % 2 == 1)
-            .Select(root => root.TrimEnd('\\') + "\\").ToArray();
-        Console.WriteLine("Optional text checks: select files in Explorer, use Copy as path, and paste the list here.");
-        Console.WriteLine("Only exact eligible files under the selected data roots will be read after confirmation.");
-        var files = new List<string>();
-        var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        while (true)
-        {
-            Console.Write("Paste file paths (blank line to finish): ");
-            string? path = Console.ReadLine()?.Trim();
-            if (path is null) return null;
-            if (path.Length == 0) break;
-            if (path.Length > 1 && path[0] == '"' && path[^1] == '"') path = path[1..^1];
-            if (files.Count >= WindowsExplicitDataText.MaximumFiles)
-            {
-                Console.WriteLine("File limit reached. Press Enter to continue; further paths are ignored.");
-                continue;
-            }
-            if (path.EndsWith('\\') || !WindowsDataMetadataInventory.TryNormalizeRoot(path, out var full) ||
-                !roots.Any(root => full.StartsWith(root, StringComparison.OrdinalIgnoreCase)))
-            {
-                Console.WriteLine("Skipped: enter an exact file path under one of the selected roots.");
-                continue;
-            }
-            var parent = full[..full.LastIndexOf('\\')];
-            if (!WindowsExplicitDataText.TrySelect(full, [parent], out _) ||
-                files.Contains(full, StringComparer.OrdinalIgnoreCase))
-            {
-                Console.WriteLine("Skipped: expected a distinct supported text file in a project folder, not at a drive root.");
-                continue;
-            }
-            if (folders.TryGetValue(parent, out var existing) && !string.Equals(existing, parent, StringComparison.Ordinal))
-            {
-                Console.WriteLine("Skipped: use the same path spelling for files in the same project folder.");
-                continue;
-            }
-            folders.Add(parent);
-            files.Add(full);
-        }
-        if (files.Count == 0) return [];
-
-        Console.WriteLine("Review the batch. File numbers match the HTML report. Only normalized findings are exported.");
-        for (int i = 0; i < files.Count; i++)
-            Console.WriteLine(FormattableString.Invariant($"  Selected file {i + 1}: {files[i]}"));
-        Console.Write("Check all listed files in this scan? [y/N]: ");
-        var consent = Console.ReadLine();
-        if (consent is null) return null;
-        if (!string.Equals(consent.Trim(), "y", StringComparison.OrdinalIgnoreCase))
-        {
-            Console.WriteLine("No content checks approved. Full scan can continue with metadata only.");
-            return [];
-        }
-
-        return [.. files.Select(file => file[..file.LastIndexOf('\\')]).Distinct(StringComparer.Ordinal)
-                .SelectMany(folder => new[] { "--data-config-folder", folder }),
-            .. files.SelectMany(file => new[] { "--data-config-file", file }), "--confirm-data-config-files"];
-    }
-
     private static async Task ConfirmAndScanAsync(Func<string[], bool, Task<int>> runCommand, string[] selection)
     {
         if (await runCommand(["plan", .. selection], true) != 0)
@@ -210,7 +149,7 @@ internal static class ConsoleMenu
             ConsoleTheme.WriteLine("Full scan covers the catalog, not the entire disk or every system capability.", ConsoleColor.Yellow);
             Console.WriteLine("Module 19 | Optional recursive inventory on non-Windows data roots. Leave blank to skip.");
             Console.WriteLine(FormattableString.Invariant(
-                $"Up to {WindowsDataMetadataInventory.MaximumEntries:N0} entries and {WindowsDataMetadataInventory.MaximumDepth} levels per root. Content checks require a separate file list."));
+                $"Up to {WindowsDataMetadataInventory.MaximumEntries:N0} entries and {WindowsDataMetadataInventory.MaximumDepth} levels per root. Project content checks are optional."));
             var roots = ReadDataRoots();
             if (roots is null) return;
             if (roots.Length > 0)
@@ -218,23 +157,31 @@ internal static class ConsoleMenu
                 selection = [.. selection, .. roots];
                 if (await runCommand(["scan", .. selection, "--dry-run"], true) != 0) return;
                 includeData = true;
-                Console.WriteLine("Confirming below includes metadata-only inventory of those selected roots in this Full scan.");
-                var textBatch = ReadFullTextBatch(roots);
-                if (textBatch is null) return;
-                if (textBatch.Length > 0)
+                Console.WriteLine("Optional project analysis includes subfolders, up to 64 visible JSON, CONFIG, XML, INI, YAML or TXT files (100 KiB each).");
+                Console.WriteLine("Local reports include file paths and findings. Keep them private. Source values are excluded.");
+                var approvedRoots = roots.Where((_, i) => i % 2 == 1).ToArray();
+                while (true)
                 {
-                    selection = [.. selection, .. textBatch];
-                    if (await runCommand(["scan", .. selection, "--dry-run"], true) != 0) return;
+                    Console.Write("Project folder under a selected root (blank for metadata only): ");
+                    var input = Console.ReadLine()?.Trim().Trim('"');
+                    if (input is null) return;
+                    if (input.Length == 0) break;
+                    if (WindowsDataMetadataInventory.TryNormalizeRoot(input, out var folder) &&
+                        ProjectInspection.InScope(folder, approvedRoots))
+                    {
+                        Console.WriteLine("Project content scope: " + folder);
+                        selection = [.. selection, "--interactive-project", folder];
+                        break;
+                    }
+                    Console.WriteLine("Choose a project directory inside a selected root, not a whole drive.");
                 }
             }
         }
-        Console.Write("Start this local read-only scan? [y/N]: ");
-        if (!string.Equals(Console.ReadLine()?.Trim(), "y", StringComparison.OrdinalIgnoreCase))
-            return;
-
         Console.Write("Existing output directory (Enter for the default): ");
         var output = Console.ReadLine()?.Trim();
-        if (output is null)
+        if (output is null) return;
+        Console.Write("Start this local read-only scan? [y/N]: ");
+        if (!string.Equals(Console.ReadLine()?.Trim(), "y", StringComparison.OrdinalIgnoreCase))
             return;
 
         if (includeData) selection = [.. selection, "--confirm-data-metadata"];

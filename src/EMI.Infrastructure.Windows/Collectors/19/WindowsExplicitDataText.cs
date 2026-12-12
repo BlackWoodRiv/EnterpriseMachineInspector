@@ -32,8 +32,13 @@ public static class WindowsExplicitDataText
         return true;
     }
 
-    public static InferenceResult Read(Selection selected, CancellationToken token)
+    public sealed record Metadata(long Length, DateTime Creation, DateTime Modified);
+
+    public static InferenceResult Read(Selection selected, CancellationToken token) => Read(selected, token, out _);
+
+    public static InferenceResult Read(Selection selected, CancellationToken token, out Metadata? metadata)
     {
+        metadata = null;
         var path = selected.Root + "\\" + selected.Name;
         if (!TrySelect(path, [selected.Root], out var verified) || verified != selected)
             return Failure("ScopeRejected");
@@ -45,6 +50,7 @@ public static class WindowsExplicitDataText
             if (boundary is null) return Failure("WindowsVolumeExcluded");
             using var handle = boundary.OpenExplicitDataText(selected.Name);
             long length = WindowsDirectoryBoundary.ScopedIisConfigLength(handle);
+            metadata = new(length, File.GetCreationTimeUtc(handle), File.GetLastWriteTimeUtc(handle));
             if (length > ExplicitTextSelectionLimits.MaximumFileBytes) return Failure("FileSizeLimitExceeded");
             token.ThrowIfCancellationRequested();
             using var input = new FileStream(handle, FileAccess.Read);

@@ -1,3 +1,5 @@
+using EMI.Infrastructure.Windows.Collectors;
+using EMI.Infrastructure.Windows.Security;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -275,6 +277,40 @@ internal static class ReportDashboardTests
                             "Bounded configuration inference", time, Classification: DataClassification.Restricted))
                 ];
                 var batch = report with { Runs = [Run("19", "File system", new(RunStatus.Partial, "Explicit text files", checks))] };
+                const string project = @"D:\Fixture";
+                check(!ProjectInspection.InScope(@"D:\FixtureOther", [project]) &&
+                    !ProjectInspection.InScope(@"D:\", [@"D:\"]) &&
+                    ProjectInspection.InScope(project, [@"D:\"]), "Project boundaries respect directory separators.");
+                var discovered = ProjectInspection.Select(project, (relative, _, _) => relative switch
+                {
+                    "" => new([new("Api", FileAttributes.Directory), new("deny", FileAttributes.Directory),
+                        new("link", FileAttributes.Directory | FileAttributes.ReparsePoint),
+                        new("hidden.json", FileAttributes.Hidden), new("unrelated.pdf", FileAttributes.Normal)], false),
+                    "Api" => new([new("appsettings.json", FileAttributes.Normal)], false),
+                    "deny" => throw new UnauthorizedAccessException(),
+                    _ => throw new InvalidOperationException("Unexpected traversal")
+                }, default);
+                check(discovered.Coverage == "PartialCoverage" && discovered.Files is [{ Root: @"D:\Fixture\Api", Name: "appsettings.json" }],
+                    "Nested project files survive a denied sibling and links are excluded.");
+                var capped = ProjectInspection.Select(project, (_, _, _) => new(Enumerable.Range(0, 65)
+                    .Select(n => new WindowsDirectoryEntry($"file{n}.config", FileAttributes.Normal)).ToArray(), false), default);
+                check(capped.Files.Count == 64 && capped.Coverage == "PartialCoverage", "Discovery limits are explicit.");
+                try
+                {
+                    ProjectInspection.Select(project, (_, _, _) => throw new InvalidOperationException(), new CancellationToken(true));
+                    check(false, "Cancelled project discovery must stop.");
+                }
+                catch (OperationCanceledException) { check(true, "Cancelled before enumeration."); }
+                var reviewed = many.CreateSubdirectory("review-fixture");
+                var review = new ProjectReview(project, "CompletedWithinScope",
+                    [new(@"D:\Fixture\A&B.json", "Evaluated", [new("J12", "Detailed errors enabled", "JSON")])]);
+                ReportWriter.Write(batch, reviewed, review);
+                var htmlReview = File.ReadAllText(Path.Combine(reviewed.FullName, "index.html"));
+                var summary = File.ReadAllText(Path.Combine(reviewed.FullName, "InspectedFiles", "file-001.json"));
+                check(htmlReview.Contains("A&amp;B.json") && htmlReview.Contains("Return generic errors") &&
+                    summary.Contains("J12") && !summary.Contains("SYNTHETIC_TEXT_GRID_CANARY") &&
+                    File.Exists(Path.Combine(reviewed.FullName, "InspectedFiles", "manifest.json")) &&
+                    ReportValidator.Validate(reviewed).Valid, "Private project paths are encoded and review summaries validate.");
                 ReportWriter.Write(batch, many);
                 string rendered = File.ReadAllText(Path.Combine(many.FullName, "index.html"));
                 string grid = rendered.Split("id=\"selected-file-coverage\"")[1].Split("</table>")[0];
