@@ -396,11 +396,25 @@ public static class ConfigurationInference
                 if (comment >= 0 && (comment == 0 || !char.IsWhiteSpace(value[comment - 1])))
                 { unsupported = declarationLine; break; }
                 string indicator = (comment >= 0 ? value[..comment] : value).TrimEnd();
-                // Only implicit indentation and optional chomp markers are supported.
-                if (indicator is not ("|" or ">" or "|+" or "|-" or ">+" or ">-"))
+                // YAML permits one indentation digit (1–9) and one chomp marker,
+                // in either order. These describe structure only, not decoded values.
+                int explicitIndent = 0;
+                bool hasChomp = false, validIndicator = true;
+                for (int marker = 1; marker < indicator.Length; marker++)
+                {
+                    char c = indicator[marker];
+                    if (c is >= '1' and <= '9' && explicitIndent == 0)
+                        explicitIndent = c - '0';
+                    else if ((c is '+' or '-') && !hasChomp)
+                        hasChomp = true;
+                    else
+                    { validIndicator = false; break; }
+                }
+                if (!validIndicator)
                 { unsupported = declarationLine; break; }
                 int parentIndent = raw.Length - raw.TrimStart(' ').Length;
-                int contentIndent = -1;
+                int contentIndent = explicitIndent == 0 ? -1 : parentIndent + explicitIndent;
+                int leadingBlankIndent = 0;
                 int end = i;
                 int characters = 0;
                 for (int j = i + 1; j < lines.Length; j++)
@@ -411,8 +425,19 @@ public static class ConfigurationInference
                     if (!blank && indent <= parentIndent) break;
                     if (body.Length > MaximumBytes - characters || j - i > 64)
                     { unsupported = declarationLine; break; }
-                    if (blank) { characters += body.Length; end = j; continue; }
-                    if (contentIndent < 0) contentIndent = indent;
+                    if (blank)
+                    {
+                        if (contentIndent < 0) leadingBlankIndent = Math.Max(leadingBlankIndent, indent);
+                        characters += body.Length;
+                        end = j;
+                        continue;
+                    }
+                    if (contentIndent < 0)
+                    {
+                        contentIndent = indent;
+                        if (leadingBlankIndent > contentIndent)
+                        { unsupported = j + 1; break; }
+                    }
                     if (indent < contentIndent) { unsupported = j + 1; break; }
                     characters += body.Length;
                     end = j;
@@ -430,11 +455,15 @@ public static class ConfigurationInference
             }
             else if (!nested && !(yaml ? YamlValue(value, anchors) : ConfigurationTomlScalar.IsSupported(value)))
             {
-                if (yaml || !(value.StartsWith('[') || value.StartsWith('{')) || !TryReadTomlArray(lines, i, value, out int end))
+                if (yaml || !(value.StartsWith('[') || value.StartsWith('{')))
                 { unsupported = declarationLine; break; }
+                // Failed multiline candidates can still contain string bodies.
+                // Never promote their line-oriented matches to comment evidence.
+                bool parsed = TryReadTomlArray(lines, i, value, out int end);
                 for (int consumed = i + 1; consumed <= end; consumed++)
                     if (lines[consumed].Contains("\"\"\"", StringComparison.Ordinal) ||
                         lines[consumed].Contains("'''", StringComparison.Ordinal)) hasTomlMultiline = true;
+                if (!parsed) { unsupported = declarationLine; break; }
                 i = end;
             }
             string scope = string.Empty;
@@ -467,7 +496,7 @@ public static class ConfigurationInference
         // Generic text matches are supplemental: nested or dialect-specific semantics are not established.
         // Line-oriented heuristics cannot distinguish multiline string contents from
         // declarations or comments. Withhold them rather than report misleading evidence.
-        var findings = primary.Findings.Where(f => !hasTomlMultiline && !hasYamlBlockScalar && f.Id is not ("T08" or "T09"))
+        var findings = primary.Findings.Where(f => !hasTomlMultiline && !hasYamlBlockScalar && (yaml || unsupported == 0) && f.Id is not ("T08" or "T09"))
             .Select(f => f.Outcome == "Commented" ? f : f with { Outcome = "SupplementalEvidence" }).ToList();
         string format = yaml ? "YAML" : "TOML";
         if (first != 0 || duplicate != 0 || unsupported != 0)
@@ -541,6 +570,7 @@ public static class ConfigurationInference
             // Bound both the accumulated input and repeated validation work.
             for (int line = start + 1; line < source.Length && line - start < 64; line++)
             {
+                end = line; // Preserve attempted range even if syntax remains incomplete.
                 if (source[line].Length > MaximumBytes - candidate.Length - 1) return false;
                 candidate.Append('\n').Append(source[line]);
                 if (!ConfigurationTomlScalar.IsSupported(candidate.ToString())) continue;
