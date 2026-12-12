@@ -76,9 +76,11 @@ internal static class ModuleProgressLedgerTests
             "Storage implementation completes its rubric without promoting native acceptance");
         var network = definitions.Single(item => item.Id == "06");
         check(network.Criteria.Count(item => item.EvidenceTask == "WIN-06K") == 1 &&
-            ModuleDeliveryProgress.Calculate(network) is { DeliveredCriteria: 6, TotalCriteria: 8,
+            network.Criteria.Count(item => item.EvidenceTask == "NET-06-CONFIG-IMPLEMENTATION-01") == 1 &&
+            network.Criteria.Count(item => item.EvidenceTask is null) == 1 &&
+            ModuleDeliveryProgress.Calculate(network) is { DeliveredCriteria: 7, TotalCriteria: 8,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
-            "Supplied network metadata does not complete native endpoint or proxy coverage");
+            "Scoped proxy, VPN and Remote Desktop implementation does not complete endpoint ownership or native acceptance");
 
         var followupSlices = new (string Module, string Evidence)[]
         {

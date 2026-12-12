@@ -62,7 +62,7 @@ public static class ModuleProgressCriteria01To20
                 new("Separate observed DHCP modes and unavailable local IPv4 properties in the bounded adapter sample.", "WIN-06H"),
                 new("Report additional interface identity, protocol configuration, routes and neighbor evidence with source limitations.", "WIN-06K"),
                 new("Report authorized local TCP and UDP endpoint ownership, distinguishing wildcard, loopback and remote peers."),
-                new("Report optional local proxy, VPN, and remote-access configuration with an explicit read scope.")),
+                new("Report optional local proxy, VPN, and remote-access configuration with an explicit read scope.", "NET-06-CONFIG-IMPLEMENTATION-01")),
             new("07", ModulePlatformValidation.WindowsPartial,
                 new("Report effective Domain, Private, and Public firewall profiles and their policy provenance.", "MOD-H34"),
                 new("Join rules with applicable address, port, application, service, and protocol filters.", "WIN-07C"),

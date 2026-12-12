@@ -1,8 +1,8 @@
 # Project status
 
-Ledger snapshot **2026-12-12 UTC** · SHA-256 `88965841c03c906a3a317ac42bc58b41293267211adf296aa8e26b0e21a3ff3a`
+Ledger snapshot **2026-12-12 UTC** · SHA-256 `dd69b091925bc443b76ef1c09c269c16a75bfe6f0df21a7a1a588d5b49071b30`
 
-**Implementation coverage: 220/232 criteria (94.8%).**
+**Implementation coverage: 221/232 criteria (95.3%).**
 Modules: 32 complete, 8 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
@@ -29,7 +29,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 03 | [Hardware](#module-03) | 12/12 (100%) | Complete | Scoped Windows |
 | 04 | [Storage](#module-04) | 9/9 (100%) | Complete | Scoped Windows |
 | 05 | [Windows users and groups](#module-05) | 5/5 (100%) | Complete | Scoped Windows |
-| 06 | [Network infrastructure](#module-06) | 6/8 (75%) | Partial | Scoped Windows |
+| 06 | [Network infrastructure](#module-06) | 7/8 (87%) | Partial | Scoped Windows |
 | 07 | [Windows Firewall](#module-07) | 5/5 (100%) | Complete | Scoped Windows |
 | 08 | [Installed software](#module-08) | 5/7 (71%) | Partial | Portable fixtures |
 | 09 | [Windows services](#module-09) | 8/9 (88%) | Partial | Scoped Windows |
@@ -142,7 +142,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-06H): Separate observed DHCP modes and unavailable local IPv4 properties in the bounded adapter sample.
 - Delivered (WIN-06K): Report additional interface identity, protocol configuration, routes and neighbor evidence with source limitations.
 - Open: Report authorized local TCP and UDP endpoint ownership, distinguishing wildcard, loopback and remote peers.
-- Open: Report optional local proxy, VPN, and remote-access configuration with an explicit read scope.
+- Delivered (NET-06-CONFIG-IMPLEMENTATION-01): Report optional local proxy, VPN, and remote-access configuration with an explicit read scope.
 
 ### Module 07
 

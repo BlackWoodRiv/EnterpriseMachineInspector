@@ -6,7 +6,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 CI passed. Module 03.10 CI passed. Module 04.6 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
 
-The [generated project status](docs/project-status.md) records **220/232 criteria (94.8%)**, **32/40 complete modules** and **12 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+The [generated project status](docs/project-status.md) records **221/232 criteria (95.3%)**, **32/40 complete modules** and **11 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
 - [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.
@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| NET-06-CONFIG-IMPLEMENTATION-01 | Jarvis | 2026-12-12 18:50 | Module 06 rubric, generated status, README and rubric tests after CI | Separate implementation 06.8 and native W100-028 acceptance |
 
 
 
@@ -79,6 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| NET-06-CONFIG-IMPLEMENTATION-01 | Verified (implementation only) | Close 06.8 / W100-027: report local proxy, VPN and Remote Desktop configuration through separate opt-in flags, together or independently | Product path and portable projection are exercised by EMI CI 49012341068. No production system was tested. W100-028 native acceptance remains open and 06.7 endpoint ownership is still not implemented. |
 | NET-06-LOCAL-VPN-COUNT-01 | Implemented (CI pending; native provider not accepted) | Add current-user Windows VPN profile count with a separate opt-in; combine with independently approved proxy and Remote Desktop declarations | Only a bounded scalar leaves the built-in provider; no names, endpoints, global profiles, connection state or traffic. Static checks completed and synthetic tests added. Native acceptance remains open. |
 | NET-06-LOCAL-RDP-POLICY-01 | Implemented (CI pending; native provider not accepted) | Report read-only local and machine policy Remote Desktop declarations as independent scoped module 06 observations | Two fixed typed DWORDs, no listeners, endpoint checks or claims of effective access; may combine with independently approved proxy flags. Static checks completed and synthetic tests added. VPN and native acceptance remain open. |
 | NET-06-LOCAL-PROXY-FLAG-01 | Implemented (all four hosted workflows passed; native provider not accepted) | Add current-user WinINet manual proxy declaration to module 06 with exact opt-in | Read one DWORD only; preserve zero, missing, denied and unresolved separately, no effective-route inference, machine policy, traffic or addresses. Static checks completed, synthetic CLI and projection scenarios added. VPN and remote-access native declarations remain open. |
