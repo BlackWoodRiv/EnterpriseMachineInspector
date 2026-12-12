@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SW-08-LOCAL-APPX-01 | Jarvis | 2026-12-12 18:35 | New scoped Windows AppX collector, CLI, software tests and README; no default provider changes | Current-user read-only package counts; no native fixture dispatch |
 
 
 
