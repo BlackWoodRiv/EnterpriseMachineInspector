@@ -194,12 +194,18 @@ internal static class WindowsSoftwareTests
             [new(first, PortableMarkerState.Present), new(Guid.NewGuid(), PortableMarkerState.Missing)]);
         var input = new SuppliedSoftwareInventoryInputs(InstalledPackages:
             new(scope, snapshot, now, SuppliedInventoryCountCoverage.Observed, 2), PortableMarkerBatch: batch);
-        var collector = new ScopedSoftwareInventoryCollector(approval, (_, _) => ValueTask.FromResult(input), clock);
+        var collector = new ScopedSoftwareInventoryCollector(approval, (_, _) => ValueTask.FromResult(input), clock, reportPortableMarkerSlots: true);
         var rows = (await collector.CollectAsync(default)).Observations;
         check(rows.Any(r => r is { Field: "portableMarkerCount", Value: 1, ValueStatus: "Present" }) &&
             rows.Any(r => r is { Field: "missingMarkerCount", Value: 1 }) &&
             rows.Any(r => r is { Field: "sampledMarkerCount", Value: 2 }),
             "Complete marker evidence counts present and missing observations separately");
+        check(rows.Any(r => r is { Entity: "software.approvedPortableMarker.1", Field: "markerMetadataState", Value: "Present" }) &&
+            rows.Any(r => r is { Entity: "software.approvedPortableMarker.2", Field: "markerMetadataState", Value: "Missing" }),
+            "The local report identifies outcomes by selection order, not file name or reference");
+        var aggregate = await new ScopedSoftwareInventoryCollector(approval, (_, _) => ValueTask.FromResult(input), clock)
+            .CollectAsync(default);
+        check(aggregate.Observations.All(r => r.Field != "markerMetadataState"), "Supplied batches default to aggregate-only evidence");
         input = input with { PortableMarkerBatch = batch with { Markers =
             [new(first, PortableMarkerState.Present), new(Guid.NewGuid(), PortableMarkerState.AccessDenied),
              new(Guid.NewGuid(), PortableMarkerState.Unsupported), new(Guid.NewGuid(), PortableMarkerState.NotCollected)] } };
@@ -227,7 +233,8 @@ internal static class WindowsSoftwareTests
             check(rows.Any(r => r is { Field: "portableMarkerCount", Value: null } && r.ValueStatus == status) &&
                 rows.Any(r => r is { Field: "observedInstalledPackageCount", Value: 2 }) &&
                 rows.Where(r => r.Entity == "software.approvedPortableMarkers" && r.Field != "evidenceCoverage")
-                    .All(r => r.Value is null), "Invalid marker batch preserves independent installed package evidence");
+                    .All(r => r.Value is null) && rows.All(r => r.Field != "markerMetadataState"),
+                "Invalid marker batch preserves independent installed package evidence");
         }
         input = input with { PortableMarkerBatch = batch, PortableMarkers =
             new(scope, snapshot, now, SuppliedInventoryCountCoverage.Observed, 1) };

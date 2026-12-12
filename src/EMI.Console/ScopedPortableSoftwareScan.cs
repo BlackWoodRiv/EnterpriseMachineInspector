@@ -47,7 +47,7 @@ internal static class ScopedPortableSoftwareScan
             }
             return ValueTask.FromResult(new SuppliedSoftwareInventoryInputs(PortableMarkerBatch:
                 new(scope, snapshot, clock.GetUtcNow(), results.AsReadOnly())));
-        }, clock);
+        }, clock, reportPortableMarkerSlots: true);
         return new CombinedCollector(baseline, scoped);
     }
 

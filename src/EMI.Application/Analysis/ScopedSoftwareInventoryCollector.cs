@@ -31,7 +31,7 @@ public sealed record SuppliedPortableMarkerBatch(Guid Scope, Guid Snapshot, Date
 /// <summary>Reports independent supplied software evidence, including separately authorized observations of installed packages.</summary>
 public sealed class ScopedSoftwareInventoryCollector(ApprovedSoftwareInventoryScope? approval,
     Func<ApprovedSoftwareInventoryScope, CancellationToken, ValueTask<SuppliedSoftwareInventoryInputs>> provider,
-    TimeProvider clock) : ICollector
+    TimeProvider clock, bool reportPortableMarkerSlots = false) : ICollector
 {
     private const ApprovedSoftwareInventorySources All = ApprovedSoftwareInventorySources.PackageDeclaration |
         ApprovedSoftwareInventorySources.EnabledFeatures | ApprovedSoftwareInventorySources.PortableMarkers |
@@ -133,6 +133,9 @@ public sealed class ScopedSoftwareInventoryCollector(ApprovedSoftwareInventorySc
             if (problem is null && declaredCount > MaximumCount)
                 problem = "LimitExceeded";
             var unique = new Dictionary<Guid, PortableMarkerState>();
+            // The local CLI chooses up to sixteen ordered entries. Never emit opaque references.
+            List<PortableMarkerState>? slots = reportPortableMarkerSlots && declaredCount is >= 1 and <= 16
+                ? new(declaredCount) : null;
             if (problem is null && markers is not null)
             {
                 int examined = 0;
@@ -154,6 +157,7 @@ public sealed class ScopedSoftwareInventoryCollector(ApprovedSoftwareInventorySc
                         problem = "Ambiguous";
                         break;
                     }
+                    slots?.Add(marker.State);
                 }
                 if (problem is null && (examined != declaredCount || markers.Count != declaredCount))
                     problem = "InvalidEvidence";
@@ -181,6 +185,26 @@ public sealed class ScopedSoftwareInventoryCollector(ApprovedSoftwareInventorySc
                 ("uncollectedMarkerCount", unique.Values.Count(value => value == PortableMarkerState.NotCollected))
             })
                 Add(field, accepted ? count : null, accepted ? "Present" : problem!);
+
+            if (accepted && slots is not null)
+            {
+                for (int i = 0; i < slots.Count; i++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    string status = slots[i] switch
+                    {
+                        PortableMarkerState.Present => "Present",
+                        PortableMarkerState.Missing => "Missing",
+                        PortableMarkerState.AccessDenied => "NotAccessible",
+                        PortableMarkerState.Unsupported => "NotSupported",
+                        _ => "NotCollected"
+                    };
+                    string selection = (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    rows.Add(new("software.approvedPortableMarker." + selection, "markerMetadataState", status, source,
+                        batch.CapturedAt.ToUniversalTime(), EvidenceType: slots[i] == PortableMarkerState.NotCollected ? "NotChecked" : "Observed",
+                        Classification: DataClassification.Restricted));
+                }
+            }
 
             void Add(string field, int? count, string status) =>
                 rows.Add(new(entity, field, count, source, (accepted ? batch.CapturedAt : now).ToUniversalTime(),
