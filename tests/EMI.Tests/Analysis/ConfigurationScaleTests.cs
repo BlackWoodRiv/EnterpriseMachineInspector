@@ -155,6 +155,12 @@ internal static class ConfigurationScaleTests
             "Inline tables can contain a multiline string value.");
         check(Structure("mode=[\"\"\"bad\\q\"\"\"]", false).Coverage == "PartialCoverage",
             "Invalid nested multiline escapes stay partial.");
+        var brokenMultiline = Structure("mode=[\n \"\"\"unfinished\n# Debug=true", false);
+        check(brokenMultiline.Coverage == "PartialCoverage" &&
+            brokenMultiline.Findings.All(f => f.Id == "T09"),
+            "An unfinished nested multiline value cannot contribute comment findings.");
+        check(Structure("invalid syntax\n# Debug=true\nmode=\"\"\"unfinished", false).Findings.All(f => f.Id == "T09"),
+            "Unsupported TOML syntax prevents unverified comment evidence when later string boundaries are unknown.");
         check(Structure("[[a]]\nx=1\n[[a]]\nx=2\n[a.details]\ny=3", false).Coverage == "Evaluated",
             "Array-table elements have independent keys and child tables.");
         check(Structure("[[a]]\n[[a.b]]\nx=1\n[[a]]\n[[a.b]]\nx=2", false).Coverage == "Evaluated",
@@ -192,8 +198,21 @@ internal static class ConfigurationScaleTests
         check(Structure("one: >-\n  first\n  second\none: true", true).Findings.Any(f =>
             f.Id == "T09" && f.Outcome == "AmbiguousDeclaration" && f.Location is { Line: 4 }),
             "The declaration following a block scalar retains its source line.");
-        check(Structure("one: |2\n  fixture", true).Coverage == "PartialCoverage",
-            "Explicit indentation indicators remain outside the bounded subset.");
+        check(Structure("one: |2\n  fixture\nnext: true", true).Coverage == "Evaluated",
+            "Explicit block scalar indentation is recognized.");
+        check(Structure("parent:\n  one: >-2\n    fixture\n  next: true", true).Coverage == "Evaluated",
+            "Explicit indentation is relative to the enclosing mapping and accepts chomping before the digit.");
+        check(Structure("one: |2+\n  # Debug=true\nnext: true", true).Findings.All(f => f.Id == "T09"),
+            "A block scalar with explicit indentation cannot contribute misleading comment findings.");
+        foreach (string marker in new[] { "|0", "|22", ">++", "|2-+", "|x" })
+            check(Structure("one: " + marker + "\n  fixture", true).Coverage == "PartialCoverage",
+                "Invalid block scalar indicators stay partial.");
+        check(Structure("one: |3\n  fixture", true).Coverage == "PartialCoverage",
+            "Under-indented explicit scalar content stays partial.");
+        check(Structure("one: |\n    \n  fixture", true).Coverage == "PartialCoverage",
+            "Leading blank indentation cannot exceed inferred content indentation.");
+        check(Structure("one: |2\n    more\n  less\nnext: true", true).Coverage == "Evaluated",
+            "More-indented scalar content can precede content at the explicit indentation.");
         check(Structure("one: |\n    first\n  second", true).Coverage == "PartialCoverage",
             "Inconsistent block scalar indentation is not complete coverage.");
         check(Structure("one: {a: [one, {b: true}], c: []}", true).Coverage == "Evaluated",
