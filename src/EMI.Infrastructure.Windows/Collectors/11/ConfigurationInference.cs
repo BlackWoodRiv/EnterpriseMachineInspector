@@ -349,7 +349,8 @@ public static class ConfigurationInference
             string key = line[..separator].TrimEnd();
             string value = line[(separator + 1)..].TrimStart();
             bool nested = yaml && CommentOrEmpty(value);
-            if (!nested && !SimpleScalar(value, yaml)) { unsupported = i + 1; break; }
+            if (!nested && !(yaml ? SimpleScalar(value, true) : ConfigurationTomlScalar.IsSupported(value)))
+            { unsupported = i + 1; break; }
             string scope = table;
             if (yaml)
             {
