@@ -29,6 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| MOD03-CPU-CACHE-01 | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/HardwareCpuEvidenceReport.cs, tests/EMI.HardwareCpu.Fixtures/Program.cs; shared: DEVELOPMENT-STATUS.md | Other modules may proceed |
 
 
 
@@ -70,6 +71,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| MOD03-CPU-CACHE-01 | In progress | Correct missing CPU cache evidence and add synthetic regression checks | Criterion 03.10 remains open; no native access or new rubric credit. |
 | MOD04-STORAGE-FRESHNESS-01 | Implemented; CI pending | Separate stale capacity/free pairs from intrinsically invalid individual samples | Four regression assertions cover both stale directions, impossible individual values and fresh contradictions. Build/tests not run locally; no native access or new rubric credit. |
 | MOD03-DISPLAY-BOUND-01 | Implemented; CI pending | Distinguish over-budget supplied display and graphics evidence from missing evidence; preserve the independent valid source | Four regression assertions cover separate and simultaneous limits, exact boundary and absent inputs. Build/tests not run locally; 03.11 native acceptance remains open. |
 | MOD03-TPM-CAPABILITIES-01 | Verified (portable partial) | Separate supplied readiness and reported specification family, with independent denied and missing evidence | Criterion 03.11 slice; no physical TPM operation or acceptance claim. |
