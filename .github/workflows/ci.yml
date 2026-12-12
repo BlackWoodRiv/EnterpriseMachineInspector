@@ -42,6 +42,9 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet publish src/EMI.Console -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:DebugType=none -o artifacts/win-x64
+      - name: Inspect the published application manifest
+        shell: pwsh
+        run: ./tests/WindowsApplicationManifestSmoke.ps1 -Executable ./artifacts/win-x64/emi.exe
       - name: Run the portable package against the Windows runner
         shell: pwsh
         run: ./tests/WindowsSmoke.ps1 -Executable ./artifacts/win-x64/emi.exe

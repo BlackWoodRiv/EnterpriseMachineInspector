@@ -16,6 +16,8 @@ try {
     $principal = [System.Security.Principal.WindowsPrincipal]::new($identity)
     $admin = $principal.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)
     $service = $identity.User.Value -in @('S-1-5-18', 'S-1-5-19', 'S-1-5-20')
+    $expectedCategory = if ($identity.User.Value -eq 'S-1-5-18') { 'System' }
+        elseif ($service) { 'Service' } else { 'OtherAccount' }
     if (($ExpectedContext -eq 'Standard' -and ($admin -or $service)) -or
         ($ExpectedContext -eq 'Elevated' -and (-not $admin -or $service)) -or
         ($ExpectedContext -eq 'BuiltinService' -and -not $service)) {
@@ -46,5 +48,7 @@ if (($ExpectedContext -eq 'Standard' -and $elevated) -or
     ($ExpectedContext -eq 'Elevated' -and -not $elevated)) {
     throw 'Observed elevation did not match selected context.'
 }
+$category = Get-ObservedValue 'execution:localContext' 'accountCategory'
+if ($category -ne $expectedCategory) { throw 'Reported account category differs from the caller category.' }
 [pscustomobject]@{ context = $ExpectedContext; effectiveAdministrator = $reportedAdmin;
-    isElevated = $elevated; elevationType = $type; status = 'Passed' } | ConvertTo-Json -Compress
+    isElevated = $elevated; elevationType = $type; accountCategory = $category; status = 'Passed' } | ConvertTo-Json -Compress
