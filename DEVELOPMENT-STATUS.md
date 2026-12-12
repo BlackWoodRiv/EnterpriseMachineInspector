@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| NET-06-LOCAL-RDP-POLICY-01 | Jarvis | 2026-12-12 18:46 | Module 06 registry declaration collectors, console, portable tests and docs | Two fixed local DWORDs; no service or network actions |
 
 
 
