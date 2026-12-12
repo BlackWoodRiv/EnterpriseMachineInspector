@@ -8,10 +8,62 @@ using EMI.Infrastructure.Windows.Collectors;
 
 internal static class WindowsHardwareTests
 {
+    private static async Task CheckNativePowerStatusAsync(Action<bool, string> check)
+    {
+        var now = DateTimeOffset.UtcNow;
+        Observation Field(IReadOnlyList<Observation> rows, string field) =>
+            rows.Single(row => row.Field == field);
+
+        var charging = WindowsSystemPowerStatus.Project(true, 0, 1, 8, 63, now);
+        check(Field(charging, "acLineStatus").Value is "Online" &&
+            Field(charging, "batteryPresent").Value is true &&
+            Field(charging, "batteryCharging").Value is true &&
+            Field(charging, "batteryChargePercent") is { Value: 63, Unit: "percent", ValueStatus: "Present" },
+            "Power status preserves independent AC, charging and aggregate charge evidence");
+
+        var empty = WindowsSystemPowerStatus.Project(true, 0, 0, 4, 0, now);
+        check(Field(empty, "batteryChargePercent") is { Value: 0, ValueStatus: "Present" } &&
+            Field(empty, "batteryCharging").Value is false, "A known zero charge remains present");
+
+        var absent = WindowsSystemPowerStatus.Project(true, 0, 1, 128, 255, now);
+        check(Field(absent, "batteryPresent") is { Value: false, ValueStatus: "Present" } &&
+            Field(absent, "batteryChargePercent") is { Value: null, ValueStatus: "NotSupported" },
+            "No battery is distinct from an unknown battery");
+
+        var unknown = WindowsSystemPowerStatus.Project(true, 0, 255, 255, 255, now);
+        check(unknown.All(row => row.Value is null && row.ValueStatus == "Unresolved"),
+            "Native unknown sentinels do not become false or zero");
+
+        var invalid = WindowsSystemPowerStatus.Project(true, 0, 1, 136, 101, now);
+        check(Field(invalid, "acLineStatus").Value is "Online" &&
+            Field(invalid, "batteryPresent") is { Value: null, ValueStatus: "Unresolved" },
+            "Contradictory flags cannot hide independent AC evidence");
+
+        var badPercent = WindowsSystemPowerStatus.Project(true, 0, 0, 0, 101, now);
+        check(Field(badPercent, "batteryPresent").Value is true &&
+            Field(badPercent, "batteryChargePercent") is { Value: null, ValueStatus: "Unresolved" },
+            "Out-of-range charge does not invalidate battery presence");
+
+        check(WindowsSystemPowerStatus.Project(false, 5, 1, 8, 63, now)
+            .All(row => row.Value is null && row.ValueStatus == "NotAccessible") &&
+            WindowsSystemPowerStatus.Project(false, 31, 1, 8, 63, now)
+            .All(row => row.Value is null && row.ValueStatus == "Unresolved"),
+            "Failed calls ignore native output and distinguish access denial");
+
+        var integrated = await new WindowsHardwareCollector(() => true, () => (4096UL, 1024UL),
+            (_, _) => null, () => 4UL, () => (1u, (ushort)1), () => 4096, () => 65_536u,
+            readPowerStatus: _ => charging).CollectAsync(default);
+        check(integrated.Observations.Any(row => row.Entity == "power:system" &&
+            row.Field == "batteryChargePercent" && Equals(row.Value, 63)) &&
+            integrated.Observations.Any(row => row.Entity == "memory" && row.Field == "usablePhysical"),
+            "Hardware collector adds power evidence without replacing memory evidence");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckHardwareComponents(check);
         CheckNativeCpuDimms(check);
+        await CheckNativePowerStatusAsync(check);
         CheckSuppliedDriveEvidence(check);
         CheckSuppliedDisplayEvidence(check);
         CheckSuppliedBatteryEvidence(check);

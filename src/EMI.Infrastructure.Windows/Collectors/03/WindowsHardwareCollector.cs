@@ -35,11 +35,12 @@ public sealed partial class WindowsHardwareCollector : ICollector
     private readonly Func<CancellationToken, WindowsProcessorTopology.CoreAssessment> readCores;
     private readonly Func<CancellationToken, WindowsProcessorTopology.CacheAssessment> readCaches;
     private readonly Func<CancellationToken, IReadOnlyList<Observation>> readCpuDimms;
+    private readonly Func<CancellationToken, IReadOnlyList<Observation>> readPowerStatus;
 
     public WindowsHardwareCollector() : this(OperatingSystem.IsWindows, ReadMemory, ReadRegistry, ReadInstalledKilobytes,
         ReadActiveProcessors, static () => Environment.SystemPageSize, ReadAllocationGranularity,
         WindowsProcessorTopology.ReadPackages, WindowsProcessorTopology.ReadCores, WindowsProcessorTopology.ReadCaches,
-        WindowsCpuDimmInventory.Read)
+        WindowsCpuDimmInventory.Read, WindowsSystemPowerStatus.Read)
     {
     }
 
@@ -50,7 +51,8 @@ public sealed partial class WindowsHardwareCollector : ICollector
         Func<CancellationToken, WindowsProcessorTopology.PackageAssessment>? readPackages = null,
         Func<CancellationToken, WindowsProcessorTopology.CoreAssessment>? readCores = null,
         Func<CancellationToken, WindowsProcessorTopology.CacheAssessment>? readCaches = null,
-        Func<CancellationToken, IReadOnlyList<Observation>>? readCpuDimms = null)
+        Func<CancellationToken, IReadOnlyList<Observation>>? readCpuDimms = null,
+        Func<CancellationToken, IReadOnlyList<Observation>>? readPowerStatus = null)
     {
         this.isSupported = isSupported;
         this.readMemory = readMemory;
@@ -63,6 +65,7 @@ public sealed partial class WindowsHardwareCollector : ICollector
         this.readCores = readCores ?? (_ => new(null, null, "NotCollected", "NotCollected"));
         this.readCaches = readCaches ?? (_ => new("NotCollected", [], 0));
         this.readCpuDimms = readCpuDimms ?? (_ => []);
+        this.readPowerStatus = readPowerStatus ?? (_ => []);
     }
 
     public CollectorDescriptor Descriptor { get; } = new("03", "Hardware");
@@ -170,6 +173,8 @@ public sealed partial class WindowsHardwareCollector : ICollector
 
         cancellationToken.ThrowIfCancellationRequested();
         observations.AddRange(readCpuDimms(cancellationToken));
+        cancellationToken.ThrowIfCancellationRequested();
+        observations.AddRange(readPowerStatus(cancellationToken));
 
         foreach (var (entity, field, path, registryName) in HardwareFields)
         {
@@ -193,7 +198,7 @@ public sealed partial class WindowsHardwareCollector : ICollector
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Process-visible and system-wide active processor counts, installed and usable RAM, the OS memory page size and native allocation granularity, logical processor 0 labels and selected firmware registry metadata.",
+            "Process-visible and system-wide active processor counts, installed and usable RAM, the OS memory page size and native allocation granularity, logical processor 0 labels, selected firmware registry metadata, and aggregate system power status.",
             observations));
     }
 
