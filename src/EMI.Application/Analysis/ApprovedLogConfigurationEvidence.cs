@@ -14,6 +14,10 @@ public readonly record struct LogConfigurationEvidence(string Coverage, int Seri
     public int Log4NetExactMatches { get; init; }
     public int UnresolvedPathDeclarations { get; init; }
     public int UnmatchedLiteralDeclarations { get; init; }
+    public int NLogArchiveExactMatches { get; init; }
+    public int NLogArchiveRelativeHints { get; init; }
+    public int NLogArchiveUnresolvedDeclarations { get; init; }
+    public int NLogArchiveUnmatchedDeclarations { get; init; }
 }
 
 /// <summary>Classifies inert, explicitly supplied file-sink declarations. Never resolves or opens a declared path.</summary>
@@ -28,6 +32,7 @@ public static class ApprovedLogConfigurationEvidence
         if (bytes.Length > MaximumBytes) return Empty("LimitExceeded");
         int serilog = 0, nlog = 0, log4net = 0, exact = 0, relative = 0, rolling = 0;
         int serilogExact = 0, nlogExact = 0, log4netExact = 0, unresolved = 0, unmatched = 0;
+        int archiveExact = 0, archiveRelative = 0, archiveUnresolved = 0, archiveUnmatched = 0;
         try
         {
             switch (format)
@@ -76,6 +81,8 @@ public static class ApprovedLogConfigurationEvidence
                                     if (item.ValueKind != JsonValueKind.Object || Text(item, "type") != "File") continue;
                                     if (++nlog + serilog > MaximumDeclarations) return Empty("LimitExceeded");
                                     if (Match(Text(item, "fileName"))) nlogExact++;
+                                    if (item.TryGetProperty("archiveFileName", out var archive))
+                                        MatchArchive(archive.ValueKind == JsonValueKind.String ? archive.GetString() : null);
                                     if (IsRollingInterval(Text(item, "archiveEvery")) ||
                                         (item.TryGetProperty("archiveAboveSize", out var size) &&
                                          (size.ValueKind == JsonValueKind.Number && size.TryGetInt64(out long amount) && amount > 0 ||
@@ -129,6 +136,8 @@ public static class ApprovedLogConfigurationEvidence
                                     if ((typed ?? untyped) != "File") continue;
                                     if (++nlog + log4net > MaximumDeclarations) return Empty("LimitExceeded");
                                     if (Match((string?)target.Attribute("fileName"))) nlogExact++;
+                                    if (target.Attribute("archiveFileName") is { } archive)
+                                        MatchArchive(archive.Value);
                                     if (IsRollingInterval((string?)target.Attribute("archiveEvery")) ||
                                         Positive((string?)target.Attribute("archiveAboveSize")))
                                         rolling++;
@@ -160,24 +169,49 @@ public static class ApprovedLogConfigurationEvidence
         {
             SerilogExactMatches = serilogExact, NLogExactMatches = nlogExact,
             Log4NetExactMatches = log4netExact, UnresolvedPathDeclarations = unresolved,
-            UnmatchedLiteralDeclarations = unmatched
+            UnmatchedLiteralDeclarations = unmatched,
+            NLogArchiveExactMatches = archiveExact, NLogArchiveRelativeHints = archiveRelative,
+            NLogArchiveUnresolvedDeclarations = archiveUnresolved, NLogArchiveUnmatchedDeclarations = archiveUnmatched
         };
 
         bool Match(string? path)
         {
+            switch (Classify(path))
+            {
+                case PathMatch.Exact: exact++; return true;
+                case PathMatch.Relative: relative++; break;
+                case PathMatch.OtherLiteral: unmatched++; break;
+                default: unresolved++; break;
+            }
+            return false;
+        }
+
+        void MatchArchive(string? path)
+        {
+            switch (Classify(path))
+            {
+                case PathMatch.Exact: archiveExact++; break;
+                case PathMatch.Relative: archiveRelative++; break;
+                case PathMatch.OtherLiteral: archiveUnmatched++; break;
+                default: archiveUnresolved++; break;
+            }
+        }
+
+        PathMatch Classify(string? path)
+        {
             if (string.IsNullOrWhiteSpace(path) || path.Length > 1024 ||
                 path.Contains((char)36) || path.IndexOfAny(['%', '{', '}', '*', '?']) >= 0 ||
                 path.Any(char.IsControl))
-            { unresolved++; return false; }
+                return PathMatch.Unresolved;
             string normalized = path.Replace('/', '\\');
             if (string.Equals(normalized, approvedPath.Replace('/', '\\'), StringComparison.Ordinal))
-            { exact++; return true; }
-            if (string.Equals(normalized, approvedRelativePath.Replace('/', '\\'), StringComparison.Ordinal))
-                relative++;
-            else unmatched++;
-            return false;
+                return PathMatch.Exact;
+            return string.Equals(normalized, approvedRelativePath.Replace('/', '\\'), StringComparison.Ordinal)
+                ? PathMatch.Relative : PathMatch.OtherLiteral;
         }
     }
+
+    private enum PathMatch { Unresolved, Exact, Relative, OtherLiteral }
 
     private static bool Positive(string? value) =>
         long.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture,

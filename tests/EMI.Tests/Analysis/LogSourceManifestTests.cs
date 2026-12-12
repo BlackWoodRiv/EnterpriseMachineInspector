@@ -189,6 +189,15 @@ internal static class LogSourceManifestTests
         check(nlogJson is { Coverage: "Evaluated", NLogFileTargets: 2, NLogExactMatches: 1,
             ExactPathMatches: 1, UnresolvedPathDeclarations: 1, RollingDeclarations: 1 },
             "NLog JSON file declarations retain independent exact and unresolved coverage");
+        var archiveXml = Read(LogConfigurationFormat.Xml,
+            """<nlog><targets><target type="File" fileName="active.log" archiveFileName="D:/EMI-Synthetic/synthetic.log"/></targets></nlog>""");
+        check(archiveXml is { NLogArchiveExactMatches: 1, NLogExactMatches: 0, ExactPathMatches: 0,
+            RollingDeclarations: 0 }, "A literal archive match is distinct from active path and rolling configuration");
+        var archiveJson = Read(LogConfigurationFormat.Json,
+            """{"NLog":{"targets":{"relative":{"type":"File","fileName":"active.log","archiveFileName":"synthetic.log"},"pattern":{"type":"File","fileName":"active.log","archiveFileName":"rolling-{#}.log"},"other":{"type":"File","fileName":"active.log","archiveFileName":"other.log"},"ignored":{"type":"Console","archiveFileName":"synthetic.log"}}}}""");
+        check(archiveJson is { NLogArchiveExactMatches: 0, NLogArchiveRelativeHints: 1,
+            NLogArchiveUnresolvedDeclarations: 1, NLogArchiveUnmatchedDeclarations: 1, RelativePathHints: 0 },
+            "Archive hints, patterns and unrelated literals have independent coverage");
         check(json.SerilogExactMatches == 1 && xml.Log4NetExactMatches == 1 &&
             xml.NLogExactMatches == 0, "Exact matches retain their framework provenance");
         check(Read(LogConfigurationFormat.Xml,
