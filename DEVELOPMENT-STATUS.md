@@ -29,7 +29,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| ANALYSIS-V2-13 | ChatGPT | 2026-12-12 | ConfigurationInference.cs, WindowsExplicitDataText.cs, tests/EMI.Tests/Analysis/ConfigurationScaleTests.cs, docs/config-analysis-v2-status.md, docs/data-volume-metadata-inventory.md; shared DEVELOPMENT-STATUS.md | Other module-owned tasks may proceed |
 
 
 
@@ -88,9 +87,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-V2-01 | Verified (portable) | Precision and evidence for project settings | Preserve menu |
 | ANALYSIS-V2-02 | Verified (portable) | Separate JSON comments and incomplete settings from active declarations | Preserve menu |
 | ANALYSIS-V2-03 | Verified (portable) | XML and text comment context | Preserve menu |
-| ANALYSIS-V2-13 | In progress | Add bounded Properties grammar handling and preserve comment evidence | Portable fixtures; native acceptance separate |
+| ANALYSIS-V2-13 | Implemented; CI pending | Add bounded Properties grammar handling and preserve comment evidence | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-12 | Implemented; CI pending | Compare allowlisted literal web.config settings with sibling environment variants, without interpreting transforms | Portable fixtures; native acceptance separate |
-| ANALYSIS-V2-11 | Implemented; CI pending | Recover bounded multiline JSON objects in mixed text without treating them as active configuration | Portable fixtures; native acceptance separate |
+| ANALYSIS-V2-11 | Verified (hosted portable and Windows smoke; bounded fragment recovery) | Recover bounded multiline JSON objects in mixed text without treating them as active configuration | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-10 | Verified (hosted portable and Windows smoke; provisional risk context) | Make project review priorities aware of explicit filename environment hints and evidence quality | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-09 | Verified (hosted portable and Windows smoke; partial format coverage) | Repair manifest regression and add conservative TOML and YAML structure checks | Portable fixtures; native acceptance separate |
 | ANALYSIS-V2-08 | Implemented; CI pending | Bounded INI structural parsing with section-aware duplicate detection | Portable fixtures; native acceptance separate |
@@ -1821,3 +1820,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-12 | ANALYSIS-V2-10 | Added provisional recognized filename environment hints, evidence-aware review priorities and report regression fixtures. CI 1746 confirmed the earlier manifest test fix. | Risk changes pushed; latest build and tests pending. Runtime environment, consistent evidence locations and native project acceptance remain open. |
 | 2026-12-12 | ANALYSIS-V2-11 | Added bounded embedded multiline JSON object recovery and five regression cases, retaining normalized supplementary evidence only. CI 1751 confirmed prior TOML/YAML and manifest changes. | New recovery changes pushed; latest CI pending. Full grammar coverage and broader malformed recovery remain open. |
 | 2026-12-12 | ANALYSIS-V2-12 | Compare allowlisted literal XML settings between sibling web configuration files; suppress transforms, external declarations and duplicate keys. Added report and parser fixtures. CI 1757 verified previous risk review. | Source and fixtures pushed; exact CI retest pending. No runtime override inference or native acceptance claim. |
+| 2026-12-12 | ANALYSIS-V2-13 | Added Properties logical-line parsing, separator and escape handling, case-sensitive decoded-key duplicate detection, and dedicated comment evidence. Added regression fixtures. CI 1762 verified prior fragment recovery. | Source and fixtures pushed; exact CI retest pending. Encoding and parser budgets remain; no raw values are exported. |
