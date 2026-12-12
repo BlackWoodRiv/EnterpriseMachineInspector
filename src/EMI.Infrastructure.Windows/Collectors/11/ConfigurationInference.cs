@@ -530,6 +530,136 @@ public static class ConfigurationInference
         return true;
     }
 
+    // Structural review only. No shell evaluation, image fetch, frontend invocation,
+    // variable interpolation, build context access or instruction argument export.
+    internal static InferenceResult CheckDockerfile(ReadOnlyMemory<byte> bytes, bool projectFile = false)
+    {
+        int limit = projectFile ? ExplicitTextSelectionLimits.MaximumProjectFileBytes : ExplicitTextSelectionLimits.MaximumFileBytes;
+        InferenceResult Result(string status, int assignmentLine = 0) =>
+            new(status, InferenceInput.Text, 1, assignmentLine == 0 ? [] :
+                [new InferenceFinding("T09", "Format hints",
+                    status == "Evaluated" ? "InferredFromStructure" : "SupplementalEvidence",
+                    "Dockerfile assignment instruction structure; no arguments retained.")
+                {
+                    Basis = "Recognized assignment instruction; build-time behavior was not evaluated.",
+                    Location = new(assignmentLine)
+                }]);
+        if (bytes.Length > limit) return Result("LimitExceeded");
+        if (bytes.IsEmpty) return Result("Empty");
+        string text;
+        try { text = DecodeText(bytes.Span).TrimStart('\uFEFF'); }
+        catch (DecoderFallbackException) { return Result("InvalidEncoding"); }
+        if (!TrySplitTextLines(text, out string[] lines)) return Result("LimitExceeded");
+
+        char escape = '\\';
+        bool header = true, stage = false, partial = false, continuing = false;
+        int assignment = 0, instructionLine = 0;
+        var directives = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var logical = new StringBuilder();
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string trimmed = lines[i].Trim();
+            if (trimmed.Length == 0)
+            {
+                if (!continuing) header = false;
+                continue;
+            }
+            if (trimmed.StartsWith('#'))
+            {
+                if (header)
+                {
+                    string body = trimmed[1..].Trim();
+                    int equals = body.IndexOf('=');
+                    string directive = equals < 0 ? "" : body[..equals].Trim().ToLowerInvariant();
+                    if (directive is "escape" or "syntax" or "check")
+                    {
+                        if (!directives.Add(directive)) return Result("Malformed");
+                        string value = body[(equals + 1)..].Trim();
+                        if (directive == "escape")
+                        {
+                            if (value is not ("\\" or "\u0060")) return Result("Malformed");
+                            escape = value[0];
+                        }
+                        // A custom frontend can redefine the grammar. Never invoke it.
+                        else if (directive == "syntax" && value != "docker/dockerfile:1")
+                            return Result("PartialCoverage");
+                    }
+                    else header = false;
+                }
+                continue;
+            }
+            header = false;
+            if (!continuing) instructionLine = i + 1;
+            string line = lines[i].TrimEnd();
+            int suffix = 0;
+            for (int j = line.Length - 1; j >= 0 && line[j] == escape; j--) suffix++;
+            continuing = (suffix & 1) != 0;
+            logical.Append(continuing ? line.AsSpan(0, line.Length - 1) : line.AsSpan());
+            if (continuing) continue;
+            string instruction = logical.ToString().Trim();
+            logical.Clear();
+            int split = instruction.IndexOfAny([' ', '\t']);
+            if (split <= 0) return Result("Malformed");
+            string verb = instruction[..split].ToUpperInvariant();
+            string args = instruction[(split + 1)..].Trim();
+            if (args.Length == 0) return Result("Malformed");
+            // Do not mistake a here-document body for Dockerfile instructions.
+            if (args.Contains("<<", StringComparison.Ordinal)) return Result("PartialCoverage", assignment);
+            if (verb == "FROM")
+            {
+                var parts = args.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                int start = parts[0].StartsWith("--platform=", StringComparison.Ordinal) ? 1 : 0;
+                if (parts.Length - start != 1 &&
+                    (parts.Length - start != 3 || !parts[start + 1].Equals("AS", StringComparison.OrdinalIgnoreCase)))
+                    return Result("PartialCoverage", assignment);
+                if (parts.Length <= start || parts[start].StartsWith("--", StringComparison.Ordinal))
+                    return Result("Malformed");
+                stage = true;
+                continue;
+            }
+            if (!stage && verb != "ARG") return Result("Malformed");
+            if (verb is not ("ARG" or "ENV" or "LABEL" or "RUN" or "CMD" or "ENTRYPOINT" or "COPY" or
+                "ADD" or "SHELL" or "VOLUME" or "WORKDIR" or "USER" or "EXPOSE" or "STOPSIGNAL" or
+                "HEALTHCHECK" or "ONBUILD" or "MAINTAINER"))
+                return Result("PartialCoverage", assignment);
+            if (verb == "ONBUILD") { partial = true; continue; }
+
+            if (verb is "ARG" or "ENV" or "LABEL")
+            {
+                int separator = args.IndexOfAny(['=', ' ', '\t']);
+                string key = separator < 0 ? args : args[..separator];
+                if (key.Length == 0 || !key.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '.' or '-'))
+                { partial = true; continue; }
+                bool hasAssignment = separator >= 0 &&
+                    (args[separator] == '=' || verb == "ENV" && args[(separator + 1)..].Trim().Length > 0);
+                if (verb != "ARG" && !hasAssignment) { partial = true; continue; }
+                if (verb == "ARG" && separator >= 0 && args[separator] != '=') { partial = true; continue; }
+                if (hasAssignment && assignment == 0) assignment = instructionLine;
+                continue;
+            }
+
+            if (verb is "RUN" or "CMD" or "ENTRYPOINT" or "COPY" or "ADD" or "SHELL" or "VOLUME")
+            {
+                if (args.StartsWith("--", StringComparison.Ordinal))
+                { partial = true; continue; } // Flag grammar depends on the frontend.
+                if (args.StartsWith('['))
+                {
+                    try
+                    {
+                        using var document = JsonDocument.Parse(args, new JsonDocumentOptions { MaxDepth = 16 });
+                        if (document.RootElement.ValueKind != JsonValueKind.Array ||
+                            document.RootElement.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.String))
+                            return Result("Malformed");
+                    }
+                    catch (JsonException) { return Result("Malformed"); }
+                }
+                else if (verb == "SHELL") return Result("Malformed");
+            }
+        }
+        if (continuing || !stage) return Result("Malformed");
+        return Result(partial ? "PartialCoverage" : "Evaluated", assignment);
+    }
+
     internal static InferenceResult CheckJson5File(ReadOnlyMemory<byte> bytes, bool projectFile = false)
     {
         int limit = projectFile ? ExplicitTextSelectionLimits.MaximumProjectFileBytes : ExplicitTextSelectionLimits.MaximumFileBytes;
