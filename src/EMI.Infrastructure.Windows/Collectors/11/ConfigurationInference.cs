@@ -839,7 +839,15 @@ public static class ConfigurationInference
         for (int i = 0; i < lines.Length; i++)
         {
             string line = lines[i];
-            var active = new StringBuilder(line.Length);
+            // With no possible comment delimiter there is nothing to strip. Avoid a
+            // line-sized builder and copy, especially for large plain-text lines.
+            if (!block && (hashCommentsOnly ? !line.Contains('#') :
+                line.AsSpan().IndexOfAny('#', ';', '/') < 0))
+            {
+                lines[i] = line.TrimEnd();
+                continue;
+            }
+            var active = new StringBuilder(Math.Min(line.Length, 4096));
             char quote = '\0';
             for (int j = 0; j < line.Length; j++)
             {
