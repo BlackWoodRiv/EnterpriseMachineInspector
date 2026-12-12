@@ -303,7 +303,8 @@ internal static class WindowsDriverTests
             Driver("Missing", "driverReportedSigned") is { Value: true } &&
             Driver("Denied", "signedDriverProvider") is { Value: null, ValueStatus: "NotAccessible" },
             "A declared signed flag does not supply a missing signer, date or denied provider");
-        check(Driver("Conflicting", "signedDriverMatch") is { Value: "Conflicting" } &&
+        check(report.Observations.Single(item => item.Field == "signedDriverSampleStatus").Value is "Conflicting" &&
+            Driver("Conflicting", "signedDriverMatch") is { Value: "Conflicting" } &&
             Driver("Conflicting", "signedDriverVersion") is { Value: null, ValueStatus: "Unresolved" } &&
             Driver("Conflicting", "state") is { Value: "Running" },
             "Conflicting records suppress their metadata without changing independent SCM runtime evidence");
@@ -323,6 +324,34 @@ internal static class WindowsDriverTests
             invalid.Observations.Single(item => item.Field == "signedDriverSampleStatus").Value is "InvalidEvidence" &&
             new[] { excessive, invalid }.All(result => result.Observations.All(item => item.Field != "signedDriverVersion")),
             "Invalid and excessive inputs lose only their signed-driver evidence");
+
+        var inconsistent = await Sample(new MiscountedSignedRows(0, [new("Known", known)]));
+        var underreported = await Sample(new MiscountedSignedRows(1,
+            Enumerable.Repeat(new SignedObservation("Known", known),
+                WindowsDriverCollector.MaximumSignedDriverRows + 1).ToArray()));
+        var overreported = await Sample(new MiscountedSignedRows(2, [new("Known", known)]));
+        var negative = await Sample(new MiscountedSignedRows(-1, []));
+        check(inconsistent.Observations.Single(item => item.Field == "signedDriverSampleStatus").Value is "InvalidEvidence" &&
+            overreported.Observations.Single(item => item.Field == "signedDriverSampleStatus").Value is "InvalidEvidence" &&
+            negative.Observations.Single(item => item.Field == "signedDriverSampleStatus").Value is "InvalidEvidence" &&
+            underreported.Observations.Single(item => item.Field == "signedDriverSampleStatus").Value is "LimitExceeded",
+            "Actual enumeration limits and declared row counts are independently enforced");
+        check(new[] { inconsistent, underreported, overreported, negative }.All(result =>
+            result.Observations.All(item => item.Field != "signedDriverVersion") &&
+            result.Observations.Any(item => item is { Entity: "driver:Known", Field: "state", Value: "Running" })),
+            "Rejected signed-driver batches preserve independent SCM observations");
+        var duplicate = await Sample([new("Known", known), new("KNOWN", known)]);
+        check(duplicate.Observations.Single(item => item.Field == "signedDriverSampleStatus").Value is "Supplied",
+            "Identical duplicate declarations do not imply conflicting coverage");
+    }
+
+    private sealed class MiscountedSignedRows(int count, SignedObservation[] rows) : IReadOnlyList<SignedObservation>
+    {
+        public int Count => count;
+        public SignedObservation this[int index] => rows[index];
+        public IEnumerator<SignedObservation> GetEnumerator() =>
+            ((IEnumerable<SignedObservation>)rows).GetEnumerator();
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     private static void CheckApprovedDriverProvenance(Action<bool, string> check)

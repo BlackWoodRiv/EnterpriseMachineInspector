@@ -17,12 +17,18 @@ public sealed partial class WindowsDriverCollector
         CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (evidence.Count > MaximumSignedDriverRows)
+        int declaredCount = evidence.Count;
+        if (declaredCount < 0)
+            return Reject("InvalidEvidence");
+        if (declaredCount > MaximumSignedDriverRows)
             return Reject("LimitExceeded");
         var index = new Dictionary<string, SignedDriverMatch>(StringComparer.OrdinalIgnoreCase);
+        int examined = 0;
         foreach (var row in evidence)
         {
             token.ThrowIfCancellationRequested();
+            if (++examined > MaximumSignedDriverRows)
+                return Reject("LimitExceeded");
             if (row is not { ServiceName: { Length: > 0 and <= 256 } service, Metadata: not null } ||
                 service != service.Trim() || service.Any(char.IsControl) || service.IndexOfAny(['/', '\\']) >= 0)
                 return Reject("InvalidEvidence");
@@ -33,7 +39,10 @@ public sealed partial class WindowsDriverCollector
                 index[service] = prior with { Conflicting = true };
         }
 
-        AddCoverage("Supplied");
+        if (examined != declaredCount)
+            return Reject("InvalidEvidence");
+
+        AddCoverage(index.Values.Any(match => match.Conflicting) ? "Conflicting" : "Supplied");
         return index;
 
         Dictionary<string, SignedDriverMatch>? Reject(string status)
