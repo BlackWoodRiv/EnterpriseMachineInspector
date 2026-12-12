@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-02-LEDGER-REGRESSION-01 | ChatGPT | 2026-12-12 | tests/EMI.Tests/ModuleProgressLedgerTests.cs; DEVELOPMENT-STATUS.md | Other independent modules may proceed. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-02-LEDGER-REGRESSION-01 | In progress | Repair stale open-criterion expectation after module 02 delivery | Preserve exact evidence and separate Windows acceptance. |
 | WIN-02-POSTURE-INTEGRATION-01 | Implemented (criterion 02.7 scoped delivery; CI pending) | Explicit module 02 CLI composes selected native security indicators, approved local stored update history, processor virtualization indicators and separately declared recovery evidence | Four portable composition checks and CLI preview/denial checks added. Recovery declarations are not native WinRE verification; broader provider/TPM/BitLocker/VBS and independent Windows acceptance remain separate. No update actions or recovery operations. |
 | WIN-02-IDENTITY-INTEGRATION-01 | Implemented (criterion 02.5; CI pending) | Compose baseline OS inventory, pinned supported GA lifecycle, normalized approved local activation and local domain membership in explicit module 02 CLI | Portable composition, denial, expiry, native status interpretation and CLI dry-run checks added. Domain name discarded; cloud join and unsupported lifecycle channels remain uncollected/unknown. Native acceptance separate. |
 | WIN-02-ACTIVATION-CONTRACT-01 | Implemented (partial criterion 02.5; CI pending) | Accept all normalized producer activation states and project allowlisted Retail/Oem/Volume channel with independent coverage; retain scope, time, count and ambiguity boundaries | Fourteen portable checks cover all eight accepted states, three channel types, independent duplicates and rejected raw channel data. Approved supplied evidence only; no new native source or product keys. Full criterion 02.5 remains open. |
