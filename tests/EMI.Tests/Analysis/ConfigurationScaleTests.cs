@@ -51,6 +51,10 @@ internal static class ConfigurationScaleTests
             "INI unsupported dialect syntax is not complete coverage.");
         check(Ini(";[fake]\n#Mode=one").Findings.All(f => f.Id is not ("T08" or "T09")),
             "INI comments do not become active structural declarations.");
+        check(Ini("[" + new string('x', 1025) + "]\nmode=one").Coverage == "PartialCoverage",
+            "Overlong INI section identity stays partial.");
+        check(Ini(new string('x', 1025) + "=one").Coverage == "PartialCoverage",
+            "Overlong INI assignment identity stays partial.");
         check(ConfigurationInference.CheckIniExplicitFile(new byte[cap + 1]).Coverage == "LimitExceeded",
             "INI preserves the explicit file byte limit.");
         check(Ini(new string('\n', 2048)).Coverage == "LimitExceeded",
@@ -176,8 +180,26 @@ internal static class ConfigurationScaleTests
             f.Outcome == "AmbiguousDeclaration"), "YAML duplicate mapping key is ambiguous.");
         check(Structure("one: true\n  mode: false", true).Coverage == "PartialCoverage",
             "YAML scalar cannot introduce a nested mapping in this subset.");
-        check(Structure("one: |\n  mode: true", true).Coverage == "PartialCoverage",
-            "YAML block scalar is not treated as active configuration.");
+        var block = Structure("one: |\n  mode: true\n  # Debug=true\nnext: true", true);
+        check(block.Coverage == "Evaluated" && block.Findings.All(f => f.Id == "T09"),
+            "YAML block scalar content never contributes line-oriented findings.");
+        check(Structure("one: >-\n  first\n  second\none: true", true).Findings.Any(f =>
+            f.Id == "T09" && f.Outcome == "AmbiguousDeclaration" && f.Location is { Line: 4 }),
+            "The declaration following a block scalar retains its source line.");
+        check(Structure("one: |2\n  fixture", true).Coverage == "PartialCoverage",
+            "Explicit indentation indicators remain outside the bounded subset.");
+        check(Structure("one: |\n    first\n  second", true).Coverage == "PartialCoverage",
+            "Inconsistent block scalar indentation is not complete coverage.");
+        check(Structure("one: {a: [one, {b: true}], c: []}", true).Coverage == "Evaluated",
+            "Nested flow mappings and sequences have independent scopes.");
+        check(Structure("one: {a: true, a: false}", true).Coverage == "PartialCoverage",
+            "Duplicate flow mapping keys stay partial.");
+        check(Structure("one: &a true\ntwo: [*a, {nested: *a}]", true).Coverage == "Evaluated",
+            "Backward aliases in nested flow structures are recognized without expansion.");
+        check(Structure("one: [*missing]", true).Coverage == "PartialCoverage",
+            "Unresolved aliases in flow collections stay partial.");
+        check(Structure("one: " + new string('[', 17) + "true" + new string(']', 17), true).Coverage == "PartialCoverage",
+            "YAML flow collection depth remains bounded.");
         check(Structure("# mode: true", true).Findings.All(f => f.Id != "T09"),
             "YAML comments are not structural assignments.");
         check(Structure("one: &anchor true\ntwo: *anchor", true).Coverage == "Evaluated",
