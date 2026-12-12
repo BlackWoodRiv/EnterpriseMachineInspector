@@ -30,6 +30,31 @@ internal static class ConfigurationScaleTests
                 inspected++;
             }
         }
+        static InferenceResult Ini(string input) =>
+            ConfigurationInference.CheckIniExplicitFile(Encoding.UTF8.GetBytes(input));
+        var distinct = Ini("[first]\nMode=one\n[second]\nMode=two\n;Mode=ignored");
+        check(distinct.Coverage == "Evaluated" &&
+            distinct.Findings.Any(f => f.Id == "T08" && f.Outcome == "InferredFromStructure") &&
+            distinct.Findings.Any(f => f.Id == "T09" && f.Outcome == "InferredFromStructure"),
+            "INI permits the same assignment name in different sections.");
+        var duplicate = Ini("[first]\nMode=one\nmode=two");
+        check(duplicate.Coverage == "PartialCoverage" &&
+            duplicate.Findings.Any(f => f.Id == "T09" && f.Outcome == "AmbiguousDeclaration" &&
+                f.Basis.Contains("line 3")), "INI reports repeated assignments without disclosing names or values.");
+        var repeated = Ini("[first]\nMode=one\n[FIRST]\nOther=two");
+        check(repeated.Coverage == "PartialCoverage" &&
+            repeated.Findings.Any(f => f.Id == "T08" && f.Outcome == "AmbiguousDeclaration"),
+            "INI repeated sections remain ambiguous.");
+        var unsupported = Ini("[first]\nMode=one\nnot an assignment");
+        check(unsupported.Coverage == "PartialCoverage" &&
+            unsupported.Findings.Any(f => f.Id == "T09" && f.Outcome == "SupplementalEvidence"),
+            "INI unsupported dialect syntax is not complete coverage.");
+        check(Ini(";[fake]\n#Mode=one").Findings.All(f => f.Id is not ("T08" or "T09")),
+            "INI comments do not become active structural declarations.");
+        check(ConfigurationInference.CheckIniExplicitFile(new byte[cap + 1]).Coverage == "LimitExceeded",
+            "INI preserves the explicit file byte limit.");
+        check(Ini(new string('\n', 2048)).Coverage == "LimitExceeded",
+            "INI preserves the line limit.");
         if (Environment.GetEnvironmentVariable("EMI_SCALE_RESULTS") == "1")
             Console.Error.WriteLine($"Configuration scale: {inspected} inputs, {stopwatch.ElapsedMilliseconds} ms, {GC.GetAllocatedBytesForCurrentThread() - allocated} allocated bytes.");
     }
