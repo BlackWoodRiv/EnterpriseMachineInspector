@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
-| FIX-08-PORTABLE-BUILD-01 | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/ScopedSoftwareInventoryCollector.cs, tests/EMI.Tests/Collectors/08/WindowsSoftwareTests.cs; shared: DEVELOPMENT-STATUS.md | Other modules may proceed. |---|
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| FIX-08-PORTABLE-BUILD-01 | In progress | Fix CI CS8602 in portable marker validation; test null and bounded count handling | Hosted portable build failed at 467716af. |
+| FIX-08-PORTABLE-BUILD-01 | Implemented (CI rerun pending) | Correct nullable marker-list flow and reject declared/enumerated count mismatch | Hosted build 48996429204 failed with CS8602 at lines 131/136. Explicit non-null enumeration guard plus null-input regression; no new rubric credit. |
 | WIN-29-DOCKER-LOCAL-01 | Implemented (criteria 29.1–29.2; partial 29.3; CI pending) | Explicit Windows local Docker pipe version, daemon coverage, container/image inventory, bounded port/mount/usage and engine-default logging metadata | Six synthetic assertions and CLI preview/denial checks. No inspect, environment, remote endpoint or workload actions. Per-container logging overrides remain open; Windows/Docker runtime unrun. |
 | WIN-22-POSTURE-NATIVE-01 | Implemented (criteria 22.2–22.4; CI pending) | Explicit local Defender, TPM, OS-volume BitLocker, VBS and separate policy declarations with bounded singleton source and unsupported/denied/ambiguous distinctions | Ten portable assertions plus CLI consent/preview checks. No remediation, keys, remote queries or third-party assessment. Windows acceptance unrun; module 22 implementation 4/4. |
 | WIN-27-WINRM-LOCAL-01 | Implemented (criterion 27.3; CI pending) | Explicit local WSMan listener/auth declarations and built-in remote-management role presence, bounded XML and independent source coverage | Nine portable assertions plus CLI consent/preview checks. No remote connection, member enumeration or service changes; Windows acceptance unrun. Module 27 implementation 4/4. |
@@ -1982,3 +1981,7 @@ Implemented criteria 22.2–22.4 with explicitly approved local read-only Defend
 ### WIN-29-DOCKER-LOCAL-01 delivery (2026-12-12)
 
 Implemented explicitly approved Windows Docker engine read-only named-pipe API version/access and container/image identity and state. Added bounded numeric port and mount-type metadata, sampled resource usage and engine-default logging. Six synthetic assertions and CLI preview/denial tests added. Per-container logging overrides remain open (29.3); no inspect, environment values, workload logs, remote endpoint or actions. Local .NET and Windows/Docker execution unrun per owner direction; hosted CI pending. Module 29 implementation 3/4. Reservation released.
+
+### FIX-08-PORTABLE-BUILD-01 delivery (2026-12-12)
+
+Corrected two CS8602 errors from hosted portable build [48996429204](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48996429204) using an explicit nullable-list guard, stable declared-count limit and actual enumeration count validation. Added a null marker-list regression case. Local build not run; new CI result pending. No new implementation credit; reservation released.

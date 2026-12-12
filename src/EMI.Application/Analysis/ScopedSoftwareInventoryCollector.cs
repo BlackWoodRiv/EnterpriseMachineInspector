@@ -126,17 +126,24 @@ public sealed class ScopedSoftwareInventoryCollector(ApprovedSoftwareInventorySc
             const string entity = "software.approvedPortableMarkers";
             const string source = "Supplied normalized portable application marker evidence";
             string? problem = hasLegacyCount ? "Ambiguous" : ScopeState(batch.Scope, batch.Snapshot, batch.CapturedAt);
-            if (problem is null && (batch.Markers is null || batch.Markers.Count == 0))
+            var markers = batch.Markers;
+            int declaredCount = markers?.Count ?? -1;
+            if (problem is null && declaredCount <= 0)
                 problem = "InvalidEvidence";
-            if (problem is null && batch.Markers.Count > MaximumCount)
+            if (problem is null && declaredCount > MaximumCount)
                 problem = "LimitExceeded";
             var unique = new Dictionary<Guid, PortableMarkerState>();
-            if (problem is null)
+            if (problem is null && markers is not null)
             {
-                for (int i = 0; i < batch.Markers.Count && i <= MaximumCount; i++)
+                int examined = 0;
+                foreach (var marker in markers)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    var marker = batch.Markers[i];
+                    if (++examined > declaredCount || examined > MaximumCount)
+                    {
+                        problem = "InvalidEvidence";
+                        break;
+                    }
                     if (unique.Count >= MaximumCount || marker.Reference == Guid.Empty || !Enum.IsDefined(marker.State))
                     {
                         problem = "InvalidEvidence";
@@ -148,6 +155,8 @@ public sealed class ScopedSoftwareInventoryCollector(ApprovedSoftwareInventorySc
                         break;
                     }
                 }
+                if (problem is null && (examined != declaredCount || markers.Count != declaredCount))
+                    problem = "InvalidEvidence";
             }
 
             // Never disclose partial counts from structurally invalid or expired input.

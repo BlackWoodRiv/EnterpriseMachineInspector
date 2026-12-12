@@ -216,6 +216,7 @@ internal static class WindowsSoftwareTests
             (batch with { Markers = [new(Guid.Empty, PortableMarkerState.Present)] }, "InvalidEvidence"),
             (batch with { Markers = [new(first, (PortableMarkerState)99)] }, "InvalidEvidence"),
             (batch with { Markers = [] }, "InvalidEvidence"),
+            (batch with { Markers = null! }, "InvalidEvidence"),
             (batch with { Snapshot = Guid.NewGuid() }, "ScopeMismatch"),
             (batch with { CapturedAt = now.AddTicks(1) }, "OutsideCaptureWindow"),
             (batch with { Markers = new SuppliedPortableMarker[8193] }, "LimitExceeded")
