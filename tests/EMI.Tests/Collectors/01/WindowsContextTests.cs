@@ -174,6 +174,42 @@ internal static class WindowsContextTests
             "Live execution collector retains token evidence alongside local context");
     }
 
+    private static void CheckVerifiedOutputAcl(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var source = new CollectorRun(Guid.NewGuid(), new("01", "Execution context"), now, now, 0,
+            new(RunStatus.Partial, "Fixture", [new("process", "pid", 1, "Fixture", now)]));
+        var other = new CollectorRun(Guid.NewGuid(), new("02", "OS"), now, now, 0,
+            new(RunStatus.Partial, "Fixture", []));
+        var report = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now,
+            RunStatus.Partial, [source, other]);
+        var at = now.AddSeconds(1);
+        var updated = VerifiedOutputAclReport.Append(report, at);
+        var rows = updated.Runs[0].Result.Observations.Where(row => row.Entity == "execution:outputAcl").ToArray();
+        check(rows.Length == 7 && rows.All(row => row.ObservedAtUtc == at &&
+            row.Classification == DataClassification.Restricted) &&
+            rows.Any(row => row is { Field: "daclProtected", Value: true }) &&
+            rows.Any(row => row is { Field: "explicitAllowRuleCount", Value: 1, Unit: "count" }) &&
+            rows.Any(row => row is { Field: "callerAllowRuleFullControl", Value: true }) &&
+            rows.Any(row => row is { Field: "destinationReparsePoint", Value: false }),
+            "The verified private output DACL projects bounded facts with no path or SID");
+        check(updated.CompletedAtUtc == at && updated.Runs[1] == other &&
+            updated.Runs[0].Result.Observations.Contains(source.Result.Observations[0]) &&
+            updated.Status == RunStatus.Partial && VerifiedOutputAclReport.Append(updated, at) == updated,
+            "Output evidence preserves independent results and is idempotent");
+        foreach (var rejected in new[]
+        {
+            report with { Runs = [other] },
+            report with { Runs = [source, source] },
+            report with { Status = RunStatus.Cancelled },
+            report with { Runs = [source with { Result = source.Result with { Status = RunStatus.Failed } }] }
+        })
+            check(VerifiedOutputAclReport.Append(rejected, at) == rejected,
+                "Absent, ambiguous, failed or cancelled execution context is not promoted by output evidence");
+        check(VerifiedOutputAclReport.Append(report, default) == report,
+            "A missing verification timestamp cannot create ACL observations");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         await CheckScopedExecutionContextAsync(check);

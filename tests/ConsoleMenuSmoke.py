@@ -151,7 +151,9 @@ def test_menu(command, *, progress_eof=False):
         assert percent == 100 * verified_count // total_count, "The delivery percentage must use the visible counts"
         for evidence in ("[WIN-01A]", "[WIN-01B]", "[MOD-G41]"):
             assert evidence in delivered and evidence not in pending
-        assert "Document and verify normal versus elevated and service-account execution" in pending
+        assert "[WIN-01-ASINVOKER-02]" in delivered and "[WIN-01-ASINVOKER-02]" not in pending
+        assert "Document and verify normal versus elevated and service-account execution" in delivered
+        assert "Show available and enabled privileges and output ACL context" in pending
         enter("")
         expect("Select an option:")
         enter("6")

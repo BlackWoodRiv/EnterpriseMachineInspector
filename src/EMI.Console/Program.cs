@@ -557,6 +557,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             }
             display?.SetStage("Generating HTML and JSON report, manifest and checksums...");
             destination = CreatePrivateDirectory(parent, report.ScanId);
+            report = VerifiedOutputAclReport.Append(report, DateTimeOffset.UtcNow);
             if (review is not null && cancellation.IsCancellationRequested) review = review with { Coverage = "Cancelled" };
             ReportWriter.Write(report, destination, review);
         }
@@ -1059,7 +1060,8 @@ static DirectoryInfo CreatePrivateDirectory(DirectoryInfo parent, Guid scanId)
     if (directory.Attributes.HasFlag(FileAttributes.ReparsePoint) || !actual.AreAccessRulesProtected ||
         rules.Count != 1 || rules[0] is not FileSystemAccessRule rule || !rule.IdentityReference.Equals(user) ||
         rule.AccessControlType != AccessControlType.Allow || rule.FileSystemRights != FileSystemRights.FullControl ||
-        rule.InheritanceFlags != (InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit))
+        rule.InheritanceFlags != (InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit) ||
+        rule.PropagationFlags != PropagationFlags.None || rule.IsInherited)
         throw new UnauthorizedAccessException();
 
     return directory;
