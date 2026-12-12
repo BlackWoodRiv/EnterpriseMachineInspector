@@ -43,9 +43,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 
 
-| REL-06B | Jarvis | 2026-12-09 | tools/validate_acceptance_record.py, tests/test_validate_acceptance_record.py; no other owned implementation paths | Independent work outside those paths can proceed |
-| REL-04H | Jarvis | 2026-12-09 | docs/evidence-boundaries.md; no other owned implementation paths | Independent work outside those paths can proceed |
-| REL-06C | Jarvis | 2026-12-09 | .github/workflows/release-tools.yml; no other owned implementation paths | Independent work outside those paths can proceed |
 
 
 
@@ -1000,7 +997,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | REPORT-05D | Verified (portable) | Evaluate coverage of supplied snapshot times against an explicit review window | Synthetic timestamps; no scan or storage |
 | REP-03D | Verified (portable) | Export safe deterministic text coverage from already normalized report statuses | Synthetic report data; no observation or machine information |
 | REL-04F | Verified (documentation) | Document signature and component evidence distinctions and candidate comparison procedures | Documentation; no signing or owner acceptance |
-| REL-06B | Verified (synthetic CLI) | Validate a candidate acceptance record with explicit scenario results | Synthetic metadata only; no promotion or signing |
+| REL-06B | Verified (synthetic CLI) | Validate a candidate acceptance record with explicit scenario results | Synthetic metadata only; [exact release tools CI passed](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48226523848); no promotion or signing |
 | APP-12A | Verified (portable) | Infer bounded application hosting hints from normalized metadata signals | Synthetic normalized flag evidence; no discovery, secrets or file reads |
 | APP-15A | Verified (portable) | Summarize bounded normalized package evidence coverage by declared relationship | Synthetic dependency evidence; no file feeds or package execution |
 | REPORT-05E | Verified (portable) | Summarize daily snapshot coverage in an explicit bounded UTC interval | Synthetic dates only; no times or IDs exposed |
@@ -1025,8 +1022,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | ANALYSIS-32C | Verified (portable) | Summarize explicit application health readiness from component outcomes | Synthetic typed outcomes; no discovery or active probes |
 | CORE-04C | Verified (portable) | Render minimal deterministic JSON lines for module coverage | Synthetic summary evidence; no observations or identity |
 | REPORT-36E | Verified (portable) | Classify aggregate drift review priority with uncertain evidence kept explicit | Synthetic compared fields; no investigator targets or identifiers |
-| REL-04H | Verified (documentation) | Document offline evidence boundaries and verification status vocabulary | Independent public docs; no release approval |
-| REL-06C | Verified locally; CI pending | Integrate the candidate template and validator with release CI using synthetic evidence | Hosted disposable fixture; no real release or approval |
+| REL-04H | Verified (documentation) | Document offline evidence boundaries and verification status vocabulary | Independent public docs; [exact EMI CI passed](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48227729303); no release approval |
+| REL-06C | Verified (hosted CI) | Integrate the candidate template and validator with release CI using synthetic evidence | [Exact release tools CI passed](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48227778914); no real release or approval |
 | REPORT-31A | Verified (portable) | Build responsive offline HTML overview and module navigation | Synthetic responsive and print rendering, HTML escaping, private legacy bundle unchanged after wave delivered |
 | REPORT-31B | Verified (portable workbook) | Create a portable real Excel workbook for aggregate report coverage | Synthetic workbook validation; no raw observations or filesystem export; executable integration separate |
 | REPORT-31C | Verified (portable CLI) | Expose Excel coverage export from verified reports into a new private local folder | Independent checksum metadata and not added to legacy source bundle; synthetic disposable command tests |
@@ -2017,3 +2014,8 @@ Owner-directed handoff from Dot completed for the reserved portable manifest. Im
 ### M10B-10 delivery (2026-12-12)
 
 Integrated APP-16K with the standard ICollector contract. Freeze approved source set; invoke the injected provider once per exact source; reject foreign declarations, preserve denied/unsupported/unobserved/expired coverage and emit only restricted aggregate observations. Six synthetic assertions added. Local SDK and Windows unrun; CI pending. No concrete filesystem source discovery or native I/O; criterion 16.4 remains open. Reservation released.
+
+
+### REL-06B / REL-04H / REL-06C reservation reconciliation (2026-12-12)
+
+Owner-directed review confirmed the already delivered files are unchanged since their respective delivery commits: validator `9859bd55`, evidence boundaries `46b19fca`, and release workflow `1ec0c181`. Exact hosted checks for all three completed successfully (links in queue). Released the three stale reservations. This is verification of existing delivery, not new implementation or candidate release approval. No rubric change.
