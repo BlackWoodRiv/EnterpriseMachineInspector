@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-02-POSTURE-INTEGRATION-01 | ChatGPT | 2026-12-12 | src/EMI.Application/Analysis/ApprovedOsPostureCollector.cs; src/EMI.Console/Program.cs; tests/EMI.Tests/Collectors/02/WindowsOsTests.cs; tests/ConsoleMenuSmoke.py; README.md; DEVELOPMENT-STATUS.md; src/EMI.Application/ModuleProgressCriteria01To20.cs; tests/EMI.Tests/ModuleProgressLedgerTests.cs; docs/project-status.md | Other independent modules may proceed. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-02-POSTURE-INTEGRATION-01 | In progress | Integrate approved OS security indicators, local stored update history, virtualization features and declared recovery evidence | 02.7; read-only bounded local sources, explicit recovery provenance. |
 | WIN-02-IDENTITY-INTEGRATION-01 | Implemented (criterion 02.5; CI pending) | Compose baseline OS inventory, pinned supported GA lifecycle, normalized approved local activation and local domain membership in explicit module 02 CLI | Portable composition, denial, expiry, native status interpretation and CLI dry-run checks added. Domain name discarded; cloud join and unsupported lifecycle channels remain uncollected/unknown. Native acceptance separate. |
 | WIN-02-ACTIVATION-CONTRACT-01 | Implemented (partial criterion 02.5; CI pending) | Accept all normalized producer activation states and project allowlisted Retail/Oem/Volume channel with independent coverage; retain scope, time, count and ambiguity boundaries | Fourteen portable checks cover all eight accepted states, three channel types, independent duplicates and rejected raw channel data. Approved supplied evidence only; no new native source or product keys. Full criterion 02.5 remains open. |
 | WIN-02-LIFECYCLE-22H2-01 | Implemented (partial criterion 02.5; CI pending) | Extend offline client servicing report to exact Windows 10 22H2 GA build 19045 and known edition families; dated Microsoft Lifecycle announcement and release table | Four portable assertions cover availability, end date, unknown editions, conflicting build and LTSC boundaries. No new native source or ESU entitlement inference; full native servicing, activation and join evidence remains open. |
