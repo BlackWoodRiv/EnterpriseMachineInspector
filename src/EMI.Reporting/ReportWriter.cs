@@ -595,10 +595,11 @@ public static partial class ReportWriter
                 .Append(". Only the explicit input was checked. <a href=\"#findings-heading\">See the criterion results and evidence</a>.</p>");
         else
         {
+            int selectedFileLimit = review?.Files.Count ?? ExplicitTextSelectionLimits.MaximumFiles;
             var selectedChecks = report.Runs.Where(run => run.Collector.Id == "19").SelectMany(run => run.Result.Observations)
                 .Where(item => item.Entity.StartsWith("selectedDataText.", StringComparison.Ordinal) &&
                     item.Source == "Bounded configuration inference" && item.Classification == DataClassification.Restricted &&
-                    item.Field == "configurationInferenceCoverage").Take(ExplicitTextSelectionLimits.MaximumFiles).ToArray();
+                    item.Field == "configurationInferenceCoverage").Take(selectedFileLimit).ToArray();
             if (selectedChecks.Length == 0 && review is not null)
                 page.Append("<p>No project files were assessed. Check the discovery status above.</p>");
             else if (selectedChecks.Length == 0)
@@ -614,7 +615,7 @@ public static partial class ReportWriter
                 {
                     if (!int.TryParse(check.Entity.AsSpan("selectedDataText.".Length), NumberStyles.None,
                             CultureInfo.InvariantCulture, out int number) ||
-                        number < 1 || number > ExplicitTextSelectionLimits.MaximumFiles)
+                        number < 1 || number > selectedFileLimit)
                         continue;
                     string outcome = check.Value switch
                     {
