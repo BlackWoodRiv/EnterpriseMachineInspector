@@ -62,7 +62,7 @@ def validate(data, version, inventory_schema=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate-version", required=True)
-    parser.add_argument("--inventory-schema", type=int, choices=(1, 2))
+    parser.add_argument("--inventory-schema", type=int, choices=(1, 2, 3))
     args = parser.parse_args()
     try:
         data = sys.stdin.buffer.read(MAX_COMPONENT_BYTES + 1)
