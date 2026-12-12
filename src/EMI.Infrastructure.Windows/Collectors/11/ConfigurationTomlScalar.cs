@@ -112,7 +112,32 @@ internal static class ConfigurationTomlScalar
         }
         string atom = text[start..p].TrimEnd(' ', '\t');
         return atom is "true" or "false" or "inf" or "+inf" or "-inf" or "nan" or "+nan" or "-nan" ||
-            Number.IsMatch(atom) || IsTemporal(atom);
+            Number.IsMatch(atom) && IsRepresentableNumber(atom) || IsTemporal(atom);
+    }
+
+    // The portable profile guarantees signed 64-bit integer representation.
+    // Larger integers remain partial instead of being silently rounded.
+    private static bool IsRepresentableNumber(string atom)
+    {
+        if (atom.StartsWith("0x", StringComparison.Ordinal) ||
+            atom.StartsWith("0o", StringComparison.Ordinal) ||
+            atom.StartsWith("0b", StringComparison.Ordinal))
+        {
+            int radix = atom[1] == 'x' ? 16 : atom[1] == 'o' ? 8 : 2;
+            long number = 0;
+            foreach (char c in atom.AsSpan(2))
+            {
+                if (c == '_') continue;
+                int digit = c is >= '0' and <= '9' ? c - '0' : char.ToLowerInvariant(c) - 'a' + 10;
+                if (number > (long.MaxValue - digit) / radix) return false;
+                number = number * radix + digit;
+            }
+            return true;
+        }
+        if (atom.AsSpan().IndexOfAny('.', 'e', 'E') >= 0)
+            return true; // Float syntax is recognized; runtime numeric conversion is not inferred.
+        return long.TryParse(atom.Replace("_", "", StringComparison.Ordinal),
+            NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _);
     }
 
     private static bool ReadString(string text, ref int p)
