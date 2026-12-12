@@ -40,7 +40,7 @@ internal static class ModuleProgressLedgerTests
         check(hostedScopes.All(item => definitions.Single(module => module.Id == item.Module) is
                 { Validation: ModulePlatformValidation.WindowsPartial } definition &&
                 definition.Criteria.Count(criterion => criterion.EvidenceTask == item.Evidence) == 1 &&
-                (item.Module == "03" || definition.Criteria.Any(criterion => criterion.EvidenceTask is null))),
+                (item.Module is "03" or "04" || definition.Criteria.Any(criterion => criterion.EvidenceTask is null))),
             "Historical hosted slices retain scoped platform evidence; later hardware implementation is separate");
 
         var hardware = definitions.Single(item => item.Id == "03");
@@ -65,10 +65,15 @@ internal static class ModuleProgressLedgerTests
         };
         check(moduleSlices.All(slice => definitions.Single(module => module.Id == slice.Module) is { } definition &&
             definition.Criteria.Count(criterion => criterion.EvidenceTask == slice.Evidence) == 1 &&
-            (slice.Module == "03" || definition.Criteria.Any(criterion => criterion.EvidenceTask is null)) &&
+            (slice.Module is "03" or "04" || definition.Criteria.Any(criterion => criterion.EvidenceTask is null)) &&
             definition.Validation != ModulePlatformValidation.WindowsComplete),
             "Exact verified subfeatures retain their evidence without claiming full Windows acceptance");
 
+        var storage = definitions.Single(item => item.Id == "04");
+        check(ModuleDeliveryProgress.Calculate(storage) is { DeliveredCriteria: 9, TotalCriteria: 9,
+            State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial } &&
+            storage.Criteria.Count(criterion => criterion.EvidenceTask == "WIN-04-ACTIVITY-01") == 1,
+            "Storage implementation completes its rubric without promoting native acceptance");
         var network = definitions.Single(item => item.Id == "06");
         check(network.Criteria.Count(item => item.EvidenceTask == "WIN-06K") == 1 &&
             ModuleDeliveryProgress.Calculate(network) is { DeliveredCriteria: 6, TotalCriteria: 8,
@@ -84,7 +89,7 @@ internal static class ModuleProgressLedgerTests
         };
         check(followupSlices.All(slice => definitions.Single(module => module.Id == slice.Module) is { } definition &&
             definition.Criteria.Count(criterion => criterion.EvidenceTask == slice.Evidence) == 1 &&
-            (slice.Module == "03" || definition.Criteria.Any(criterion => criterion.EvidenceTask is null)) &&
+            (slice.Module is "03" or "04" || definition.Criteria.Any(criterion => criterion.EvidenceTask is null)) &&
             definition.Validation != ModulePlatformValidation.WindowsComplete),
             "New implementation criteria cite exact evidence without closing Windows gates");
 

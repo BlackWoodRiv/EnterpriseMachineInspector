@@ -21,29 +21,32 @@ public sealed partial class WindowsVolumeCollector : ICollector
     private readonly Func<IEnumerable<VolumeProbe>> enumerate;
     private readonly Func<CancellationToken, IReadOnlyList<Observation>> readVolumeMounts;
     private readonly Func<CancellationToken, IReadOnlyList<Observation>> readLayout;
+    private readonly Func<CancellationToken, Task<IReadOnlyList<Observation>>> readActivity;
 
-    public WindowsVolumeCollector() : this(OperatingSystem.IsWindows, EnumerateDriveLetters, WindowsVolumeMountInventory.Read, WindowsStorageLayout.Read)
+    public WindowsVolumeCollector() : this(OperatingSystem.IsWindows, EnumerateDriveLetters, WindowsVolumeMountInventory.Read, WindowsStorageLayout.Read, WindowsStorageActivity.ReadAsync)
     {
     }
 
     internal WindowsVolumeCollector(Func<bool> isSupported, Func<IEnumerable<VolumeProbe>> enumerate,
         Func<CancellationToken, IReadOnlyList<Observation>>? readVolumeMounts = null,
-        Func<CancellationToken, IReadOnlyList<Observation>>? readLayout = null)
+        Func<CancellationToken, IReadOnlyList<Observation>>? readLayout = null,
+        Func<CancellationToken, Task<IReadOnlyList<Observation>>>? readActivity = null)
     {
         this.isSupported = isSupported;
         this.enumerate = enumerate;
         this.readVolumeMounts = readVolumeMounts ?? (_ => []);
         this.readLayout = readLayout ?? (_ => []);
+        this.readActivity = readActivity ?? (_ => Task.FromResult<IReadOnlyList<Observation>>([]));
     }
 
     public CollectorDescriptor Descriptor { get; } = new("04", "Storage");
 
-    public Task<Collection> CollectAsync(CancellationToken cancellationToken)
+    public async Task<Collection> CollectAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         cancellationToken.ThrowIfCancellationRequested();
         if (!isSupported())
-            return Task.FromResult(new Collection(RunStatus.NotSupported, "Live collection requires Windows.", []));
+            return new Collection(RunStatus.NotSupported, "Live collection requires Windows.", []);
 
         var observations = new List<Observation>();
         var (sampled, coverage) = SampleDriveCandidates(enumerate, cancellationToken);
@@ -245,8 +248,10 @@ public sealed partial class WindowsVolumeCollector : ICollector
         observations.AddRange(readVolumeMounts(cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         observations.AddRange(readLayout(cancellationToken));
-        return Task.FromResult(new Collection(RunStatus.Partial,
-            "Mapped drive letters and types are listed; fixed-root details and bounded local volume mount metadata are separate sources. Bounded OS disk layout and volume path associations are separate evidence; no folder traversal or physical backing topology inference.", observations));
+        cancellationToken.ThrowIfCancellationRequested();
+        observations.AddRange(await readActivity(cancellationToken).ConfigureAwait(false));
+        return new Collection(RunStatus.Partial,
+            "Mapped drive letters, fixed-root details, mount metadata, provider layout and passive performance and existing snapshot metadata are separate evidence. No folder traversal, generated workload or snapshot operations.", observations);
     }
 
     private static (List<VolumeProbe> Sampled, string Coverage) SampleDriveCandidates(

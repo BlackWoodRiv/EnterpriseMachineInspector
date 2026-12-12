@@ -234,6 +234,74 @@ internal static class WindowsVolumeTests
             "Provider code tables preserve direction and unknown values");
     }
 
+    private static async Task CheckNativeStorageActivityAsync(Action<bool, string> check)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var start = new WindowsStorageActivity.Counter("fixture-instance", 1000, 1000, 100, 200, 10, 4, 1);
+        var end = start with { Timestamp = 2000, Read = 1100, Write = 200, Timer = 30, Transfers = 6, Queue = 0 };
+        var first = new WindowsCpuDimmInventory.Sample<WindowsStorageActivity.Counter>("Observed", [start]);
+        var last = new WindowsCpuDimmInventory.Sample<WindowsStorageActivity.Counter>("Observed", [end]);
+        var snapshots = new WindowsCpuDimmInventory.Sample<WindowsStorageActivity.Snapshot>("Observed",
+            [new(now.AddDays(-1), true, false), new(now.AddDays(1), null, true)]);
+        IReadOnlyList<Observation> Project(WindowsCpuDimmInventory.Sample<WindowsStorageActivity.Counter> a,
+            WindowsCpuDimmInventory.Sample<WindowsStorageActivity.Counter> b,
+            WindowsCpuDimmInventory.Sample<WindowsStorageActivity.Snapshot> s) =>
+            WindowsStorageActivity.Project(a, b, s, now, now, default);
+        Observation Find(IReadOnlyList<Observation> rows, string entity, string field) =>
+            rows.Single(row => row.Entity == entity && row.Field == field);
+        const string id = "storage:activity:counter:1";
+        var good = Project(first, last, snapshots);
+        check(Find(good, id, "sampleSeconds").Value is 1m &&
+            Find(good, id, "readBytesPerSecond").Value is 1000m &&
+            Find(good, id, "writeBytesPerSecond").Value is 0m &&
+            Find(good, id, "averageTransferLatencyMilliseconds").Value is 10m &&
+            Find(good, id, "currentQueueLength").Value is 0UL,
+            "Raw counter deltas preserve idle zero and use provider frequency for latency");
+        var reset = Project(first, new("Observed", [end with { Read = 1, Transfers = 1 }]), snapshots);
+        check(Find(reset, id, "readBytesPerSecond").ValueStatus == "MissingOrResetCounter" &&
+            Find(reset, id, "averageTransferLatencyMilliseconds").Value is null &&
+            Find(reset, id, "writeBytesPerSecond").Value is 0m, "Reset counters do not erase independent valid samples");
+        var idle = Project(first, new("Observed", [end with { Transfers = 4, Timer = 10 }]), snapshots);
+        check(Find(idle, id, "averageTransferLatencyMilliseconds") is { Value: null, ValueStatus: "NoTransfers" },
+            "No transfers cannot establish zero latency");
+        var invalid = Project(first, new("Observed", [end with { Timestamp = 1000 }]), snapshots);
+        check(Find(invalid, id, "windowCoverage").Value is "InvalidCounterWindow" &&
+            Find(invalid, id, "currentQueueLength").Value is 0UL, "Invalid time window preserves point queue evidence");
+        var renamed = Project(first, new("Observed", [end with { Instance = "other" }]), snapshots);
+        check(Find(renamed, id, "windowCoverage").Value is "InstanceNotUniquelyMatched" &&
+            Find(renamed, id, "readBytesPerSecond").Value is null, "Changed instance names cannot establish a counter interval");
+        var denied = Project(new("AccessDenied", []), last, new("AccessDenied", []));
+        check(Find(denied, id, "windowCoverage").Value is "PartialSource" &&
+            Find(denied, "storage:activity:snapshots", "observedSnapshotCount") is { Value: null, ValueStatus: "NotAccessible" },
+            "Denied providers cannot manufacture rates or zero snapshots");
+        check(Find(good, "storage:activity:snapshots", "observedSnapshotCount").Value is 2 &&
+            Find(good, "storage:activity:snapshot:1", "persistent").Value is true &&
+            Find(good, "storage:activity:snapshot:2", "createdUtc").Value is null &&
+            good.All(row => !Convert.ToString(row.Value)!.Contains("fixture-instance", StringComparison.Ordinal)),
+            "Existing snapshot metadata excludes invalid future dates and raw instance names");
+        check(WindowsStorageActivity.ParseDate("20261212090000.000000+120") ==
+            new DateTimeOffset(2026, 12, 12, 7, 0, 0, TimeSpan.Zero) &&
+            WindowsStorageActivity.ParseDate("20261212090000.000000+***") is null &&
+            WindowsStorageActivity.Unsigned("0") == 0 && WindowsStorageActivity.Unsigned(-1) is null,
+            "DMTF time and unsigned provider data are validated without guessing");
+        var bounded = Project(first, last, new("Observed", Enumerable.Repeat(
+            new WindowsStorageActivity.Snapshot(null, null, null), WindowsCpuDimmInventory.MaximumRows + 1).ToArray()));
+        check(Find(bounded, "storage:activity:snapshots", "inventoryCoverage").Value is "Partial" &&
+            bounded.Count(row => row.Field == "persistent") == WindowsCpuDimmInventory.MaximumRows,
+            "Over-budget existing metadata is bounded and partial");
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+        bool cancelled = false;
+        try { WindowsStorageActivity.Project(first, last, snapshots, now, now, cancel.Token); }
+        catch (OperationCanceledException) { cancelled = true; }
+        check(cancelled, "Activity projection observes cancellation");
+        var integrated = await new WindowsVolumeCollector(() => true, () => [],
+            readActivity: _ => Task.FromResult(good)).CollectAsync(default);
+        check(integrated.Observations.Any(row => row.Field == "averageTransferLatencyMilliseconds") &&
+            integrated.Observations.Any(row => row.Field == "driveCandidateCoverage"),
+            "Activity collector integrates with existing volume metadata");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedStorageTopology(check);
@@ -242,6 +310,7 @@ internal static class WindowsVolumeTests
         await CheckNativeStorageLayoutAsync(check);
         CheckNativeStorageBacking(check);
         CheckNativeVolumePosture(check);
+        await CheckNativeStorageActivityAsync(check);
         await CheckScopedStorageScan(check);
         CheckApprovedVolumeProtection(check);
         CheckApprovedStorageActivity(check);
