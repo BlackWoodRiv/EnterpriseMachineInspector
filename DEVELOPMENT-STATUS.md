@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-08-PORTABLE-EVIDENCE-01 | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/ScopedSoftwareInventoryCollector.cs, tests/EMI.Tests/Collectors/08/WindowsSoftwareTests.cs; shared: DEVELOPMENT-STATUS.md | Other modules may proceed. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-08-PORTABLE-EVIDENCE-01 | In progress | Project bounded supplied portable marker observations with independent missing and denied coverage | Partial criterion 08.4; no native discovery. |
 | REPORT-05C-CONSISTENCY-01 | Implemented (CI pending) | Reject impossible supplied cadence spans using interval extrema, count and zero-gap evidence | Five synthetic regression assertions added; local .NET execution not performed. No rubric credit. |
 | WIN-08-FEATURE-NATIVE-01 | Implemented (partial software criterion; CI pending) | Add explicitly selected local Win32_OptionalFeature state counts with bounded rows, approval window and independent uninstall inventory; CLI preview | Five portable assertions and CLI denial/preview checks. No feature changes, remote queries or descriptions. MSIX and approved portable application native inventory remain open; no criterion credit. |
 | WIN-02-LEDGER-REGRESSION-01 | Implemented (CI pending) | Permit completed module 02 in historical slice regression while retaining exact evidence and Windows gate assertions | Previous Windows smoke passed; portable suite failed on historical open-criterion assertion in run 48989322838. No new implementation credit. |
