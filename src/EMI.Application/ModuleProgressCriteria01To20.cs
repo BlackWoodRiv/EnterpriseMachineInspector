@@ -131,7 +131,7 @@ public static class ModuleProgressCriteria01To20
                 new("Inspect authorized PE and assembly metadata statically and keep assembly and package versions separate.", "MOD-G15"),
                 new("Parse approved NuGet artifacts and distinguish missing and target-specific assets.", "MOD-H43"),
                 new("Extract supported non-NuGet ecosystem dependencies and preserve incomplete source coverage.", "APP-15H"),
-                new("Produce and validate the chosen SBOM schema with relationship provenance and license coverage.")),
+                new("Produce and validate the chosen SBOM schema with relationship provenance and license coverage.", "MOD15-SBOM-PRODUCT-07")),
             new("16", ModulePlatformValidation.PortableFixtures,
                 new("Aggregate normalized diagnostic severity counters without retaining message payloads.", "APP-16A"),
                 new("Summarize normalized counters inside an explicit UTC window.", "APP-16B"),

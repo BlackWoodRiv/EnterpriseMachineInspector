@@ -23,7 +23,10 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/emi-schema"
           "$RUNNER_TEMP/emi-schema/bin/python" -m pip install -r tests/schema-requirements.txt
           "$RUNNER_TEMP/emi-schema/bin/python" tests/ReportSchemaSmoke.py "$RUNNER_TEMP/emi-summary.json"
-      - run: python3 tests/ConsoleMenuSmoke.py dotnet src/EMI.Console/bin/Release/net10.0/emi.dll
+      - name: Verify console and actual product SBOM against the pinned official schema
+        env:
+          EMI_REQUIRE_OFFICIAL_SBOM_SCHEMA: '1'
+        run: '"$RUNNER_TEMP/emi-schema/bin/python" tests/ConsoleMenuSmoke.py dotnet src/EMI.Console/bin/Release/net10.0/emi.dll'
       - name: Verify scoped synthetic inventory adapters
         run: |
           dotnet run --project tests/EMI.ScopedDatabase.Fixtures -c Release

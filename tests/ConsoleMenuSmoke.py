@@ -508,6 +508,39 @@ def main():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
     from verify_candidate_evidence import verify_component_bytes
     assert verify_component_bytes(exported.stdout.encode(), "0.1.0", 3) == 2
+    # In portable CI, the actual product bytes must also pass the pinned official schema.
+    # Local invocations without the optional dependency retain the canonical verifier check.
+    if os.environ.get("EMI_REQUIRE_OFFICIAL_SBOM_SCHEMA") == "1":
+        from validate_candidate_sbom_schema import validate
+        from export_candidate_components import component_evidence
+        assert validate(exported.stdout.encode(), "0.1.0", 3)["component_records"] == 2
+        properties = {row["name"]: row["value"] for row in bom["metadata"]["properties"]
+                      if row["name"] != "emi:dependency:edge"}
+        assert properties["emi:license:not-collected-count"] == "2"
+        assert properties["emi:dependency:coverage"] == "supplied-only;absence-unknown"
+        assert properties["emi:dependency:edge-count"] == "2"
+        # Compare the native output with the independent supplied-inventory exporter.
+        inventory = {"schema_version": 3, "packages": [
+            {"id": "fixture.root", "version": "1.2.0", "relationships": ["direct"],
+             "license": {"status": "not-collected"}},
+            {"id": "fixture.child", "version": "2.0.0-pre.1", "relationships": ["transitive"],
+             "license": {"status": "not-collected"}},
+        ], "edges": [
+            {"from": "emi:candidate", "to": "pkg:nuget/fixture.root@1.2.0", "source": "declared"},
+            {"from": "pkg:nuget/fixture.root@1.2.0", "to": "pkg:nuget/fixture.child@2.0.0-pre.1", "source": "declared"},
+        ]}
+        assert bom == component_evidence(inventory, "0.1.0")
+        # Supplied-license mode must retain a real conflict instead of asserting an SPDX ID.
+        inventory["packages"][0].pop("license")
+        inventory["packages"][0]["license_sources"] = [
+            {"source": "package-metadata", "status": "declared", "id": "MIT"},
+            {"source": "supplied-review", "status": "declared", "id": "Apache-2.0"},
+        ]
+        reconciled = component_evidence(inventory, "0.1.0")
+        assert validate(json.dumps(reconciled).encode(), "0.1.0", 3)["component_records"] == 2
+        root_component = next(row for row in reconciled["components"] if row["name"] == "fixture.root")
+        assert "licenses" not in root_component
+        assert {"name": "emi:license:coverage", "value": "conflicting"} in root_component["properties"]
     for invalid in (
         {"version": 99, "dependencies": {}},
         {"version": 1, "dependencies": {"net10.0": {}, "net9.0": {}}},

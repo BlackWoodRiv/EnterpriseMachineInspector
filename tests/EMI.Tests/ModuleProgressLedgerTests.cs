@@ -136,9 +136,10 @@ internal static class ModuleProgressLedgerTests
             dependency.Criteria.Count(item => item.EvidenceTask == "APP-15H") == 1 &&
             ModuleDeliveryProgress.Calculate(database) is { DeliveredCriteria: 5, TotalCriteria: 7,
                 State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures } &&
-            ModuleDeliveryProgress.Calculate(dependency) is { DeliveredCriteria: 5, TotalCriteria: 6,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.PortableFixtures },
-            "Portable database, PE and NuGet evidence counts without closing the remaining module criteria");
+            dependency.Criteria.Count(item => item.EvidenceTask == "MOD15-SBOM-PRODUCT-07") == 1 &&
+            ModuleDeliveryProgress.Calculate(dependency) is { DeliveredCriteria: 6, TotalCriteria: 6,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.PortableFixtures },
+            "The bounded SBOM implementation closes dependency delivery without claiming native source or database acceptance");
 
         var drift = definitions.Single(item => item.Id == "36");
         check(drift.Criteria.Count(item => item.EvidenceTask == "MOD-G36") == 1 &&

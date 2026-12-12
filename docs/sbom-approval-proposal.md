@@ -1,6 +1,6 @@
-# Proposed CycloneDX contract for MOD-G53
+# CycloneDX implementation contract for MOD-G53
 
-Status: **proposal; exact contract approval and released exporter are both open**. The master plan specifies CycloneDX JSON. For the first EMI export, pin [CycloneDX 1.6 JSON](https://cyclonedx.org/docs/1.6/json/) and [its published schema](https://cyclonedx.org/schema/bom-1.6.schema.json) rather than silently tracking latest. Record the approved schema bytes and hashes, including referenced schemas, before offline validation. This is a package-evidence export, not attestation, a Windows inventory dump or release signing.
+Status: **implemented for bounded supplied evidence; final release acceptance remains open**. Following the owner's instruction to complete implementation without waiting for Windows acceptance, the existing pinned CycloneDX 1.6 contract is the implementation baseline; no wider live acquisition is implied. The master plan specifies CycloneDX JSON. For the first EMI export, pin [CycloneDX 1.6 JSON](https://cyclonedx.org/docs/1.6/json/) and [its published schema](https://cyclonedx.org/schema/bom-1.6.schema.json) rather than silently tracking latest. Record the approved schema bytes and hashes, including referenced schemas, before offline validation. This is a package-evidence export, not attestation, a Windows inventory dump or release signing.
 
 ## Bounded contract
 
@@ -18,3 +18,7 @@ Status: **proposal; exact contract approval and released exporter are both open*
 4. Only then enable the scoped exporter, run confirmed CLI/hosted tests, and record exact evidence. This proposal alone neither completes the task nor provides release acceptance.
 
 See [remaining Wave G prerequisites](module-completion-wave-g-open-gates.md) and [release verification](release-verification.md).
+
+## Implementation closure (15.6)
+
+The native `export-sbom` command, normalized profile-3 inventory exporter, canonical verifier and digest-pinned official 1.6.1 schema validator together implement this bounded contract. Portable CI now validates the actual console output, compares its graph with the independent exporter, and exercises conflicting supplied license sources. See [component evidence](component-evidence.md). Runtime source completeness, released binary binding and signing remain separate acceptance work. New portable CI checks are pending at delivery.

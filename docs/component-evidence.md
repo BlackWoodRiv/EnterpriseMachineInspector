@@ -50,8 +50,7 @@ EMI profile and official schema validation. An unavailable validator,
 tampered bundle, invalid input or schema mismatch returns 2, without
 echoing source data. Dependency installation is separate from offline
 validation. Schema validation is not binary, license, relationship or
-release acceptance. The scoped product exporter and actual relationship
-evidence in [the SBOM proposal](sbom-approval-proposal.md) remain open.
+release acceptance. The bounded product workflow implements [the SBOM contract](sbom-approval-proposal.md); live source completeness and released binary acceptance remain separate.
 
 ## Explicit partial dependency graph (inventory profile 3)
 
@@ -116,7 +115,11 @@ complete dependency graph. No file discovery, network request, restore
 or dependency installation occurs in the command. Exit code 0 indicates
 successful projection, 2 invalid or unsupported input, and 4 unavailable
 input/output. Independent offline schema verification remains a separate
-step.
+step. Portable CI validates actual CLI bytes with the pinned schema, checks
+canonical parity with the normalized profile-3 exporter and verifies a
+conflicting-license source case. For explicitly supplied license metadata,
+use the normalized inventory exporter described above; the lock command
+itself does not infer a license.
 
 ## Compare two verified evidence sets
 

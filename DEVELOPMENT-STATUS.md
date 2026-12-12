@@ -4,7 +4,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 ## Current development checkpoint
 
-Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 is now implemented; portable CI is pending. See the updated ledger snapshot below.
+Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 is implemented; new portable CI checks are pending. The generated snapshot below predates the 15.6 delivery.
 
 The [generated project status](docs/project-status.md) records **188/232 criteria (81.0%)**, **17/40 complete modules** and **44 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
@@ -63,7 +63,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 
 
-| MOD15-SBOM-PRODUCT-07 | ChatGPT | 2026-12-12 | tests/ConsoleMenuSmoke.py; .github/workflows/ci.yml; src/EMI.Application/ModuleProgressCriteria01To20.cs; tests/EMI.Tests/ModuleProgressLedgerTests.cs; docs/sbom-approval-proposal.md; docs/component-evidence.md; DEVELOPMENT-STATUS.md | Independent modules may proceed; coordinate CI and ledger edits |
 
 ## Wave H module-completion queue
 
@@ -80,7 +79,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD37-ACTIVATION-STATE-01 | Implemented; CI pending | Normalize all seven documented product license status codes and preserve unknown, denied, contradictory and independent channel evidence | 12 new synthetic assertions added; local SDK unavailable. No native provider, product keys, or rubric credit; 37.2 remains open. |
 | MOD03-CPU-CLOCK-02 | Implemented; CI pending | Preserve accepted and rejected clock samples, independent kind coverage and UTC interval evidence | Four synthetic regression checks added; local SDK unavailable. No native clock evidence or new rubric credit; 03.10 remains open. |
 | WIN-17-W100-058 | Implemented (criterion 17.8; CI pending) | Add exact approved WebHosting and TrustedPeople store selection, scoped read-only native adapter, distinct public memberships and expiry handling | Six portable regression assertions added; SDK unavailable locally. Windows acceptance deferred per owner directive; no private keys, trust checks or default scan expansion. |
-| MOD15-SBOM-PRODUCT-07 | In progress | Validate the actual product CLI CycloneDX output using the pinned official schema and canonical provenance verifier | Existing bounded product exporter and license-aware profile; no live discovery or release acceptance. |
+| MOD15-SBOM-PRODUCT-07 | Implemented (criterion 15.6; CI pending) | Complete bounded CycloneDX 1.6 supplied-evidence workflow with actual CLI official-schema validation, canonical parity and license-conflict checks | Existing product CLI CI succeeded; new official-schema integration checks pending. Windows and release acceptance independent; no live discovery or license verification. |
 | MOD04-STORAGE-TIME-01 | Implemented; CI pending | Reject future-dated storage status declarations before classifying values | Three synthetic regression checks added. Local build/tests not run; no native acceptance or rubric credit. |
 | MOD03-CPU-CACHE-01 | Implemented; CI pending | Reject empty supplied CPU cache inventory as complete; preserve independent core and clock evidence | Three regression checks added to the CPU fixture. Build and tests not run locally; criterion 03.10 remains open. |
 | MOD04-STORAGE-FRESHNESS-01 | Implemented; CI pending | Separate stale capacity/free pairs from intrinsically invalid individual samples | Four regression assertions cover both stale directions, impossible individual values and fresh contradictions. Build/tests not run locally; no native access or new rubric credit. |
