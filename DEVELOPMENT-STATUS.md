@@ -29,6 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| FS-19J | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/19/WindowsDataMetadataInventory.cs; tests/EMI.Tests/Analysis/IisTopologyCoverageTests.cs; shared ledger | Preserve bounded metadata counts after provider failure; no new content access. |
 
 
 
@@ -848,6 +849,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | FS-19C | Verified (Windows CI) | Walk directory metadata beneath a pinned root via parent-relative handle opens and a shared traversal budget. | FS-19A, FS-19B and disposable Windows fixtures |
 | FS-19E | Verified (portable fixtures) | Require matching scan consent for an exact root, depth and entry budget before opening a metadata traversal scope. | CORE-02E, FS-19C and synthetic authorization fixtures |
 | FS-19F | Verified (Windows CI) | Verify that scan consent gates native metadata traversal on Windows and that spent approvals cannot reopen a scope. | FS-19E and the dedicated Windows boundary fixture |
+| FS-19J | In progress | Preserve already observed metadata through bounded provider enumeration failures and deadline checks | Synthetic provider fixtures only. |
 | FS-19I | Implemented; CI pending | Cooperative 30-second metadata traversal deadline and distinct denied/missing/I/O counts surfaced in aggregate reports | [Exact commit checks](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/2a4f38fb3dedaaf90e28b0cdaa0feded6aa6f6e7/checks) pending; no hard native-call timeout or byte-budget claim. |
 | FS-19H | Verified (hosted portable, Windows smoke, report review and browser) | Bind validated exclusion set to scoped metadata approval and enforce hard traversal limits | [Exact CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48966748039) passed; public operator wiring, time and byte budgets, native acceptance remain open. |
 | FS-19G | Verified (hosted portable, Windows smoke, report review and browser) | Exclude explicitly protected relative entries and subtrees before retaining or descending; separate exclusion counts from invalid names and charge the entry budget. | [Exact CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48965764036) passed; synthetic provider path only, trusted operator integration and native acceptance remain open. |
