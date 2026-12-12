@@ -23,6 +23,8 @@ Implementation baseline: `0.1.0`, commit `35be930`.
 | P04–P14 | Planned | Modules 06, 08, 09, 10, 17, 22, 23 and 27 have partial interface, uninstall-registry, SCM, process, certificate, security posture, restart-marker and Remote Desktop coverage. Other modules beyond the initial system collectors remain pending. |
 | P15 delivery | Partial | Cross-published a self-contained win-x64 console executable. Release build and 17 synthetic assertions passed in the onboarding Linux workspace. Windows smoke coverage is configured in CI. The smoke test subsequently passed on Windows Server 2022. The broader OS and privilege matrix, performance, signing, SBOM and UAT remain outstanding. |
 
+Module 19 v2 implementation and remaining work are tracked in the [configuration analysis status](docs/config-analysis-v2-status.md).
+
 ## Active reservations
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
@@ -1800,3 +1802,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-12 | ANALYSIS-V2-03 | X16–X18 and T16–T18 for XML fragments and line-leading text comments with first-match evidence. | Release build clean, 2332 assertions and interactive smoke passed on Linux. 60 criteria. Inline comments and Windows validation pending. |
 | 2026-12-12 | ANALYSIS-V2-04 | Local working tree. Catalog contains 60 prior inference rules plus 80 JSON, 60 configuration XML, 60 MSBuild and 40 text profile checks. This mix differs from the original category targets. | Release build clean. Linux 3847 assertions, 30 bounded workload cases, interactive smoke, 10 HTML policy tests and both synthetic HTML checks passed. Chromium 158 passed project grid and full dashboard tests. Chromium 131 opened a disclosure on fragment navigation. Native Windows acceptance, richer parsers, broader cross-file comparisons and remaining domain checks are outstanding. |
 | 2026-12-12 | ANALYSIS-V2-05 | Preserve supplementary line-based findings for malformed XML and compare boolean strings across sibling appsettings. | Release build clean, 3849 assertions and console smoke passed. Windows acceptance remains open. |
+| 2026-12-12 | ANALYSIS-V2-06 | Compare additional Kestrel and logging declarations between sibling appsettings files. Track completed, partial and pending v2 work in the linked status document. | Release build clean, 3849 assertions and interactive console smoke passed on Linux. Windows acceptance pending. |

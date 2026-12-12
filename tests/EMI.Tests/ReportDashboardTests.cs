@@ -304,15 +304,15 @@ internal static class ReportDashboardTests
                 var reviewed = many.CreateSubdirectory("review-fixture");
                 var review = new ProjectReview(project, "CompletedWithinScope",
                     [new(@"D:\Fixture\A&B.json", "Evaluated", [new("J12", "Detailed errors enabled", "JSON")])]);
-                static ProjectFile SwitchFile(string path, string json)
+                static ProjectFile SettingsFile(string path, string json)
                 {
                     var value = ConfigurationInference.Check(InferenceInput.Json, Encoding.UTF8.GetBytes(json));
-                    return new(path, value.Coverage, []) { Switches = value.Switches, AvailableRules = value.CriteriaAvailable };
+                    return new(path, value.Coverage, []) { ComparableSettings = value.ComparableSettings, AvailableRules = value.CriteriaAvailable };
                 }
-                review.Files.Add(SwitchFile(@"D:\Fixture\appsettings.json", """{"DetailedErrors":false,"PRIVATE_FIXTURE":false}"""));
-                review.Files.Add(SwitchFile(@"D:\Fixture\appsettings.Production.json", """{"DetailedErrors":"true","PRIVATE_FIXTURE":true}"""));
-                review.Files.Add(SwitchFile(@"D:\Other\appsettings.Test.json", """{"DetailedErrors":true}"""));
-                review.Files.Add(SwitchFile(@"D:\Fixture\appsettings.Dev.json", """{"DetailedErrors":true,"DetailedErrors":false}"""));
+                review.Files.Add(SettingsFile(@"D:\Fixture\appsettings.json", """{"DetailedErrors":false,"Kestrel":{"Limits":{"MaxConcurrentConnections":37}},"Logging":{"LogLevel":{"Default":"Information"}},"PRIVATE_FIXTURE":false}"""));
+                review.Files.Add(SettingsFile(@"D:\Fixture\appsettings.Production.json", """{"DetailedErrors":"true","Kestrel":{"Limits":{"MaxConcurrentConnections":53}},"Logging":{"LogLevel":{"Default":"Warning"}},"PRIVATE_FIXTURE":true}"""));
+                review.Files.Add(SettingsFile(@"D:\Other\appsettings.Test.json", """{"DetailedErrors":true}"""));
+                review.Files.Add(SettingsFile(@"D:\Fixture\appsettings.Dev.json", """{"DetailedErrors":true,"DetailedErrors":false}"""));
                 ReportWriter.Write(batch, reviewed, review);
                 var htmlReview = File.ReadAllText(Path.Combine(reviewed.FullName, "index.html"));
                 var summary = File.ReadAllText(Path.Combine(reviewed.FullName, "InspectedFiles", "file-001.json"));
@@ -323,8 +323,9 @@ internal static class ReportDashboardTests
                 var crossPath = Path.Combine(reviewed.FullName, "Analysis", "CrossFile.json");
                 var differences = File.ReadAllText(crossPath);
                 using (var diff = JsonDocument.Parse(differences))
-                    check(diff.RootElement.GetArrayLength() == 1 && diff.RootElement[0].GetProperty("variant").GetInt32() == 3 &&
-                        differences.Contains("DetailedErrors") && !differences.Contains("PRIVATE_FIXTURE") &&
+                    check(diff.RootElement.GetArrayLength() == 3 && diff.RootElement[0].GetProperty("variant").GetInt32() == 3 &&
+                        differences.Contains("DetailedErrors") && differences.Contains("MaxConcurrentConnections") &&
+                        differences.Contains("Logging/LogLevel/Default") && !differences.Contains("53") && !differences.Contains("Warning") && !differences.Contains("PRIVATE_FIXTURE") &&
                         htmlReview.Contains("project-overrides"), "Compare only known switches in sibling settings with unambiguous values.");
                 foreach (var child in new[] { "InspectedFiles", "Analysis" })
                     foreach (var file in Directory.GetFiles(Path.Combine(reviewed.FullName, child)))

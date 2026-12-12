@@ -16,7 +16,7 @@ public sealed record InferenceFinding(string Id, string Category, string Outcome
 public sealed record InferenceResult(string Coverage, InferenceInput Format, int CriteriaAvailable, IReadOnlyList<InferenceFinding> Findings)
 {
     [System.Text.Json.Serialization.JsonIgnore]
-    public IReadOnlyDictionary<string, bool>? Switches { get; init; }
+    public IReadOnlyDictionary<string, string>? ComparableSettings { get; init; }
 }
 
 /// <summary>Bounded format-aware categorization. Evaluates fixed signals and never emits extracted values.</summary>
@@ -182,7 +182,7 @@ public static class ConfigurationInference
         if (!Enum.IsDefined(format)) throw new ArgumentOutOfRangeException(nameof(format));
         var rules = Rules.Where(rule => rule.Criterion.Format == format).ToArray();
         int available = Catalog.Count(item => item.Format == format && !item.Id.StartsWith("VP", StringComparison.Ordinal));
-        IReadOnlyDictionary<string, bool>? switches = null;
+        IReadOnlyDictionary<string, string>? comparableSettings = null;
         var review = new ConfigurationValues.Review();
         InferenceResult Result(string coverage, IReadOnlyList<InferenceFinding>? items = null) =>
             new(coverage, format, available, items ?? []);
@@ -200,7 +200,7 @@ public static class ConfigurationInference
                     { MaxDepth = 16, AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }))
                     {
                         if (document.RootElement.ValueKind != JsonValueKind.Object) return Result("UnsupportedShape");
-                        switches = ReadSwitches(document.RootElement);
+                        comparableSettings = ReadComparableSettings(document.RootElement);
                         foreach (var rule in rules)
                         {
                             if (rule.Condition == "diagnostic") continue;
@@ -305,7 +305,7 @@ public static class ConfigurationInference
         catch (DecoderFallbackException) { return Result("InvalidEncoding"); }
         catch (RegexMatchTimeoutException) { return Result("LimitExceeded"); }
         review.AppendTo(findings);
-        return Result("Evaluated", findings.AsReadOnly()) with { Switches = switches };
+        return Result("Evaluated", findings.AsReadOnly()) with { ComparableSettings = comparableSettings };
 
         void RecordComment(string id, int line)
         {
@@ -328,13 +328,17 @@ public static class ConfigurationInference
         }
     }
 
-    // Compare only known boolean declarations. Skip missing, inherited and ambiguous values.
-    private static Dictionary<string, bool> ReadSwitches(JsonElement root)
+    // Compare only allowlisted scalar declarations. Skip missing, inherited and ambiguous values.
+    private static Dictionary<string, string> ReadComparableSettings(JsonElement root)
     {
-        var result = new Dictionary<string, bool>(StringComparer.Ordinal);
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        string[] numeric = ["Kestrel/Limits/MaxRequestBodySize", "Kestrel/Limits/MaxRequestHeadersTotalSize",
+            "Kestrel/Limits/MaxConcurrentConnections"];
+        string[] logLevels = ["Logging/LogLevel/Default", "Logging/LogLevel/Microsoft",
+            "Logging/LogLevel/Microsoft.AspNetCore", "Logging/LogLevel/System"];
         foreach (var path in Rules.Where(r => r.Criterion.Format == InferenceInput.Json && r.Condition == "true")
             .Select(r => r.Criterion.Signal).Concat(ConfigurationValues.Specs.Where(s =>
-                s.Format == InferenceInput.Json && s.Condition == "bool").Select(s => s.Key)))
+                s.Format == InferenceInput.Json && s.Condition == "bool").Select(s => s.Key)).Concat(numeric).Concat(logLevels))
         {
             JsonElement current = root;
             foreach (var segment in path.Split('/'))
@@ -349,10 +353,24 @@ public static class ConfigurationInference
                 }
                 current = next;
             }
-            if (current.ValueKind is JsonValueKind.True or JsonValueKind.False)
-                result[path] = current.GetBoolean();
+            if (numeric.Contains(path))
+            {
+                if (current.ValueKind == JsonValueKind.Number && current.TryGetInt64(out long number) && number > 0)
+                    result[path] = number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+            else if (logLevels.Contains(path))
+            {
+                if (current.ValueKind == JsonValueKind.String)
+                {
+                    var level = current.GetString()?.Trim().ToUpperInvariant();
+                    if (level is "TRACE" or "DEBUG" or "INFORMATION" or "WARNING" or "ERROR" or "CRITICAL" or "NONE")
+                        result[path] = level;
+                }
+            }
+            else if (current.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                result[path] = current.GetBoolean() ? "true" : "false";
             else if (current.ValueKind == JsonValueKind.String && bool.TryParse(current.GetString(), out var value))
-                result[path] = value;
+                result[path] = value ? "true" : "false";
         }
         return result;
     }

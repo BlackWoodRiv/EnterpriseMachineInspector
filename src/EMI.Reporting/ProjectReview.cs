@@ -9,7 +9,7 @@ public sealed record ProjectFile(string Path, string Status, ProjectFinding[] Fi
     long? Bytes = null, DateTime? CreatedUtc = null, DateTime? ModifiedUtc = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
-    public IReadOnlyDictionary<string, bool>? Switches { get; init; }
+    public IReadOnlyDictionary<string, string>? ComparableSettings { get; init; }
     public int AvailableRules { get; init; }
 }
 public sealed record ProjectFinding(string Id, string Description, string Basis, string Outcome = "SignalObserved")
@@ -66,15 +66,15 @@ public static partial class ReportWriter
             var file = review.Files[i];
             int separator = file.Path.LastIndexOf('\\');
             string name = file.Path[(separator + 1)..];
-            if (file.Status != "Evaluated" || file.Switches is null || name.Length <= "appsettings..json".Length ||
+            if (file.Status != "Evaluated" || file.ComparableSettings is null || name.Length <= "appsettings..json".Length ||
                 !name.StartsWith("appsettings.", StringComparison.OrdinalIgnoreCase) ||
                 !name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) continue;
             string folder = file.Path[..(separator + 1)];
             int baseline = review.Files.FindIndex(f => f.Path.StartsWith(folder, StringComparison.Ordinal) &&
                 f.Path[folder.Length..].Equals("appsettings.json", StringComparison.OrdinalIgnoreCase));
             if (baseline < 0 || review.Files[baseline].Status != "Evaluated" ||
-                review.Files[baseline].Switches is not { } settings) continue;
-            foreach (var (key, value) in file.Switches)
+                review.Files[baseline].ComparableSettings is not { } settings) continue;
+            foreach (var (key, value) in file.ComparableSettings)
                 if (settings.TryGetValue(key, out var original) && original != value)
                     yield return new(baseline + 1, i + 1, key);
         }
@@ -136,7 +136,7 @@ public static partial class ReportWriter
         var differences = CompareSettings(review).ToArray();
         if (differences.Length > 0)
         {
-            OpenGrid(page, "project-overrides", "Different boolean declarations in sibling appsettings files. Runtime precedence unverified",
+            OpenGrid(page, "project-overrides", "Different setting declarations in sibling appsettings files. Runtime precedence unverified",
                 ["Base file", "Variant file", "Setting"]);
             foreach (var item in differences)
                 page.Append("<tr><td>").Append(item.Baseline).Append("</td><td>").Append(item.Variant)

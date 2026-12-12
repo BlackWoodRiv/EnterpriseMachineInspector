@@ -450,7 +450,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 review?.Files.Add(new(file.Root + "\\" + file.Name, result.Coverage,
                     result.Findings.Select(f => new ProjectFinding(f.Id, f.Description, f.Basis, f.Outcome)).ToArray(),
                     metadata?.Length, metadata?.Creation, metadata?.Modified)
-                    { Switches = result.Switches, AvailableRules = result.CriteriaAvailable });
+                    { ComparableSettings = result.ComparableSettings, AvailableRules = result.CriteriaAvailable });
                 incompleteContent |= result.Coverage != "Evaluated";
                 contentEvidence.AddRange(ScopedIisFolderScan.InferenceObservations(result,
                     FormattableString.Invariant($"selectedDataText.{i + 1}"), DateTimeOffset.UtcNow));
