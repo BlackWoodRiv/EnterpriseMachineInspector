@@ -1,0 +1,153 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using EMI.Abstractions;
+using EMI.Application.Analysis;
+using EMI.Domain;
+
+internal static class SuppliedInventoryImport
+{
+    internal const int MaximumBytes = 65536;
+    internal const int MaximumMembers = 128;
+
+    // Input contains fixed categories and one supplied timestamp, never host identities or arbitrary metadata.
+    internal static async Task<Collection> ReadAsync(string module, Stream input, TimeProvider clock, CancellationToken token)
+    {
+        if (module is not ("09" or "29")) throw new ArgumentException("Unsupported module.");
+        var buffer = new byte[MaximumBytes + 1];
+        try
+        {
+            int received = 0;
+            while (received < buffer.Length)
+            {
+                int count = await input.ReadAsync(buffer.AsMemory(received), token).ConfigureAwait(false);
+                if (count == 0) break;
+                received += count;
+            }
+            if (received > MaximumBytes) throw new FormatException("Input limit exceeded.");
+            int start = buffer.AsSpan(0, received).StartsWith(new byte[] { 0xef, 0xbb, 0xbf }) ? 3 : 0;
+            using var document = JsonDocument.Parse(buffer.AsMemory(start, received - start),
+                new JsonDocumentOptions { MaxDepth = 8 });
+            var root = document.RootElement;
+            RequireShape(root, module == "09"
+                ? ["capturedAt", "members"] : ["capturedAt", "engine", "defaultLogging", "members"]);
+            var now = clock.GetUtcNow();
+            if (!root.GetProperty("capturedAt").TryGetDateTimeOffset(out var captured) ||
+                captured > now || captured < now.AddDays(-1))
+                throw new FormatException("Invalid supplied capture timestamp.");
+            var members = root.GetProperty("members");
+            if (members.ValueKind != JsonValueKind.Array || members.GetArrayLength() is < 1 or > MaximumMembers)
+                throw new FormatException("Invalid member count.");
+            var scope = Guid.NewGuid();
+            var snapshot = Guid.NewGuid();
+            var ids = Enumerable.Range(0, members.GetArrayLength()).Select(_ => Guid.NewGuid()).ToArray();
+            var expires = now.AddMinutes(2);
+            ICollector collector = module == "09" ? Services() : Containers();
+            var result = await collector.CollectAsync(token).ConfigureAwait(false);
+            return new(result.Status, "Inert caller-supplied snapshot; timestamps and categories are not independently verified. " +
+                result.Coverage, result.Observations, result.ErrorCode);
+
+            ICollector Services()
+            {
+                var catalogs = new List<SuppliedServiceOrigin<bool>>();
+                var publishers = new List<SuppliedServiceOrigin<SuppliedServicePublisher>>();
+                var enumeration = new List<SuppliedServiceEnumeration>();
+                int index = 0;
+                foreach (var member in members.EnumerateArray())
+                {
+                    token.ThrowIfCancellationRequested();
+                    RequireShape(member, ["catalog", "publisher", "standard", "elevated"]);
+                    var id = ids[index++];
+                    var catalog = ReadEnum<CatalogCategory>(member, "catalog");
+                    var publisher = ReadEnum<PublisherCategory>(member, "publisher");
+                    catalogs.Add(new(scope, snapshot, id, captured, catalog switch
+                    {
+                        CatalogCategory.Listed or CatalogCategory.NotListed => ServiceOriginCoverage.Observed,
+                        CatalogCategory.AccessDenied => ServiceOriginCoverage.AccessDenied,
+                        CatalogCategory.Unsupported => ServiceOriginCoverage.Unsupported,
+                        _ => ServiceOriginCoverage.NotCollected
+                    }, catalog is CatalogCategory.Listed or CatalogCategory.NotListed ? catalog == CatalogCategory.Listed : null));
+                    publishers.Add(new(scope, snapshot, id, captured, publisher switch
+                    {
+                        PublisherCategory.Windows or PublisherCategory.Other => ServiceOriginCoverage.Observed,
+                        PublisherCategory.AccessDenied => ServiceOriginCoverage.AccessDenied,
+                        PublisherCategory.Unsupported => ServiceOriginCoverage.Unsupported,
+                        _ => ServiceOriginCoverage.NotCollected
+                    }, publisher switch
+                    {
+                        PublisherCategory.Windows => SuppliedServicePublisher.Windows,
+                        PublisherCategory.Other => SuppliedServicePublisher.Other,
+                        _ => null
+                    }));
+                    enumeration.Add(new(scope, snapshot, id, captured, ServiceEnumerationScopes.Standard,
+                        ReadEnum<ServiceEnumerationOutcome>(member, "standard")));
+                    enumeration.Add(new(scope, snapshot, id, captured, ServiceEnumerationScopes.Elevated,
+                        ReadEnum<ServiceEnumerationOutcome>(member, "elevated")));
+                }
+                var approval = new ApprovedSuppliedServiceScope(scope, snapshot, ids[0], captured, expires)
+                {
+                    AdditionalOriginServices = Array.AsReadOnly(ids[1..]),
+                    EnumerationScopes = ServiceEnumerationScopes.Standard | ServiceEnumerationScopes.Elevated
+                };
+                var evidence = new SuppliedServiceScanInputs(catalogs.AsReadOnly(), publishers.AsReadOnly())
+                { Enumeration = enumeration.AsReadOnly() };
+                return new ScopedServiceEvidenceCollector(approval, (_, _) => ValueTask.FromResult(evidence), clock);
+            }
+
+            ICollector Containers()
+            {
+                var engine = ReadEnum<LocalContainerEngine>(root, "engine");
+                var defaultLogging = ReadEnum<ScopedContainerLogging>(root, "defaultLogging");
+                var states = new List<SuppliedContainerState>();
+                var logging = new List<SuppliedContainerLoggingDeclaration>();
+                int index = 0;
+                foreach (var member in members.EnumerateArray())
+                {
+                    token.ThrowIfCancellationRequested();
+                    RequireShape(member, ["state", "coverage", "logging", "declaration"]);
+                    var id = ids[index++];
+                    states.Add(new(id, ReadEnum<ScopedContainerState>(member, "state")));
+                    var coverage = ReadEnum<ContainerInventoryCoverage>(member, "coverage");
+                    var category = ReadEnum<ScopedContainerLogging>(member, "logging");
+                    var declaration = ReadEnum<ScopedLoggingDeclarationKind>(member, "declaration");
+                    if (coverage == ContainerInventoryCoverage.Observed && category == ScopedContainerLogging.Unknown ||
+                        coverage != ContainerInventoryCoverage.Observed &&
+                        (category != ScopedContainerLogging.Unknown || declaration != ScopedLoggingDeclarationKind.Unknown))
+                        throw new FormatException("Contradictory logging evidence.");
+                    logging.Add(new(id, coverage, category == ScopedContainerLogging.Unknown ? null : category)
+                    { DeclarationKind = declaration });
+                }
+                SuppliedContainerCapture<T> Capture<T>(T evidence) => new(scope, snapshot, engine, captured, evidence);
+                var approval = new ApprovedContainerInventoryScope(scope, snapshot, engine, captured, expires)
+                { ApprovedLoggingMembers = Array.AsReadOnly(ids) };
+                var evidence = new SuppliedContainerInputs(
+                    Containers: Capture(new SuppliedContainerInventory(ContainerInventoryCoverage.Observed, states.AsReadOnly())),
+                    EngineDefaultLogging: defaultLogging == ScopedContainerLogging.Unknown ? null : Capture(defaultLogging),
+                    MemberLogging: Capture(new SuppliedContainerLoggingInventory(ContainerInventoryCoverage.Observed, logging.AsReadOnly())));
+                return new ScopedContainerInventoryCollector(approval, (_, _) => ValueTask.FromResult(evidence), clock);
+            }
+        }
+        finally { CryptographicOperations.ZeroMemory(buffer); }
+    }
+
+    private static void RequireShape(JsonElement element, string[] fields)
+    {
+        if (element.ValueKind != JsonValueKind.Object) throw new FormatException("Expected an object.");
+        var remaining = new HashSet<string>(fields, StringComparer.Ordinal);
+        foreach (var property in element.EnumerateObject())
+            if (!remaining.Remove(property.Name)) throw new FormatException("Unknown or duplicate property.");
+        if (remaining.Count != 0) throw new FormatException("Required property missing.");
+    }
+
+    private static T ReadEnum<T>(JsonElement element, string field) where T : struct, Enum
+    {
+        var property = element.GetProperty(field);
+        if (property.ValueKind != JsonValueKind.String ||
+            !Enum.TryParse<T>(property.GetString(), false, out var value) ||
+            !Enum.IsDefined(value) || value.ToString() != property.GetString())
+            throw new FormatException("Invalid categorical value.");
+        return value;
+    }
+
+    private enum CatalogCategory { Listed, NotListed, AccessDenied, Unsupported, NotCollected }
+    private enum PublisherCategory { Windows, Other, AccessDenied, Unsupported, NotCollected }
+}

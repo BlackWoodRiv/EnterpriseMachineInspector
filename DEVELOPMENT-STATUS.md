@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
-| PKG02-IMPORT-03 | Jarvis | 2026-12-12 | src/EMI.Console/SuppliedInventoryImport.cs; src/EMI.Console/Program.cs; tests/ConsoleMenuSmoke.py; README.md; DEVELOPMENT-STATUS.md | Independent modules may proceed. |
 
 
 
@@ -79,7 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| PKG02-IMPORT-03 | In progress | Strict bounded normalized service and container snapshot import through CLI, standard collection output | Inert caller-supplied evidence only; no native access or raw identifiers. |
+| PKG02-IMPORT-03 | Implemented (CI pending) | Portable CLI import of strict normalized module 09/29 snapshots and standard collection output | Two positive CLI scenarios and six rejection scenarios; no native access or criterion credit. |
 | PKG02-COVERAGE-02 | Implemented (CI pending) | Exact access-scope sample comparison and temporal alignment of supplied container inventory/default/member evidence | Four new portable regression assertions; native producers remain open; no criterion credit. |
 | PKG02-SERVICE-CONTAINER-01 | Implemented (CI pending) | Separate approved access-scope service enumeration evidence, explicit container override/inheritance declarations and IIS test compile recovery | Six added main-suite regression assertions; native producers and acceptance criteria remain open. |
 | PKG01-LOG-IIS-01 | Implemented (previous CI failed; fixture repair in PKG02-SERVICE-CONTAINER-01) | Exact typed log-source approval and manifest provenance joined to IIS correlation, independent observations preserved on failure | Five new portable regression assertions; existing legacy supplied-window contract preserved. Automatic configuration acquisition and native source/runtime integration remain open; no criterion credit. |
@@ -2076,3 +2075,7 @@ Package 02: added separately approved standard/elevated supplied read-only enume
 ### PKG02-COVERAGE-02 delivery (2026-12-12)
 
 Added cross-scope comparison for independently supplied service enumeration outcomes; missing/visible pairs remain distinct from denial, ambiguity and stale captures. Added ten-minute capture-alignment gates for supplied container logging comparisons to independent inventory and engine-default evidence. Four new portable regression assertions. No additional host access or privilege changes. Hosted CI pending; criteria 09.9 and 29.4 remain open for concrete native producers. Reservation released.
+
+### PKG02-IMPORT-03 delivery (2026-12-12)
+
+Connected the existing supplied service-origin/access-scope and container logging collectors to a concrete portable CLI import. Exact categorical JSON, one supplied capture timestamp, bounded member count/input/deadline, generated opaque identities, and fixed failure messages. Added two positive CLI smoke scenarios and six invalid-input scenarios, plus README schema and exit codes. This is an inert supplied snapshot adapter, not native producer verification or independent source discovery. Native service provenance and per-container logging producers remain open; no criterion credit. Reservation released. Hosted CI pending; local SDK and Windows unrun.

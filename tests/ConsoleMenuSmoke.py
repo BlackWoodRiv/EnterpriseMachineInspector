@@ -712,6 +712,40 @@ def main():
         "PotentiallySensitiveLabel", "DeclaredEncryptedUnverified"
     }
 
+    # The supplied-only inventory command accepts fixed categories, never host identifiers.
+    from datetime import datetime, timezone
+    captured = datetime.now(timezone.utc).isoformat()
+    def imported(module, document):
+        raw = document if isinstance(document, str) else json.dumps(document)
+        return subprocess.run([*command, "inspect-supplied-inventory", "--module", module],
+                              input=raw, capture_output=True, text=True, timeout=10)
+    service = {"capturedAt": captured, "members": [
+        {"catalog": "Listed", "publisher": "Windows", "standard": "Visible", "elevated": "Visible"},
+        {"catalog": "NotListed", "publisher": "Other", "standard": "AccessDenied", "elevated": "Visible"}]}
+    supplied_services = imported("09", service)
+    assert supplied_services.returncode == 0, supplied_services.stderr
+    service_rows = json.loads(supplied_services.stdout)["observations"]
+    assert any(r["field"] == "declaredOriginAssessment" and r["value"] == "BothReportWindowsOrigin" for r in service_rows)
+    assert any(r["field"] == "AccessDeniedCount" and r["value"] == 1 for r in service_rows)
+    container = {"capturedAt": captured, "engine": "Docker", "defaultLogging": "File", "members": [
+        {"state": "Running", "coverage": "Observed", "logging": "File", "declaration": "ExplicitOverride"},
+        {"state": "Stopped", "coverage": "AccessDenied", "logging": "Unknown", "declaration": "Unknown"}]}
+    supplied_containers = imported("29", container)
+    assert supplied_containers.returncode == 0, supplied_containers.stderr
+    container_rows = json.loads(supplied_containers.stdout)["observations"]
+    assert any(r["field"] == "loggingMemberDeclaredOverrideCount" and r["value"] == 1 for r in container_rows)
+    assert any(r["field"] == "loggingMemberDeniedCount" and r["value"] == 1 for r in container_rows)
+    for module, invalid in (
+        ("09", {**service, "host": "PRIVATE_CANARY"}),
+        ("09", {**service, "members": service["members"] * 65}),
+        ("09", {**service, "members": [{**service["members"][0], "catalog": "0"}]}),
+        ("09", '{"capturedAt":"2026-01-01T00:00:00Z","members":[],"members":[]}'),
+        ("29", {**container, "members": [{**container["members"][1], "logging": "File"}]}),
+        ("29", " " * 65537),
+    ):
+        rejected = imported(module, invalid)
+        assert rejected.returncode == 2 and not rejected.stdout and "PRIVATE_CANARY" not in rejected.stderr
+
     # Product SBOM output must match the independent canonical verifier.
     lock = {"version": 1, "dependencies": {"net10.0": {
         "Fixture.Root": {"type": "Direct", "resolved": "01.2.0.0+build", "dependencies": {"Fixture.Child": "2.0", "Unavailable": "1.0"}},
