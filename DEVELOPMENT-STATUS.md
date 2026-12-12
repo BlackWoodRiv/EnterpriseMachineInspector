@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| CT-29-WINDOWS-RESOURCE-STATS-01 | Jarvis | 2026-12-12 19:15 | Module 29 existing Docker stats projection, synthetic tests and docs | Same authorized GETs; add Windows counters with no fabricated limits |
 
 
 
