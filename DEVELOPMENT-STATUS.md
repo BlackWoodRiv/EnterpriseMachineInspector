@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| NET-06-OWNER-CATEGORIES-01 | Jarvis | 2026-12-12 19:03 | Module 06 owner-table projector, portable tests and docs | Count distinct local owners without exposing any identity or endpoint |
 
 
 
