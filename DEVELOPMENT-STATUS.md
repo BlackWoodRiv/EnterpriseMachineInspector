@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| NET-06-LOCAL-PROXY-FLAG-01 | Jarvis | 2026-12-12 18:44 | New module 06 WinINet flag collector, CLI, portable tests and docs | Current-user numeric declaration only; no traffic or proxy addresses |
 
 
 
