@@ -21,8 +21,8 @@ class CandidateComponentDriftTests(unittest.TestCase):
         self.baseline = self.directory / "synthetic-baseline.json"
         self.current = self.directory / "synthetic-current.json"
 
-    def write_inventory(self, path, packages, version="0.1.0"):
-        data = json.dumps({"schema_version": 1, "packages": packages}).encode()
+    def write_inventory(self, path, packages, version="0.1.0", schema=1):
+        data = json.dumps({"schema_version": schema, "packages": packages}).encode()
         result = subprocess.run(
             [sys.executable, str(TOOLS / "export_candidate_components.py"), "--candidate-version", version],
             input=data, capture_output=True, check=False,
@@ -116,6 +116,20 @@ class CandidateComponentDriftTests(unittest.TestCase):
         data = json.loads(result.stdout)
         self.assertEqual([data[key] for key in ("added", "removed", "changed_versions")], [[], [], []])
         self.assertNotIn(str(self.directory).encode(), result.stdout)
+
+    def test_version_two_and_version_one_are_compared_only_by_package_versions(self):
+        before = pkg("same.package", "1.0.0")
+        after = dict(before, license={"status": "declared", "id": "MIT"})
+        self.write_inventory(self.baseline, [before])
+        self.write_inventory(self.current, [after], schema=2)
+        result = self.cli()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([json.loads(result.stdout)[key] for key in
+                          ("added", "removed", "changed_versions")], [[], [], []])
+        doc = json.loads(self.current.read_bytes())
+        doc["components"][0]["properties"][2]["value"] = "missing"
+        self.current.write_text(json.dumps(doc), encoding="utf-8")
+        self.rejected()
 
     def test_empty_baseline_sorted_output_and_repeatability(self):
         self.write_inventory(self.baseline, [])
