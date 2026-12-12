@@ -162,6 +162,7 @@ SnapshotModuleCoverageTests.Run(Check);
 await WindowsVolumeTests.RunAsync(Check);
 await WindowsHardwareTests.RunAsync(Check);
 await WindowsSoftwareTests.RunAsync(Check);
+await SqlRegistrationTests.RunAsync(Check);
 DataDrivePickerTests.Run(Check);
 await WindowsServiceTests.RunAsync(Check);
 await WindowsNetworkTests.RunAsync(Check);

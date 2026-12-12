@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| DB-14-SQL-REGISTRATION-01 | Jarvis | 2026-12-12 19:09 | Module 14 SQL registry summary, CLI, portable tests and docs | Count registration entries per fixed local view; never access values or engine |
 
 
 
@@ -79,8 +78,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| DB-14-SQL-REGISTRATION-01 | Implemented (CI pending; native provider not accepted) | Report SQL Server Database Engine registration entry counts in independent fixed 32-bit and 64-bit local views | No names or values queried; no active engine, availability, service or application relation inferred. Can compose with explicitly approved file metadata. Portable scenarios and static checks; 14.4/14.5 remain open. |
 | NET-06-OWNERSHIP-IMPLEMENTATION-01 | Verified (implementation only) | Close 06.7 / W100-025 through approved passive owner counts per IPv4/IPv6 TCP/UDP table and wildcard, loopback and peer categories | Exact hosted development CI 49013765664 and companion checks passed; no PID, endpoints or network traffic. Module 06 is implementation-complete, while W100-026/028 native acceptance remains separate and open. |
-| DB-14-LOCAL-FILE-METADATA-01 | Implemented (CI pending; native provider not accepted) | Report observed presence and aggregate size for exact scoped database-file markers using attributes-only Windows handles | Named direct files only, separate missing/denied/unsupported/uncollected coverage, no raw paths or contents, no engine connections. Extension role is a hint, not an engine or app association; 14.4 and 14.5 remain open. |
+| DB-14-LOCAL-FILE-METADATA-01 | Implemented (all four hosted workflows passed; native provider not accepted) | Report observed presence and aggregate size for exact scoped database-file markers using attributes-only Windows handles | Named direct files only, separate missing/denied/unsupported/uncollected coverage, no raw paths or contents, no engine connections. Extension role is a hint, not an engine or app association; 14.4 and 14.5 remain open. |
 | PROC-10-IDENTITY-IMPLEMENTATION-01 | Verified (implementation only) | Close 10.8 / W100-037 for one explicitly approved local process: architecture and coarse owner class with independent denial | Initial chronology error fixed; hosted CI 49013580863 and the other two workflows passed. Native W100-038 and endpoint/ETW criterion 10.7 remain open; the production adapter was not exercised by synthetic scenarios. |
 | NET-06-OWNER-CATEGORIES-01 | Implemented (all three hosted workflows passed; native provider not accepted) | Report distinct local owner counts by observed binding and TCP peer category in each table | Deduplicate only within one approved snapshot table, zero not counted as owner. No IDs are retained in the report or used to resolve process names; categories overlap. Static checks completed and portable tests extended. |
 | FIX-PROC-10-IDENTITY-CLOCK-01 | Verified (all three hosted workflows passed) | Correct the expired-process fixture so creation precedes authorization | Original CI 49013027015 portable job failed before the expected expiry check; Windows Smoke passed. This changes only the test input, not the production time or identity checks. |

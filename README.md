@@ -277,6 +277,10 @@ Use `emi scan --module 10 --process-id N --process-start-utc UTC_TIMESTAMP --con
 
 `emi scan --module 14 --db-file-root "D:\DatabaseFixtures" --db-file sample.mdf --db-file sample.ldf --confirm-db-file-metadata --dry-run` previews an exact read-only metadata scope. Remove `--dry-run` on Windows to report the count and aggregate observed size of up to 16 selected direct files. Supported name extensions are `.mdf`, `.ndf`, `.ldf`, `.db`, `.sqlite`, and `.sqlite3`. The report separates absent files, access failures and observed files, without paths or filenames. Roles are filename-extension hints, not proof of an associated database, engine or application. The tool does not read database contents or open any connection.
 
+### Count local SQL Server Database Engine registrations (module 14)
+
+`emi scan --module 14 --confirm-local-sql-registrations --dry-run` previews a read-only count in the [documented SQL Server registration key](https://learn.microsoft.com/en-us/sql/sql-server/install/file-locations-for-default-and-named-instances-of-sql-server). Remove `--dry-run` to report separate 32-bit and 64-bit registry view counts. A missing key, access denial, and an observed empty key are distinct; view totals may overlap. The command does not read entry names or values, test service status, connect to SQL Server, or establish which application uses an instance. You can also enable the separately approved database-file scope in the same scan.
+
 ### Supplied inventory snapshots
 
 `emi inspect-supplied-inventory --module 06|08|09|14|29` (choose one module) accepts one JSON document on redirected stdin and returns the standard collection JSON on stdout. The importer accepts at most 64 KiB, 128 members, a supplied ISO-8601 capture timestamp within the past 24 hours, and only the documented exact categorical fields. It performs no host scan, elevation, daemon inspection, or log retrieval. Capture times and categories are caller assertions, not independently verified. The command returns 0 for an evaluated input (including partial coverage), or 2 for invalid or unavailable input. Generated opaque references are not exported.

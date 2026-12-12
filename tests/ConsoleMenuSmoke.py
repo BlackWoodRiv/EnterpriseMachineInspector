@@ -618,6 +618,23 @@ def main():
         assert refused.returncode == 2
     assert subprocess.run([*command, *db_files, "--dry-run"], capture_output=True, timeout=10).returncode == 2
 
+    sql_registration = ["scan", "--module", "14", "--confirm-local-sql-registrations"]
+    sql_preview = subprocess.run([*command, *sql_registration, "--dry-run"], capture_output=True, text=True, timeout=10)
+    assert sql_preview.returncode == 0, sql_preview.stderr
+    sql_scope = json.loads(sql_preview.stdout)["sqlServerRegistrations"]
+    assert sql_scope == {"approved": True, "readOnly": True, "localOnly": True, "viewCount": 2,
+                         "readNamesOrValues": False, "connectToEngine": False}
+    combined_db = subprocess.run([*command, *db_files, "--confirm-db-file-metadata",
+                                  "--confirm-local-sql-registrations", "--dry-run"],
+                                 capture_output=True, text=True, timeout=10)
+    assert combined_db.returncode == 0, combined_db.stderr
+    assert json.loads(combined_db.stdout)["sqlServerRegistrations"] == sql_scope
+    assert json.loads(combined_db.stdout)["databaseFileMetadata"] == db_file_scope
+    for arguments in ([*sql_registration, "--confirm-local-sql-registrations"],
+                      ["scan", "--module", "11", "--confirm-local-sql-registrations"],
+                      ["scan", "--profile", "full", "--confirm-local-sql-registrations"]):
+        assert subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, timeout=10).returncode == 2
+
     features = ["scan", "--module", "08", "--confirm-windows-features"]
     feature_plan = subprocess.run([*command, *features, "--dry-run"], capture_output=True, text=True, timeout=10)
     assert feature_plan.returncode == 0
