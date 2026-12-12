@@ -7,7 +7,13 @@ namespace EMI.Application.Analysis;
 public enum LogConfigurationFormat { Json, Xml }
 
 public readonly record struct LogConfigurationEvidence(string Coverage, int SerilogFileSinks,
-    int NLogFileTargets, int Log4NetFileAppenders, int ExactPathMatches, int RelativePathHints, int RollingDeclarations);
+    int NLogFileTargets, int Log4NetFileAppenders, int ExactPathMatches, int RelativePathHints, int RollingDeclarations)
+{
+    public int SerilogExactMatches { get; init; }
+    public int NLogExactMatches { get; init; }
+    public int Log4NetExactMatches { get; init; }
+    public int UnresolvedPathDeclarations { get; init; }
+}
 
 /// <summary>Classifies inert, explicitly supplied file-sink declarations. Never resolves or opens a declared path.</summary>
 public static class ApprovedLogConfigurationEvidence
@@ -20,6 +26,7 @@ public static class ApprovedLogConfigurationEvidence
     {
         if (bytes.Length > MaximumBytes) return Empty("LimitExceeded");
         int serilog = 0, nlog = 0, log4net = 0, exact = 0, relative = 0, rolling = 0;
+        int serilogExact = 0, nlogExact = 0, log4netExact = 0, unresolved = 0;
         try
         {
             switch (format)
@@ -38,11 +45,35 @@ public static class ApprovedLogConfigurationEvidence
                             {
                                 if (sink.ValueKind != JsonValueKind.Object || Text(sink, "Name") != "File") continue;
                                 if (++serilog > MaximumDeclarations) return Empty("LimitExceeded");
-                                if (!sink.TryGetProperty("Args", out var args) || args.ValueKind != JsonValueKind.Object) continue;
-                                Match(Text(args, "path"));
+                                if (!sink.TryGetProperty("Args", out var args) || args.ValueKind != JsonValueKind.Object)
+                                { unresolved++; continue; }
+                                if (Match(Text(args, "path"))) serilogExact++;
                                 if (Text(args, "rollingInterval") is "Year" or "Month" or "Day" or "Hour" or "Minute" ||
                                     args.TryGetProperty("rollOnFileSizeLimit", out var roll) && roll.ValueKind == JsonValueKind.True)
                                     rolling++;
+                            }
+                        }
+                        if (doc.RootElement.TryGetProperty("NLog", out var nlogSection) &&
+                            nlogSection.ValueKind == JsonValueKind.Object)
+                        {
+                            if (nlogSection.TryGetProperty("include", out _) ||
+                                nlogSection.TryGetProperty("includes", out _))
+                                return Empty("ExternalDeclaration");
+                            if (nlogSection.TryGetProperty("targets", out var targets))
+                            {
+                                if (targets.ValueKind != JsonValueKind.Object) return Empty("InvalidEvidence");
+                                foreach (var target in targets.EnumerateObject())
+                                {
+                                    var item = target.Value;
+                                    if (item.ValueKind != JsonValueKind.Object || Text(item, "type") != "File") continue;
+                                    if (++nlog + serilog > MaximumDeclarations) return Empty("LimitExceeded");
+                                    if (Match(Text(item, "fileName"))) nlogExact++;
+                                    if (IsRollingInterval(Text(item, "archiveEvery")) ||
+                                        (item.TryGetProperty("archiveAboveSize", out var size) &&
+                                         (size.ValueKind == JsonValueKind.Number && size.TryGetInt64(out long amount) && amount > 0 ||
+                                          size.ValueKind == JsonValueKind.String && Positive(size.GetString()))))
+                                        rolling++;
+                                }
                             }
                         }
                     }
@@ -59,7 +90,14 @@ public static class ApprovedLogConfigurationEvidence
                         var root = XDocument.Load(reader).Root;
                         if (root is null) return Empty("InvalidEvidence");
                         XNamespace xsi = "http://www.w3.org/2001/XMLSchema-instance";
-                        IEnumerable<XElement> sections = root.Name == "configuration" ? root.Elements() : new[] { root };
+                        XElement[] sections = root.Name == "configuration" ? root.Elements().ToArray() : [root];
+                        var known = sections.Where(s => s.Name.LocalName is "nlog" or "log4net").ToArray();
+                        if (known.GroupBy(s => s.Name.LocalName, StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1))
+                            return Empty("InvalidEvidence");
+                        if (known.Any(s => s.DescendantsAndSelf().Any(item =>
+                            item.Name.LocalName.Equals("include", StringComparison.OrdinalIgnoreCase) ||
+                            item.Attributes().Any(attr => attr.Name.LocalName.Equals("configSource", StringComparison.OrdinalIgnoreCase)))))
+                            return Empty("ExternalDeclaration");
                         foreach (var section in sections)
                         {
                             if (section.Name.LocalName == "nlog" &&
@@ -68,10 +106,15 @@ public static class ApprovedLogConfigurationEvidence
                                 foreach (var target in section.Elements(section.Name.Namespace + "targets")
                                     .SelectMany(x => x.Elements(section.Name.Namespace + "target")))
                                 {
-                                    if ((string?)target.Attribute(xsi + "type") != "File" && (string?)target.Attribute("type") != "File") continue;
+                                    string? typed = (string?)target.Attribute(xsi + "type");
+                                    string? untyped = (string?)target.Attribute("type");
+                                    if (typed is not null && untyped is not null && typed != untyped)
+                                        return Empty("InvalidEvidence");
+                                    if ((typed ?? untyped) != "File") continue;
                                     if (++nlog + log4net > MaximumDeclarations) return Empty("LimitExceeded");
-                                    Match((string?)target.Attribute("fileName"));
-                                    if (target.Attribute("archiveEvery") is not null || target.Attribute("archiveAboveSize") is not null)
+                                    if (Match((string?)target.Attribute("fileName"))) nlogExact++;
+                                    if (IsRollingInterval((string?)target.Attribute("archiveEvery")) ||
+                                        Positive((string?)target.Attribute("archiveAboveSize")))
                                         rolling++;
                                 }
                             }
@@ -83,7 +126,8 @@ public static class ApprovedLogConfigurationEvidence
                                     if (type is not ("log4net.Appender.FileAppender" or "log4net.Appender.RollingFileAppender")) continue;
                                     if (++log4net + nlog > MaximumDeclarations) return Empty("LimitExceeded");
                                     var files = appender.Elements("file").Take(2).ToArray();
-                                    if (files.Length == 1) Match((string?)files[0].Attribute("value"));
+                                    if (files.Length > 1) return Empty("InvalidEvidence");
+                                    if (Match(files.Length == 1 ? (string?)files[0].Attribute("value") : null)) log4netExact++;
                                     if (type == "log4net.Appender.RollingFileAppender") rolling++;
                                 }
                             }
@@ -96,11 +140,52 @@ public static class ApprovedLogConfigurationEvidence
         }
         catch (JsonException) { return Empty("InvalidEvidence"); }
         catch (XmlException) { return Empty("InvalidEvidence"); }
-        return new("Evaluated", serilog, nlog, log4net, exact, relative, rolling);
-
-        void Match(string? path)
+        return new("Evaluated", serilog, nlog, log4net, exact, relative, rolling)
         {
-            if (string.IsNullOrEmpty(path) || path.Length > 1024) return;
+            SerilogExactMatches = serilogExact, NLogExactMatches = nlogExact,
+            Log4NetExactMatches = log4netExact, UnresolvedPathDeclarations = unresolved
+        };
+
+        bool Match(string? path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || path.Length > 1024 ||
+                path.IndexOfAny(['%', '
+            // Literal comparison only: never substitute variables or infer a working directory.
+            string normalized = path.Replace('/', '\\');
+            if (string.Equals(normalized, approvedPath.Replace('/', '\\'), StringComparison.Ordinal))
+            { exact++; return true; }
+            if (string.Equals(normalized, approvedRelativePath.Replace('/', '\\'), StringComparison.Ordinal)) relative++;
+            return false;
+        }
+    }
+
+    private static bool Positive(string? value) =>
+        long.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture,
+            out long amount) && amount > 0;
+
+    private static bool IsRollingInterval(string? value) => value is "Year" or "Month" or "Day" or "Hour" or "Minute" or "Sunday" or "Monday" or "Tuesday" or "Wednesday" or "Thursday" or "Friday" or "Saturday";
+
+    private static LogConfigurationEvidence Empty(string coverage) => new(coverage, 0, 0, 0, 0, 0, 0);
+
+    private static string? Text(JsonElement obj, string name) =>
+        obj.TryGetProperty(name, out var item) && item.ValueKind == JsonValueKind.String ? item.GetString() : null;
+
+    private static bool Unique(JsonElement item)
+    {
+        if (item.ValueKind == JsonValueKind.Object)
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var property in item.EnumerateObject())
+                if (!names.Add(property.Name) || !Unique(property.Value)) return false;
+        }
+        else if (item.ValueKind == JsonValueKind.Array)
+            foreach (var child in item.EnumerateArray())
+                if (!Unique(child)) return false;
+        return true;
+    }
+}
+, '{', '}', '*', '?']) >= 0)
+            { unresolved++; return false; }
             // Literal comparison only: never substitute variables or infer a working directory.
             string normalized = path.Replace('/', '\\');
             if (string.Equals(normalized, approvedPath.Replace('/', '\\'), StringComparison.Ordinal)) exact++;

@@ -69,6 +69,10 @@ internal static class ScopedLogSourceScan
                 Add("exactApprovedPathMatchCount", evidence.ExactPathMatches);
                 Add("relativePathHintCount", evidence.RelativePathHints);
                 Add("rollingDeclarationCount", evidence.RollingDeclarations);
+                Add("serilogExactMatchCount", evidence.SerilogExactMatches);
+                Add("nlogExactMatchCount", evidence.NLogExactMatches);
+                Add("log4netExactMatchCount", evidence.Log4NetExactMatches);
+                Add("unresolvedPathDeclarationCount", evidence.UnresolvedPathDeclarations);
             }
             var status = result.Status == RunStatus.Success && evidence.Coverage != "Evaluated" ? RunStatus.Partial : result.Status;
             return new(status, result.Coverage + " Supplied configuration declarations are separate from observed metadata.",

@@ -184,6 +184,26 @@ internal static class LogSourceManifestTests
         check(!JsonSerializer.Serialize(json).Contains(relative, StringComparison.OrdinalIgnoreCase) &&
             !JsonSerializer.Serialize(xml).Contains(approved, StringComparison.OrdinalIgnoreCase),
             "No declared paths or configuration values leave the analyzer");
+        var nlogJson = Read(LogConfigurationFormat.Json,
+            """{"NLog":{"targets":{"file":{"type":"File","fileName":"D:/EMI-Synthetic/synthetic.log","archiveAboveSize":1024},"dynamic":{"type":"File","fileName":"%TEMP%/synthetic.log"},"console":{"type":"Console"}}}}""");
+        check(nlogJson is { Coverage: "Evaluated", NLogFileTargets: 2, NLogExactMatches: 1,
+            ExactPathMatches: 1, UnresolvedPathDeclarations: 1, RollingDeclarations: 1 },
+            "NLog JSON file declarations retain independent exact and unresolved coverage");
+        check(json.SerilogExactMatches == 1 && xml.Log4NetExactMatches == 1 &&
+            xml.NLogExactMatches == 0, "Exact matches retain their framework provenance");
+        check(Read(LogConfigurationFormat.Xml,
+            """<nlog><include file="external.config"/></nlog>""").Coverage == "ExternalDeclaration" &&
+            Read(LogConfigurationFormat.Xml,
+            """<configuration><log4net configSource="external.config"/></configuration>""").Coverage == "ExternalDeclaration",
+            "External declarations are not evaluated or followed");
+        check(Read(LogConfigurationFormat.Xml,
+            """<configuration><nlog/><nlog/></configuration>""").Coverage == "InvalidEvidence" &&
+            Read(LogConfigurationFormat.Xml,
+            """<nlog xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><targets><target xsi:type="File" type="Console"/></targets></nlog>""").Coverage == "InvalidEvidence",
+            "Duplicate sections and conflicting target types cannot certify a declaration");
+        check(Read(LogConfigurationFormat.Xml,
+            """<nlog><targets><target type="File" fileName="synthetic.log" archiveEvery="None" archiveAboveSize="-1"/></targets></nlog>""").RollingDeclarations == 0,
+            "Disabled or invalid archive declarations do not establish rollover");
         check(ApprovedLogConfigurationEvidence.Analyze(LogConfigurationFormat.Json,
             new byte[ApprovedLogConfigurationEvidence.MaximumBytes + 1], approved, relative).Coverage == "LimitExceeded",
             "Oversize supplied configuration is rejected");
