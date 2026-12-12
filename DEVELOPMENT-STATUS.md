@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
-| LOG-16-EXACT-METADATA-01 | Jarvis | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/16/WindowsLogSourceMetadataProvider.cs; src/EMI.Infrastructure.Windows/Security/WindowsDirectoryBoundary.BackupAttributes.cs; tests/EMI.Tests/Analysis/LogSourceManifestTests.cs; DEVELOPMENT-STATUS.md | Other modules may proceed. |
 
 
 
@@ -79,7 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| LOG-16-EXACT-METADATA-01 | In progress | Exact approved local log-file metadata provider with separate file consent | No content reads, directory discovery or credential collection. |
+| LOG-16-EXACT-METADATA-01 | Implemented (CI pending) | Exact operator-mapped local log source attributes provider using pinned Windows handles and separate one-item module-16 metadata consent | Six portable assertions; SDK and native Windows unrun; automatic source discovery and CLI integration remain open for 16.4. |
 | MOD29-STATS-COVERAGE-02 | Implemented (CI pending) | Separate attempted and complete Docker resource samples; reject negative counters and incomplete coverage | Two portable regression assertions; local SDK and Windows unrun; no new API access or criterion credit. |
 | MOD09-ORIGIN-BOUNDS-02 | Implemented (CI pending) | Freeze bounded approved service scope and reject declared/enumerated source cardinality mismatches independently | Three synthetic regression assertions added; local SDK and Windows unrun; criterion 09.9 remains open. |
 | WIN-19-HASH-PAIR-01 | Implemented (criterion 19.7; CI pending) | Exact-file opt-in bounded double-read SHA-256 comparison, change detection and separately authorized existing parser outcome | Eight synthetic assertions and CLI preview/denial checks; no raw hashes, paths or content emitted. Native acceptance unrun. Module 19 implementation 7/7. |
@@ -2021,3 +2020,7 @@ Integrated APP-16K with the standard ICollector contract. Freeze approved source
 ### REL-06B / REL-04H / REL-06C reservation reconciliation (2026-12-12)
 
 Owner-directed review confirmed the already delivered files are unchanged since their respective delivery commits: validator `9859bd55`, evidence boundaries `46b19fca`, and release workflow `1ec0c181`. Exact hosted checks for all three completed successfully (links in queue). Released the three stale reservations. This is verification of existing delivery, not new implementation or candidate release approval. No rubric change.
+
+### LOG-16-EXACT-METADATA-01 delivery (2026-12-12)
+
+Implemented the concrete local attributes-only provider for an explicitly mapped source. Exact source approval, separate cumulative file-metadata consent, pinned non-reparse handles, expiry and cancellation checks. Six synthetic assertions added. No file content, enumeration, path output or framework activation claim. Local SDK and Windows unrun; hosted CI pending. Automatic discovery and CLI integration remain open; no criterion credit. Reservation released.

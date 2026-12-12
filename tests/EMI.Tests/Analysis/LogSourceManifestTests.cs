@@ -1,6 +1,8 @@
 using System.Text.Json;
 using EMI.Application.Analysis;
 using EMI.Domain;
+using EMI.Application;
+using EMI.Infrastructure.Windows.Collectors;
 
 internal static class LogSourceManifestTests
 {
@@ -32,6 +34,7 @@ internal static class LogSourceManifestTests
         check(sources.All(a => !json.Contains(a.Source.ToString(), StringComparison.OrdinalIgnoreCase)),
             "Only aggregate source counts leave the manifest");
         CheckCollector(check, scope, now, sources, rows).GetAwaiter().GetResult();
+        CheckExactMetadata(check, sources[0], now).GetAwaiter().GetResult();
     }
 
     private static async Task CheckCollector(Action<bool, string> check, Guid scope, DateTimeOffset now,
@@ -78,6 +81,39 @@ internal static class LogSourceManifestTests
         var json = JsonSerializer.Serialize(result);
         check(sources.All(a => !json.Contains(a.Source.ToString(), StringComparison.OrdinalIgnoreCase)),
             "Standard observations contain no opaque source identities");
+    }
+
+    private static async Task CheckExactMetadata(Action<bool, string> check, LogSourceApproval source, DateTimeOffset now)
+    {
+        const string root = @"C:\EMI-fixture";
+        const string leaf = "synthetic.log";
+        var clock = new ManifestClock(now);
+        var request = WindowsLogSourceMetadataProvider.CreateRequest(source.Scope, root, leaf);
+        var grant = new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, source.GrantedAt, source.ExpiresAt);
+        var authorizer = new ScanOperationConsent(source.Scope, [grant], clock);
+        int calls = 0;
+        var provider = new WindowsLogSourceMetadataProvider(source, root, leaf, authorizer, clock,
+            (path, token) =>
+            {
+                token.ThrowIfCancellationRequested();
+                calls++;
+                check(path == request.Scope.ResourceId, "Exact canonical resource reaches the metadata probe");
+                return ApplicationLogSourceState.Declared;
+            });
+        check(await provider.ReadAsync(source with { Source = Guid.NewGuid() }, default) is null && calls == 0,
+            "Foreign source cannot charge exact metadata consent");
+        check(await provider.ReadAsync(source, default) is { State: ApplicationLogSourceState.Declared } && calls == 1,
+            "Exact source and metadata consent permit one bounded probe");
+        check(await provider.ReadAsync(source, default) is null && calls == 1,
+            "Exhausted metadata budget cannot invoke the probe");
+        var noGrant = new WindowsLogSourceMetadataProvider(source, root, leaf,
+            new ScanOperationConsent(source.Scope, [], clock), clock,
+            (_, _) => throw new InvalidOperationException("Unauthorized probe"));
+        check(await noGrant.ReadAsync(source, default) is null, "Missing file consent never opens the file");
+        bool rejected = false;
+        try { _ = WindowsLogSourceMetadataProvider.CreateRequest(source.Scope, root, @"..\outside.log"); }
+        catch (ArgumentException) { rejected = true; }
+        check(rejected, "Traversal is rejected before consent or metadata access");
     }
 
     private sealed class ManifestClock(DateTimeOffset utc) : TimeProvider
