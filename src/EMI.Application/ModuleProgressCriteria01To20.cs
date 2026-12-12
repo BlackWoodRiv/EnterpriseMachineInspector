@@ -36,7 +36,7 @@ public static class ModuleProgressCriteria01To20
                 new("Report bounded physical-core and topology logical counts without exposing processor affinity masks.", "WIN-03I"),
                 new("Aggregate observed cache line-size range and distinct known types by cache level.", "WIN-03K"),
                 new("Inventory physical CPU topology, cache, clocks, and memory modules.", "WIN-03-CPU-DIMM-NATIVE-01"),
-                new("Inventory GPUs and display, device, battery, sensor, and TPM evidence with unknowns preserved."),
+                new("Inventory GPUs and display, device, battery, sensor, and TPM evidence with unknowns preserved.", "WIN-03-COMPONENTS-01"),
                 new("Inventory physical disks and distinguish them from virtual devices without treating unsupported sensors as zero.", "WIN-03-DISK-INVENTORY-01")),
             new("04", ModulePlatformValidation.WindowsPartial,
                 new("Report fixed-volume GUID identity, label, and free or used capacity with source context.", "WIN-04A"),

@@ -12,7 +12,7 @@ For release decisions, use the [current evidence and open gates](docs/release-ve
 
 ## Development snapshot
 
-**197 of 232 plan criteria (84.9%)** have implementation evidence, and **22 of 40 modules** meet their implementation rubric. **35 criteria remain open.** See the [generated per-module status](docs/project-status.md) for what is complete; scoped Windows CI does not establish full production support.
+**198 of 232 plan criteria (85.3%)** have implementation evidence, and **23 of 40 modules** meet their implementation rubric. **34 criteria remain open.** See the [generated per-module status](docs/project-status.md) for what is complete; scoped Windows CI does not establish full production support.
 
 - **IIS:** approved physical folders and explicitly selected neighbors can produce bounded, read-only metadata reports. Supplied topology can narrow the approved list. Separate opt-in content checks apply to `web.config` and `appsettings.json` only. [Metadata fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48527543042/job/149086129976) and [content fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48528228111/job/149088515483) passed on temporary Windows CI. Automatic discovery from installed IIS and authorized log-source discovery/correlation remain open.
 - **Data volumes:** opt-in [aggregate inventory](docs/data-volume-metadata-inventory.md) skips the Windows installation volume, does not open file contents, and reports when its depth or entry budget limits coverage. The [isolated Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48531411185/job/149099489998) passed on one disposable virtual disk; this is not acceptance on production data.

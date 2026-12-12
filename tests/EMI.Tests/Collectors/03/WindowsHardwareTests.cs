@@ -111,12 +111,79 @@ internal static class WindowsHardwareTests
             "Hardware collector preserves memory and disk observations together");
     }
 
+    private static async Task CheckNativePeripheralsAsync(Action<bool, string> check)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var graphics = WindowsPeripheralInventory.Project("hardware:graphics", "fixture",
+            new WindowsCpuDimmInventory.Sample<WindowsPeripheralInventory.Graphics>("Observed",
+                [new("Fixture GPU", "1.2", 1024, 1920, 1080, 60), new(null, null, null, 0, 99999, 1_001)]),
+            WindowsPeripheralInventory.GraphicsFields, now, default);
+        Observation Find(IReadOnlyList<Observation> rows, string entity, string field) =>
+            rows.Single(row => row.Entity == entity && row.Field == field);
+        check(Find(graphics, "hardware:graphics:1", "providerReportedAdapterMemory32Bit") is
+                { Value: 1024u, Unit: "bytes" } &&
+            Find(graphics, "hardware:graphics:1", "providerModeWidth") is { Value: 1920u, Unit: "pixels" },
+            "Graphics provider memory is explicitly 32-bit and mode evidence has independent units");
+        check(graphics.Where(row => row.Entity == "hardware:graphics:2").All(row => row.Value is null &&
+                row.ValueStatus == "Unresolved"), "Malformed and absent GPU fields remain unresolved");
+        var display = WindowsPeripheralInventory.DisplayFields(new("Fixture monitor", 3840, null));
+        check(display.Single(f => f.Name == "providerScreenWidth").Value is 3840u &&
+            display.Single(f => f.Name == "providerScreenHeight").Value is null,
+            "Display dimensions preserve independent missing fields");
+        check(WindowsPeripheralInventory.Label("A\nB") is null &&
+            WindowsPeripheralInventory.Label(new string('x', 257)) is null &&
+            WindowsPeripheralInventory.DeviceFields(new("USB")).Single().Value is "USB",
+            "Device metadata keeps class labels without identifiers and rejects malformed text");
+        var battery = WindowsPeripheralInventory.BatteryFields(new(50_000, 0));
+        check(battery[0] is { Value: 50_000u, Unit: "mWh" } && battery[1].Value is null,
+            "Unavailable full-charge capacity is not inferred as zero");
+        check(WindowsPeripheralInventory.Celsius(2732) == 0.05m &&
+            WindowsPeripheralInventory.Celsius(0) is null && WindowsPeripheralInventory.Celsius(null) is null,
+            "Thermal zone conversion preserves measured near-zero values and missing samples");
+        var tpm = WindowsPeripheralInventory.TpmFields(new("2.0, 0, 1.59", false, null));
+        check(tpm[0].Value is "2.0" && tpm[1].Value is false && tpm[2].Value is null &&
+            WindowsPeripheralInventory.TpmFamily("2.1") is null,
+            "TPM specification and provider initial state are independent, not readiness or attestation");
+        var denied = WindowsPeripheralInventory.Project("hardware:tpm", "fixture",
+            new WindowsCpuDimmInventory.Sample<WindowsPeripheralInventory.Tpm>("AccessDenied", []),
+            WindowsPeripheralInventory.TpmFields, now, default);
+        check(Find(denied, "hardware:tpm", "observedRecordCount") is { Value: null, ValueStatus: "NotAccessible" } &&
+            graphics.All(row => row.Classification == DataClassification.Restricted),
+            "Denied source is not an empty inventory and metadata stays restricted");
+        var limit = WindowsPeripheralInventory.Project("hardware:device", "fixture",
+            new WindowsCpuDimmInventory.Sample<WindowsPeripheralInventory.Device>("Observed",
+                Enumerable.Repeat(new WindowsPeripheralInventory.Device("USB"), WindowsCpuDimmInventory.MaximumRows + 1).ToArray()),
+            WindowsPeripheralInventory.DeviceFields, now, default);
+        check(Find(limit, "hardware:device", "inventoryCoverage").Value is "Partial" &&
+            limit.Count(row => row.Field == "pnpClass") == WindowsCpuDimmInventory.MaximumRows,
+            "Oversized peripheral inventories preserve explicit bounded coverage");
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+        bool cancelled = false;
+        try
+        {
+            WindowsPeripheralInventory.Project("hardware:device", "fixture",
+                new WindowsCpuDimmInventory.Sample<WindowsPeripheralInventory.Device>("Observed", []),
+                WindowsPeripheralInventory.DeviceFields, now, cancel.Token);
+        }
+        catch (OperationCanceledException) { cancelled = true; }
+        check(cancelled, "Peripheral projection observes cancellation");
+        var integrated = await new WindowsHardwareCollector(() => true, () => (4096UL, 1024UL),
+            (_, _) => null, () => 4UL, () => (1u, (ushort)1), () => 4096, () => 65_536u,
+            readPeripherals: _ => graphics.Concat(denied).ToArray()).CollectAsync(default);
+        check(integrated.Observations.Any(row => row.Field == "adapterName") &&
+            integrated.Observations.Any(row => row.Entity == "hardware:tpm" && row.ValueStatus == "NotAccessible") &&
+            integrated.Observations.Any(row => row.Field == "usablePhysical"),
+            "Independent peripheral denial does not erase graphics or baseline hardware observations");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckHardwareComponents(check);
         CheckNativeCpuDimms(check);
         await CheckNativePowerStatusAsync(check);
         await CheckNativeDiskInventoryAsync(check);
+        await CheckNativePeripheralsAsync(check);
         CheckSuppliedDriveEvidence(check);
         CheckSuppliedDisplayEvidence(check);
         CheckSuppliedBatteryEvidence(check);
