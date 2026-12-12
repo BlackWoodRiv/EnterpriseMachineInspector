@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-26-PACKAGES | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/26/WindowsDriverCollector.Installed.cs, src/EMI.Infrastructure.Windows/Collectors/26/WindowsDriverCollector.cs, tests/EMI.Tests/Collectors/26/WindowsDriverTests.cs, src/EMI.Console/Program.cs, tests/ConsoleMenuSmoke.py, DEVELOPMENT-STATUS.md | Other modules outside shared paths may proceed. |
 
 
 
@@ -893,7 +892,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | WIN-37A | Verified (portable and Windows CI) | Add Windows edition SKU evidence via GetProductInfo without collecting product keys. | Local read API only |
 | WIN-37 | Partial | Add activation and approved vendor license evidence. | Local licensing APIs and policy |
 | WIN-26A | Verified (portable and Windows CI) | Read driver service names, types and states through the local SCM. | Local read APIs |
-| WIN-26-PACKAGES | In progress | Explicit local installed driver package metadata | Module 26 only, bounded read-only class records. |
+| WIN-26-PACKAGES | Partial (CI pending) | Explicit local installed driver package metadata | Module 26 only, bounded read-only class records. |
 | WIN-26 | Partial | Add PnP device, INF package and binary metadata. | Local read APIs and scoped policy |
 | WIN-20A | Verified (portable and Windows CI) | Read names and states in the local Task Scheduler root and two fixed Windows folders. | Local Task Scheduler API |
 | WIN-20 | Partial | Add bounded folder traversal and approved task schedule metadata. | Local read APIs and scoped policy |
@@ -1936,3 +1935,4 @@ Add a short entry at the end of this table in the same change that integrates a 
 | 2026-12-12 | MOD03-CPU-CACHE-01 | Corrected empty cache inventory coverage and added three synthetic regression assertions covering empty, unavailable and independent observations. | CI pending; no new native access, no rubric credit. Reservation released. |
 | 2026-12-12 | MOD04-STORAGE-TIME-01 | Applied reference-time validation to both numeric and unavailable storage observations. Added three synthetic tests for future-denied, future-missing and exact reference boundary. | CI pending; no new native access or rubric credit. Reservation released. |
 | 2026-12-12 | FS-19-HASH-TIME | Compare supplied digest completion times as well as capture timestamps. Preserve independent coverage. | Four portable cases added including exact ten minutes and one tick beyond. Source reviewed, CI pending. No file reads or new rubric credit. Reservation released. |
+| 2026-12-12 | WIN-26-PACKAGES | Added scan --module 26 --confirm-driver-packages and dry-run preview. Read local class records separately from SCM with provider, version and declared date. | Console smoke syntax passed. Three field fixtures and CLI consent tests added, runtime pending. Class records may be stale. Device binding and Windows fixture agreement remain open. No rubric credit. Reservation released. |

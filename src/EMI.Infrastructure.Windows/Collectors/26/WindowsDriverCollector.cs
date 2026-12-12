@@ -92,6 +92,11 @@ public sealed partial class WindowsDriverCollector : ICollector
         string coverage = packageEvidence is null
             ? "Visible local SCM driver services. PnP devices, driver packages and binaries were not queried."
             : "Visible SCM driver services and independently supplied package metadata. No PnP or driver binary query.";
+        if (packageApproval is { } approved)
+        {
+            AddInstalled(observations, approved, cancellationToken);
+            coverage = "SCM services and separately scoped local driver class records. Class entries may be stale; no service binding, device identity or binary verification.";
+        }
         if (signedDriverEvidence is not null)
             coverage += " Independently supplied signed-driver declaration evidence.";
         return Task.FromResult(new Collection(RunStatus.Partial, coverage,

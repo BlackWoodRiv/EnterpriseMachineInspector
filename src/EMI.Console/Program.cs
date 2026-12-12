@@ -36,6 +36,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan [--profile NAME | --module ID ...] [--output EXISTING_LOCAL_DIRECTORY] [--dry-run]
       emi scan --module 11 --iis-folder LOCAL_DIRECTORY [--iis-neighbor LOCAL_DIRECTORY ...] [--iis-peer-parent LOCAL_DIRECTORY] [--iis-topology-stdin] --confirm-iis-metadata [--confirm-iis-config-content] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 02 --confirm-os-identity [--os-servicing-channel ga|ltsc|unknown] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 26 --confirm-driver-packages [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 02 --confirm-os-posture [--os-recovery-config enabled|disabled] [--os-recovery-availability available|unavailable] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 08 --confirm-windows-features [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 28 --confirm-wsl-metadata [--output EXISTING_LOCAL_DIRECTORY]
@@ -186,6 +187,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool confirmDataMetadata = false;
     int? dataMaxEntries = null, dataMaxDepth = null, dataMaxSeconds = null;
     bool confirmOsIdentity = false, confirmOsPosture = false;
+    bool confirmDriverPackages = false;
     bool confirmWindowsFeatures = false;
     bool? osRecoveryConfigured = null;
     RecoveryAvailability? osRecoveryAvailability = null;
@@ -279,6 +281,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--confirm-data-metadata" when command == "scan" && !confirmDataMetadata:
                 confirmDataMetadata = true;
                 break;
+            case "--confirm-driver-packages" when command == "scan" && !confirmDriverPackages:
+                confirmDriverPackages = true;
+                break;
             case "--confirm-windows-features" when command == "scan" && !confirmWindowsFeatures:
                 confirmWindowsFeatures = true;
                 break;
@@ -334,6 +339,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         (confirmOsIdentity || confirmOsPosture) && (modules is not ["02"] || profile is not null))
         return InvalidArguments();
 
+    if (confirmDriverPackages && (modules is not ["26"] || profile is not null))
+        return InvalidArguments();
     if (confirmWindowsFeatures && (modules is not ["08"] || profile is not null))
         return InvalidArguments();
 
@@ -464,6 +471,15 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 Console.WriteLine(FormattableString.Invariant(
                     $"  Exact-file content: {selectedFiles.Count} selected file(s), up to {ExplicitTextSelectionLimits.MaximumFileBytes} bytes and {WindowsExplicitDataText.MaximumReadSeconds} seconds each."));
         }
+        else if (confirmDriverPackages)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                modules = availability,
+                driverPackages = new { approved = true, readOnly = true, localClassRegistry = true,
+                    maximumRows = WindowsDriverCollector.InstalledRowLimit, binaryReads = false }
+            }, ReportWriter.Json));
+        }
         else if (confirmWindowsFeatures)
         {
             Console.WriteLine(JsonSerializer.Serialize(new
@@ -515,6 +531,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     try
     {
         var parent = ValidateOutputParent(output ?? AppContext.BaseDirectory);
+        if (confirmDriverPackages)
+            registry = new CollectorRegistry([new WindowsDriverCollector(DateTimeOffset.UtcNow)]);
         if (confirmWindowsFeatures)
         {
             var approvedAt = DateTimeOffset.UtcNow;

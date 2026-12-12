@@ -392,6 +392,15 @@ def main():
         denied = subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, text=True, timeout=10)
         assert denied.returncode == 2
 
+    packages = ["scan", "--module", "26", "--confirm-driver-packages"]
+    preview = subprocess.run([*command, *packages, "--dry-run"], capture_output=True, text=True, timeout=10)
+    assert preview.returncode == 0
+    scope = json.loads(preview.stdout)["driverPackages"]
+    assert scope["maximumRows"] == 1024 and scope["readOnly"] and not scope["binaryReads"]
+    for invalid in (["scan", "--module", "02", packages[-1]], ["scan", "--profile", "full", packages[-1]],
+                    [*packages, packages[-1]]):
+        assert subprocess.run([*command, *invalid, "--dry-run"], capture_output=True, timeout=10).returncode == 2
+
     features = ["scan", "--module", "08", "--confirm-windows-features"]
     feature_plan = subprocess.run([*command, *features, "--dry-run"], capture_output=True, text=True, timeout=10)
     assert feature_plan.returncode == 0

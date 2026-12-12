@@ -174,6 +174,15 @@ internal static class WindowsDriverTests
 
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        var installedFields = WindowsDriverCollector.PackageFields(0, " Vendor ", "10.0.2.3", "2/29/2024", DateTimeOffset.UnixEpoch);
+        check(installedFields.Select(x => x.Value).SequenceEqual(new object[] { "Vendor", "10.0.2.3", "2024-02-29" }),
+            "Normalize installed class fields independently of the current culture.");
+        var malformedFields = WindowsDriverCollector.PackageFields(1, "bad\nname", "unknown", "2/29/2023", DateTimeOffset.UnixEpoch);
+        check(malformedFields.All(x => x.Value is null && x.ValueStatus == "Unresolved"),
+            "Invalid package values are not reported as present.");
+        var partialFields = WindowsDriverCollector.PackageFields(2, null, "1.2", null, DateTimeOffset.UnixEpoch);
+        check(partialFields.Count(x => x.Value is not null) == 1 && partialFields[1].Value is "1.2",
+            "A missing provider and date preserve independent version evidence.");
         CheckApprovedDeviceReport(check);
         CheckApprovedDriverProvenance(check);
         await CheckScopedSignatureAsync(check);
