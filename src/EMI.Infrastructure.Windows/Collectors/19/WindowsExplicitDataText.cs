@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using EMI.Abstractions;
 using EMI.Infrastructure.Windows.Security;
 using EMI.Domain;
 
@@ -39,6 +40,45 @@ public static class WindowsExplicitDataText
 
     public sealed record Metadata(long Length, DateTime Creation, DateTime Modified);
 
+    /// <summary>Bind explicit content consent to an exact normalized file, format and byte allowance.
+    /// The extra byte is reserved for detecting a file that grows during reading.</summary>
+    public static OperationRequest ContentRequest(Guid scan, Selection selected)
+    {
+        ArgumentNullException.ThrowIfNull(selected);
+        if (scan == Guid.Empty || !TrySelect(selected.Root + "\\" + selected.Name, [selected.Root], out var verified)
+            || verified != selected)
+            throw new ArgumentException("Expected an exact validated file selection.", nameof(selected));
+        return new(new(scan, "19", ScopedOperation.FileContent,
+            selected.Root + "\\" + selected.Name + "|format=" + selected.Format),
+            new(OperationBudgetUnit.Bytes, ExplicitTextSelectionLimits.MaximumFileBytes + 1L));
+    }
+
+    /// <summary>Authorize before opening any selected file. This entry point never accepts
+    /// the larger project-discovery read budget or promotes folder metadata consent.</summary>
+    public static InferenceResult ReadAuthorized(IScopedOperationAuthorizer authorizer, Guid scan,
+        Selection selected, CancellationToken token, out Metadata? metadata) =>
+        ReadAuthorizedCore(authorizer, scan, selected, token, out metadata, ReadExplicit);
+
+    private static InferenceResult ReadExplicit(Selection selected, CancellationToken token, out Metadata? metadata) =>
+        Read(selected, token, out metadata, projectFile: false);
+
+    internal delegate InferenceResult ExplicitReader(Selection selected, CancellationToken token, out Metadata? metadata);
+
+    internal static InferenceResult ReadAuthorizedCore(IScopedOperationAuthorizer authorizer, Guid scan,
+        Selection selected, CancellationToken token, out Metadata? metadata, ExplicitReader reader)
+    {
+        ArgumentNullException.ThrowIfNull(authorizer);
+        ArgumentNullException.ThrowIfNull(reader);
+        token.ThrowIfCancellationRequested();
+        metadata = null;
+        var request = ContentRequest(scan, selected);
+        var decision = authorizer.TryCharge(request).Decision;
+        if (decision != OperationConsentResult.Approved)
+            return new("ContentConsent" + decision, selected.Format, ConfigurationInference.Catalog.Count, []);
+        token.ThrowIfCancellationRequested();
+        return reader(selected, token, out metadata);
+    }
+
     public static InferenceResult Read(Selection selected, CancellationToken token) => Read(selected, token, out _);
 
     public static InferenceResult Read(Selection selected, CancellationToken token, out Metadata? metadata, bool projectFile = false)
@@ -70,7 +110,8 @@ public static class WindowsExplicitDataText
                 consumed += read;
             }
             if (consumed > limit) return Failure("FileSizeLimitExceeded");
-            if (consumed != length || WindowsDirectoryBoundary.ScopedIisConfigLength(handle) != length)
+            if (consumed != length || WindowsDirectoryBoundary.ScopedIisConfigLength(handle) != length ||
+                File.GetLastWriteTimeUtc(handle) != metadata.Modified || File.GetCreationTimeUtc(handle) != metadata.Creation)
                 return Failure("SourceChanged");
             var bytes = buffer.AsMemory(0, consumed);
             int start = bytes.Span.StartsWith(new byte[] { 0xef, 0xbb, 0xbf }) ? 3 : 0;

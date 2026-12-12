@@ -5,8 +5,61 @@ using EMI.Infrastructure.Windows.Collectors;
 
 internal static class WindowsScopedMetadataTraversalTests
 {
+    private static void CheckExactContentConsent(Action<bool, string> check)
+    {
+        var scan = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        check(WindowsExplicitDataText.TrySelect(@"D:\Owned\appsettings.json", [@"D:\Owned"], out var selected) &&
+            selected is not null, "Exact explicitly selected text file is normalized");
+        var file = selected!;
+        var request = WindowsExplicitDataText.ContentRequest(scan, file);
+        check(request.Scope.Operation == ScopedOperation.FileContent &&
+            request.Budget == new OperationBudget(OperationBudgetUnit.Bytes, ExplicitTextSelectionLimits.MaximumFileBytes + 1L),
+            "Content request binds exact file format and the bounded probe byte");
+        var approval = new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, now, now.AddMinutes(2));
+        int reads = 0;
+        InferenceResult Read(WindowsExplicitDataText.Selection choice, CancellationToken token,
+            out WindowsExplicitDataText.Metadata? metadata)
+        {
+            reads++;
+            metadata = null;
+            return new("FixtureRead", choice.Format, 0, []);
+        }
+        InferenceResult Run(ScanOperationConsent authorizer, Guid operation, WindowsExplicitDataText.Selection choice) =>
+            WindowsExplicitDataText.ReadAuthorizedCore(authorizer, operation, choice, default, out _, Read);
+        var none = new ScanOperationConsent(scan, [], TimeProvider.System);
+        check(Run(none, scan, file).Coverage == "ContentConsentRequiresConsent" && reads == 0,
+            "No implicit read without a trusted explicit approval");
+        var metadataRequest = request with { Scope = request.Scope with { Operation = ScopedOperation.FileMetadata } };
+        var metadataOnly = new ScanOperationConsent(scan, [approval with { Scope = metadataRequest.Scope }], TimeProvider.System);
+        check(Run(metadataOnly, scan, file).Coverage == "ContentConsentRequiresConsent" && reads == 0,
+            "File metadata approval cannot authorize content");
+        var owner = new ScanOperationConsent(scan, [approval], TimeProvider.System);
+        check(Run(owner, scan, file with { Name = "other.json" }).Coverage == "ContentConsentRequiresConsent" &&
+            Run(owner, Guid.NewGuid(), file).Coverage == "ContentConsentScopeMismatch" && reads == 0,
+            "Other files and other scans cannot reuse content consent");
+        check(Run(owner, scan, file).Coverage == "FixtureRead" &&
+            Run(owner, scan, file).Coverage == "ContentConsentBudgetExceeded" && reads == 1,
+            "Exactly one read consumes the full bounded byte allowance even if no data is returned");
+        var shortBudget = new ScanOperationConsent(scan, [approval with { Budget = new(OperationBudgetUnit.Bytes, 1) }],
+            TimeProvider.System);
+        check(Run(shortBudget, scan, file).Coverage == "ContentConsentBudgetExceeded" && reads == 1,
+            "An insufficient allowance never opens a file");
+        var expired = new ScanOperationConsent(scan,
+            [approval with { ApprovedAt = now.AddMinutes(-3), ExpiresAt = now.AddMinutes(-1) }], TimeProvider.System);
+        check(Run(expired, scan, file).Coverage == "ContentConsentOutsideApprovalWindow" && reads == 1,
+            "Expired approvals never open a file");
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+        bool cancelled = false;
+        try { WindowsExplicitDataText.ReadAuthorizedCore(owner, scan, file, cancel.Token, out _, Read); }
+        catch (OperationCanceledException) { cancelled = true; }
+        check(cancelled && reads == 1, "Cancellation occurs before authorization or file access");
+    }
+
     internal static void Run(Action<bool, string> check)
     {
+        CheckExactContentConsent(check);
         var scanId = Guid.NewGuid();
         var clock = TimeProvider.System;
         var now = clock.GetUtcNow();

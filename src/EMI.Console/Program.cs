@@ -453,8 +453,11 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 {
                     var batches = projects.Select(folder => ProjectInspection.Discover(folder, cancellation.Token)).ToArray();
                     var batch = ProjectInspection.Combine(batches);
-                    selectedFiles.AddRange(batch.Files);
-                    incompleteContent = batch.Coverage != "CompletedWithinScope";
+                    // Discovery is metadata consent, never implicit consent to read every discovered file.
+                    incompleteContent = batch.Coverage != "CompletedWithinScope" || batch.Files.Count > 0;
+                    contentEvidence.Add(new("projectInspection", "discoveredContentNotAuthorizedCount",
+                        batch.Files.Count, "Scoped project metadata only", DateTimeOffset.UtcNow, Unit: "count",
+                        Classification: DataClassification.Restricted));
                     review = new(string.Join(" | ", projects), batch.Coverage, []);
                     for (int n = 0; n < batches.Length; n++)
                         contentEvidence.Add(new(FormattableString.Invariant($"projectInspection.{n + 1}"), "discoveryCoverage",
@@ -462,12 +465,22 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 }
                 catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
             }
+            // Exact-file approvals are established once from the already confirmed explicit selections.
+            // Project discovery must not mint additional content approvals.
+            var contentOperation = Guid.NewGuid();
+            var contentApprovedAt = TimeProvider.System.GetUtcNow();
+            var contentApprovals = confirmConfigurationFiles
+                ? selectedFiles.Select(file => WindowsExplicitDataText.ContentRequest(contentOperation, file))
+                    .Select(request => new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget,
+                        contentApprovedAt, contentApprovedAt.AddMinutes(2))).ToArray()
+                : [];
+            var contentConsent = new ScanOperationConsent(contentOperation, contentApprovals, TimeProvider.System);
             for (int i = 0; i < selectedFiles.Count && !cancellation.IsCancellationRequested; i++)
             {
                 display?.SetStage($"Checking text file {i + 1}/{selectedFiles.Count}...");
                 InferenceResult result;
                 WindowsExplicitDataText.Metadata? metadata;
-                try { result = WindowsExplicitDataText.Read(selectedFiles[i], cancellation.Token, out metadata, projectFile: review is not null); }
+                try { result = WindowsExplicitDataText.ReadAuthorized(contentConsent, contentOperation, selectedFiles[i], cancellation.Token, out metadata); }
                 catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { break; }
                 var file = selectedFiles[i];
                 review?.Files.Add(new(file.Root + "\\" + file.Name, result.Coverage,
