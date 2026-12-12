@@ -50,7 +50,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi version [--json]
 
     Scans collect local Windows metadata only. Reports are written to a new private directory
-    under the selected output directory or the current user's Local Application Data directory.
+    beside the executable by default. Use scan --output to choose another existing local directory.
     Plan and dry-run print the selected scope without reading Windows inventory.
     Use --module ID for a custom selection.
     With --iis-topology-stdin and explicit approved IIS folders, add --module 12 to include declared application placements.
@@ -381,7 +381,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     Console.CancelKeyPress += handler;
     try
     {
-        var parent = ValidateOutputParent(output ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        var parent = ValidateOutputParent(output ?? AppContext.BaseDirectory);
         InferenceResult? configuration = null;
         if (dataConfigurationFormat is { } format)
         {
@@ -488,7 +488,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
         System.Security.SecurityException or NotSupportedException)
     {
-        Console.Error.WriteLine("Could not write the report to a private local directory.");
+        Console.Error.WriteLine("Could not write the report to a private local directory. Use scan --output with a writable directory on a fixed local drive.");
         return 4;
     }
     finally

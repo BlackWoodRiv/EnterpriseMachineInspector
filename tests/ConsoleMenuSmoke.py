@@ -70,9 +70,9 @@ def test_menu(command, *, progress_eof=False):
         assert r"1. D:\FixtureData" in expect("Project folder under a selected root")
         enter("۱")
         expect(r"Project content scope: D:\FixtureData")
-        expect("Existing output directory")
-        enter("")
-        expect("Start this local read-only scan?")
+        preview = expect("Start this local read-only scan?")
+        assert "Report location: " in preview and "EMI-<scan-id>" in preview
+        assert "Existing output directory" not in preview and "Paste file paths" not in preview
         enter("n")
         expect("Select an option:")
         enter("1")
@@ -93,9 +93,9 @@ def test_menu(command, *, progress_eof=False):
             expect("Project folder under a selected root")
         enter(r"D:\FullFixture\Project A")
         expect(r"Project content scope: D:\FullFixture\Project A")
-        assert "Paste file paths" not in expect("Existing output directory")
-        enter("")
-        expect("Start this local read-only scan?")
+        preview = expect("Start this local read-only scan?")
+        assert "Report location: " in preview and "EMI-<scan-id>" in preview
+        assert "Existing output directory" not in preview and "Paste file paths" not in preview
         enter("n")
         expect("Select an option:")
         enter("2")

@@ -233,15 +233,12 @@ internal static class ConsoleMenu
                 }
             }
         }
-        Console.Write("Existing output directory (Enter for the default): ");
-        var output = Console.ReadLine()?.Trim();
-        if (output is null) return;
+        Console.WriteLine("Report location: " + AppContext.BaseDirectory + "EMI-<scan-id>");
         Console.Write("Start this local read-only scan? [y/N]: ");
         if (!string.Equals(Console.ReadLine()?.Trim(), "y", StringComparison.OrdinalIgnoreCase))
             return;
 
         if (includeData) selection = [.. selection, "--confirm-data-metadata"];
-        await runCommand(output.Length == 0 ? ["scan", .. selection] : ["scan", .. selection, "--output", output],
-            true);
+        await runCommand(["scan", .. selection], true);
     }
 }

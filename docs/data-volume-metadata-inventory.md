@@ -15,7 +15,7 @@ Portable fixtures and CLI dry-run verify scope handling and aggregation. The [ap
 
 ## Interactive project review
 
-Choose **1. Quick / Full scan → 2. Full scan**. Choose the data drive or folder, then an optional project directory within that scope. Blank skips all project content. A drive root cannot be the project. Enter the output folder before confirming. Discovery starts after confirmation and needs no further input.
+Choose **1. Quick / Full scan → 2. Full scan**. Choose the data drive or folder, then an optional project directory within that scope. Blank skips all project content. A drive root cannot be the project. The menu previews the automatic report location beside the executable before confirmation. Discovery starts after confirmation and needs no further input.
 
 The picker lists immediate folder names when you choose data roots. Numbers span all selected roots. A selected directory can itself appear as a choice. Enter `2` to select the second folder or `+2` to browse its children and `0` to return to the previous list. English, Persian and Arabic digits work. The picker examines up to 256 entries per listing and flags partial lists. A full project path is also accepted. Browsing does not read file contents.
 
