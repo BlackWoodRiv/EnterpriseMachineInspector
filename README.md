@@ -265,6 +265,10 @@ Pipe a single, explicitly selected manifest into `emi inspect-msix-manifest`. Th
 
 `emi scan --module 06 --confirm-current-user-vpn --dry-run` previews a [local VpnClient inventory query](https://learn.microsoft.com/en-us/powershell/module/vpnclient/get-vpnconnection). Remove `--dry-run` to report the count of native Windows VPN profiles for the current user, up to 4,096 profiles and 15 seconds. The command does not query the global phone book, report profile names or endpoints, inspect connection state, or start a connection. An unsupported or denied source is not reported as zero. Separately approve the proxy and Remote Desktop options to include all three in one report.
 
+### Summarize local TCP and UDP owner tables (module 06)
+
+`emi scan --module 06 --confirm-local-endpoint-tables --dry-run` previews four passive local Windows tables: TCP and UDP for IPv4 and IPv6. Remove `--dry-run` to count wildcard, loopback and other bindings, rows with an owner PID, and the kinds of peer addresses recorded in the TCP table. The result reports only aggregates, not raw IPs, ports, PID values or process identities from these tables. A recorded non-loopback peer is not proof of a separate host or reachability. No sockets are opened for this check, no traffic is sent, and absent or malformed tables are not reported as zero. See the [Windows IP Helper table API](https://learn.microsoft.com/en-us/windows/win32/api/iphlpapi/nf-iphlpapi-getextendedtcptable).
+
 ### Supplied inventory snapshots
 
 `emi inspect-supplied-inventory --module 06|08|09|14|29` (choose one module) accepts one JSON document on redirected stdin and returns the standard collection JSON on stdout. The importer accepts at most 64 KiB, 128 members, a supplied ISO-8601 capture timestamp within the past 24 hours, and only the documented exact categorical fields. It performs no host scan, elevation, daemon inspection, or log retrieval. Capture times and categories are caller assertions, not independently verified. The command returns 0 for an evaluated input (including partial coverage), or 2 for invalid or unavailable input. Generated opaque references are not exported.

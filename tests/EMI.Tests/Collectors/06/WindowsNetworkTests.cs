@@ -101,12 +101,70 @@ internal static class WindowsNetworkTests
             Value: null, ValueStatus: "NotCollected" }), "Expired VPN consent blocks the local query");
     }
 
+    private static async Task CheckWindowsOwnerTablesAsync(Action<bool, string> check)
+    {
+        var table = new byte[4 + 3 * 24];
+        table[0] = 3;
+        table[4] = 2;  // TCP listener: ignore any peer bytes.
+        table[4 + 12] = 192;
+        table[4 + 20] = 1;
+        table[28] = 5; // TCP established.
+        table[28 + 4] = 127;
+        table[28 + 12] = 127;
+        table[28 + 20] = 2;
+        table[52] = 5;
+        table[52 + 4] = 192;
+        table[52 + 12] = 203;
+        var tcp4 = ApprovedLocalEndpointTableCollector.Parse(ApprovedLocalEndpointTableCollector.Table.Tcp4, table, default);
+        check(tcp4 is { Coverage: "Observed", Rows: 3, Wildcard: 1, Loopback: 1,
+            OwnerPresent: 2, LoopbackPeer: 1, NonLoopbackPeer: 1 },
+            "IPv4 owner table exposes categories and coverage, not addresses or PID values");
+
+        var tcp6 = new byte[4 + 56];
+        tcp6[0] = 1;
+        tcp6[4 + 15] = 1;
+        tcp6[4 + 24 + 10] = tcp6[4 + 24 + 11] = 255;
+        tcp6[4 + 24 + 12] = 127;
+        tcp6[4 + 48] = 5;
+        tcp6[4 + 52] = 3;
+        var tcp6Result = ApprovedLocalEndpointTableCollector.Parse(ApprovedLocalEndpointTableCollector.Table.Tcp6, tcp6, default);
+        check(tcp6Result is { Rows: 1, Loopback: 1, OwnerPresent: 1, LoopbackPeer: 1, NonLoopbackPeer: 0 },
+            "IPv6 owner table keeps mapped IPv4 loopback distinct from non-loopback peers");
+
+        var udp6 = new byte[4 + 28];
+        udp6[0] = 1;
+        udp6[4 + 24] = 4;
+        var udp6Result = ApprovedLocalEndpointTableCollector.Parse(ApprovedLocalEndpointTableCollector.Table.Udp6, udp6, default);
+        check(udp6Result is { Rows: 1, Wildcard: 1, OwnerPresent: 1, NonLoopbackPeer: 0 } &&
+            ApprovedLocalEndpointTableCollector.Parse(ApprovedLocalEndpointTableCollector.Table.Udp4, new byte[4], default)
+                is { Coverage: "Observed", Rows: 0 } &&
+            ApprovedLocalEndpointTableCollector.Parse(ApprovedLocalEndpointTableCollector.Table.Udp4, new byte[] { 1, 0, 0, 0 }, default)
+                is { Coverage: "InvalidTable" },
+            "UDP has no peer attribution and corrupt or empty tables yield distinct coverage");
+        var large = new byte[4 + (ApprovedLocalEndpointTableCollector.MaximumRowsPerTable + 1) * 12];
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(large, ApprovedLocalEndpointTableCollector.MaximumRowsPerTable + 1);
+        check(ApprovedLocalEndpointTableCollector.Parse(ApprovedLocalEndpointTableCollector.Table.Udp4, large, default)
+            is { Coverage: "BoundedSample", Rows: ApprovedLocalEndpointTableCollector.MaximumRowsPerTable },
+            "Bounded local endpoint samples are not described as complete");
+
+        var now = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var baseline = new WindowsNetworkCollector(() => true, () => []);
+        var collector = new ApprovedLocalEndpointTableCollector(baseline, now, new ProxyClock(now),
+            (kind, _) => kind == ApprovedLocalEndpointTableCollector.Table.Tcp4 ? tcp4 : new("AccessDenied"));
+        var result = await collector.CollectAsync(default);
+        check(result.Observations.Any(o => o is { Entity: "network.localOwnerTable.Tcp4", Field: "ownerPidPresentCount", Value: 2 }) &&
+            result.Observations.Any(o => o is { Entity: "network.localOwnerTable.Udp6", Field: "tableCoverage", Value: "AccessDenied" }) &&
+            result.Observations.All(o => !(o.Entity.EndsWith(".Udp6", StringComparison.Ordinal) && o.Field == "observedRowCount")),
+            "An inaccessible table does not hide a successful sibling or look like an observed zero");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedNetworkContext(check);
         await CheckCurrentUserProxyAsync(check);
         await CheckRemoteDesktopDeclarationsAsync(check);
         await CheckCurrentUserVpnProfilesAsync(check);
+        await CheckWindowsOwnerTablesAsync(check);
         await CheckScopedNetworkConfigurationAsync(check);
         await CheckScopedLocalEndpointAsync(check);
         CheckPassiveRouteCoverage(check);

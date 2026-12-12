@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| NET-06-LOCAL-TABLES-01 | Jarvis | 2026-12-12 18:52 | Module 06 local IP Helper provider and decoder, console, portable tests and docs | Passive IPv4/IPv6 TCP/UDP categories only; no addresses, ports, PID values or traffic |
 
 
 
@@ -79,8 +78,9 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| NET-06-LOCAL-TABLES-01 | Implemented (CI pending; native provider not accepted) | Add opt-in passive IPv4/IPv6 TCP/UDP owner-table summaries to module 06 | Fixed local IP Helper snapshot, per-family bounds and denial, no exported PID values, raw endpoint information or network traffic. Portable buffer and CLI scenarios added. Native acceptance remains open and no criterion credit yet. |
 | NET-06-CONFIG-IMPLEMENTATION-01 | Verified (implementation only) | Close 06.8 / W100-027: report local proxy, VPN and Remote Desktop configuration through separate opt-in flags, together or independently | Product path and portable projection are exercised by EMI CI 49012341068. No production system was tested. W100-028 native acceptance remains open and 06.7 endpoint ownership is still not implemented. |
-| NET-06-LOCAL-VPN-COUNT-01 | Implemented (CI pending; native provider not accepted) | Add current-user Windows VPN profile count with a separate opt-in; combine with independently approved proxy and Remote Desktop declarations | Only a bounded scalar leaves the built-in provider; no names, endpoints, global profiles, connection state or traffic. Static checks completed and synthetic tests added. Native acceptance remains open. |
+| NET-06-LOCAL-VPN-COUNT-01 | Implemented (all four hosted workflows passed; native provider not accepted) | Add current-user Windows VPN profile count with a separate opt-in; combine with independently approved proxy and Remote Desktop declarations | Only a bounded scalar leaves the built-in provider; no names, endpoints, global profiles, connection state or traffic. Static checks completed and synthetic tests added. Native acceptance remains open. |
 | NET-06-LOCAL-RDP-POLICY-01 | Implemented (CI pending; native provider not accepted) | Report read-only local and machine policy Remote Desktop declarations as independent scoped module 06 observations | Two fixed typed DWORDs, no listeners, endpoint checks or claims of effective access; may combine with independently approved proxy flags. Static checks completed and synthetic tests added. VPN and native acceptance remain open. |
 | NET-06-LOCAL-PROXY-FLAG-01 | Implemented (all four hosted workflows passed; native provider not accepted) | Add current-user WinINet manual proxy declaration to module 06 with exact opt-in | Read one DWORD only; preserve zero, missing, denied and unresolved separately, no effective-route inference, machine policy, traffic or addresses. Static checks completed, synthetic CLI and projection scenarios added. VPN and remote-access native declarations remain open. |
 | SW-08-COMBINE-SOURCES-01 | Implemented (all four hosted workflows passed) | Compose AppX, optional features and exact portable markers into one module 08 scan without changing explicit consent flags | The ordinary inventory is collected once, each source retains provenance and coverage, and dry run shows only approved sources. Static checks completed, portable composition scenarios added. Native AppX and portable marker acceptance still open. |

@@ -574,6 +574,21 @@ def main():
                       ["scan", "--module", "08", "--confirm-current-user-vpn"]):
         assert subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, timeout=10).returncode == 2
 
+    local_tables = ["scan", "--module", "06", "--confirm-local-endpoint-tables"]
+    tables_preview = subprocess.run([*command, *local_tables, "--confirm-current-user-vpn", "--dry-run"],
+                                    capture_output=True, text=True, timeout=10)
+    assert tables_preview.returncode == 0, tables_preview.stderr
+    tables_plan = json.loads(tables_preview.stdout)
+    assert tables_plan["currentUserVpn"] == all_network["currentUserVpn"]
+    assert tables_plan["localEndpointTables"] == {"approved": True, "readOnly": True, "localOnly": True,
+        "ipv4": True, "ipv6": True, "tcp": True, "udp": True, "maximumRowsPerTable": 8192,
+        "maximumBytesPerTable": 1048576, "addressesOrPortsExported": False, "pidValuesExported": False,
+        "networkRequests": False}
+    for arguments in ([*local_tables, "--confirm-local-endpoint-tables"],
+                      ["scan", "--module", "08", "--confirm-local-endpoint-tables"],
+                      ["scan", "--profile", "full", "--confirm-local-endpoint-tables"]):
+        assert subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, timeout=10).returncode == 2
+
     features = ["scan", "--module", "08", "--confirm-windows-features"]
     feature_plan = subprocess.run([*command, *features, "--dry-run"], capture_output=True, text=True, timeout=10)
     assert feature_plan.returncode == 0
