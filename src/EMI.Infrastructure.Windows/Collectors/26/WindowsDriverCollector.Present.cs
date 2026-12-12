@@ -9,11 +9,19 @@ namespace EMI.Infrastructure.Windows.Collectors;
 public sealed partial class WindowsDriverCollector
 {
     private readonly bool presentOnly;
+    private readonly bool includeDeviceIdentifiers;
+    internal const int MaximumDeviceIdentityCharacters = 255;
     private const string DeviceSource = "SetupAPI present device software key";
 
     /// <summary>Limits package reads to software keys attached to currently present devices.</summary>
-    public WindowsDriverCollector(DateTimeOffset approvedAtUtc, bool presentDevicesOnly)
-        : this(approvedAtUtc) => presentOnly = presentDevicesOnly;
+    public WindowsDriverCollector(DateTimeOffset approvedAtUtc, bool presentDevicesOnly,
+        bool includeDeviceIdentifiers = false) : this(approvedAtUtc)
+    {
+        if (includeDeviceIdentifiers && !presentDevicesOnly)
+            throw new ArgumentException("Device identifiers require the present-device scope.", nameof(includeDeviceIdentifiers));
+        presentOnly = presentDevicesOnly;
+        this.includeDeviceIdentifiers = includeDeviceIdentifiers;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct DeviceInfo
@@ -33,6 +41,11 @@ public sealed partial class WindowsDriverCollector
     [LibraryImport("setupapi.dll", EntryPoint = "SetupDiOpenDevRegKey", SetLastError = true)]
     private static partial nint OpenSoftware(nint set, ref DeviceInfo info, uint scope, uint profile,
         uint kind, uint access);
+
+    // https://learn.microsoft.com/windows/win32/api/setupapi/nf-setupapi-setupdigetdeviceinstanceidw
+    [LibraryImport("setupapi.dll", EntryPoint = "SetupDiGetDeviceInstanceIdW", SetLastError = true)]
+    private static unsafe partial int ReadInstanceId(nint set, ref DeviceInfo info, char* buffer,
+        uint capacity, out uint required);
 
     [LibraryImport("setupapi.dll", EntryPoint = "SetupDiDestroyDeviceInfoList")]
     private static partial int ReleaseDevices(nint set);
@@ -55,8 +68,50 @@ public sealed partial class WindowsDriverCollector
         ];
     }
 
+    internal static Observation DeviceIdentityField(int ordinal, string? identifier, int nativeError, DateTimeOffset at)
+    {
+        string status = nativeError switch
+        {
+            0 when identifier is { Length: > 0 and <= MaximumDeviceIdentityCharacters } &&
+                identifier == identifier.Trim() && !identifier.Any(char.IsControl) &&
+                identifier.Split('\\') is [var bus, var device, var instance] &&
+                bus.Length > 0 && device.Length > 0 && instance.Length > 0 => "Present",
+            5 => "NotAccessible",
+            2 or 3 => "Missing",
+            122 => "LimitExceeded",
+            _ => "Unresolved"
+        };
+        return new($"presentDriver:{ordinal}", "deviceInstanceId", status == "Present" ? identifier : null,
+            "SetupAPI local device instance identifier", at, ValueStatus: status,
+            EvidenceType: status == "Present" ? "Observed" : "NotChecked", Classification: DataClassification.Restricted);
+    }
+
     [SupportedOSPlatform("windows")]
-    private static string ReadPresent(List<Observation> rows, DateTimeOffset approved, CancellationToken token,
+    private static unsafe Observation ReadIdentity(nint set, ref DeviceInfo info, int ordinal, DateTimeOffset at)
+    {
+        Span<char> buffer = stackalloc char[MaximumDeviceIdentityCharacters + 1];
+        buffer.Clear();
+        int result, error;
+        uint required;
+        fixed (char* pointer = buffer)
+        {
+            result = ReadInstanceId(set, ref info, pointer, (uint)buffer.Length, out required);
+            error = result == 0 ? Marshal.GetLastPInvokeError() : 0;
+        }
+        try
+        {
+            int end = buffer.IndexOf('\0');
+            if (result == 0)
+                return DeviceIdentityField(ordinal, null, error == 0 ? -1 : error, at);
+            if (required > buffer.Length || end < 0)
+                return DeviceIdentityField(ordinal, null, 122, at);
+            return DeviceIdentityField(ordinal, new string(buffer[..end]), 0, at);
+        }
+        finally { buffer.Clear(); }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private string ReadPresent(List<Observation> rows, DateTimeOffset approved, CancellationToken token,
         ref int count)
     {
         bool Active()
@@ -107,9 +162,15 @@ public sealed partial class WindowsDriverCollector
                     }
                     catch (IOException) { failure = "ReadFailed"; }
                 }
-                var record = DeviceFields(count, info.ClassGuid, provider, version, date, DateTimeOffset.UtcNow, failure);
-                incomplete |= record[1].Value is not "Observed" || info.ClassGuid == Guid.Empty;
+                if (!Active()) return "ApprovalExpired";
+                var at = DateTimeOffset.UtcNow;
+                var record = DeviceFields(count, info.ClassGuid, provider, version, date, at, failure);
+                Observation? identity = includeDeviceIdentifiers ? ReadIdentity(set, ref info, count, at) : null;
+                if (!Active()) return "ApprovalExpired";
+                incomplete |= record[1].Value is not "Observed" || info.ClassGuid == Guid.Empty ||
+                    (identity is not null && identity.ValueStatus != "Present");
                 rows.AddRange(record);
+                if (identity is not null) rows.Add(identity);
                 count++;
             }
             return "ApprovalExpired";

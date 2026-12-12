@@ -415,7 +415,13 @@ def main():
     device_scope = json.loads(attached.stdout)["driverPackages"]
     assert device_scope["presentDevices"] and not device_scope["localClassRegistry"]
     assert not device_scope["deviceIdentifiers"] and not scope["presentDevices"]
+    identity = subprocess.run([*command, *packages, "--present-devices", "--include-device-identifiers", "--dry-run"],
+                              capture_output=True, text=True, timeout=10)
+    assert identity.returncode == 0
+    assert json.loads(identity.stdout)["driverPackages"]["deviceIdentifiers"]
     for invalid in (["scan", "--module", "26", "--present-devices"],
+                    [*packages, "--include-device-identifiers"],
+                    [*packages, "--present-devices", "--include-device-identifiers", "--include-device-identifiers"],
                     [*packages, "--present-devices", "--present-devices"],
                     ["scan", "--module", "02", packages[-1]], ["scan", "--profile", "full", packages[-1]],
                     [*packages, packages[-1]]):

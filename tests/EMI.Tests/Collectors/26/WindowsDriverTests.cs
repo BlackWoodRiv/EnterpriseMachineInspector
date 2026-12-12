@@ -35,6 +35,30 @@ internal static class WindowsDriverTests
         var absent = WindowsDriverCollector.DeviceFields(10, Guid.Empty, null, null, null, at);
         check(absent[0].Value is null && absent[1].Value is "NoMetadata",
             "Empty device metadata cannot establish package coverage.");
+
+        var id = WindowsDriverCollector.DeviceIdentityField(7, @"ROOT\EMI_FIXTURE\0001", 0, at);
+        check(id is { Entity: "presentDriver:7", Field: "deviceInstanceId", Value: @"ROOT\EMI_FIXTURE\0001",
+                ValueStatus: "Present", Classification: DataClassification.Restricted } &&
+            row.All(x => x.Entity == id.Entity) && id.ObservedAtUtc == at,
+            "A restricted approved device identity associates with the same class and package row");
+        foreach (var (identifier, error, expected) in new (string?, int, string)[]
+        {
+            (@"ROOT\EMI_FIXTURE\0001", 5, "NotAccessible"), (null, 2, "Missing"),
+            (null, 122, "LimitExceeded"), ("ROOT", 0, "Unresolved"),
+            (@"ROOT\EMI_FIXTURE\" + new string('X', 256), 0, "Unresolved"),
+            ("ROOT\\EMI_FIXTURE\\bad\nvalue", 0, "Unresolved"),
+            (null, 0, "Unresolved")
+        })
+        {
+            var invalid = WindowsDriverCollector.DeviceIdentityField(7, identifier, error, at);
+            check(invalid.Value is null && invalid.ValueStatus == expected,
+                "Invalid or inaccessible identity never publishes a stale or truncated identifier");
+        }
+        bool refused = false;
+        try { _ = new WindowsDriverCollector(at, false, true); }
+        catch (ArgumentException) { refused = true; }
+        check(refused && row.All(x => x.Field != "deviceInstanceId"),
+            "Identity requires a separate present-device approval; the prior projection does not add it");
     }
 
     private static async Task CheckScopedSignatureAsync(Action<bool, string> check)

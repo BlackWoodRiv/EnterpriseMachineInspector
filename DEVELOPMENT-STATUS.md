@@ -6,7 +6,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 CI passed. Module 12.2 CI passed. Module 03.10 CI passed. Module 04.6 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
 
-The [generated project status](docs/project-status.md) records **210/232 criteria (90.5%)**, **28/40 complete modules** and **22 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
+The [generated project status](docs/project-status.md) records **211/232 criteria (90.9%)**, **28/40 complete modules** and **21 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
 - IIS is **6/7**, with scoped Windows evidence. Its root selection can consume inert declarations, but automatic installed IIS root discovery is not verified. Authorized log-source discovery (16.4) still blocks the remaining IIS runtime/log criterion (11.7).
 - [Data-volume metadata inventory](docs/data-volume-metadata-inventory.md) passed the disposable data-volume scenario; it does not open file contents and excludes the Windows installation volume.
@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| WIN-26-PNP-IDENTITY-01 | Jarvis | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/26/WindowsDriverCollector.Present.cs and WindowsDriverCollector.cs; tests/EMI.Tests/Collectors/26/WindowsDriverTests.cs; shared: CLI Program.cs, ConsoleMenuSmoke.py, ledger 21–40, docs/project-status.md, README.md, DEVELOPMENT-STATUS.md | Other modules may proceed outside shared paths. |
 
 
 
@@ -83,7 +82,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| WIN-26-PNP-IDENTITY-01 | In progress | Complete 26.2 with separately authorized present-device instance identity and device class association | Windows acceptance tracked separately. |
+| WIN-26-PNP-IDENTITY-01 | Implemented (criterion 26.2; CI pending) | Explicitly approved local PnP instance identity associated with present-device class and software key; restricted report, bounded buffers and failure distinctions | Nine portable assertions plus CLI consent/preview checks. Native Windows acceptance unrun; signer/package criterion 26.4 remains open. |
 | WIN-08-PORTABLE-EVIDENCE-01 | Implemented (portable slice; CI pending) | Accept bounded normalized portable marker batches; separate present, missing, denied, unsupported and uncollected states | Eleven synthetic assertions added. No file discovery or content reads. Criterion 08.4 remains open for native scope integration. |
 | REPORT-05C-CONSISTENCY-01 | Implemented (CI pending) | Reject impossible supplied cadence spans using interval extrema, count and zero-gap evidence | Five synthetic regression assertions added; local .NET execution not performed. No rubric credit. |
 | WIN-08-FEATURE-NATIVE-01 | Implemented (partial software criterion; CI pending) | Add explicitly selected local Win32_OptionalFeature state counts with bounded rows, approval window and independent uninstall inventory; CLI preview | Five portable assertions and CLI denial/preview checks. No feature changes, remote queries or descriptions. MSIX and approved portable application native inventory remain open; no criterion credit. |
@@ -1957,3 +1956,7 @@ Added overflow-safe necessary span bounds to snapshot cadence policy evaluation,
 ### WIN-08-PORTABLE-EVIDENCE-01 delivery (2026-12-12)
 
 Added optional supplied portable-marker batch projection to scoped software inventory, retaining legacy count input and rejecting competing sources, invalid references, duplicate records, invalid time/scope and over-budget evidence. No marker identities or raw paths are exported. Eleven regression assertions added; local build/test not run, hosted checks pending. Native source integration and criterion 08.4 remain open; no new rubric credit. Reservation released.
+
+### WIN-26-PNP-IDENTITY-01 delivery (2026-12-12)
+
+Implemented criterion 26.2: opt-in local PnP device instance identifiers and class association using the existing bounded present-device SetupAPI inventory. Added a separate CLI approval, restricted identity field, failure and cancellation/expiry handling, nine synthetic assertions and CLI preview/denial coverage. Source reviewed; local .NET build and Windows acceptance not run per owner direction. Hosted CI pending. No device interface paths, binary reads or changes. Criterion 26.4 stays open. Reservation released.

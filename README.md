@@ -12,7 +12,7 @@ For release decisions, use the [current evidence and open gates](docs/release-ve
 
 ## Development snapshot
 
-**204 of 232 plan criteria (87.9%)** have implementation evidence, and **25 of 40 modules** meet their implementation rubric. **28 criteria remain open.** See the [generated per-module status](docs/project-status.md) for what is complete; scoped Windows CI does not establish full production support.
+**211 of 232 plan criteria (90.9%)** have implementation evidence, and **28 of 40 modules** meet their implementation rubric. **21 criteria remain open.** See the [generated per-module status](docs/project-status.md) for what is complete; scoped Windows CI does not establish full production support.
 
 - **IIS:** approved physical folders and explicitly selected neighbors can produce bounded, read-only metadata reports. Supplied topology can narrow the approved list. Separate opt-in content checks apply to `web.config` and `appsettings.json` only. [Metadata fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48527543042/job/149086129976) and [content fixture](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48528228111/job/149088515483) passed on temporary Windows CI. Automatic discovery from installed IIS and authorized log-source discovery/correlation remain open.
 - **Data volumes:** opt-in [aggregate inventory](docs/data-volume-metadata-inventory.md) skips the Windows installation volume, does not open file contents, and reports when its depth or entry budget limits coverage. The [isolated Windows job](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48531411185/job/149099489998) passed on one disposable virtual disk; this is not acceptance on production data.
@@ -144,7 +144,12 @@ Remove `--dry-run` to read local Windows software keys for present devices for u
 and 1,024 rows. Each report-local ordinal groups a device class GUID with its provider, version
 and declared driver date. The date does not establish when the driver was installed.
 Ordinals can change across scans. Missing or denied metadata does not prove a driver is absent.
-No instance identifiers, binaries or signature checks are requested.
+No instance identifiers, binaries or signature checks are requested by default.
+Add `--include-device-identifiers` alongside `--present-devices` and explicit package approval
+to request restricted local PnP instance identifiers from SetupAPI. They may contain device-specific
+identifiers; keep the resulting report private. The instance identifier and class/package metadata
+share the same report-local row. Denied, malformed or oversized identity evidence remains unavailable.
+The dry-run exposes this additional scope. No device interface paths, remote reads or changes are performed.
 
 Omit `--present-devices` to review class registry records which may include older installations.
 Omit both flags for the default service-only view. The optional switch requires explicit package

@@ -1,8 +1,8 @@
 # Project status
 
-Ledger snapshot **2026-12-12 UTC** · SHA-256 `cb87dc073e10b4f9f431d9760e4a0af9b57e577a442c5fe40707439bc01e860f`
+Ledger snapshot **2026-12-12 UTC** · SHA-256 `c87675d8c79c34e8de73ead89eeb776bbb6e6b41db07ea291240396a2b540b4c`
 
-**Implementation coverage: 210/232 criteria (90.5%).**
+**Implementation coverage: 211/232 criteria (90.9%).**
 Modules: 28 complete, 12 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
@@ -49,7 +49,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 | 23 | [Windows Update](#module-23) | 4/4 (100%) | Complete | Scoped Windows |
 | 24 | [Shared folders](#module-24) | 4/4 (100%) | Complete | Scoped Windows |
 | 25 | [NTFS permissions](#module-25) | 4/4 (100%) | Complete | Scoped Windows |
-| 26 | [Drivers](#module-26) | 2/4 (50%) | Partial | Scoped Windows |
+| 26 | [Drivers](#module-26) | 3/4 (75%) | Partial | Scoped Windows |
 | 27 | [Remote access](#module-27) | 3/4 (75%) | Partial | Scoped Windows |
 | 28 | [Virtualization](#module-28) | 4/4 (100%) | Complete | Scoped Windows |
 | 29 | [Containers](#module-29) | 1/4 (25%) | Partial | Not verified |
@@ -359,7 +359,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 **Drivers** · Scoped Windows
 
 - Delivered (WIN-26A): Report local driver service names, types and states using read-only service-control metadata
-- Open: Inventory associated PnP device identifiers and device classes
+- Delivered (WIN-26-PNP-IDENTITY-01): Inventory associated PnP device identifiers and device classes
 - Delivered (WIN-26-PRESENT): Report installed driver provider, version and date with fixture agreement
 - Open: Report available signer and package details without installing or updating drivers
 
