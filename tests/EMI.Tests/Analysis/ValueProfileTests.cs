@@ -57,6 +57,18 @@ internal static class ValueProfileTests
             "A complete JSON object can span multiple text lines.");
         check(FileText(string.Join('\n', Enumerable.Repeat(embedded, 33))).Coverage == "PartialCoverage",
             "Embedded input budget is reported.");
+        var multi = FileText("intro\n{\n  \"DetailedErrors\":true,\n  \"note\":\"PRIVATE_FIXTURE } {\",\n  \"nested\":{\"enabled\":true}\n}\ntrailer");
+        check(multi.Coverage == "Evaluated" && multi.Findings.Any(f => f.Id == "J12" &&
+            f.Outcome == "SupplementalEvidence" && f.Basis.Contains("file line 2")) &&
+            !JsonSerializer.Serialize(multi).Contains("PRIVATE_FIXTURE"), "Embedded multiline JSON keeps only normalized evidence.");
+        check(FileText("intro\n/*\n{\n\"DetailedErrors\":true\n}\n*/").Findings.All(f => f.Id != "J12"),
+            "Commented multiline JSON does not become supplemental evidence.");
+        check(FileText("intro\n{\n\"DetailedErrors\":true\n").Coverage == "PartialCoverage",
+            "An unfinished embedded object reports incomplete coverage.");
+        check(FileText("intro\n{\n" + new string('\n', 64) + "\"DetailedErrors\":true\n}").Coverage == "PartialCoverage",
+            "Embedded object line budget is explicit.");
+        check(FileText("intro\n{\"note\":\"" + new string('x', ConfigurationInference.MaximumBytes) + "\"}").Coverage == "PartialCoverage",
+            "Embedded object byte budget is explicit.");
         var malformed = ConfigurationInference.CheckExplicitFile(InferenceInput.Json, "Port=99999"u8.ToArray());
         check(malformed.Coverage == "Malformed" && malformed.Findings.Any(f => f.Id == "VT39" && f.Outcome == "SupplementalEvidence"),
             "Text fallback preserves parse failure and marks the finding unverified.");
