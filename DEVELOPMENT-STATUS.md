@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| DB-14-LOCAL-FILE-METADATA-01 | Jarvis | 2026-12-12 19:05 | Module 14 attributes-only provider, CLI, portable tests and docs | Exact markers only; no reading database content or connecting to an engine |
 
 
 
