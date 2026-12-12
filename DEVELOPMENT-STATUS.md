@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|
-| LOG-16-PACKAGE-03 | Jarvis | 2026-12-12 | src/EMI.Application/Analysis/ApprovedLogConfigurationEvidence.cs; tests/EMI.Tests/Analysis/LogSourceManifestTests.cs; src/EMI.Console/ScopedLogSourceScan.cs; DEVELOPMENT-STATUS.md | Independent modules may proceed. |
 
 
 
@@ -79,8 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| LOG-16-PACKAGE-03 | In progress | Repair framework analyzer compilation, validate literal declarations and bound XML parsing, strengthen synthetic regression suite | No new host reads; CI rerun required. |
-| LOG-16-PROVENANCE-02 | Implemented (CI pending) | NLog JSON declaration support, per-framework exact-match counts, unresolved-path accounting, ambiguity and external-source rejection | Five new portable regression assertions; no additional host reads. Criterion 16.4 still awaits concrete configuration-source acquisition and broader discovery. |
+| LOG-16-PACKAGE-03 | Implemented (CI pending) | Restore valid parser syntax, bound XML depth, reject malformed section shapes and distinguish unmatched literal declarations | Three additional regression assertions; CI rerun pending; no new criterion credit. |
+| LOG-16-PROVENANCE-02 | Implemented (previous CI failed; repair in LOG-16-PACKAGE-03) | NLog JSON declaration support, per-framework exact-match counts, unresolved-path accounting, ambiguity and external-source rejection | Five new portable regression assertions; no additional host reads. Criterion 16.4 still awaits concrete configuration-source acquisition and broader discovery. |
 | LOG-16-CONFIG-PROVENANCE-01 | Implemented (CI pending) | Bounded inert Serilog, NLog and log4net file-sink configuration analyzer, exact approved path correlation and CLI stdin integration | Seven portable assertions and CLI smoke preview/two refusals; SDK and Windows unrun. Automatic acquisition of configured sources and broader provider coverage remain open for 16.4. |
 | LOG-16-DIRECTORY-01 | Implemented (CI pending) | Bounded approved immediate directory metadata enumeration and lexical configured/framework/rolled candidates with CLI preview | Five portable assertions and CLI smoke preview/four refusals; SDK and Windows unrun. Configured source declaration acquisition and framework-specific provenance remain open for 16.4. |
 | LOG-16-CLI-01 | Implemented (CI pending) | Module 16 exact-file metadata CLI, explicit category and confirmation, no-I/O preview and scanner registration | CLI smoke preview plus five rejection cases; local SDK unrun; automatic discovery remains open for criterion 16.4. |
@@ -2051,3 +2050,7 @@ Added bounded supplied framework configuration parsing, exact approved-resource 
 ### LOG-16-PROVENANCE-02 delivery (2026-12-12)
 
 Extended bounded inert declaration analysis to NLog JSON. Added per-framework exact matches, unresolved-path counts, external include and ambiguous XML rejection, and positive archive configuration checks. Five regression assertions and report/README integration. No new host reads, raw values, or criterion credit. Local SDK and Windows unrun; hosted CI pending. Reservation released.
+
+### LOG-16-PACKAGE-03 delivery (2026-12-12)
+
+Corrected a malformed character expression and duplicated tail in the prior analyzer, as reported by hosted CI run 49000416413. Added bounded XML preflight depth, invalid recognized JSON shape rejection and independent unmatched literal counts in the standard report. Three additional regression assertions. No additional host reads or raw source values. Hosted CI pending; no criterion credit or percentage change. Reservation released.

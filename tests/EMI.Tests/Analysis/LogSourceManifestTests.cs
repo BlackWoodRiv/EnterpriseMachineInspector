@@ -204,6 +204,16 @@ internal static class LogSourceManifestTests
         check(Read(LogConfigurationFormat.Xml,
             """<nlog><targets><target type="File" fileName="synthetic.log" archiveEvery="None" archiveAboveSize="-1"/></targets></nlog>""").RollingDeclarations == 0,
             "Disabled or invalid archive declarations do not establish rollover");
+        var unmatched = Read(LogConfigurationFormat.Json,
+            """{"Serilog":{"WriteTo":[{"Name":"File","Args":{"path":"other.log"}},{"Name":"File","Args":{"path":"%TEMP%/synthetic.log"}},{"Name":"File","Args":{"path":"synthetic.log"}},{"Name":"File","Args":{"path":"D:/EMI-Synthetic/synthetic.log"}}]}}""");
+        check(unmatched is { SerilogFileSinks: 4, UnmatchedLiteralDeclarations: 1, UnresolvedPathDeclarations: 1,
+            ExactPathMatches: 1, RelativePathHints: 1 }, "Every declared file sink retains distinct matching coverage");
+        check(Read(LogConfigurationFormat.Json, """{"Serilog":{"WriteTo":{}}}""").Coverage == "InvalidEvidence" &&
+            Read(LogConfigurationFormat.Json, """{"NLog":[]}""").Coverage == "InvalidEvidence",
+            "Malformed recognized sections cannot report evaluated coverage");
+        string deepXml = string.Concat(Enumerable.Repeat("<a>", 40)) + string.Concat(Enumerable.Repeat("</a>", 40));
+        check(Read(LogConfigurationFormat.Xml, deepXml).Coverage == "LimitExceeded",
+            "XML depth is bounded before loading a document");
         check(ApprovedLogConfigurationEvidence.Analyze(LogConfigurationFormat.Json,
             new byte[ApprovedLogConfigurationEvidence.MaximumBytes + 1], approved, relative).Coverage == "LimitExceeded",
             "Oversize supplied configuration is rejected");

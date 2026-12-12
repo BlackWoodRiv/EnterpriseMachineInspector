@@ -13,6 +13,7 @@ public readonly record struct LogConfigurationEvidence(string Coverage, int Seri
     public int NLogExactMatches { get; init; }
     public int Log4NetExactMatches { get; init; }
     public int UnresolvedPathDeclarations { get; init; }
+    public int UnmatchedLiteralDeclarations { get; init; }
 }
 
 /// <summary>Classifies inert, explicitly supplied file-sink declarations. Never resolves or opens a declared path.</summary>
@@ -26,7 +27,7 @@ public static class ApprovedLogConfigurationEvidence
     {
         if (bytes.Length > MaximumBytes) return Empty("LimitExceeded");
         int serilog = 0, nlog = 0, log4net = 0, exact = 0, relative = 0, rolling = 0;
-        int serilogExact = 0, nlogExact = 0, log4netExact = 0, unresolved = 0;
+        int serilogExact = 0, nlogExact = 0, log4netExact = 0, unresolved = 0, unmatched = 0;
         try
         {
             switch (format)
@@ -37,9 +38,16 @@ public static class ApprovedLogConfigurationEvidence
                     {
                         if (doc.RootElement.ValueKind != JsonValueKind.Object || !Unique(doc.RootElement))
                             return Empty("InvalidEvidence");
-                        if (doc.RootElement.TryGetProperty("Serilog", out var section) &&
-                            section.ValueKind == JsonValueKind.Object && section.TryGetProperty("WriteTo", out var sinks) &&
-                            sinks.ValueKind == JsonValueKind.Array)
+                        if (doc.RootElement.TryGetProperty("Serilog", out var section) && section.ValueKind != JsonValueKind.Object ||
+                            doc.RootElement.TryGetProperty("NLog", out var nlogShape) && nlogShape.ValueKind != JsonValueKind.Object)
+                            return Empty("InvalidEvidence");
+                        if (doc.RootElement.TryGetProperty("Serilog", out section) &&
+                            section.TryGetProperty("WriteTo", out var sinks))
+                        {
+                            if (sinks.ValueKind != JsonValueKind.Array) return Empty("InvalidEvidence");
+                        }
+                        if (doc.RootElement.TryGetProperty("Serilog", out section) &&
+                            section.TryGetProperty("WriteTo", out sinks))
                         {
                             foreach (var sink in sinks.EnumerateArray())
                             {
@@ -83,10 +91,18 @@ public static class ApprovedLogConfigurationEvidence
                     try
                     {
                         using var stream = new MemoryStream(copy, writable: false);
-                        using var reader = XmlReader.Create(stream, new XmlReaderSettings
+                        var settings = new XmlReaderSettings
                         {
-                            DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = MaximumBytes
-                        });
+                            DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
+                            MaxCharactersInDocument = MaximumBytes, CloseInput = false
+                        };
+                        using (var preflight = XmlReader.Create(stream, settings))
+                        {
+                            while (preflight.Read())
+                                if (preflight.Depth > 32) return Empty("LimitExceeded");
+                        }
+                        stream.Position = 0;
+                        using var reader = XmlReader.Create(stream, settings);
                         var root = XDocument.Load(reader).Root;
                         if (root is null) return Empty("InvalidEvidence");
                         XNamespace xsi = "http://www.w3.org/2001/XMLSchema-instance";
@@ -143,18 +159,22 @@ public static class ApprovedLogConfigurationEvidence
         return new("Evaluated", serilog, nlog, log4net, exact, relative, rolling)
         {
             SerilogExactMatches = serilogExact, NLogExactMatches = nlogExact,
-            Log4NetExactMatches = log4netExact, UnresolvedPathDeclarations = unresolved
+            Log4NetExactMatches = log4netExact, UnresolvedPathDeclarations = unresolved,
+            UnmatchedLiteralDeclarations = unmatched
         };
 
         bool Match(string? path)
         {
             if (string.IsNullOrWhiteSpace(path) || path.Length > 1024 ||
-                path.IndexOfAny(['%', '
-            // Literal comparison only: never substitute variables or infer a working directory.
+                path.Contains((char)36) || path.IndexOfAny(['%', '{', '}', '*', '?']) >= 0 ||
+                path.Any(char.IsControl))
+            { unresolved++; return false; }
             string normalized = path.Replace('/', '\\');
             if (string.Equals(normalized, approvedPath.Replace('/', '\\'), StringComparison.Ordinal))
             { exact++; return true; }
-            if (string.Equals(normalized, approvedRelativePath.Replace('/', '\\'), StringComparison.Ordinal)) relative++;
+            if (string.Equals(normalized, approvedRelativePath.Replace('/', '\\'), StringComparison.Ordinal))
+                relative++;
+            else unmatched++;
             return false;
         }
     }
@@ -164,34 +184,6 @@ public static class ApprovedLogConfigurationEvidence
             out long amount) && amount > 0;
 
     private static bool IsRollingInterval(string? value) => value is "Year" or "Month" or "Day" or "Hour" or "Minute" or "Sunday" or "Monday" or "Tuesday" or "Wednesday" or "Thursday" or "Friday" or "Saturday";
-
-    private static LogConfigurationEvidence Empty(string coverage) => new(coverage, 0, 0, 0, 0, 0, 0);
-
-    private static string? Text(JsonElement obj, string name) =>
-        obj.TryGetProperty(name, out var item) && item.ValueKind == JsonValueKind.String ? item.GetString() : null;
-
-    private static bool Unique(JsonElement item)
-    {
-        if (item.ValueKind == JsonValueKind.Object)
-        {
-            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var property in item.EnumerateObject())
-                if (!names.Add(property.Name) || !Unique(property.Value)) return false;
-        }
-        else if (item.ValueKind == JsonValueKind.Array)
-            foreach (var child in item.EnumerateArray())
-                if (!Unique(child)) return false;
-        return true;
-    }
-}
-, '{', '}', '*', '?']) >= 0)
-            { unresolved++; return false; }
-            // Literal comparison only: never substitute variables or infer a working directory.
-            string normalized = path.Replace('/', '\\');
-            if (string.Equals(normalized, approvedPath.Replace('/', '\\'), StringComparison.Ordinal)) exact++;
-            else if (string.Equals(normalized, approvedRelativePath.Replace('/', '\\'), StringComparison.Ordinal)) relative++;
-        }
-    }
 
     private static LogConfigurationEvidence Empty(string coverage) => new(coverage, 0, 0, 0, 0, 0, 0);
 
