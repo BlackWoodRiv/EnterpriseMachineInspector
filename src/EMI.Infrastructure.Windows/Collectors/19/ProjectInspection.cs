@@ -123,7 +123,6 @@ public static class ProjectInspection
                     limited = true;
                     continue;
                 }
-                if (files.Count == WindowsExplicitDataText.MaximumFiles) return new("PartialCoverage", files);
                 files.Add(selection);
             }
         }
