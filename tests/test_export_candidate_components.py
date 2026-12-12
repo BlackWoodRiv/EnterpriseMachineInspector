@@ -76,12 +76,65 @@ class CandidateComponentTests(unittest.TestCase):
             inventory(package(relationships=["direct", "direct"])),
             inventory(package(relationships=[{}])), inventory(package(relationships=[])),
             inventory(package(relationships=["optional"])), inventory(dict(package(), source="not-read")),
-            {"schema_version": True, "packages": []}, {"schema_version": 2, "packages": []},
+            {"schema_version": True, "packages": []}, {"schema_version": 3, "packages": []},
             {"schema_version": 1, "packages": [{"id": "missing-other-fields"}]},
             b'{"schema_version":1,"schema_version":1,"packages":[]}', b'{"schema_version":1,',
         ):
             with self.subTest(document=document):
                 self.rejected(document)
+
+    def test_version_two_supplied_license_coverage_and_provenance(self):
+        packages = [
+            dict(package("a.lib"), license={"status": "declared", "id": "MIT"}),
+            dict(package("b.lib"), license={"status": "missing"}),
+            dict(package("c.lib"), license={"status": "access-denied"}),
+            dict(package("d.lib"), license={"status": "unsupported"}),
+            dict(package("e.lib"), license={"status": "not-collected"}),
+        ]
+        document = {"schema_version": 2, "packages": packages}
+        result = self.cli(document)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["components"][0]["licenses"], [{"license": {"id": "MIT"}}])
+        for item, status in zip(data["components"], ("declared", "missing", "access-denied", "unsupported", "not-collected")):
+            properties = {p["name"]: p["value"] for p in item["properties"]}
+            self.assertEqual(properties["emi:license:coverage"], status)
+            self.assertEqual(properties["emi:license:source"], "supplied-declaration;not-verified")
+            self.assertEqual(properties["emi:nuget:relationship-source"], "supplied-aggregate-package-labels;edges-not-established")
+            if status != "declared":
+                self.assertNotIn("licenses", item)
+        properties = {p["name"]: p["value"] for p in data["metadata"]["properties"]}
+        for status in ("declared", "missing", "access-denied", "unsupported", "not-collected"):
+            self.assertEqual(properties[f"emi:license:{status}-count"], "1")
+        self.assertNotIn("dependencies", data)
+        self.assertEqual(data["compositions"][0]["aggregate"], "unknown")
+        self.assertEqual(result.stdout, self.cli({"schema_version": 2, "packages": list(reversed(packages))}).stdout)
+
+    def test_version_two_rejects_conflicting_or_unsupported_license_claims(self):
+        for evidence in (
+            {}, [], {"status": []}, {"status": "declared"},
+            {"status": "declared", "id": "MIT OR Apache-2.0"},
+            {"status": "declared", "id": "not-an-spdx-id"},
+            {"status": "declared", "id": ["MIT"]},
+            {"status": "missing", "id": "MIT"},
+            {"status": "access-denied", "id": None},
+            {"status": "declared", "id": "MIT", "text": "not-exported"},
+            {"status": "verified"},
+        ):
+            with self.subTest(evidence=evidence):
+                self.rejected({"schema_version": 2, "packages": [dict(package(), license=evidence)]})
+        self.rejected({"schema_version": 2, "packages": [package()]})
+        self.rejected(inventory(dict(package(), license={"status": "missing"})))
+
+    def test_version_two_empty_inventory_does_not_claim_completeness(self):
+        result = self.cli({"schema_version": 2, "packages": []})
+        self.assertEqual(result.returncode, 0)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["components"], [])
+        self.assertEqual(data["compositions"][0]["aggregate"], "unknown")
+        properties = {p["name"]: p["value"] for p in data["metadata"]["properties"]}
+        self.assertEqual(properties["emi:license:declared-count"], "0")
+        self.assertNotIn("dependencies", data)
 
     def test_limits_input_bytes_and_package_count(self):
         self.rejected(b" " * (4 * 1024 * 1024 + 1))
