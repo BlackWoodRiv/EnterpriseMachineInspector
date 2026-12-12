@@ -58,21 +58,18 @@ internal static class ConfigurationTomlScalar
         return true;
     }
 
-    // Inline tables support bare keys only, independently scoped at each depth.
-    // Repeated or unsupported keys make coverage incomplete, not successful.
+    // Inline table key paths are independently scoped at each depth.
+    // Repeated or conflicting keys make coverage incomplete, not successful.
     private static bool ReadInlineTable(string text, ref int p, int depth)
     {
         int start = p++;
-        var keys = new HashSet<string>(StringComparer.Ordinal);
+        var keys = new ConfigurationTomlKeys.Node();
         SkipSpace(text, ref p);
         if (p < text.Length && text[p] == '}') { p++; return true; }
         while (p < text.Length)
         {
-            int keyStart = p;
-            while (p < text.Length && (char.IsAsciiLetterOrDigit(text[p]) || text[p] is '_' or '-')) p++;
-            if (p == keyStart || p - keyStart > 128 || !keys.Add(text[keyStart..p])) return false;
-            SkipSpace(text, ref p);
-            if (p == text.Length || text[p++] != '=') return false;
+            if (!ConfigurationTomlKeys.Read(text, ref p, '=', out var key) ||
+                !keys.Assignment(key)) return false;
             if (!ReadValue(text, ref p, depth + 1)) return false;
             // TOML 1.0 inline tables must be on one line.
             if (text.AsSpan(start, p - start).IndexOfAny('\r', '\n') >= 0) return false;
