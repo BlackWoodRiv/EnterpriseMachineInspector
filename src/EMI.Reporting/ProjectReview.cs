@@ -14,6 +14,30 @@ public sealed record ProjectFile(string Path, string Status, ProjectFinding[] Fi
 }
 public sealed record ProjectFinding(string Id, string Description, string Basis, string Outcome = "SignalObserved")
 {
+    // The filename can suggest a deployment target, but does not prove the effective environment.
+    public string EnvironmentHint { get; init; } = "Unknown";
+
+    public static string EnvironmentHintForFile(string name)
+    {
+        string[] prefixes = ["appsettings.", "web."];
+        string[] suffixes = [".json", ".jsonc", ".config"];
+        foreach (var prefix in prefixes)
+        foreach (var suffix in suffixes)
+        {
+            if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+                !name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) ||
+                name.Length <= prefix.Length + suffix.Length) continue;
+            return name[prefix.Length..^suffix.Length].ToUpperInvariant() switch
+            {
+                "PRODUCTION" or "PROD" or "RELEASE" => "ProductionLike",
+                "DEVELOPMENT" or "DEV" or "DEBUG" => "DevelopmentLike",
+                "TEST" or "TESTING" or "STAGING" or "QA" or "UAT" => "TestOrStagingLike",
+                _ => "Unknown"
+            };
+        }
+        return "Unknown";
+    }
+
     public string Confidence => Outcome switch
     {
         "AmbiguousDeclaration" or "ExternalDeclaration" or "IncompleteDeclaration" => "Unknown",
@@ -23,17 +47,23 @@ public sealed record ProjectFinding(string Id, string Description, string Basis,
         _ => "Medium"
     };
 
-    private bool Unresolved => Outcome is "AmbiguousDeclaration" or "ExternalDeclaration";
-    public string Priority => Unresolved || Outcome is "ProfileMismatch" or "SupplementalEvidence" ? "Review" : Id switch
+    private bool Unresolved => Outcome is "AmbiguousDeclaration" or "ExternalDeclaration" or "IncompleteDeclaration";
+    public string Priority => Outcome == "Commented" ? "Information" :
+        Unresolved || Outcome is "ProfileMismatch" or "SupplementalEvidence" or "ParseFailure" ? "Review" : Id switch
     {
-        "X01" or "X03" or "X04" or "X06" or "X13" or "J12" => "High",
+        "X01" or "X03" or "X04" or "X06" or "X13" or "J12" =>
+            EnvironmentHint is "DevelopmentLike" or "TestOrStagingLike" ? "Review" : "High",
         "J23" or "J24" => "Review",
         "J01" or "J02" or "J03" or "J04" or "J05" or "J13" or "J14" or "J19" or "J20"
             or "X05" or "X11" or "X15" or "T13" => "Review",
         _ => "Information"
     };
 
-    public string Recommendation => Unresolved
+    public string Recommendation => Outcome == "Commented"
+        ? "Review comments separately; they do not establish active deployment settings."
+        : Outcome == "IncompleteDeclaration" || Outcome == "ParseFailure"
+        ? "Correct the document and rerun analysis before assessing the setting."
+        : Unresolved
         ? "Resolve conflicting declarations or verify the approved external source before changing settings."
         : Outcome == "SupplementalEvidence" ? "Confirm the source format and whether this fragment is used before changing it."
         : Outcome == "ProfileMismatch" ? "Check the expected type or range against the deployed application schema."
@@ -136,7 +166,7 @@ public static partial class ReportWriter
         static string Encode(string value) => WebUtility.HtmlEncode(value);
         page.Append("<h3>Project review</h3><p><bdi dir=\"auto\">").Append(Encode(review.Folder))
             .Append("</bdi> · ").Append(Encode(review.Coverage)).Append(" · Files checked or attempted: ")
-            .Append(review.Files.Count).Append("</p><p>Private paths. Review priority assumes production use. InspectedFiles and Analysis contain summaries checked against the report manifest.</p>");
+            .Append(review.Files.Count).Append("</p><p>Private paths. Priorities are provisional; recognized filenames suggest an environment, not runtime deployment. InspectedFiles and Analysis contain summaries checked against the report manifest.</p>");
         if (review.Files.Count == 0) return;
         int total = review.Files.Sum(f => f.Findings.Length);
         page.Append("<h4>Review priorities</h4><p>Evaluated ").Append(review.Files.Count(f => f.Status == "Evaluated"))
@@ -178,7 +208,7 @@ public static partial class ReportWriter
                     page.Append("<p><strong data-priority=\"").Append(finding.Priority)
                         .Append("\" data-confidence=\"").Append(finding.Confidence)
                         .Append("\" data-outcome=\"").Append(Encode(finding.Outcome)).Append("\">").Append(Encode(finding.Id)).Append(" · ").Append(finding.Priority)
-                        .Append(" · ").Append(finding.Confidence).Append(" confidence in evidence</strong> ").Append(Encode(finding.Description)).Append(" — ").Append(Encode(finding.Basis))
+                        .Append(" · ").Append(finding.Confidence).Append(" confidence in evidence</strong> · Environment hint: ").Append(Encode(finding.EnvironmentHint)).Append(" (unverified). ").Append(Encode(finding.Description)).Append(" — ").Append(Encode(finding.Basis))
                         .Append("</p><p>").Append(Encode(finding.Recommendation)).Append("</p>");
                 page.Append("</details>");
             }
