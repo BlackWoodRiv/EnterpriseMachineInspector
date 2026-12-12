@@ -36,11 +36,12 @@ public sealed partial class WindowsHardwareCollector : ICollector
     private readonly Func<CancellationToken, WindowsProcessorTopology.CacheAssessment> readCaches;
     private readonly Func<CancellationToken, IReadOnlyList<Observation>> readCpuDimms;
     private readonly Func<CancellationToken, IReadOnlyList<Observation>> readPowerStatus;
+    private readonly Func<CancellationToken, IReadOnlyList<Observation>> readDisks;
 
     public WindowsHardwareCollector() : this(OperatingSystem.IsWindows, ReadMemory, ReadRegistry, ReadInstalledKilobytes,
         ReadActiveProcessors, static () => Environment.SystemPageSize, ReadAllocationGranularity,
         WindowsProcessorTopology.ReadPackages, WindowsProcessorTopology.ReadCores, WindowsProcessorTopology.ReadCaches,
-        WindowsCpuDimmInventory.Read, WindowsSystemPowerStatus.Read)
+        WindowsCpuDimmInventory.Read, WindowsSystemPowerStatus.Read, WindowsDiskInventory.Read)
     {
     }
 
@@ -52,7 +53,8 @@ public sealed partial class WindowsHardwareCollector : ICollector
         Func<CancellationToken, WindowsProcessorTopology.CoreAssessment>? readCores = null,
         Func<CancellationToken, WindowsProcessorTopology.CacheAssessment>? readCaches = null,
         Func<CancellationToken, IReadOnlyList<Observation>>? readCpuDimms = null,
-        Func<CancellationToken, IReadOnlyList<Observation>>? readPowerStatus = null)
+        Func<CancellationToken, IReadOnlyList<Observation>>? readPowerStatus = null,
+        Func<CancellationToken, IReadOnlyList<Observation>>? readDisks = null)
     {
         this.isSupported = isSupported;
         this.readMemory = readMemory;
@@ -66,6 +68,7 @@ public sealed partial class WindowsHardwareCollector : ICollector
         this.readCaches = readCaches ?? (_ => new("NotCollected", [], 0));
         this.readCpuDimms = readCpuDimms ?? (_ => []);
         this.readPowerStatus = readPowerStatus ?? (_ => []);
+        this.readDisks = readDisks ?? (_ => []);
     }
 
     public CollectorDescriptor Descriptor { get; } = new("03", "Hardware");
@@ -175,6 +178,8 @@ public sealed partial class WindowsHardwareCollector : ICollector
         observations.AddRange(readCpuDimms(cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         observations.AddRange(readPowerStatus(cancellationToken));
+        cancellationToken.ThrowIfCancellationRequested();
+        observations.AddRange(readDisks(cancellationToken));
 
         foreach (var (entity, field, path, registryName) in HardwareFields)
         {
@@ -198,7 +203,7 @@ public sealed partial class WindowsHardwareCollector : ICollector
         }
 
         return Task.FromResult(new Collection(RunStatus.Partial,
-            "Process-visible and system-wide active processor counts, installed and usable RAM, the OS memory page size and native allocation granularity, logical processor 0 labels, selected firmware registry metadata, and aggregate system power status.",
+            "Process-visible and system-wide active processor counts, installed and usable RAM, the OS memory page size and native allocation granularity, logical processor 0 labels, selected firmware registry metadata, aggregate system power status, and separate storage-provider disk inventory.",
             observations));
     }
 

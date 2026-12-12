@@ -59,11 +59,64 @@ internal static class WindowsHardwareTests
             "Hardware collector adds power evidence without replacing memory evidence");
     }
 
+    private static async Task CheckNativeDiskInventoryAsync(Action<bool, string> check)
+    {
+        var now = DateTimeOffset.UtcNow;
+        using var cancel = new CancellationTokenSource();
+        var rows = WindowsDiskInventory.Project(
+            new("Observed", [new(17, 1000, 4, 0), new(15, 2000, null, 1), new(0, null)]),
+            new("Observed", [new(1, 1000), new(16, 2000)]), now, now, default);
+        Observation Find(string entity, string field) =>
+            rows.Single(row => row.Entity == entity && row.Field == field);
+        check(Find("hardware:physicalDisk:1", "diskKind").Value is "PhysicalProviderReported" &&
+            Find("hardware:physicalDisk:1", "mediaType").Value is "SSD" &&
+            Find("hardware:physicalDisk:1", "reportedHealth").Value is "Healthy",
+            "Physical-provider metadata distinguishes observed media and healthy code zero");
+        check(Find("hardware:physicalDisk:2", "diskKind").Value is "VirtualReported" &&
+            Find("hardware:diskDevice:2", "diskKind").Value is "VirtualReported" &&
+            Find("hardware:diskDevice:1", "diskKind") is { Value: null, ValueStatus: "Unresolved" },
+            "Virtual bus declarations are distinct; ordinary device bus alone does not establish physical topology");
+        check(Find("hardware:physicalDisk:3", "busType").Value is null &&
+            rows.Where(row => row.Field == "temperatureCelsius").All(row =>
+                row.Value is null && row.ValueStatus == "NotCollected"),
+            "Unknown bus and uncollected sensor values never become numeric zero");
+        check(Find("hardware:physicalDisk", "physicalProviderReportedCount").Value is 1 &&
+            Find("hardware:physicalDisk", "virtualReportedCount").Value is 1 &&
+            Find("hardware:physicalDisk", "unclassifiedCount").Value is 1,
+            "Provider counts remain scoped independently");
+        var denied = WindowsDiskInventory.Project(new("AccessDenied", []), new("Observed", []), now, now, default);
+        check(denied.Any(row => row is { Entity: "hardware:physicalDisk", Field: "observedRecordCount",
+                Value: null, ValueStatus: "NotAccessible" }) &&
+            denied.Any(row => row is { Entity: "hardware:diskDevice", Field: "observedRecordCount", Value: 0 }),
+            "Access denial is not a successful empty inventory");
+        var limit = WindowsDiskInventory.Project(new("Observed",
+            Enumerable.Repeat(new WindowsDiskInventory.Disk(17, 1), WindowsCpuDimmInventory.MaximumRows + 1).ToArray()),
+            new("Unavailable", []), now, now, default);
+        check(limit.Any(row => row is { Entity: "hardware:physicalDisk", Field: "inventoryCoverage", Value: "Partial" }) &&
+            limit.Count(row => row.Entity.StartsWith("hardware:physicalDisk:", StringComparison.Ordinal) &&
+                row.Field == "diskKind") == WindowsCpuDimmInventory.MaximumRows,
+            "Over-budget inventory is bounded and partial");
+        check(WindowsDiskInventory.Code((ushort)0) == 0 && WindowsDiskInventory.Code(-1) is null &&
+            WindowsDiskInventory.Code("0") is null, "Provider codes reject incompatible types");
+        cancel.Cancel();
+        bool cancelled = false;
+        try { WindowsDiskInventory.Project(new("Observed", []), new("Observed", []), now, now, cancel.Token); }
+        catch (OperationCanceledException) { cancelled = true; }
+        check(cancelled, "Disk projection observes cancellation");
+        var integrated = await new WindowsHardwareCollector(() => true, () => (4096UL, 1024UL),
+            (_, _) => null, () => 4UL, () => (1u, (ushort)1), () => 4096, () => 65536u,
+            readDisks: _ => rows).CollectAsync(default);
+        check(integrated.Observations.Any(row => row.Field == "diskKind") &&
+            integrated.Observations.Any(row => row.Field == "usablePhysical"),
+            "Hardware collector preserves memory and disk observations together");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckHardwareComponents(check);
         CheckNativeCpuDimms(check);
         await CheckNativePowerStatusAsync(check);
+        await CheckNativeDiskInventoryAsync(check);
         CheckSuppliedDriveEvidence(check);
         CheckSuppliedDisplayEvidence(check);
         CheckSuppliedBatteryEvidence(check);

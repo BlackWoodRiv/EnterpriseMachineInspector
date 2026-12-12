@@ -37,7 +37,7 @@ public static class ModuleProgressCriteria01To20
                 new("Aggregate observed cache line-size range and distinct known types by cache level.", "WIN-03K"),
                 new("Inventory physical CPU topology, cache, clocks, and memory modules.", "WIN-03-CPU-DIMM-NATIVE-01"),
                 new("Inventory GPUs and display, device, battery, sensor, and TPM evidence with unknowns preserved."),
-                new("Inventory physical disks and distinguish them from virtual devices without treating unsupported sensors as zero.")),
+                new("Inventory physical disks and distinguish them from virtual devices without treating unsupported sensors as zero.", "WIN-03-DISK-INVENTORY-01")),
             new("04", ModulePlatformValidation.WindowsPartial,
                 new("Report fixed-volume GUID identity, label, and free or used capacity with source context.", "WIN-04A"),
                 new("Bound the drive-letter sample and distinguish complete, truncated, and inaccessible enumeration.", "WIN-04B"),

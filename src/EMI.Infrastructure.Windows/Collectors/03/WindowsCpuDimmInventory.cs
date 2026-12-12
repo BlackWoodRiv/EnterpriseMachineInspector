@@ -120,7 +120,8 @@ internal static class WindowsCpuDimmInventory
     }
 
     [SupportedOSPlatform("windows")]
-    private static Sample<T> Query<T>(string query, Func<dynamic, T> convert, CancellationToken token)
+    internal static Sample<T> Query<T>(string query, Func<dynamic, T> convert, CancellationToken token,
+        string nameSpace = @"root\cimv2")
     {
         object? locator = null, services = null, results = null;
         var rows = new List<T>();
@@ -132,7 +133,7 @@ internal static class WindowsCpuDimmInventory
             if (type is null) return new("Unavailable", []);
             locator = Activator.CreateInstance(type);
             if (locator is null) return new("Unavailable", []);
-            services = ((dynamic)locator).ConnectServer(".", @"root\cimv2");
+            services = ((dynamic)locator).ConnectServer(".", nameSpace);
             token.ThrowIfCancellationRequested();
             results = ((dynamic)services!).ExecQuery(query, "WQL", 48);
             int seen = 0;
