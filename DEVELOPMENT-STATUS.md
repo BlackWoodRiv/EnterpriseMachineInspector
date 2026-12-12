@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-19-CONTENT-CONSENT-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/19/WindowsExplicitDataText.cs, tests/EMI.Tests/Collectors/19/WindowsScopedMetadataTraversalTests.cs; shared: src/EMI.Console/Program.cs, DEVELOPMENT-STATUS.md, README.md | Other modules may proceed. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-19-CONTENT-CONSENT-01 | In progress | Criterion 19.5: exact file-content consent and byte allowance at I/O boundary; discovered project entries remain metadata only | Portable fixtures; no expansion of content scope. |
 | WIN-28-HYPERV-01 | Implemented (criterion 28.3; CI pending) | Explicit standalone module-28 local Hyper-V V2 provider inventory of VM state, processor quantity, allocated memory and realized-configuration virtual disk/network association counts | Eleven synthetic assertions added. Bounded non-atomic provider snapshots; no guest names, paths, network addresses, guest access, remote reference traversal or VM actions. CLI opt-in only; default profiles unchanged. SDK unavailable locally; native acceptance separate. |
 | WIN-28-WSL-REGISTRATION-01 | Implemented (criterion 28.4; CI pending) | Explicit standalone module-28 WSL registration scope; bounded current-user generation inventory, ordinal-only observations, independent coverage and no runtime-state inference | Nine synthetic assertions added. CLI opt-in only; default profiles unchanged. Registry Version is a declaration; live guest state remains not collected. No WSL commands, names, identifiers, paths, guest filesystem or environment. Local SDK unavailable; Windows acceptance deferred. |
 | WIN-04-ACTIVITY-01 | Implemented (criterion 04.9; CI pending) | Bounded local PerfDisk raw counter pairs (one-second cancellable interval), provider-clock read/write rates, transfer latency and queue length; independent existing VSS metadata | Eleven synthetic assertions added; SDK unavailable locally. Counter names are sample-local, not persistent identities; no generated I/O workload, shadow copy operations, paths or identifiers. Native acceptance separate. |
