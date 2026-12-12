@@ -1,9 +1,9 @@
 # Project status
 
-Evidence snapshot: **2026-12-12 UTC** at [20a189ff](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/20a189ffcfbab0579d4679dd3d80c99cd9a6f38e).
+Evidence snapshot: **2026-12-12 UTC** at [f4bc19b5](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/f4bc19b54712223212206d7feebbada23e7364df).
 
-**Implementation coverage: 205/232 criteria (88.4%).**
-Modules: 25 complete, 15 partial, 0 not started, out of 40.
+**Implementation coverage: 206/232 criteria (88.8%).**
+Modules: 26 complete, 14 partial, 0 not started, out of 40.
 Platform evidence: 0 full Windows, 28 scoped Windows, 11 portable fixtures, 1 not verified.
 
 This is the ratio of evidenced implementation criteria to all criteria in the console ledger, not a time estimate, release score, or claim that all 40 modules can scan live systems. Per-module percentages are rounded down to match the console. An absent evidence key means the criterion remains open; a green smoke test does not close an entire module.
@@ -24,7 +24,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 
 | ID | Module | Criteria | Implementation | Platform evidence |
 | --- | --- | ---: | --- | --- |
-| 01 | [Execution context](#module-01) | 5/6 (83%) | Partial | Scoped Windows |
+| 01 | [Execution context](#module-01) | 6/6 (100%) | Complete | Scoped Windows |
 | 02 | [Operating system](#module-02) | 5/7 (71%) | Partial | Scoped Windows |
 | 03 | [Hardware](#module-03) | 12/12 (100%) | Complete | Scoped Windows |
 | 04 | [Storage](#module-04) | 9/9 (100%) | Complete | Scoped Windows |
@@ -75,7 +75,7 @@ Sources: [Master Plan](../EMI-MASTER-PLAN-v1.0.0.md), [open tasks, blockers and 
 - Delivered (WIN-01B): Report bounded read-only capability observations for the registry, SCM, and machine root store.
 - Delivered (WIN-01-ASINVOKER-02): Document and verify normal versus elevated and service-account execution with no automatic elevation.
 - Delivered (WIN-01-LOCAL-CONTEXT-01): Report allowed machine and account context, session, architecture, locale, and timezone.
-- Open: Show available and enabled privileges and output ACL context.
+- Delivered (WIN-01-PRIVILEGE-01): Show available and enabled privileges and output ACL context.
 - Delivered (MOD-G41): Distinguish permission denial, unavailable platform capability, and required consent for supported collectors.
 
 ### Module 02
