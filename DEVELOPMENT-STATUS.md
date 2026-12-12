@@ -4,7 +4,7 @@ This is the living implementation record for the [Master Plan](EMI-MASTER-PLAN-v
 
 ## Current development checkpoint
 
-Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 is implemented; new portable CI checks are pending. See the updated ledger snapshot below.
+Owner directive (2026-12-12): count fully implemented criteria separately from Windows runtime acceptance. Keep native verification and release gates visible but nonblocking for development. Module 17.8 CI passed. Module 15.6 CI passed. Module 37.2 CI passed. Module 20.2 CI passed. Module 23.2 is implemented; new portable CI checks are pending. The generated snapshot below predates this delivery.
 
 The [generated project status](docs/project-status.md) records **191/232 criteria (82.3%)**, **20/40 complete modules** and **41 open criteria**. These are implementation counts, not a release estimate. Exact new-feature scope is recorded in the task ledger below.
 
@@ -66,7 +66,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 
 
-| WIN-23-LOCAL-KB-01 | ChatGPT | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/23/ApprovedWindowsUpdateCollector.cs; tests/EMI.Tests/Collectors/23/WindowsUpdateTests.cs; src/EMI.Application/ModuleProgressCriteria21To40.cs; tests/EMI.Tests/ModuleProgressLedgerTests.cs; DEVELOPMENT-STATUS.md | Other modules may proceed; coordinate ledger edits |
 
 ## Wave H module-completion queue
 
@@ -86,7 +85,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | MOD15-SBOM-PRODUCT-07 | Implemented (criterion 15.6; CI pending) | Complete bounded CycloneDX 1.6 supplied-evidence workflow with actual CLI official-schema validation, canonical parity and license-conflict checks | Existing product CLI CI succeeded; new official-schema integration checks pending. Windows and release acceptance independent; no live discovery or license verification. |
 | WIN-37-ACTIVATION-NATIVE-01 | Implemented (criterion 37.2; CI pending) | Add explicit local licensing approval factory, bounded WMI product metadata projection, channel normalization, ambiguity and expiry handling | Eight synthetic regression assertions added; local build not run. No product key retrieval, identifiers, license modification or activation. Windows acceptance deferred. |
 | WIN-20-FOLDER-NATIVE-01 | Implemented (criterion 20.2; CI pending) | Exact connected approved folder paths, bounded traversal, denial and depth coverage, non-atomic hidden-task count comparison and expiry enforcement | Nine synthetic assertions added; local SDK not run. No raw folder paths in scoped report, no task definitions or execution, no default scan expansion. Windows acceptance deferred. |
-| WIN-23-LOCAL-KB-01 | In progress | Implement explicitly approved bounded local CBS KB inventory and independent stored WUA history metadata | Read-only sources, no update search, download, install, remote connection or raw history export. |
+| WIN-23-LOCAL-KB-01 | Implemented (criterion 23.2; CI pending) | Add independently bounded local QFE inventory and WUA stored history sources with scoped expiration, KB normalization, independent failure and source-specific provenance | Seven portable regression assertions added; local build not run. CBS coverage only; title-derived history KBs are not authoritative identities, no negative installation inference. No update search, installation, network or raw title export. Windows acceptance deferred. |
 | MOD04-STORAGE-TIME-01 | Implemented; CI pending | Reject future-dated storage status declarations before classifying values | Three synthetic regression checks added. Local build/tests not run; no native acceptance or rubric credit. |
 | MOD03-CPU-CACHE-01 | Implemented; CI pending | Reject empty supplied CPU cache inventory as complete; preserve independent core and clock evidence | Three regression checks added to the CPU fixture. Build and tests not run locally; criterion 03.10 remains open. |
 | MOD04-STORAGE-FRESHNESS-01 | Implemented; CI pending | Separate stale capacity/free pairs from intrinsically invalid individual samples | Four regression assertions cover both stale directions, impossible individual values and fresh contradictions. Build/tests not run locally; no native access or new rubric credit. |

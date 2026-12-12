@@ -278,9 +278,10 @@ internal static class ModuleProgressLedgerTests
         var update = definitions.Single(item => item.Id == "23");
         check(update.Criteria.Count(item => item.EvidenceTask == "WIN-23C") == 1 &&
             update.Criteria.Count(item => item.EvidenceTask == "WIN-23D") == 1 &&
-            ModuleDeliveryProgress.Calculate(update) is { DeliveredCriteria: 3, TotalCriteria: 4,
-                State: ModuleDeliveryState.Partial, Validation: ModulePlatformValidation.WindowsPartial },
-            "Supplied servicing dates, source policy and latest outcomes do not close native installed update inventory and history");
+            update.Criteria.Count(item => item.EvidenceTask == "WIN-23-LOCAL-KB-01") == 1 &&
+            ModuleDeliveryProgress.Calculate(update) is { DeliveredCriteria: 4, TotalCriteria: 4,
+                State: ModuleDeliveryState.Complete, Validation: ModulePlatformValidation.WindowsPartial },
+            "Scoped local CBS inventory and stored WUA history complete the implementation rubric independently of Windows acceptance");
 
         var shares = definitions.Single(item => item.Id == "24");
         check(shares.Criteria.Count(item => item.EvidenceTask == "MOD-H49") == 1 &&

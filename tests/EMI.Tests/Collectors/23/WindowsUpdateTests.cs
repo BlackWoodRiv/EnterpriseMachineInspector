@@ -11,6 +11,7 @@ internal static class WindowsUpdateTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckApprovedSourceOutcomes(check);
+        await CheckNativeSourceScopeAsync(check);
         CheckSuppliedHistory(check);
         await CheckScopedCollectorAsync(check);
         await CheckIndependentProvidersAsync(check);
@@ -64,6 +65,57 @@ internal static class WindowsUpdateTests
             WindowsInventory.CreateCollectors().Single(module => module.Descriptor.Id == "23") is WindowsUpdateCollector,
             "Module 23 is registered and guarded on unsupported platforms");
     }
+    private static async Task CheckNativeSourceScopeAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var clock = new UpdateFixtureClock(now);
+        int historyCalls = 0;
+        var collector = new ApprovedWindowsUpdateCollector(now, now.AddMinutes(1), clock, () => true,
+            _ => new("CompleteSourceSample", [new(123u, 0, 0), new(123u, 0, 0)], 0),
+            _ =>
+            {
+                historyCalls++;
+                return new("PartialSourceSample", [new(456u, 1, 2), new(456u, 2, 2), new(123u, 1, 3)], 1);
+            });
+        var result = await collector.CollectAsync(default);
+        check(result.Status == RunStatus.Partial && result.Observations.Count(row =>
+            row.Field == "presentInInstalledInventory") == 1 &&
+            result.Observations.Any(row => row is { Entity: "windowsUpdate.kb:123", Field: "presentInInstalledInventory", Value: true }) &&
+            !result.Observations.Any(row => row is { Entity: "windowsUpdate.kb:456", Field: "presentInInstalledInventory" }),
+            "CBS inventory deduplicates KBs and never infers installation or absence from history.");
+        check(result.Observations.Any(row => row is { Entity: "windowsUpdate.kb:456", Field: "observedSuccessfulInstalls", Value: 1 }) &&
+            result.Observations.Any(row => row is { Entity: "windowsUpdate.kb:456", Field: "observedSuccessfulRemovals", Value: 1 }) &&
+            result.Observations.Any(row => row is { Entity: "windowsUpdate.kb:123", Field: "observedSuccessfulInstalls", Value: 0 }),
+            "History distinguishes exact success, removals and success-with-errors.");
+        var denied = await new ApprovedWindowsUpdateCollector(now, now.AddMinutes(1), clock, () => true,
+            _ => throw new UnauthorizedAccessException(),
+            _ => new("CompleteSourceSample", [new(456u, 1, 2)], 0)).CollectAsync(default);
+        check(denied.Observations.Any(row => row is { Field: "installedCoverage", Value: "AccessDenied" }) &&
+            denied.Observations.Any(row => row is { Field: "observedHistoryEvents", Value: 1 }),
+            "Denied inventory does not erase independently available history.");
+        var historyDenied = await new ApprovedWindowsUpdateCollector(now, now.AddMinutes(1), clock, () => true,
+            _ => new("CompleteSourceSample", [new(123u, 0, 0)], 0),
+            _ => throw new IOException()).CollectAsync(default);
+        check(historyDenied.Observations.Any(row => row is { Field: "historyCoverage", Value: "Unavailable" }) &&
+            historyDenied.Observations.Any(row => row is { Field: "presentInInstalledInventory", Value: true }),
+            "Unavailable history does not erase independently observed installed KBs.");
+        check(ApprovedWindowsUpdateCollector.ParseInventoryKb("KB123") == 123 &&
+            ApprovedWindowsUpdateCollector.ParseInventoryKb("KB0") is null &&
+            ApprovedWindowsUpdateCollector.ParseInventoryKb("KB123 extra") is null &&
+            ApprovedWindowsUpdateCollector.ParseHistoryKb("Update (KB123)") == 123 &&
+            ApprovedWindowsUpdateCollector.ParseHistoryKb("KB123 KB456") is null &&
+            ApprovedWindowsUpdateCollector.ParseHistoryKb("XKB123") is null &&
+            ApprovedWindowsUpdateCollector.ParseHistoryKb(new string('x', 4097)) is null,
+            "Only bounded, unambiguous KB tokens are normalized.");
+        var late = new ApprovedWindowsUpdateCollector(now, now.AddMinutes(1), clock, () => true,
+            _ => { clock.Now = now.AddMinutes(1); return new("CompleteSourceSample", [], 0); },
+            _ => { historyCalls++; return new("CompleteSourceSample", [], 0); });
+        check((await late.CollectAsync(default)) is { ErrorCode: "UpdateEvidenceScopeExpired", Observations.Count: 0 } &&
+            historyCalls == 1, "Expiry after inventory prevents history acquisition and export.");
+        check((await collector.CollectAsync(default)).Status == RunStatus.Skipped && historyCalls == 1,
+            "Expired approvals never invoke the providers.");
+    }
+
     private static void CheckSuppliedHistory(Action<bool, string> check)
     {
         var scope = Guid.Parse("247a0feb-42f3-4848-bccf-92397390d34b");

@@ -22,7 +22,7 @@ internal static class ModuleProgressCriteria21To40
 
         new("23", ModulePlatformValidation.WindowsPartial,
             new("Report selected Windows restart-marker presence by source without starting an update operation", "WIN-23A"),
-            new("Inventory installed updates and KB identifiers separately from update history"),
+            new("Inventory installed updates and KB identifiers separately from update history", "WIN-23-LOCAL-KB-01"),
             new("Report update-source policy and last observed success or failure", "WIN-23D"),
             new("Report operating-system servicing support status from supported evidence", "WIN-23C")),
 
