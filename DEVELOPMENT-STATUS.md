@@ -29,7 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| FULL-PROJECT-19-SIZE | ChatGPT | 2026-12-12 | WindowsExplicitDataText.cs, ConfigurationInference.cs, Program.cs, ConsoleMenu.cs, ReportWriter.cs, ConfigurationScaleTests.cs, project inventory and inference docs; shared CLI/report paths | Other module-owned tasks may proceed |
+| FULL-PROJECT-19-SIZE | ChatGPT | 2026-12-12 | ExplicitTextSelectionLimits.cs, WindowsExplicitDataText.cs, ConfigurationInference.cs, Program.cs, ConsoleMenu.cs, ReportWriter.cs, ConfigurationScaleTests.cs, project inventory and inference docs; shared CLI/report paths | Other module-owned tasks may proceed |
 
 
 
@@ -80,7 +80,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | DATA-FULL-CONTENT-BATCH-01 | Verified (portable partial) | Accept a pasted path list under selected Full roots, derive parent folders and confirm each file before attaching normalized findings to the combined report | No file discovery or content outside explicit per-file consent; existing bounds and raw-path exclusions remain. Native combined acceptance is separate. |
 | CONSOLE-MENU-COMPACT-01 | Verified (portable) | Group the compact console by Scan and Tools; keep accent colors semantic | Same option numbers, Full consent, redirected CLI and NO_COLOR/TERM=dumb fallback. |
 | FULL-MENU-19 | Verified (portable) | Consolidate Module 19 under Full scan | Maintain scoped batch validation |
-| FULL-PROJECT-19-SIZE | In progress | Replace automatic project file 100 KiB threshold with resource-aware buffered analysis | Portable and Windows acceptance pending |
+| FULL-PROJECT-19-SIZE | In progress | Raise automatic project file limit to 100 MiB with length-based allocation and cancellable reads | Portable and Windows acceptance pending |
 | FULL-PROJECT-19-CAP | Implemented; CI pending | Remove fixed 64-file cap from approved automatic project review while retaining traversal and output security budgets | Portable and Windows acceptance pending |
 | FULL-PROJECT-19 | Verified (portable partial) | Replace interactive file lists with scoped project checks | Verify boundaries and reporting |
 | PICK-19 | Verified (portable) | Numbered project folder picker | Validate scope |
