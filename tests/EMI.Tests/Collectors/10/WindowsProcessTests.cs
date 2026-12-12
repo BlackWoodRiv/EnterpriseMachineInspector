@@ -36,7 +36,7 @@ internal static class WindowsProcessTests
             result.Observations.Any(r => r is { Field: "ownerClass", ValueStatus: "NotAccessible", Value: null }) &&
             !JsonSerializer.Serialize(result, ReportWriter.Json).Contains("987654", StringComparison.Ordinal),
             "An inaccessible owner does not hide architecture and no scope identifier leaves the collector");
-        var old = new ApprovedWindowsProcessIdentityCollector(987654, creation, now.AddMinutes(-2), clock, (_, _, _) =>
+        var old = new ApprovedWindowsProcessIdentityCollector(987654, now.AddMinutes(-3), now.AddMinutes(-2), clock, (_, _, _) =>
         {
             reads++;
             return ApprovedWindowsProcessIdentityCollector.Identity.Unavailable("Unresolved");
