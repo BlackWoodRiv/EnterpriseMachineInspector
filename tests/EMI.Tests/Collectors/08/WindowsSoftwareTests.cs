@@ -283,11 +283,46 @@ internal static class WindowsSoftwareTests
             "Expired approval does not invoke feature provider");
     }
 
+    private static async Task CheckAppxInventoryAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var clock = new SoftwareFixtureClock(now);
+        var baseline = new WindowsSoftwareCollector(() => true, () => []);
+        check(ApprovedAppxPackageCollector.ParseResult("8192\r\n") is { Coverage: "Observed", Count: 8192 } &&
+            ApprovedAppxPackageCollector.ParseResult("8193") is { Coverage: "LimitExceeded", Count: null } &&
+            ApprovedAppxPackageCollector.ParseResult("0\nother") is { Coverage: "Unavailable", Count: null },
+            "AppX only accepts a bounded scalar, never extra output");
+        foreach (var (fixture, status, expectedCount) in new (string, string, int?)[]
+        {
+            ("0", "Present", 0), ("42", "Present", 42), ("AccessDenied", "NotAccessible", null),
+            ("Unsupported", "NotSupported", null), ("Unavailable", "Unresolved", null)
+        })
+        {
+            var collector = new ApprovedAppxPackageCollector(baseline, now, clock,
+                _ => Task.FromResult(ApprovedAppxPackageCollector.ParseResult(fixture)));
+            var scan = await collector.CollectAsync(default);
+            check(scan.Observations.Any(o => o.Field == "sameDisplayLabelCrossViewCandidateGroups") &&
+                scan.Observations.Any(o => o.Field == "registeredPackageCount" &&
+                    o.ValueStatus == status && object.Equals(o.Value, expectedCount)),
+                "AppX preserves ordinary evidence and distinguishes coverage from observed zero");
+        }
+        int reads = 0;
+        var refused = new ApprovedAppxPackageCollector(baseline, now.AddMinutes(-2), clock, _ =>
+        {
+            reads++;
+            return Task.FromResult(new ApprovedAppxPackageCollector.Result("Observed", 0));
+        });
+        var expired = await refused.CollectAsync(default);
+        check(reads == 0 && expired.Observations.Any(o => o is { Field: "packageCoverage", Value: "OutsideApprovalWindow" }),
+            "The expired AppX scope never starts a query");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckSuppliedArchitecture(check);
         await CheckScopedSoftwareInventoryAsync(check);
         await CheckNativeFeatureInventoryAsync(check);
+        await CheckAppxInventoryAsync(check);
         await CheckSoftwareCoverageAsync(check);
         await CheckPortableMarkerBatchAsync(check);
         var collector = new WindowsSoftwareCollector(() => true, () =>

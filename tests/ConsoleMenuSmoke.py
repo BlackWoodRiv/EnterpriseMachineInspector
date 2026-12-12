@@ -545,6 +545,19 @@ def main():
         refused = subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, text=True, timeout=10)
         assert refused.returncode == 2
 
+    appx_current_user = ["scan", "--module", "08", "--confirm-appx-current-user"]
+    appx_preview = subprocess.run([*command, *appx_current_user, "--dry-run"], capture_output=True, text=True, timeout=10)
+    assert appx_preview.returncode == 0, appx_preview.stderr
+    appx_scope = json.loads(appx_preview.stdout)["appxPackages"]
+    assert appx_scope["currentUserOnly"] and appx_scope["readOnly"]
+    assert appx_scope["maximumPackages"] == 8192 and appx_scope["maximumSeconds"] == 15
+    for arguments in (["scan", "--module", "02", "--confirm-appx-current-user"],
+                      ["scan", "--profile", "full", "--confirm-appx-current-user"],
+                      [*appx_current_user, "--confirm-appx-current-user"],
+                      [*appx_current_user, "--confirm-windows-features"]):
+        refused = subprocess.run([*command, *arguments, "--dry-run"], capture_output=True, timeout=10)
+        assert refused.returncode == 2
+
     posture = ["scan", "--module", "02", "--confirm-os-posture"]
     posture_plan = subprocess.run([*command, *posture, "--os-recovery-config", "disabled",
                                    "--os-recovery-availability", "available", "--dry-run"],

@@ -241,6 +241,10 @@ For optional framework configuration provenance, add `--log-config-stdin json|xm
 
 NLog JSON `targets` declarations are also supported. Exact literal matches are counted per framework; unresolved placeholders, conflicting declarations and external configuration references are not treated as verified sources. Archive settings count only recognized intervals or positive size limits.
 
+### Inventory registered MSIX/AppX packages for the current Windows user (module 08)
+
+`emi scan --module 08 --confirm-appx-current-user --dry-run` previews the read scope without starting PowerShell. Remove `--dry-run` on a supported Windows system to add registration counts to the standard module report. Windows PowerShell queries the built-in Appx provider for the current account only; there is no elevation, all-user enumeration, package launch or installation. Main, framework, resource, bundle and optional package records may all contribute, so this is not a count of distinct applications. Unsupported, denied, unavailable, timed-out and over-limit results are not displayed as zero. The query has a 15-second deadline and an 8,192-record reporting ceiling; no package names, publishers or install paths are exported. Run separately from the optional-feature scan.
+
 ### Inspect an MSIX/AppX manifest (module 08)
 
 Pipe a single, explicitly selected manifest into `emi inspect-msix-manifest`. The command accepts up to 64 KiB of XML and returns version, architecture and declaration counts in collection JSON on stdout. It reports empty, malformed, unsupported and over-limit input separately. It does not open a package, enumerate installed software, resolve dependencies, or output package names, publishers or executable paths. Exit code 0 means the supplied input was evaluated; an input error or timeout returns 2.

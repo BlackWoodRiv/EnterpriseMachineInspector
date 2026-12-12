@@ -46,6 +46,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 22 --confirm-platform-posture [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 27 --confirm-winrm-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 08 --confirm-windows-features [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 08 --confirm-appx-current-user [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 28 --confirm-wsl-metadata [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 28 --confirm-hyperv-metadata [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 19 --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--data-max-entries N] [--data-max-depth N] [--data-max-seconds N] [--output EXISTING_LOCAL_DIRECTORY]
@@ -205,6 +206,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     bool applicationEvents = false;
     int eventLevel = 0;
     bool confirmDriverPackages = false, presentDevices = false, includeDeviceIdentifiers = false, includeDriverSigners = false;
+    bool confirmAppxCurrentUser = false;
     bool confirmWindowsFeatures = false, confirmWinRmMetadata = false, confirmPlatformPosture = false, confirmLocalDocker = false;
     bool? osRecoveryConfigured = null;
     RecoveryAvailability? osRecoveryAvailability = null;
@@ -381,6 +383,9 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             case "--confirm-winrm-metadata" when command == "scan" && !confirmWinRmMetadata:
                 confirmWinRmMetadata = true;
                 break;
+            case "--confirm-appx-current-user" when command == "scan" && !confirmAppxCurrentUser:
+                confirmAppxCurrentUser = true;
+                break;
             case "--confirm-windows-features" when command == "scan" && !confirmWindowsFeatures:
                 confirmWindowsFeatures = true;
                 break;
@@ -466,7 +471,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         return InvalidArguments();
     if (confirmWinRmMetadata && (modules is not ["27"] || profile is not null))
         return InvalidArguments();
-    if (confirmWindowsFeatures && (modules is not ["08"] || profile is not null))
+    if ((confirmWindowsFeatures || confirmAppxCurrentUser) &&
+        (modules is not ["08"] || profile is not null || confirmWindowsFeatures && confirmAppxCurrentUser))
         return InvalidArguments();
 
     if ((confirmWslMetadata || confirmHyperVMetadata) && (modules is not ["28"] || profile is not null ||
@@ -687,6 +693,16 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                     roleMembership = false }
             }, ReportWriter.Json));
         }
+        else if (confirmAppxCurrentUser)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                modules = availability,
+                appxPackages = new { approved = true, readOnly = true, currentUserOnly = true,
+                    maximumPackages = ApprovedAppxPackageCollector.MaximumPackages,
+                    maximumSeconds = ApprovedAppxPackageCollector.MaximumSeconds }
+            }, ReportWriter.Json));
+        }
         else if (confirmWindowsFeatures)
         {
             Console.WriteLine(JsonSerializer.Serialize(new
@@ -777,6 +793,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             registry = new CollectorRegistry([new ApprovedPlatformPostureCollector(DateTimeOffset.UtcNow)]);
         if (confirmWinRmMetadata)
             registry = new CollectorRegistry([new ApprovedWinRmCollector(DateTimeOffset.UtcNow)]);
+        if (confirmAppxCurrentUser)
+            registry = new CollectorRegistry([new ApprovedAppxPackageCollector(DateTimeOffset.UtcNow)]);
         if (confirmWindowsFeatures)
         {
             var approvedAt = DateTimeOffset.UtcNow;

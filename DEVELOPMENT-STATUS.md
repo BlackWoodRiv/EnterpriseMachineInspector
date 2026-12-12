@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| SW-08-LOCAL-APPX-01 | Jarvis | 2026-12-12 18:35 | New scoped Windows AppX collector, CLI, software tests and README; no default provider changes | Current-user read-only package counts; no native fixture dispatch |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| SW-08-MSIX-STDIN-01 | Implemented (CI pending) | Inspect one explicitly supplied MSIX/AppX manifest through an offline CLI and return selected declaration metadata | Bounded XML, standards-based validation outcomes, no raw identities or paths, synthetic CLI tests. Static checks passed. Installed-package collection and Windows acceptance remain open. |
+| SW-08-LOCAL-APPX-01 | Implemented (CI pending; provider not yet accepted) | Add an explicitly approved local current-user MSIX/AppX registered-package count to module 08 | Uses the built-in Appx provider with bounded category query and deadline; exports only count and coverage. Default scan unchanged. Static checks completed and synthetic tests added. Native AppX acceptance and remaining package/portable coverage are open. |
+| SW-08-MSIX-STDIN-01 | Implemented (all four hosted workflows passed) | Inspect one explicitly supplied MSIX/AppX manifest through an offline CLI and return selected declaration metadata | Bounded XML, standards-based validation outcomes, no raw identities or paths, synthetic CLI tests. Static checks passed. Installed-package collection and Windows acceptance remain open. |
 | CT-29-RESOURCE-IMPORT-01 | Implemented (CI pending) | Accept bounded optional supplied CPU and memory limit evidence for container members | Report only matched-member and evidence counts; preserve independent logging coverage and legacy input. CLI cases cover omitted, valid and over-limit inputs. Static checks passed; no engine query, actual usage, or criterion credit. |
 | NET-06-OFFLINE-CONFIG-01 | Implemented (CI pending) | Accept independent, categorical proxy, VPN profile and remote-access policy declarations through the supplied inventory command | Observed absence/disabled, denial, unsupported and omitted channels remain distinct. No endpoints, machine access, or criterion credit. CLI assertions added; diff and Python syntax checked, awaiting hosted execution. |
 | LOG-16-ARCHIVE-PROVENANCE-01 | Implemented (CI pending) | Match literal supplied NLog XML and JSON archive declarations independently of active log paths; distinguish relative hints, unresolved patterns and unrelated literals | Adds summary fields and two portable fixture cases. Static diff validation passed; hosted CI pending. No template expansion, file opens, or criterion credit. |
