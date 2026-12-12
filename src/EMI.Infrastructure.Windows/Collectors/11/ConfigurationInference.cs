@@ -471,6 +471,8 @@ public static class ConfigurationInference
                         var names = new string[17];
                         var external = new bool[17];
                         var matches = new Dictionary<Rule, (int Count, string? Outcome, int Line, int Column)>();
+                        var xmlSettings = new Dictionary<string, string>(StringComparer.Ordinal);
+                        bool hasTransform = HasXmlTransform(xml);
                         while (xml.Read())
                         {
                             if (xml.Depth >= names.Length) return Result("LimitExceeded");
@@ -481,6 +483,7 @@ public static class ConfigurationInference
                                     RecordComment(id, position.LineNumber);
                             }
                             if (xml.NodeType != XmlNodeType.Element || xml.Depth == 0) continue;
+                            hasTransform |= HasXmlTransform(xml);
                             names[xml.Depth] = xml.NamespaceURI.Length == 0 ? xml.Name : string.Empty;
                             external[xml.Depth] = external[xml.Depth - 1] || xml.GetAttribute("configSource") is not null;
                             string path = string.Join('/', names, 1, xml.Depth);
@@ -494,10 +497,20 @@ public static class ConfigurationInference
                                 var count = matches.GetValueOrDefault(rule).Count;
                                 string? outcome = external[xml.Depth] ? "ExternalDeclaration" :
                                     at < 0 ? "SignalObserved" : Evaluate(xml.GetAttribute(rule.Criterion.Signal[(at + 1)..]), rule.Condition);
+                                if (at >= 0)
+                                {
+                                    string key = rule.Criterion.Signal;
+                                    xmlSettings.Remove(key);
+                                    if (count == 0 && !external[xml.Depth] &&
+                                        NormalizeXmlComparison(rule.Condition, xml.GetAttribute(key[(at + 1)..])) is { } literal)
+                                        xmlSettings[key] = literal;
+                                }
                                 var location = (IXmlLineInfo)xml;
                                 matches[rule] = (count + 1, outcome, location.LineNumber, location.LinePosition);
                             }
                         }
+                        // A transform is an operation on a configuration, not a standalone effective file.
+                        if (!hasTransform) comparableSettings = xmlSettings;
                         foreach (var rule in rules)
                             if (matches.TryGetValue(rule, out var match))
                                 Add(rule, match.Count == 1 ? match.Outcome : "AmbiguousDeclaration",
@@ -567,6 +580,37 @@ public static class ConfigurationInference
     }
 
     // Compare only allowlisted scalar declarations. Skip missing, inherited and ambiguous values.
+    private static bool HasXmlTransform(XmlReader reader)
+    {
+        const string transformNamespace = "http://schemas.microsoft.com/XML-Document-Transform";
+        bool transform = reader.NamespaceURI == transformNamespace;
+        if (reader.MoveToFirstAttribute())
+        {
+            do
+            {
+                transform |= reader.NamespaceURI == transformNamespace ||
+                    reader.NamespaceURI == "http://www.w3.org/2000/xmlns/" && reader.Value == transformNamespace;
+            } while (reader.MoveToNextAttribute());
+            reader.MoveToElement();
+        }
+        return transform;
+    }
+
+    private static string? NormalizeXmlComparison(string condition, string? raw)
+    {
+        if (raw is null) return null;
+        if (condition == "true" && bool.TryParse(raw.Trim(), out bool value))
+            return value ? "true" : "false";
+        string normalized = raw.Trim().ToUpperInvariant();
+        return condition switch
+        {
+            "off" when normalized is "ON" or "OFF" or "REMOTEONLY" => normalized,
+            "detailed" when normalized is "DETAILED" or "CUSTOM" or "DETAILEDLOCALONLY" => normalized,
+            "hosting" when normalized is "INPROCESS" or "OUTOFPROCESS" => normalized,
+            _ => null
+        };
+    }
+
     private static Dictionary<string, string> ReadComparableSettings(JsonElement root)
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
