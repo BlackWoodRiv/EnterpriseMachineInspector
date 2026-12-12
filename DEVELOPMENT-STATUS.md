@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| WIN-26-SIGNER-NATIVE-01 | Jarvis | 2026-12-12 | src/EMI.Infrastructure.Windows/Collectors/26/WindowsDriverCollector.NativeSigner.cs, WindowsDriverCollector.Present.cs, WindowsDriverCollector.cs; tests/EMI.Tests/Collectors/26/WindowsDriverTests.cs; shared: CLI Program.cs, ConsoleMenuSmoke.py, ledger 21–40, docs/project-status.md, README.md, DEVELOPMENT-STATUS.md | Other modules may proceed outside shared paths. |
 
 
 
@@ -82,6 +83,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| WIN-26-SIGNER-NATIVE-01 | In progress | Complete 26.4 with explicitly authorized local driver package and signer metadata | Windows acceptance tracked separately. |
 | WIN-26-PNP-IDENTITY-01 | Implemented (criterion 26.2; CI pending) | Explicitly approved local PnP instance identity associated with present-device class and software key; restricted report, bounded buffers and failure distinctions | Nine portable assertions plus CLI consent/preview checks. Native Windows acceptance unrun; signer/package criterion 26.4 remains open. |
 | WIN-08-PORTABLE-EVIDENCE-01 | Implemented (portable slice; CI pending) | Accept bounded normalized portable marker batches; separate present, missing, denied, unsupported and uncollected states | Eleven synthetic assertions added. No file discovery or content reads. Criterion 08.4 remains open for native scope integration. |
 | REPORT-05C-CONSISTENCY-01 | Implemented (CI pending) | Reject impossible supplied cadence spans using interval extrema, count and zero-gap evidence | Five synthetic regression assertions added; local .NET execution not performed. No rubric credit. |
