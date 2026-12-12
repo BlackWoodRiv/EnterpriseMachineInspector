@@ -29,6 +29,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| MOD15-SBOM-RECONCILE-05 | ChatGPT | 2026-12-12 | tools/export_candidate_components.py, tools/verify_candidate_evidence.py; tests/test_export_candidate_components.py, tests/test_validate_candidate_sbom_schema.py; docs/component-evidence.md; shared ledger | Reconcile supplied independent license declarations in profile 3; no live discovery or release workflow edits. |
 
 
 
@@ -848,6 +849,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 | FS-19C | Verified (Windows CI) | Walk directory metadata beneath a pinned root via parent-relative handle opens and a shared traversal budget. | FS-19A, FS-19B and disposable Windows fixtures |
 | FS-19E | Verified (portable fixtures) | Require matching scan consent for an exact root, depth and entry budget before opening a metadata traversal scope. | CORE-02E, FS-19C and synthetic authorization fixtures |
 | FS-19F | Verified (Windows CI) | Verify that scan consent gates native metadata traversal on Windows and that spent approvals cannot reopen a scope. | FS-19E and the dedicated Windows boundary fixture |
+| MOD15-SBOM-RECONCILE-05 | In progress | Deterministic reconciliation of bounded source-specific license records with exact canonical verification | Synthetic supplied sources only. |
 | MOD15-SBOM-RELATIONS-04 | Implemented; CI pending | Version-3 supplied graph (512 components, 2048 edges), per-edge provenance, conflicting-license coverage, canonical and official validators | [Exact commit checks](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/commit/c2a88370e800fbfcc44afaa63936dfd6644f009d/checks) pending; no source discovery or final product acceptance. |
 | MOD15-SBOM-SCHEMA-03 | Verified (hosted pinned-schema fixtures) | Vendor unmodified CycloneDX 1.6.1 JSON schema set, verify exact SHA-256 pins, resolve locally and validate both canonical component profiles | [Dedicated schema CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48970571777/job/150620194493) passed; release-tools CI passed. Product integration, explicit directed relationships, conflicting-license sources and final approval remain open. |
 | MOD15-SBOM-VERIFY-02 | Verified (hosted release tools and EMI CI) | Canonical v2 license coverage, provenance and aggregate validation in existing checksum verifier and component comparator; optional expected input profile | [Release tools CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/48969101182) passed. Official schema validation subsequently delivered in MOD15-SBOM-SCHEMA-03; product exporter remains open. |
