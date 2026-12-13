@@ -30,6 +30,38 @@ internal static class ProcessSamplingWindowTests
 
         CheckSamplerAsync(before, after, check).GetAwaiter().GetResult();
         CheckProcessCounterDeltas(a, b, check);
+        CheckTrafficProjection(a, b, check);
+    }
+
+    private static void CheckTrafficProjection(Guid a, Guid foreign, Action<bool, string> check)
+    {
+        check(ProcessTrafficWindow.Project(10, 20, [a], [], true, 0) is
+            { Coverage: ProcessTrafficCoverage.Complete, ObservedSentBytes: 0, ObservedReceivedBytes: 0 } &&
+            ProcessTrafficWindow.Project(10, 20, [a], [], true, null) is
+            { Coverage: ProcessTrafficCoverage.Unknown, ObservedSentBytes: null, ObservedReceivedBytes: null } &&
+            ProcessTrafficWindow.Project(10, 20, [a], [], false, 0) is
+            { Coverage: ProcessTrafficCoverage.Partial, ObservedSentBytes: null, ObservedReceivedBytes: null },
+            "Zero traffic requires a complete window and a known zero dropped-event count.");
+        var sample = ProcessTrafficWindow.Project(10, 20, [a],
+            [new(a, 10, ProcessTrafficDirection.Send, 20),
+             new(a, 19, ProcessTrafficDirection.Send, 30),
+             new(a, 20, ProcessTrafficDirection.Receive, 100),
+             new(foreign, 15, ProcessTrafficDirection.Receive, 300),
+             new(null, 15, ProcessTrafficDirection.Receive, 900)], true, 1);
+        check(sample is { Coverage: ProcessTrafficCoverage.Partial, MatchedEvents: 2, MatchedInstances: 1,
+            DroppedEvents: 1, UnattributedEvents: 1, RejectedEvents: 2,
+            ObservedSentBytes: 50, ObservedReceivedBytes: null },
+            "Only authorized instance evidence inside the half-open window contributes traffic totals.");
+        check(ProcessTrafficWindow.Project(10, 20, [a], [new(a, 11, ProcessTrafficDirection.Receive, 5)], true, 0)
+            is { Coverage: ProcessTrafficCoverage.Complete, ObservedSentBytes: 0, ObservedReceivedBytes: 5 },
+            "Known receive evidence stays distinct from a verified zero send total.");
+        check(ProcessTrafficWindow.Project(10, 20, [a, a], [], true, 0) is
+            { Coverage: ProcessTrafficCoverage.Invalid, MatchedEvents: null } &&
+            ProcessTrafficWindow.Project(10, 20, [a], Enumerable.Repeat(
+                new NormalizedProcessTraffic(a, 10, ProcessTrafficDirection.Send, 2),
+                ProcessTrafficWindow.MaximumEvents + 1).ToArray(), true, 0) is
+            { Coverage: ProcessTrafficCoverage.LimitExceeded, ObservedSentBytes: null },
+            "Duplicate approvals and oversized inputs cannot create traffic claims.");
     }
 
     private static void CheckProcessCounterDeltas(Guid instance, Guid replacement, Action<bool, string> check)
