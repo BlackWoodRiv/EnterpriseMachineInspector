@@ -256,6 +256,27 @@ internal static class LogSourceManifestTests
             datedBeforeExtension.Observations.Any(r => r is { Field: "compressedRolloverNameCount", Value: 1 }) &&
             datedBeforeExtension.Observations.Any(r => r is { Field: "frameworkCandidateCount", Value: 2 }),
             "Delimited valid dates before .log or .log.gz count as rollover hints; invalid, unseparated and excluded names do not.");
+        var sizeRollover = new WindowsLogDirectoryCollector(scope, root, ApplicationLogSourceKind.Framework,
+            grant.ExpiresAt, new ScanOperationConsent(scope, [grant], clock), clock,
+            (_, _) => new([
+                new("synthetic_001.log", FileAttributes.Normal),
+                new("synthetic_1000.log.gz", FileAttributes.Archive),
+                new("synthetic_000.log", FileAttributes.Normal),
+                new("synthetic_01.log", FileAttributes.Normal),
+                new("synthetic001.log", FileAttributes.Normal),
+                new("synthetic_01X.log", FileAttributes.Normal),
+                new("_001.log", FileAttributes.Normal),
+                new("synthetic_001.log.tmp", FileAttributes.Normal),
+                new("synthetic_002.log", FileAttributes.Directory)
+            ], false), () => true);
+        var sizeSample = await sizeRollover.CollectAsync(default);
+        check(sizeSample.Status == RunStatus.Success &&
+            sizeSample.Observations.Any(r => r is { Field: "rolledCandidateCount", Value: 2 }) &&
+            sizeSample.Observations.Any(r => r is { Field: "numberedRolloverNameCount", Value: 2 }) &&
+            sizeSample.Observations.Any(r => r is { Field: "compressedRolloverNameCount", Value: 1 }) &&
+            sizeSample.Observations.Any(r => r is { Field: "frameworkCandidateCount", Value: 5 }) &&
+            sizeSample.Observations.Any(r => r is { Field: "excludedEntryCount", Value: 1 }),
+            "Underscore size-roll sequences are lexical hints; zero, malformed, unseparated and excluded names are not.");
         var bounded = new WindowsLogDirectoryCollector(scope, root, ApplicationLogSourceKind.Configured,
             grant.ExpiresAt, new ScanOperationConsent(scope, [grant], clock), clock,
             (_, _) => new([new("synthetic.log", FileAttributes.Normal)], true), () => true);

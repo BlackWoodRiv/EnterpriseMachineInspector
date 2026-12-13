@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| LOG-16-PREFIX-NUMBER-ROLLOVER-01 | Jarvis | 2026-12-13 | WindowsLogDirectoryCollector.cs and LogSourceManifestTests.cs; Module 16 lexical classification only, no Windows boundary or fixture workflow changes. | Configuration analyzers and other metadata collectors remain independent. |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| SVC-09-UNSUPPLIED-SCOPE-EVIDENCE-01 | Implemented (CI pending) | Separate an omitted approved service sample from an explicitly uncollected sample in JSON counts and HTML visibility labels. | Synthetic cases preserve incomplete comparisons, combined not-collected counts and anonymous slots; no SCM change or acceptance credit for 09.9. Python 6/6 and diff checks passed; .NET pending in standard CI. |
+| LOG-16-PREFIX-NUMBER-ROLLOVER-01 | Implemented (CI pending) | Recognize positive underscore size-roll sequences before .log or an allowed compressed extension in already approved directory listings. | Synthetic tests distinguish lexical candidates from zero and malformed sequences, excluded directories and unrelated suffixes. No additional I/O or framework attribution; 16.4 remains open. Python 6/6 and diff checks passed; .NET pending in standard CI. |
+| SVC-09-UNSUPPLIED-SCOPE-EVIDENCE-01 | Implemented (standard CI passed) | Separate an omitted approved service sample from an explicitly uncollected sample in JSON counts and HTML visibility labels. | Synthetic cases preserve incomplete comparisons, combined not-collected counts and anonymous slots; no SCM change or acceptance credit for 09.9. Python 6/6 and diff checks passed; .NET pending in standard CI. |
 | LOG-16-SERILOG-XML-FILE-01 | Implemented (standard CI passed) | Recognize declared Serilog File paths and rolling options in supplied appSettings XML without evaluating inherited or external settings. | Synthetic tests cover mixed frameworks, unresolved variables, external files, removals and duplicate keys. Python 6/6, fixture XML syntax and diff checks passed; .NET pending in standard CI. Does not read declared files or close 16.4. |
 | LOG-16-SERILOG-ASYNC-FILE-01 | Implemented (standard CI passed) | Recognize inline file sinks one level inside a supplied Serilog WriteTo.Async JSON configuration. | Three synthetic cases cover matches, nonliteral configuration and the declaration cap; JSON fixture syntax, Python 6/6 and diff checks passed locally. No reads, external resolution, native credit or closure of 16.4; .NET pending in standard CI. |
 | SW-08-APPX-BUDGET-EVIDENCE-01 | Implemented (standard CI passed) | Reject AppX scalar and breakdown evidence received at or after the 15-second attempt budget even if the cancellation callback has not fired. Show timeout separately in HTML. | Fake clock covers valid zero just before the boundary and no counts at the boundary, with independent registry denial retained. Python 6/6 and diff check passed; .NET pending in standard CI. Does not extend native scope or close 08.7. |

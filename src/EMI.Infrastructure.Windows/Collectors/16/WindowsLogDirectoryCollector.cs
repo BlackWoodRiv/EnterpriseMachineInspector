@@ -176,6 +176,8 @@ public sealed class WindowsLogDirectoryCollector : ICollector
             var stem = name.AsSpan(0, marker);
             if (HasDatedStem(stem, 8) || HasDatedStem(stem, 10))
                 return (RollPattern.Date, compressed);
+            if (HasNumberedStem(stem))
+                return (RollPattern.Number, compressed);
             return compressed ? (RollPattern.CompressionOnly, true) : default;
         }
         if (compressed) tail = tail[..^(gzip ? 3 : 4)];
@@ -196,6 +198,23 @@ public sealed class WindowsLogDirectoryCollector : ICollector
     {
         int start = stem.Length - dateLength;
         return start > 1 && stem[start - 1] is ('-' or '_' or '.') && IsRolloverDate(stem[start..]);
+    }
+
+    private static bool HasNumberedStem(ReadOnlySpan<char> stem)
+    {
+        // Serilog's documented size rolling suffix is of the form _001. This is a lexical hint, not a framework assignment.
+        // https://github.com/serilog-archive/serilog-sinks-file#rolling-policies
+        int separator = stem.LastIndexOf('_');
+        if (separator <= 0) return false;
+        var sequence = stem[(separator + 1)..];
+        if (sequence.Length is < 3 or > 6) return false;
+        bool positive = false;
+        foreach (char digit in sequence)
+        {
+            if (!char.IsAsciiDigit(digit)) return false;
+            positive |= digit != '0';
+        }
+        return positive;
     }
 
     private static bool IsRolloverDate(ReadOnlySpan<char> value) =>
