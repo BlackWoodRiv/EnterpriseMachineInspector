@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SW-08-FEATURE-IDENTITY-COVERAGE-01 | Jarvis | 2026-12-13 23:30 | Optional Windows feature source projection and portable tests only; no query expansion | Registry, AppX, modules 09, 10, 11, 14 and 16 independent |
 
 
 
