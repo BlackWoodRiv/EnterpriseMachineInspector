@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| FS-19-DISCOVERY-REPORT-DIAGNOSTIC-01 | Jarvis | 2026-12-13 05:08 | Module 19 clarify metadata-only discovery and report content coverage; overlap risk: Console scan report wiring, ReportWriter, existing tests and user docs | No active overlap; no scope expansion, real data access or native fixture dispatch |
 
 
 
