@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SVC-09-ENUMERATION-ACCESS-CONTEXT-01 | Jarvis | 2026-12-13 04:00 | Current SCM sample access context and service report coverage, scalar token helper and portable tests; overlap risk: Windows service and execution-context collectors | No active overlap; read-only existing SCM plus one token-elevation flag, no elevation or fixture dispatch |
 
 
 
