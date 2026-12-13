@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| PROC-10-APPROVED-TRAFFIC-COLLECTOR-01 | Jarvis | 2026-12-13 | ScopedProcessTrafficCollector.cs and ProcessSamplingWindowTests.cs; Module 10 supplied aggregate projection only, no CLI or native collector registration. | Native process, ETW, CLI, endpoints and other modules remain independent. |
 
 
 
