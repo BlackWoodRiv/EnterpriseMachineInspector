@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| LOG-16-SERIALOG-SINK-EVIDENCE-01 | Jarvis | 2026-12-13 23:00 | Inert Serilog JSON parser and synthetic tests; no live source or shared CLI changes | Other modules independent |
 
 
 
