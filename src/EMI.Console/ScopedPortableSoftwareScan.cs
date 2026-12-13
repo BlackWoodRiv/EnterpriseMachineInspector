@@ -48,8 +48,11 @@ internal static class ScopedPortableSoftwareScan
             return ValueTask.FromResult(new SuppliedSoftwareInventoryInputs(PortableMarkerBatch:
                 new(scope, snapshot, clock.GetUtcNow(), results.AsReadOnly())));
         }, clock, reportPortableMarkerSlots: true);
-        return new CombinedCollector(baseline, scoped);
+        return Combine(baseline, scoped);
     }
+
+    internal static ICollector Combine(ICollector baseline, ICollector portable) =>
+        new CombinedCollector(baseline, portable);
 
     private sealed class CombinedCollector(ICollector baseline, ICollector portable) : ICollector
     {
@@ -57,14 +60,21 @@ internal static class ScopedPortableSoftwareScan
 
         public async Task<Collection> CollectAsync(CancellationToken token)
         {
-            var standard = await baseline.CollectAsync(token).ConfigureAwait(false);
-            if (standard.Status is not (RunStatus.Success or RunStatus.Partial)) return standard;
+            // Use the frozen exact marker grants before the independent registry sample
+            // can exhaust their window. Neither collector can broaden the other's scope.
+            token.ThrowIfCancellationRequested();
             var evidence = await portable.CollectAsync(token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
+            var standard = await baseline.CollectAsync(token).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            if (standard.Status == RunStatus.Cancelled) return standard;
+
             return standard with
             {
-                Status = RunStatus.Partial,
-                Coverage = standard.Coverage + " Approved local executable marker metadata only; not proof of installation.",
+                Status = standard.Status == RunStatus.Success || evidence.Observations.Count > 0
+                    ? RunStatus.Partial : standard.Status,
+                Coverage = $"Registry: {standard.Status}. {standard.Coverage} Approved portable markers: {evidence.Status}. " +
+                    evidence.Coverage + " Marker metadata is not proof of installation.",
                 Observations = standard.Observations.Concat(evidence.Observations.Select(row =>
                     row with { Source = "Attributes-only check of explicitly approved local executable markers" })).ToArray(),
                 ErrorCode = standard.ErrorCode ?? evidence.ErrorCode

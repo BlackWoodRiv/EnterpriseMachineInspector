@@ -380,6 +380,42 @@ internal static class WindowsSoftwareTests
             "The expired AppX scope never starts a query");
     }
 
+    private sealed class SoftwareProbe(Func<CancellationToken, Collection> collect) : EMI.Abstractions.ICollector
+    {
+        public CollectorDescriptor Descriptor { get; } = new("08", "Installed software");
+        public Task<Collection> CollectAsync(CancellationToken token) => Task.FromResult(collect(token));
+    }
+
+    private static async Task CheckIndependentPortableTimingAsync(Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 13, 0, 0, 0, TimeSpan.Zero);
+        var clock = new SoftwareFixtureClock(now);
+        var scope = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        var expires = now.AddMinutes(2);
+        var approval = new ApprovedSoftwareInventoryScope(scope, snapshot, now, expires,
+            ApprovedSoftwareInventorySources.PortableMarkers);
+        var portable = new ScopedSoftwareInventoryCollector(approval, (_, _) =>
+            ValueTask.FromResult(new SuppliedSoftwareInventoryInputs(PortableMarkerBatch:
+                new(scope, snapshot, clock.GetUtcNow(), [new(Guid.NewGuid(), PortableMarkerState.Present)]))),
+            clock, reportPortableMarkerSlots: true);
+        var deniedRegistry = new SoftwareProbe(_ =>
+        {
+            clock.Utc = expires;
+            return new(RunStatus.AccessDenied, "Registry unavailable for this token.", [], "RegistryAccessDenied");
+        });
+        var combined = ScopedPortableSoftwareScan.Combine(deniedRegistry, portable);
+        var report = await combined.CollectAsync(default);
+        check(report.Status == RunStatus.Partial && report.ErrorCode == "RegistryAccessDenied" &&
+            report.Coverage.Contains("Registry: AccessDenied", StringComparison.Ordinal) &&
+            report.Observations.Any(o => o is { Field: "markerMetadataState", Value: "Present" }),
+            "The exact marker uses its original grant before slow registry collection and survives registry denial.");
+        var expired = await combined.CollectAsync(default);
+        check(expired.Status == RunStatus.AccessDenied && expired.Observations.Count == 0 &&
+            expired.Coverage.Contains("Approved portable markers: Skipped", StringComparison.Ordinal),
+            "An expired original grant cannot be renewed by starting the combined collector again.");
+    }
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         CheckSuppliedArchitecture(check);
@@ -388,6 +424,7 @@ internal static class WindowsSoftwareTests
         await CheckAppxInventoryAsync(check);
         await CheckSoftwareCoverageAsync(check);
         await CheckPortableMarkerBatchAsync(check);
+        await CheckIndependentPortableTimingAsync(check);
         var collector = new WindowsSoftwareCollector(() => true, () =>
         [
             new RegistrySource("machine", _ =>
