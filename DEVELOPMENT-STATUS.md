@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SW-08-APPX-INDEPENDENCE-01 | Jarvis | 2026-12-13 09:00 | ApprovedAppxPackageCollector and software fixtures only | No changes to Module 19, CLI, or Windows query |
 
 
 
