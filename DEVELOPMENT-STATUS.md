@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| RPT-16-LOG-DIRECTORY-GRID-01 | Jarvis | 2026-12-13 08:00 | DashboardLogDirectory, ReportWriter integration, ReportDashboardTests | No collector, authorization or evidence schema changes |
 
 
 
