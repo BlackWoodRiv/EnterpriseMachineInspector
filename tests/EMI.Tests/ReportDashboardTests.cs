@@ -106,6 +106,9 @@ internal static class ReportDashboardTests
             {
                 Log(logDirectory, "directoryCoverage", "EntryLimitReached"),
                 Log(logDirectory, "observedEntryCount", 256),
+                Log(logDirectory, "declaredDirectoryCategory", "Rolled"),
+                Log(logDirectory, "rolledCandidateCount", 2),
+                Log(logDirectory, "baseLogNameInRolledDirectoryCount", 1),
                 Log(logComparison, "observedFileSinkLiteralMatchCount", 3),
                 Log(logComparison, "observedSerilogFileSinkLiteralMatchCount", 1),
                 Log(logComparison, "observedSerilogAuditLiteralMatchCount", 0),
@@ -128,6 +131,8 @@ internal static class ReportDashboardTests
             var expiredLogHtml = LogHtml("ComparisonApprovalExpired");
             check(logHtml.Contains("Approved log directory evidence") &&
                 logHtml.Contains("Partial: directory entry limit reached") &&
+                logHtml.Contains("Rollover filename candidates</th><td>2</td>") &&
+                logHtml.Contains("Plain log names in the declared rollover directory</th><td>1</td>") &&
                 logHtml.Contains("Active file declarations matched</th><td>3</td>") &&
                 logHtml.Contains("Archive declarations matched</th><td>Not recorded</td>") &&
                 expiredLogHtml.Contains("Not compared: approval expired") &&

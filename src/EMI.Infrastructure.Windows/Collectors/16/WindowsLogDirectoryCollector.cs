@@ -80,6 +80,7 @@ public sealed class WindowsLogDirectoryCollector : ICollector
 
         int observed = 0, configured = 0, framework = 0, rolled = 0, excluded = 0;
         int dated = 0, numbered = 0, compressed = 0;
+        int baseNameInRolledDirectory = 0;
         var seen = new HashSet<string>(StringComparer.Ordinal);
         bool invalid = false;
         List<string>? eligible = compare is null ? null : [];
@@ -106,7 +107,7 @@ public sealed class WindowsLogDirectoryCollector : ICollector
             {
                 if (kind == ApplicationLogSourceKind.Configured) configured++;
                 else if (kind == ApplicationLogSourceKind.Framework) framework++;
-                else rolled++;
+                else baseNameInRolledDirectory++;
             }
         }
         if (observed != listing.Entries.Count)
@@ -125,6 +126,8 @@ public sealed class WindowsLogDirectoryCollector : ICollector
         Add("configuredCandidateCount", configured);
         Add("frameworkCandidateCount", framework);
         Add("rolledCandidateCount", rolled);
+        if (kind == ApplicationLogSourceKind.Rolled)
+            Add("baseLogNameInRolledDirectoryCount", baseNameInRolledDirectory);
         Add("datedRolloverNameCount", dated);
         Add("numberedRolloverNameCount", numbered);
         Add("compressedRolloverNameCount", compressed);

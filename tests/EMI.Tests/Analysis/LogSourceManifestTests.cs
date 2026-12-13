@@ -216,6 +216,17 @@ internal static class LogSourceManifestTests
             "No candidate names leave the directory collector");
         check((await collector.CollectAsync(default)).Status == RunStatus.Skipped && calls == 1,
             "A spent directory budget cannot enumerate again");
+        var declaredRoll = new WindowsLogDirectoryCollector(scope, root, ApplicationLogSourceKind.Rolled,
+            grant.ExpiresAt, new ScanOperationConsent(scope, [grant], clock), clock,
+            (_, _) => new([new("synthetic.log", FileAttributes.Normal),
+                new("synthetic.log.2.gz", FileAttributes.Archive)], false), () => true);
+        var rollover = await declaredRoll.CollectAsync(default);
+        check(rollover.Status == RunStatus.Success &&
+            rollover.Observations.Any(r => r is { Field: "declaredDirectoryCategory", Value: "Rolled" }) &&
+            rollover.Observations.Any(r => r is { Field: "rolledCandidateCount", Value: 1 }) &&
+            rollover.Observations.Any(r => r is { Field: "baseLogNameInRolledDirectoryCount", Value: 1 }) &&
+            !result.Observations.Any(r => r.Field == "baseLogNameInRolledDirectoryCount"),
+            "A declared rollover directory does not turn an ordinary .log name into observed rollover evidence.");
         var bounded = new WindowsLogDirectoryCollector(scope, root, ApplicationLogSourceKind.Configured,
             grant.ExpiresAt, new ScanOperationConsent(scope, [grant], clock), clock,
             (_, _) => new([new("synthetic.log", FileAttributes.Normal)], true), () => true);

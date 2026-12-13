@@ -69,7 +69,11 @@ public static partial class ReportWriter
         if (sampleLabel != "Not recorded")
         {
             Row("Directory entries observed", Count(directory, "observedEntryCount", 256));
-            Row("Rollover filename candidates", Count(directory, "rolledCandidateCount", 256));
+            bool declaredRolled = Text(Value(directory, "declaredDirectoryCategory")) == "Rolled";
+            string baseCount = Count(directory, "baseLogNameInRolledDirectoryCount", 256);
+            Row("Rollover filename candidates", declaredRolled && baseCount == "Not recorded"
+                ? "Not separable in this snapshot" : Count(directory, "rolledCandidateCount", 256));
+            if (declaredRolled) Row("Plain log names in the declared rollover directory", baseCount);
         }
         Row("Configuration comparison", comparisonLabel);
         if (sampleLabel != "Not recorded" && match is ("ComparedWithinObservedDirectory" or "ComparedWithinPartialDirectory"))
