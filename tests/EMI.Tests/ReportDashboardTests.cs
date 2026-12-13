@@ -99,6 +99,38 @@ internal static class ReportDashboardTests
         try
         {
             ReportWriter.Write(report, directory);
+            const string logDirectory = "logs.approvedDirectory", logComparison = "logs.approvedDirectoryConfiguration";
+            Observation Log(string entity, string field, object value) => new(entity, field, value, "Synthetic log fixture",
+                time, Classification: DataClassification.Restricted);
+            var logRows = new[]
+            {
+                Log(logDirectory, "directoryCoverage", "EntryLimitReached"),
+                Log(logDirectory, "observedEntryCount", 256),
+                Log(logComparison, "observedFileSinkLiteralMatchCount", 3)
+            };
+            string LogHtml(string coverage)
+            {
+                var target = Directory.CreateTempSubdirectory("emi-log-comparison-");
+                try
+                {
+                    var run = Run("16", "Application logs", new(RunStatus.Partial, "Synthetic log evidence",
+                        [.. logRows, Log(logComparison, "directoryConfigurationCoverage", coverage)]));
+                    ReportWriter.Write(report with { Runs = [run] }, target);
+                    return File.ReadAllText(Path.Combine(target.FullName, "index.html"));
+                }
+                finally { target.Delete(recursive: true); }
+            }
+            var logHtml = LogHtml("ComparedWithinPartialDirectory");
+            var expiredLogHtml = LogHtml("ComparisonApprovalExpired");
+            check(logHtml.Contains("Approved log directory evidence") &&
+                logHtml.Contains("Partial: directory entry limit reached") &&
+                logHtml.Contains("Active file declarations matched</th><td>3</td>") &&
+                logHtml.Contains("Archive declarations matched</th><td>Not recorded</td>") &&
+                expiredLogHtml.Contains("Not compared: approval expired") &&
+                expiredLogHtml.Contains("Directory entries observed</th><td>256</td>") &&
+                !expiredLogHtml.Contains("Active file declarations matched</th>"),
+                "Dashboard separates directory observations and approved comparison; missing counts never imply zero.");
+
             string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
             check(html.Contains("Classification: Restricted") &&
                 html.Contains("<dt>Recorded modules</dt><dd>4</dd>") &&
