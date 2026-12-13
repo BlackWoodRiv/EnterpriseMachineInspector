@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| SW-08-APPX-BUDGET-EVIDENCE-01 | Jarvis | 2026-12-13 | ApprovedAppxPackageCollector.cs, WindowsSoftwareTests.cs and DashboardSoftwareScope.cs; Module 08 timeout outcome only, with overlap risk on the existing software report. | Other collectors and approval fixtures remain independent. |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| RPT-08-OPTIONAL-SOURCE-GRID-01 | Implemented (CI pending) | Present distinct AppX/MSIX, optional Windows feature and approved portable marker coverage and count units in HTML. | Offline synthetic fixture checks valid zero, partial and expired evidence. Git diff --check and six Python tests passed; .NET pending in standard CI. Does not broaden collection or close 08.7 native acceptance. |
+| SW-08-APPX-BUDGET-EVIDENCE-01 | Implemented (CI pending) | Reject AppX scalar and breakdown evidence received at or after the 15-second attempt budget even if the cancellation callback has not fired. Show timeout separately in HTML. | Fake clock covers valid zero just before the boundary and no counts at the boundary, with independent registry denial retained. Python 6/6 and diff check passed; .NET pending in standard CI. Does not extend native scope or close 08.7. |
+| RPT-08-OPTIONAL-SOURCE-GRID-01 | Implemented (standard CI passed) | Present distinct AppX/MSIX, optional Windows feature and approved portable marker coverage and count units in HTML. | Offline synthetic fixture checks valid zero, partial and expired evidence. Git diff --check and six Python tests passed; .NET pending in standard CI. Does not broaden collection or close 08.7 native acceptance. |
 | LOG-16-NLOG-JSON-TARGET-SHAPE-01 | Implemented (standard CI passed) | Reject malformed target definitions in explicitly supplied NLog JSON instead of treating them as successful zero coverage. | Six portable cases distinguish malformed targets from a valid non-file target. Python lint/rubric suite 6/6 and git diff --check passed locally; no local .NET SDK, standard CI pending. No new file reads or native acceptance credit; 16.4 remains open. |
 | LOG-16-LOG4NET-LITERAL-TYPES-01 | Implemented (standard CI passed) | Recognize built-in log4net file appenders with the simple assembly qualifier and an explicit File parameter. | Synthetic cases reject conflicting parameters and leave converted values unresolved. No type loading or path access. Python 6/6 and whitespace passed; standard CI pending; 16.4 remains open. |
 | LOG-16-PREFIX-DATE-ROLLOVER-01 | Implemented (standard CI passed) | Recognize separated, calendar-valid date suffixes in the stem before .log or its allowed compressed extension as lexical rollover hints. | Synthetic tests cover leap dates, malformed dates, unseparated names, unexpected suffixes and excluded entries. No extra reads; Python 6/6 and whitespace passed; standard CI pending; 16.4 remains open. |

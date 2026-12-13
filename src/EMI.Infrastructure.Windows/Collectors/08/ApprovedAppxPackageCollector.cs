@@ -36,13 +36,14 @@ public sealed class ApprovedAppxPackageCollector : ICollector
         cancellationToken.ThrowIfCancellationRequested();
         // Acquire the separately approved sample before the independent software inventory.
         // Freeze its outcome before a slower baseline can consume the rest of the window.
+        long startedTimestamp = clock.GetTimestamp();
         var started = clock.GetUtcNow();
+        var ceiling = TimeSpan.FromSeconds(MaximumSeconds);
         var result = new Result("OutsideApprovalWindow");
         if (InScope(started))
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var remaining = TimeSpan.FromMinutes(2) - (started - startsAt);
-            var ceiling = TimeSpan.FromSeconds(MaximumSeconds);
             timeout.CancelAfter(remaining < ceiling ? remaining : ceiling);
             try
             {
@@ -59,6 +60,9 @@ public sealed class ApprovedAppxPackageCollector : ICollector
         }
         var ended = clock.GetUtcNow();
         if (ended < started || !InScope(ended)) result = new("OutsideApprovalWindow");
+        // A delayed cancellation callback does not validate evidence returned after the time budget.
+        else if (InScope(started) && (clock.GetElapsedTime(startedTimestamp) >= ceiling || ended - started >= ceiling))
+            result = new("TimedOut");
         var inventory = await baseline.CollectAsync(cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         if (inventory.Status == RunStatus.Cancelled) return inventory;

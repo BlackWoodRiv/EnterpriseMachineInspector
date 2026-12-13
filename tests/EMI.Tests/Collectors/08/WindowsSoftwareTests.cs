@@ -461,6 +461,27 @@ internal static class WindowsSoftwareTests
         var lateResult = await late.CollectAsync(default);
         check(lateResult.Observations.Any(o => o is { Field: "registeredPackageCount", Value: null, ValueStatus: "NotCollected" }),
             "AppX evidence captured at expiry is not retained.");
+        foreach (int seconds in new[] { ApprovedAppxPackageCollector.MaximumSeconds - 1, ApprovedAppxPackageCollector.MaximumSeconds })
+        {
+            fixtureClock.Utc = now;
+            var nearDeadline = new ApprovedAppxPackageCollector(deniedBaseline, now, fixtureClock, _ =>
+            {
+                fixtureClock.Utc = now.AddSeconds(seconds);
+                return Task.FromResult(new ApprovedAppxPackageCollector.Result("Observed", 0,
+                    new ApprovedAppxPackageCollector.ArchitectureCounts(0, 0, 0, 0, 0, 0),
+                    new ApprovedAppxPackageCollector.InboxFamilyCounts(0, 0, 0)));
+            });
+            var atDeadline = await nearDeadline.CollectAsync(default);
+            bool inside = seconds < ApprovedAppxPackageCollector.MaximumSeconds;
+            check(atDeadline.Observations.Any(o => o.Field == "packageCoverage" &&
+                    Equals(o.Value, inside ? "Observed" : "TimedOut")) &&
+                atDeadline.Observations.Any(o => o.Field == "registeredPackageCount" &&
+                    Equals(o.Value, inside ? (object)0 : null)) &&
+                atDeadline.Observations.Any(o => o.Field == "registeredX64PackageCount") == inside &&
+                atDeadline.Observations.Any(o => o.Field == "calculatorAppxRegistrationCount") == inside &&
+                atDeadline.ErrorCode == "RegistryAccessDenied",
+                "Only a timely AppX sample contributes counts, even when cancellation is delayed.");
+        }
     }
 
     private sealed class SoftwareProbe(Func<CancellationToken, Collection> collect) : EMI.Abstractions.ICollector

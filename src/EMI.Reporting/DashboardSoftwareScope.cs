@@ -98,6 +98,7 @@ public static partial class ReportWriter
                 "AccessDenied" => ("Access denied", null),
                 "Unsupported" => ("Not supported", null),
                 "Unavailable" => ("Source unavailable", null),
+                "TimedOut" => ("Timed out", null),
                 "OutsideApprovalWindow" or "OutsideCaptureWindow" => ("Outside approval window", null),
                 "Ambiguous" or "InvalidEvidence" => ("Invalid or conflicting evidence", null),
                 _ => ("Not recorded", null)
