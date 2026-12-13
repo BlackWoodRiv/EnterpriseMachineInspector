@@ -345,8 +345,20 @@ internal static class WindowsServiceTests
         check(enumeration.Observations.Any(r => r is { Entity: "services.approvedOrigin:1", Field: "standardEnumerationOutcome", Value: "AccessDenied" }) &&
             enumeration.Observations.Any(r => r is { Entity: "services.approvedOrigin:1", Field: "enumerationComparisonOutcome", Value: "Incomplete" }) &&
             enumeration.Observations.Any(r => r is { Entity: "services.approvedOrigin:2", Field: "enumerationComparisonOutcome", Value: "ElevatedVisibleOnly" }) &&
-            enumeration.Observations.Any(r => r is { Entity: "services.approvedOrigin:3", Field: "standardEnumerationOutcome", Value: "NotCollected" }),
+            enumeration.Observations.Any(r => r is { Entity: "services.approvedOrigin:3", Field: "standardEnumerationOutcome", Value: "NotSupplied" }),
             "The same anonymous slot retains independent per-scope observations and compares only complete pairs.");
+        var explicitOmission = await new ScopedServiceEvidenceCollector(enumerationScope, (_, _) =>
+            ValueTask.FromResult(enumerationInput with
+            {
+                Enumeration = [.. enumerationInput.Enumeration!,
+                    new(scope, snapshot, third, now, ServiceEnumerationScopes.Standard, ServiceEnumerationOutcome.NotCollected)]
+            }), clock).CollectAsync(default);
+        check(enumeration.Observations.Any(r => r is { Entity: "services.approvedEnumeration.Standard", Field: "unsuppliedMemberCount", Value: 1 }) &&
+            explicitOmission.Observations.Any(r => r is { Entity: "services.approvedEnumeration.Standard", Field: "unsuppliedMemberCount", Value: 0 }) &&
+            explicitOmission.Observations.Any(r => r is { Entity: "services.approvedEnumeration.Standard", Field: "explicitlyUncollectedMemberCount", Value: 1 }) &&
+            explicitOmission.Observations.Any(r => r is { Entity: "services.approvedOrigin:3", Field: "standardEnumerationOutcome", Value: "NotCollected" }) &&
+            explicitOmission.Observations.Any(r => r is { Entity: "services.approvedOrigin:3", Field: "enumerationComparisonOutcome", Value: "Incomplete" }),
+            "The supplied uncollected outcome and an omitted sample retain separate provenance without implying missing service visibility.");
         string slotJson = JsonSerializer.Serialize(enumeration.Observations, ReportWriter.Json);
         check(new[] { scope, snapshot, service, other, third }.All(id =>
                 !slotJson.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
@@ -361,6 +373,7 @@ internal static class WindowsServiceTests
             check(ReportValidator.LoadSnapshot(gridFolder).Validation.Valid &&
                 html.Contains("Approved service visibility and origin", StringComparison.Ordinal) &&
                 html.Contains("<th scope=\"row\">Selection 2</th><td>Other publisher declared</td><td>Not observed in sample</td><td>Observed</td><td>Observed under elevated access only</td>", StringComparison.Ordinal) &&
+                html.Contains("<td>No sample supplied</td><td>Observed</td><td>Incomplete evidence</td>", StringComparison.Ordinal) &&
                 html.Contains("Recorded observations", StringComparison.Ordinal) &&
                 new[] { scope, snapshot, service, other, third }.All(id =>
                     !html.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),

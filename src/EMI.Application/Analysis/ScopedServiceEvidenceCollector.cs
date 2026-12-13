@@ -116,7 +116,7 @@ public sealed class ScopedServiceEvidenceCollector(ApprovedSuppliedServiceScope?
         {
             if (!scope.EnumerationScopes.HasFlag(access)) continue;
             var counts = new Dictionary<ServiceEnumerationOutcome, int>();
-            int ambiguous = 0;
+            int ambiguous = 0, unsupplied = 0;
             for (int i = 0; i < orderedMembers.Count; i++)
             {
                 token.ThrowIfCancellationRequested();
@@ -133,6 +133,13 @@ public sealed class ScopedServiceEvidenceCollector(ApprovedSuppliedServiceScope?
                     }
                     outcome = claims.Keys.Single();
                 }
+                else
+                {
+                    unsupplied++;
+                    counts[ServiceEnumerationOutcome.NotCollected] = counts.GetValueOrDefault(ServiceEnumerationOutcome.NotCollected) + 1;
+                    AddSlot(i, field, "NotSupplied");
+                    continue;
+                }
                 counts[outcome] = counts.GetValueOrDefault(outcome) + 1;
                 AddSlot(i, field, outcome.ToString());
             }
@@ -144,6 +151,9 @@ public sealed class ScopedServiceEvidenceCollector(ApprovedSuppliedServiceScope?
                 summary, asOf.ToUniversalTime(), EvidenceType: "Inferred", Classification: DataClassification.Restricted));
             AddCount(entity, "approvedMemberCount", approvedMembers.Count);
             AddCount(entity, "ambiguousMemberCount", ambiguous);
+            AddCount(entity, "unsuppliedMemberCount", unsupplied);
+            AddCount(entity, "explicitlyUncollectedMemberCount",
+                counts.GetValueOrDefault(ServiceEnumerationOutcome.NotCollected) - unsupplied);
             foreach (var outcome in Enum.GetValues<ServiceEnumerationOutcome>())
                 AddCount(entity, outcome + "Count", counts.GetValueOrDefault(outcome));
         }

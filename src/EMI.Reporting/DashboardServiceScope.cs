@@ -57,6 +57,7 @@ public static partial class ReportWriter
         "AccessDenied" => "Access denied",
         "Unsupported" => "Unsupported",
         "NotCollected" => "Not collected",
+        "NotSupplied" => "No sample supplied",
         "Ambiguous" => "Conflicting evidence",
         "BothVisible" => "Observed under both",
         "NeitherObserved" => "Observed under neither",
