@@ -59,6 +59,7 @@ public static partial class ReportWriter
             "ExternalDeclaration" => "Not compared: external declaration",
             "LimitExceeded" => "Not compared: input limit reached",
             "UnsupportedFormat" => "Not compared: unsupported format",
+            "NoRecognizedFramework" => "Not compared: no supported logging framework section",
             _ => "Not recorded"
         };
         page.Append("<p class=\"eyeline\">Only approved direct directory entries are shown as counts. Literal matches refer to supplied configuration declarations, not running log sinks. Unobserved declarations do not establish that files are missing.</p>");

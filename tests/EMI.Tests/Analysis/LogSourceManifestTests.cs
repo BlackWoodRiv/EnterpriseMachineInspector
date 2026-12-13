@@ -135,6 +135,12 @@ internal static class LogSourceManifestTests
         check(unknown.Observations.Any(x => x is { Field: archive, Value: "ConfigurationNotEvaluated" }) &&
             unknown.Observations.Any(x => x is { Field: "configuredSourceCount", Value: 1 }),
             "Invalid configuration does not hide separately observed file metadata");
+        var unknownFramework = await Report(ApplicationLogSourceState.Declared, exact with { Coverage = "NoRecognizedFramework" });
+        check(unknownFramework.Status == RunStatus.Partial &&
+            unknownFramework.Observations.Any(o => o is { Field: "configurationCoverage", Value: "NoRecognizedFramework" }) &&
+            unknownFramework.Observations.Any(o => o is { Field: active, Value: "ConfigurationNotEvaluated" }) &&
+            !unknownFramework.Observations.Any(o => o.Field == "exactApprovedPathMatchCount"),
+            "Unsupported configuration evidence never reports a false zero for exact matches.");
     }
 
     private static async Task CheckExactMetadata(Action<bool, string> check, LogSourceApproval source, DateTimeOffset now)
@@ -393,6 +399,15 @@ internal static class LogSourceManifestTests
             "A case-folded duplicate key is rejected before resolving declarations");
         check(Read(LogConfigurationFormat.Json, """{"nlog":{"Includes":["not-read.config"]}}""").Coverage == "ExternalDeclaration",
             "Case-insensitive keys do not bypass the external configuration gate");
+        check(Read(LogConfigurationFormat.Json, """{"Logging":{"LogLevel":{"Default":"Information"}}}""")
+                is { Coverage: "NoRecognizedFramework", ExactPathMatches: 0 } &&
+            Read(LogConfigurationFormat.Xml, """<configuration><other/></configuration>""")
+                is { Coverage: "NoRecognizedFramework", ExactPathMatches: 0 } &&
+            Read(LogConfigurationFormat.Xml, """<nlog xmlns="https://example.invalid/synthetic"/>""")
+                is { Coverage: "NoRecognizedFramework", ExactPathMatches: 0 } &&
+            Read(LogConfigurationFormat.Xml, """<configuration><nlog/></configuration>""")
+                is { Coverage: "Evaluated", ExactPathMatches: 0 },
+            "An unrecognized input is not the same as a recognized framework with zero matching declarations.");
         string deepXml = string.Concat(Enumerable.Repeat("<a>", 40)) + string.Concat(Enumerable.Repeat("</a>", 40));
         check(Read(LogConfigurationFormat.Xml, deepXml).Coverage == "LimitExceeded",
             "XML depth is bounded before loading a document");

@@ -79,10 +79,13 @@ public static class ApprovedLogConfigurationEvidence
                     {
                         if (doc.RootElement.ValueKind != JsonValueKind.Object || !Unique(doc.RootElement))
                             return Empty("InvalidEvidence");
-                        if (TryGetKey(doc.RootElement, "Serilog", out var section) && section.ValueKind != JsonValueKind.Object ||
-                            TryGetKey(doc.RootElement, "NLog", out var nlogShape) && nlogShape.ValueKind != JsonValueKind.Object)
+                        bool hasSerilog = TryGetKey(doc.RootElement, "Serilog", out var section);
+                        bool hasNlog = TryGetKey(doc.RootElement, "NLog", out var nlogSection);
+                        if (!hasSerilog && !hasNlog) return Empty("NoRecognizedFramework");
+                        if ((hasSerilog && section.ValueKind != JsonValueKind.Object) ||
+                            (hasNlog && nlogSection.ValueKind != JsonValueKind.Object))
                             return Empty("InvalidEvidence");
-                        if (TryGetKey(doc.RootElement, "Serilog", out section))
+                        if (hasSerilog)
                         {
                             foreach (var (group, audit) in new[] { ("WriteTo", false), ("AuditTo", true) })
                             {
@@ -109,8 +112,7 @@ public static class ApprovedLogConfigurationEvidence
                                 }
                             }
                         }
-                        if (TryGetKey(doc.RootElement, "NLog", out var nlogSection) &&
-                            nlogSection.ValueKind == JsonValueKind.Object)
+                        if (hasNlog)
                         {
                             if (TryGetKey(nlogSection, "include", out _) ||
                                 TryGetKey(nlogSection, "includes", out _))
@@ -173,17 +175,20 @@ public static class ApprovedLogConfigurationEvidence
                         if (root is null) return Empty("InvalidEvidence");
                         XNamespace xsi = "http://www.w3.org/2001/XMLSchema-instance";
                         XElement[] sections = root.Name == "configuration" ? root.Elements().ToArray() : [root];
-                        var known = sections.Where(s => s.Name.LocalName is "nlog" or "log4net").ToArray();
+                        var known = sections.Where(section => section.Name == "log4net" ||
+                            section.Name.LocalName == "nlog" &&
+                            (section.Name.NamespaceName.Length == 0 || section.Name.NamespaceName == "http://www.nlog-project.org/schemas/NLog.xsd"))
+                            .ToArray();
+                        if (known.Length == 0) return Empty("NoRecognizedFramework");
                         if (known.GroupBy(s => s.Name.LocalName, StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1))
                             return Empty("InvalidEvidence");
                         if (known.Any(s => s.DescendantsAndSelf().Any(item =>
                             item.Name.LocalName.Equals("include", StringComparison.OrdinalIgnoreCase) ||
                             item.Attributes().Any(attr => attr.Name.LocalName.Equals("configSource", StringComparison.OrdinalIgnoreCase)))))
                             return Empty("ExternalDeclaration");
-                        foreach (var section in sections)
+                        foreach (var section in known)
                         {
-                            if (section.Name.LocalName == "nlog" &&
-                                (section.Name.NamespaceName.Length == 0 || section.Name.NamespaceName == "http://www.nlog-project.org/schemas/NLog.xsd"))
+                            if (section.Name.LocalName == "nlog")
                             {
                                 foreach (var target in section.Elements(section.Name.Namespace + "targets")
                                     .SelectMany(x => x.Elements(section.Name.Namespace + "target")))

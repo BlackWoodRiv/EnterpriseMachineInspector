@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| LOG-16-FRAMEWORK-COVERAGE-01 | Jarvis | 2026-12-13 10:30 | ApprovedLogConfigurationEvidence, log fixtures, log dashboard label | No source, filesystem or Module 19 changes |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| RPT-08-REGISTRY-SCOPE-GRID-01 | Implemented (CI pending) | Present machine and current-user uninstall registry views side-by-side in the Module 08 offline HTML report. Distinguish recorded zero from missing or contradictory observations. | No collector or schema changes. Portable dashboard regression added; Python and whitespace checks passed. |
+| LOG-16-FRAMEWORK-COVERAGE-01 | Implemented (CI pending) | Distinguish an inert supplied input with no recognized logging framework section from a recognized section with zero literal matches. | No extra I/O, source expansion or raw values. Added portable analyzer and report projection regressions; Python and whitespace checks passed. Criterion 16.4 remains open. |
+| RPT-08-REGISTRY-SCOPE-GRID-01 | Verified (three standard CI workflows) | Present machine and current-user uninstall registry views side-by-side in the Module 08 offline HTML report. Distinguish recorded zero from missing or contradictory observations. | No collector or schema changes. Portable dashboard regression added; Python and whitespace checks passed. |
 | SW-08-REGISTRY-SCOPE-COVERAGE-01 | Verified (three standard CI workflows) | Summarize registry view outcomes separately for machine and current-user scopes, distinguishing complete, incomplete, denied, failed and unopened views. | Existing per-view details and native source limits unchanged. Added portable fixtures; Python and whitespace checks passed. Criterion 08.7 native acceptance remains open. |
 | SW-08-APPX-INDEPENDENCE-01 | Verified (three standard CI workflows) | Use the original local current-user AppX window before baseline collection; retain accepted AppX counts independently of baseline denial. Bound the reader by both the original approval and its existing timeout. | No expansion of query or source permissions. Portable fake-clock fixtures added; Python and whitespace checks passed. Criterion 08.7 native acceptance remains open. |
 | SW-08-FEATURE-INDEPENDENCE-01 | Verified (ordinary push CI) | Use the original bounded optional-feature approval before registry collection and retain accepted feature evidence independently of registry denial. | No expansion of the Windows query or authorization. Fake-clock regression added; Python and whitespace checks passed. Criterion 08.7 native acceptance remains open. |
