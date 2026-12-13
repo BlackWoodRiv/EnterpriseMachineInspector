@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SW-08-BOUNDED-DISPLAY-METADATA-01 | Jarvis | 2026-12-13 02:30 | Installed-software fixed uninstall display fields and portable fixtures; overlap risk: WindowsSoftwareCollector and WindowsSoftwareTests | No active overlap; same allowlisted values and registry views, no native fixture dispatch |
 
 
 
