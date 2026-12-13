@@ -192,7 +192,35 @@ public static class ApprovedLogConfigurationEvidence
                             section.Name.LocalName == "nlog" &&
                             (section.Name.NamespaceName.Length == 0 || section.Name.NamespaceName == "http://www.nlog-project.org/schemas/NLog.xsd"))
                             .ToArray();
-                        if (known.Length == 0) return Empty("NoRecognizedFramework");
+                        // Recognize only literal Serilog appSettings declarations, not merged application settings.
+                        // https://github.com/serilog-archive/serilog-sinks-file#xml-appsettings-configuration
+                        const string serilogFile = "serilog:write-to:File";
+                        var appSettings = sections.Where(element => element.Name == "appSettings").ToArray();
+                        var serilogSettings = appSettings.SelectMany(element => element.Elements("add"))
+                            .Where(element => ((string?)element.Attribute("key"))?.StartsWith("serilog:", StringComparison.OrdinalIgnoreCase) == true)
+                            .ToArray();
+                        if (serilogSettings.Length > 0)
+                        {
+                            if (appSettings.Length != 1) return Empty("InvalidEvidence");
+                            if (appSettings[0].Attribute("file") is not null || appSettings[0].Attribute("configSource") is not null)
+                                return Empty("ExternalDeclaration");
+                            var settingsByKey = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+                            foreach (var setting in serilogSettings)
+                                if (!settingsByKey.TryAdd(setting.Attribute("key")!.Value, (string?)setting.Attribute("value")))
+                                    return Empty("InvalidEvidence");
+                            if (appSettings[0].Elements().Any(element => element.Name == "clear" || element.Name == "remove"))
+                                return Empty("InvalidEvidence");
+                            if (settingsByKey.Keys.Any(key => key.Equals(serilogFile, StringComparison.OrdinalIgnoreCase) ||
+                                 key.StartsWith(serilogFile + ".", StringComparison.OrdinalIgnoreCase)))
+                            {
+                                serilog++;
+                                if (Match(settingsByKey.GetValueOrDefault(serilogFile + ".path"))) serilogExact++;
+                                if (settingsByKey.GetValueOrDefault(serilogFile + ".rollingInterval") is "Year" or "Month" or "Day" or "Hour" or "Minute" ||
+                                    bool.TryParse(settingsByKey.GetValueOrDefault(serilogFile + ".rollOnFileSizeLimit"), out bool roll) && roll)
+                                    rolling++;
+                            }
+                        }
+                        if (known.Length == 0 && serilogSettings.Length == 0) return Empty("NoRecognizedFramework");
                         if (known.GroupBy(s => s.Name.LocalName, StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1))
                             return Empty("InvalidEvidence");
                         if (known.Any(s => s.DescendantsAndSelf().Any(item =>
@@ -218,7 +246,7 @@ public static class ApprovedLogConfigurationEvidence
                                         fileTarget = children[0];
                                     }
                                     if (type != "File") continue;
-                                    if (++nlog + log4net > MaximumDeclarations) return Empty("LimitExceeded");
+                                    if (++nlog + log4net + serilog > MaximumDeclarations) return Empty("LimitExceeded");
                                     if (asyncWrapper) nlogAsync++;
                                     if (Match((string?)fileTarget.Attribute("fileName"))) nlogExact++;
                                     if (fileTarget.Attribute("archiveFileName") is { } archive)
@@ -236,7 +264,7 @@ public static class ApprovedLogConfigurationEvidence
                                     if (string.IsNullOrWhiteSpace(type)) return Empty("InvalidEvidence");
                                     type = LiteralLog4NetType(type);
                                     if (type is not ("log4net.Appender.FileAppender" or "log4net.Appender.RollingFileAppender")) continue;
-                                    if (++log4net + nlog > MaximumDeclarations) return Empty("LimitExceeded");
+                                    if (++log4net + nlog + serilog > MaximumDeclarations) return Empty("LimitExceeded");
                                     var files = appender.Elements().Where(child => child.Name == "file" ||
                                         child.Name == "param" && string.Equals((string?)child.Attribute("name"), "File", StringComparison.OrdinalIgnoreCase))
                                         .Take(2).ToArray();

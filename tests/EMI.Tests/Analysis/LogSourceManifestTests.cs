@@ -367,6 +367,24 @@ internal static class LogSourceManifestTests
         check(Read(LogConfigurationFormat.Json, excessiveAsync) is { Coverage: "LimitExceeded", SerilogFileSinks: 0 },
             "Serilog Async children are subject to the same declaration cap as direct sinks.");
 
+        var serilogXml = Read(LogConfigurationFormat.Xml,
+            """<configuration><appSettings><add key="serilog:using:File" value="Serilog.Sinks.File"/><add key="Serilog:Write-To:File.Path" value="D:/EMI-Synthetic/synthetic.log"/><add key="serilog:write-to:File.rollingInterval" value="Day"/></appSettings><nlog><targets><target type="File" fileName="synthetic.log"/></targets></nlog></configuration>""");
+        check(serilogXml is { Coverage: "Evaluated", SerilogFileSinks: 1, SerilogExactMatches: 1, NLogFileTargets: 1,
+            RelativePathHints: 1, RollingDeclarations: 1 }, "Supplied Serilog XML settings retain independent literal file and rollover evidence.");
+        check(Read(LogConfigurationFormat.Xml,
+            """<appSettings><add key="serilog:write-to:File.path" value="%APPDATA%/synthetic.log"/></appSettings>""")
+            is { Coverage: "Evaluated", UnresolvedPathDeclarations: 1, ExactPathMatches: 0 },
+            "XML Serilog environment-dependent values are not expanded.");
+        check(Read(LogConfigurationFormat.Xml,
+            """<appSettings file="outside.config"><add key="serilog:write-to:File.path" value="synthetic.log"/></appSettings>""")
+            is { Coverage: "ExternalDeclaration", SerilogFileSinks: 0 } &&
+            Read(LogConfigurationFormat.Xml,
+            """<appSettings><add key="serilog:write-to:File.path" value="synthetic.log"/><remove key="serilog:write-to:File.path"/></appSettings>""")
+            is { Coverage: "InvalidEvidence", SerilogFileSinks: 0 } &&
+            Read(LogConfigurationFormat.Xml,
+            """<appSettings><add key="Serilog:write-to:File.path" value="first.log"/><add key="serilog:write-to:File.path" value="second.log"/></appSettings>""")
+            is { Coverage: "InvalidEvidence", SerilogFileSinks: 0 },
+            "External, merged or duplicate XML application settings do not produce Serilog path evidence.");
         var nlogJson = Read(LogConfigurationFormat.Json,
             """{"NLog":{"targets":{"file":{"type":"File","fileName":"D:/EMI-Synthetic/synthetic.log","archiveAboveSize":1024},"dynamic":{"type":"File","fileName":"%TEMP%/synthetic.log"},"console":{"type":"Console"}}}}""");
         check(nlogJson is { Coverage: "Evaluated", NLogFileTargets: 2, NLogExactMatches: 1,
