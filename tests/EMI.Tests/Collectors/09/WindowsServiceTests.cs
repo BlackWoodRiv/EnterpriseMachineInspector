@@ -34,6 +34,23 @@ internal static class WindowsServiceTests
         Observation Find(string name, string field) =>
             result.Observations.Single(item => item.Entity == name && item.Field == field);
 
+        var unelevated = await new WindowsServiceCollector(() => true, _ => new Snapshot([], time, false), () => false)
+            .CollectAsync(default);
+        var denied = await new WindowsServiceCollector(() => true, _ => throw new UnauthorizedAccessException(), () => true)
+            .CollectAsync(default);
+        var readFailure = await new WindowsServiceCollector(() => true, _ => throw new IOException(), () => null)
+            .CollectAsync(default);
+        bool Contains(Collection report, string field, object? value, string status = "Present") =>
+            report.Observations.Any(o => o.Field == field && Equals(o.Value, value) && o.ValueStatus == status);
+        check(Contains(unelevated, "enumerationTokenElevated", false) &&
+            Contains(unelevated, "enumerationOutcome", "Completed") &&
+            denied.Status == RunStatus.AccessDenied && Contains(denied, "enumerationTokenElevated", true) &&
+            Contains(denied, "enumerationOutcome", "AccessDenied") &&
+            denied.Observations.All(o => o.Field is "enumerationTokenElevated" or "enumerationOutcome") &&
+            readFailure.Status == RunStatus.Failed && Contains(readFailure, "enumerationTokenElevated", null, "Unresolved") &&
+            Contains(readFailure, "enumerationOutcome", "ReadError"),
+            "A token observation describes only the current read; an elevated token does not guarantee visibility, and unknown elevation is not false");
+
         var originResults = await new WindowsServiceCollector(() => true, _ => new Snapshot([
             new Entry("windows-like", "Looks like Windows", 4, 321, ServiceType: 0x20),
             new Entry("catalogued", "Catalogued fixture", 4, 321, Origin: new OriginEvidence(

@@ -32,15 +32,19 @@ public sealed partial class WindowsServiceCollector : ICollector
 
     private readonly Func<bool> isSupported;
     private readonly Func<CancellationToken, ServiceSnapshot> takeSnapshot;
+    private readonly Func<bool?>? readElevation;
 
-    public WindowsServiceCollector() : this(OperatingSystem.IsWindows, ReadLocalServices)
+    public WindowsServiceCollector() : this(OperatingSystem.IsWindows, ReadLocalServices,
+        WindowsExecutionContextCollector.ReadCurrentTokenElevation)
     {
     }
 
-    internal WindowsServiceCollector(Func<bool> isSupported, Func<CancellationToken, ServiceSnapshot> takeSnapshot)
+    internal WindowsServiceCollector(Func<bool> isSupported, Func<CancellationToken, ServiceSnapshot> takeSnapshot,
+        Func<bool?>? readElevation = null)
     {
         this.isSupported = isSupported;
         this.takeSnapshot = takeSnapshot;
+        this.readElevation = readElevation;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("09", "Windows services");
@@ -51,8 +55,30 @@ public sealed partial class WindowsServiceCollector : ICollector
         if (!isSupported())
             return Task.FromResult(new Collection(RunStatus.NotSupported, "Live collection requires Windows.", []));
 
-        var snapshot = takeSnapshot(cancellationToken);
-        var observations = new List<Observation>();
+        bool? elevated = readElevation?.Invoke();
+        cancellationToken.ThrowIfCancellationRequested();
+        ServiceSnapshot snapshot;
+        try
+        {
+            snapshot = takeSnapshot(cancellationToken);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            bool denied = ex is UnauthorizedAccessException;
+            var at = DateTimeOffset.UtcNow;
+            return Task.FromResult(new Collection(denied ? RunStatus.AccessDenied : RunStatus.Failed,
+                "No local SCM service list could be collected under the current token.",
+                [AccessContext(elevated, at), new("scm:coverage", "enumerationOutcome",
+                    denied ? "AccessDenied" : "ReadError", Source, at)],
+                denied ? "ServiceEnumerationAccessDenied" : "ServiceEnumerationReadError"));
+        }
+        var observations = new List<Observation>
+        {
+            AccessContext(elevated, snapshot.ObservedAtUtc),
+            new("scm:coverage", "enumerationOutcome", snapshot.Truncated ? "LimitReached" : "Completed",
+                Source, snapshot.ObservedAtUtc)
+        };
         var stateCounts = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var hostingCounts = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var hostingByPid = new Dictionary<uint, (int Shared, bool HasOtherOrUnknownType)>();
@@ -184,6 +210,10 @@ public sealed partial class WindowsServiceCollector : ICollector
         return Task.FromResult(new Collection(RunStatus.Partial, coverage, observations,
             snapshot.Truncated ? "ServiceEnumerationLimit" : snapshot.ConfigLimited ? "ServiceConfigurationLimit" : null));
     }
+
+    private static Observation AccessContext(bool? elevated, DateTimeOffset at) =>
+        new("scm:coverage", "enumerationTokenElevated", elevated, "Local token: GetTokenInformation(TokenElevation)", at,
+            ValueStatus: elevated.HasValue ? "Present" : "Unresolved");
 
     internal static string? DescribeState(uint state) => state switch
     {

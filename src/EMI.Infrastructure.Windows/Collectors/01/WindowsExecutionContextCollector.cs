@@ -149,6 +149,23 @@ public sealed partial class WindowsExecutionContextCollector : ICollector
         return true;
     }
 
+    // A scalar for other read-only collectors. It neither requests elevation nor inspects a linked token.
+    internal static bool? ReadCurrentTokenElevation()
+    {
+        if (!OperatingSystem.IsWindows())
+            return null;
+
+        try
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            return ReadTokenInteger(identity.AccessToken, TokenElevation) is int elevation ? elevation != 0 : null;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+    }
+
     private static ContextSnapshot? ReadContext()
     {
         if (!OperatingSystem.IsWindows())
