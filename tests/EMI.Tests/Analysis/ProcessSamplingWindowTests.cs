@@ -31,6 +31,7 @@ internal static class ProcessSamplingWindowTests
         CheckSamplerAsync(before, after, check).GetAwaiter().GetResult();
         CheckProcessCounterDeltas(a, b, check);
         CheckTrafficProjection(a, b, check);
+        CheckScopedTrafficAsync(a, b, check).GetAwaiter().GetResult();
     }
 
     private static void CheckTrafficProjection(Guid a, Guid foreign, Action<bool, string> check)
@@ -62,6 +63,57 @@ internal static class ProcessSamplingWindowTests
                 ProcessTrafficWindow.MaximumEvents + 1).ToArray(), true, 0) is
             { Coverage: ProcessTrafficCoverage.LimitExceeded, ObservedSentBytes: null },
             "Duplicate approvals and oversized inputs cannot create traffic claims.");
+    }
+
+    private static async Task CheckScopedTrafficAsync(Guid instance, Guid foreign, Action<bool, string> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 13, 0, 0, 0, TimeSpan.Zero);
+        var clock = new TrafficClock(now);
+        var approval = new ApprovedProcessTrafficScope(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            instance, now.AddMinutes(-1), now.AddMinutes(1));
+        var sample = new SuppliedProcessTrafficWindow(approval.Scope, approval.Snapshot, approval.Timebase,
+            now.AddSeconds(-2), now, 0, 2 * TimeSpan.TicksPerSecond, false, 1,
+            [new(instance, 0, ProcessTrafficDirection.Send, 20),
+             new(foreign, 1, ProcessTrafficDirection.Receive, 100)]);
+        var rows = await Collect(sample);
+        check(rows.Status == EMI.Domain.RunStatus.Partial &&
+            rows.Observations.Any(o => o is { Field: "observedSentBytes", Value: 20L, ValueStatus: "Partial" }) &&
+            rows.Observations.Any(o => o is { Field: "observedReceivedBytes", Value: null, ValueStatus: "Unresolved" }) &&
+            rows.Observations.Any(o => o is { Field: "rejectedTrafficEventCount", Value: 1 }),
+            "The supplied collector marks observed subtotals partial and does not invent the opposite direction.");
+        string serialized = System.Text.Json.JsonSerializer.Serialize(rows);
+        check(new[] { instance, foreign, approval.Scope, approval.Snapshot, approval.Timebase }.All(id =>
+            !serialized.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+            "No opaque keys or approval identifiers appear in the report.");
+        check((await Collect(sample with { Timebase = foreign })).Observations is [{ Value: "ScopeMismatch" }] &&
+            (await Collect(sample with { EndedAt = now.AddTicks(1) })).Observations is [{ Value: "OutsideCaptureWindow" }] &&
+            (await Collect(sample with { EndTicks = 1 })).Observations is [{ Value: "CaptureTimeMismatch" }],
+            "Foreign, future and mismatched clocks cannot produce traffic observations.");
+        int calls = 0;
+        var denied = await new ScopedProcessTrafficCollector(approval with { ExpiresAt = now }, (_, _) =>
+        {
+            calls++;
+            return ValueTask.FromResult<SuppliedProcessTrafficWindow?>(sample);
+        }, clock).CollectAsync(default);
+        var late = await new ScopedProcessTrafficCollector(approval, (_, _) =>
+        {
+            calls++;
+            clock.Utc = approval.ExpiresAt;
+            return ValueTask.FromResult<SuppliedProcessTrafficWindow?>(sample);
+        }, clock).CollectAsync(default);
+        check(denied is { ErrorCode: "ProcessTrafficScopeNotApproved", Observations.Count: 0 } &&
+            late is { ErrorCode: "ProcessTrafficWindowClosed", Observations.Count: 0 } && calls == 1,
+            "An absent approval prevents provider invocation and late supplied evidence is not published.");
+
+        Task<EMI.Domain.Collection> Collect(SuppliedProcessTrafficWindow item) =>
+            new ScopedProcessTrafficCollector(approval, (_, _) =>
+                ValueTask.FromResult<SuppliedProcessTrafficWindow?>(item), clock).CollectAsync(default);
+    }
+
+    private sealed class TrafficClock(DateTimeOffset utc) : TimeProvider
+    {
+        public DateTimeOffset Utc { get; set; } = utc;
+        public override DateTimeOffset GetUtcNow() => Utc;
     }
 
     private static void CheckProcessCounterDeltas(Guid instance, Guid replacement, Action<bool, string> check)
