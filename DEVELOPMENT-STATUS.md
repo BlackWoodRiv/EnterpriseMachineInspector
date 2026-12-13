@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| LOG-16-LOG4NET-LITERAL-TYPES-01 | Jarvis | 2026-12-13 16:30 | ApprovedLogConfigurationEvidence.cs and LogSourceManifestTests.cs; no active overlap. | Analyze inert supplied XML; no assembly loading, references, or path access. |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| LOG-16-PREFIX-DATE-ROLLOVER-01 | Implemented (CI pending) | Recognize separated, calendar-valid date suffixes in the stem before .log or its allowed compressed extension as lexical rollover hints. | Synthetic tests cover leap dates, malformed dates, unseparated names, unexpected suffixes and excluded entries. No extra reads; Python 6/6 and whitespace passed; standard CI pending; 16.4 remains open. |
+| LOG-16-LOG4NET-LITERAL-TYPES-01 | Implemented (CI pending) | Recognize built-in log4net file appenders with the simple assembly qualifier and an explicit File parameter. | Synthetic cases reject conflicting parameters and leave converted values unresolved. No type loading or path access. Python 6/6 and whitespace passed; standard CI pending; 16.4 remains open. |
+| LOG-16-PREFIX-DATE-ROLLOVER-01 | Implemented (standard CI passed) | Recognize separated, calendar-valid date suffixes in the stem before .log or its allowed compressed extension as lexical rollover hints. | Synthetic tests cover leap dates, malformed dates, unseparated names, unexpected suffixes and excluded entries. No extra reads; Python 6/6 and whitespace passed; standard CI pending; 16.4 remains open. |
 | SW-08-FEATURE-INTERRUPTED-SAMPLE-01 | Implemented (standard CI passed) | Retain accepted optional-feature samples when enumeration is interrupted, distinguish the reason from initial provider failure, and never infer absence from a prefix. | Synthetic fixtures cover a successful row followed by denial or I/O failure; ordinary grants and native calls unchanged. Python 6/6 and whitespace passed; standard CI pending; 08.7 remains open. |
 | SW-08-FEATURE-CAP-EVIDENCE-01 | Implemented (standard CI passed) | Retain accepted optional-feature totals and observed known states as partial when the existing enumeration ceiling is exceeded. | Exact versus overflow, lookahead exclusion and unknown unobserved states have portable fixtures. Python 6/6 and whitespace passed; standard CI pending; 08.7 native acceptance remains open. |
 | RPT-16-EXACT-SOURCE-COVERAGE-01 | Implemented (standard CI passed) | Present exact approved log-source coverage as a separate searchable HTML grid, including unavailable metadata and unobserved, denied or expired scopes. | Synthetic tests distinguish known zero from missing or duplicate evidence. Python 6/6 and whitespace passed; standard CI pending; 16.4 remains open. |

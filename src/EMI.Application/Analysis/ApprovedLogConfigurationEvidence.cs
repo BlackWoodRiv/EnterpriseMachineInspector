@@ -221,11 +221,16 @@ public static class ApprovedLogConfigurationEvidence
                                 {
                                     string? type = (string?)appender.Attribute("type");
                                     if (string.IsNullOrWhiteSpace(type)) return Empty("InvalidEvidence");
+                                    type = LiteralLog4NetType(type);
                                     if (type is not ("log4net.Appender.FileAppender" or "log4net.Appender.RollingFileAppender")) continue;
                                     if (++log4net + nlog > MaximumDeclarations) return Empty("LimitExceeded");
-                                    var files = appender.Elements("file").Take(2).ToArray();
+                                    var files = appender.Elements().Where(child => child.Name == "file" ||
+                                        child.Name == "param" && string.Equals((string?)child.Attribute("name"), "File", StringComparison.OrdinalIgnoreCase))
+                                        .Take(2).ToArray();
                                     if (files.Length > 1) return Empty("InvalidEvidence");
-                                    if (Match(files.Length == 1 ? (string?)files[0].Attribute("value") : null)) log4netExact++;
+                                    string? filePath = files is [{ HasElements: false } value] && value.Attribute("type") is null
+                                        ? (string?)value.Attribute("value") : null;
+                                    if (Match(filePath)) log4netExact++;
                                     if (type == "log4net.Appender.RollingFileAppender") rolling++;
                                 }
                             }
@@ -283,6 +288,16 @@ public static class ApprovedLogConfigurationEvidence
                 return PathMatch.Unresolved;
             return classifyLiteral(path.Replace('/', '\\'));
         }
+    }
+
+    private static string? LiteralLog4NetType(string type)
+    {
+        // Match a plain name or the simple built-in assembly suffix. Never resolve a type or load an assembly.
+        // https://logging.apache.org/log4net/manual/configuration.html
+        int comma = type.IndexOf(',');
+        if (comma < 0) return type.Trim();
+        return type.AsSpan(comma + 1).Trim().Equals("log4net", StringComparison.OrdinalIgnoreCase)
+            ? type[..comma].Trim() : null;
     }
 
     private static bool TryReadTargetType(XElement target, XNamespace xsi, out string? type)

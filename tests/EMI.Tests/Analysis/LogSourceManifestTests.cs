@@ -461,6 +461,16 @@ internal static class LogSourceManifestTests
             Read(LogConfigurationFormat.Xml, """<configuration><nlog/></configuration>""")
                 is { Coverage: "Evaluated", ExactPathMatches: 0 },
             "An unrecognized input is not the same as a recognized framework with zero matching declarations.");
+        var qualifiedAppender = Read(LogConfigurationFormat.Xml,
+            """<log4net><appender type="log4net.Appender.RollingFileAppender, log4net"><param name="File" value="D:/EMI-Synthetic/synthetic.log"/></appender><appender type="log4net.Appender.FileAppender, OtherAssembly"><file value="D:/EMI-Synthetic/synthetic.log"/></appender></log4net>""");
+        check(qualifiedAppender is { Coverage: "Evaluated", Log4NetFileAppenders: 1, Log4NetExactMatches: 1, RollingDeclarations: 1 } &&
+            Read(LogConfigurationFormat.Xml,
+                """<log4net><appender type="log4net.Appender.FileAppender"><file value="synthetic.log"/><param name="File" value="other.log"/></appender></log4net>""")
+                is { Coverage: "InvalidEvidence", Log4NetExactMatches: 0 } &&
+            Read(LogConfigurationFormat.Xml,
+                """<log4net><appender type="log4net.Appender.FileAppender"><file type="log4net.Util.PatternString" value="D:/EMI-Synthetic/synthetic.log"/></appender></log4net>""")
+                is { Coverage: "Evaluated", Log4NetFileAppenders: 1, Log4NetExactMatches: 0, UnresolvedPathDeclarations: 1 },
+            "Simple built-in assembly qualifiers and File parameters retain literal evidence, but custom assemblies, converters and conflicting declarations are not resolved.");
         string deepXml = string.Concat(Enumerable.Repeat("<a>", 40)) + string.Concat(Enumerable.Repeat("</a>", 40));
         check(Read(LogConfigurationFormat.Xml, deepXml).Coverage == "LimitExceeded",
             "XML depth is bounded before loading a document");
