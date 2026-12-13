@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| LOG-16-SERILOG-ASYNC-FILE-01 | Jarvis | 2026-12-13 | ApprovedLogConfigurationEvidence.cs and LogSourceManifestTests.cs; Module 16 inert Serilog WriteTo.Async JSON and its portable tests. | Other framework adapters and native collectors remain independent. |
 
 
 
