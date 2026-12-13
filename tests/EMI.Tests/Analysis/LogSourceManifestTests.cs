@@ -283,6 +283,21 @@ internal static class LogSourceManifestTests
             """<nlog><targets><target type="AsyncWrapper"><target type="File"/><target type="File"/></target></targets></nlog>""")
             is { Coverage: "InvalidEvidence", NLogFileTargets: 0 },
             "Ambiguous multiple wrapper children cannot produce false file evidence");
+        var appsettings = Read(LogConfigurationFormat.Json, """
+            {
+              // Comments are accepted by the .NET JSON configuration provider.
+              "serilog": {"writeto": [{"name": "File", "args": {"PATH": "D:/EMI-Synthetic/synthetic.log",},},],},
+              "nlog": {"Targets": {"file": {"Type": "File", "FILENAME": "synthetic.log",},},},
+            }
+            """);
+        check(appsettings is { Coverage: "Evaluated", SerilogExactMatches: 1, NLogFileTargets: 1, RelativePathHints: 1 },
+            "Case-insensitive keys, comments and trailing commas are accepted without changing evidence paths");
+        check(Read(LogConfigurationFormat.Json,
+            """{"serilog":{"writeto":[{"name":"File","args":{"path":"synthetic.log","PATH":"other.log"}}]}}""")
+            is { Coverage: "InvalidEvidence", SerilogFileSinks: 0 },
+            "A case-folded duplicate key is rejected before resolving declarations");
+        check(Read(LogConfigurationFormat.Json, """{"nlog":{"Includes":["not-read.config"]}}""").Coverage == "ExternalDeclaration",
+            "Case-insensitive keys do not bypass the external configuration gate");
         string deepXml = string.Concat(Enumerable.Repeat("<a>", 40)) + string.Concat(Enumerable.Repeat("</a>", 40));
         check(Read(LogConfigurationFormat.Xml, deepXml).Coverage == "LimitExceeded",
             "XML depth is bounded before loading a document");

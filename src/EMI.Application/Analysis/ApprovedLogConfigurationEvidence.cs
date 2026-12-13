@@ -43,18 +43,18 @@ public static class ApprovedLogConfigurationEvidence
             {
                 case LogConfigurationFormat.Json:
                     if (bytes.Span.StartsWith(new byte[] { 0xef, 0xbb, 0xbf })) bytes = bytes[3..];
-                    using (var doc = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 32 }))
+                    using (var doc = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 32, CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }))
                     {
                         if (doc.RootElement.ValueKind != JsonValueKind.Object || !Unique(doc.RootElement))
                             return Empty("InvalidEvidence");
-                        if (doc.RootElement.TryGetProperty("Serilog", out var section) && section.ValueKind != JsonValueKind.Object ||
-                            doc.RootElement.TryGetProperty("NLog", out var nlogShape) && nlogShape.ValueKind != JsonValueKind.Object)
+                        if (TryGetKey(doc.RootElement, "Serilog", out var section) && section.ValueKind != JsonValueKind.Object ||
+                            TryGetKey(doc.RootElement, "NLog", out var nlogShape) && nlogShape.ValueKind != JsonValueKind.Object)
                             return Empty("InvalidEvidence");
-                        if (doc.RootElement.TryGetProperty("Serilog", out section))
+                        if (TryGetKey(doc.RootElement, "Serilog", out section))
                         {
                             foreach (var (group, audit) in new[] { ("WriteTo", false), ("AuditTo", true) })
                             {
-                                if (!section.TryGetProperty(group, out var sinks)) continue;
+                                if (!TryGetKey(section, group, out var sinks)) continue;
                                 if (sinks.ValueKind is not (JsonValueKind.Array or JsonValueKind.Object))
                                     return Empty("InvalidEvidence");
                                 IEnumerable<JsonElement> entries = sinks.ValueKind == JsonValueKind.Array
@@ -65,25 +65,25 @@ public static class ApprovedLogConfigurationEvidence
                                     if (sink.ValueKind != JsonValueKind.Object || Text(sink, "Name") != "File") continue;
                                     if (audit) serilogAudit++; else serilog++;
                                     if (serilog + serilogAudit > MaximumDeclarations) return Empty("LimitExceeded");
-                                    if (!sink.TryGetProperty("Args", out var args) || args.ValueKind != JsonValueKind.Object)
+                                    if (!TryGetKey(sink, "Args", out var args) || args.ValueKind != JsonValueKind.Object)
                                     { unresolved++; continue; }
                                     if (Match(Text(args, "path")))
                                     {
                                         if (audit) serilogAuditExact++; else serilogExact++;
                                     }
                                     if (!audit && (Text(args, "rollingInterval") is "Year" or "Month" or "Day" or "Hour" or "Minute" ||
-                                        args.TryGetProperty("rollOnFileSizeLimit", out var roll) && roll.ValueKind == JsonValueKind.True))
+                                        TryGetKey(args, "rollOnFileSizeLimit", out var roll) && roll.ValueKind == JsonValueKind.True))
                                         rolling++;
                                 }
                             }
                         }
-                        if (doc.RootElement.TryGetProperty("NLog", out var nlogSection) &&
+                        if (TryGetKey(doc.RootElement, "NLog", out var nlogSection) &&
                             nlogSection.ValueKind == JsonValueKind.Object)
                         {
-                            if (nlogSection.TryGetProperty("include", out _) ||
-                                nlogSection.TryGetProperty("includes", out _))
+                            if (TryGetKey(nlogSection, "include", out _) ||
+                                TryGetKey(nlogSection, "includes", out _))
                                 return Empty("ExternalDeclaration");
-                            if (nlogSection.TryGetProperty("targets", out var targets))
+                            if (TryGetKey(nlogSection, "targets", out var targets))
                             {
                                 if (targets.ValueKind != JsonValueKind.Object) return Empty("InvalidEvidence");
                                 foreach (var target in targets.EnumerateObject())
@@ -92,10 +92,10 @@ public static class ApprovedLogConfigurationEvidence
                                     if (item.ValueKind != JsonValueKind.Object || Text(item, "type") != "File") continue;
                                     if (++nlog + serilog + serilogAudit > MaximumDeclarations) return Empty("LimitExceeded");
                                     if (Match(Text(item, "fileName"))) nlogExact++;
-                                    if (item.TryGetProperty("archiveFileName", out var archive))
+                                    if (TryGetKey(item, "archiveFileName", out var archive))
                                         MatchArchive(archive.ValueKind == JsonValueKind.String ? archive.GetString() : null);
                                     if (IsRollingInterval(Text(item, "archiveEvery")) ||
-                                        (item.TryGetProperty("archiveAboveSize", out var size) &&
+                                        (TryGetKey(item, "archiveAboveSize", out var size) &&
                                          (size.ValueKind == JsonValueKind.Number && size.TryGetInt64(out long amount) && amount > 0 ||
                                           size.ValueKind == JsonValueKind.String && Positive(size.GetString()))))
                                         rolling++;
@@ -250,7 +250,21 @@ public static class ApprovedLogConfigurationEvidence
     private static LogConfigurationEvidence Empty(string coverage) => new(coverage, 0, 0, 0, 0, 0, 0);
 
     private static string? Text(JsonElement obj, string name) =>
-        obj.TryGetProperty(name, out var item) && item.ValueKind == JsonValueKind.String ? item.GetString() : null;
+        TryGetKey(obj, name, out var item) && item.ValueKind == JsonValueKind.String ? item.GetString() : null;
+
+    // Uniqueness is checked case-insensitively before lookup. Only configuration keys, not path or type values, are folded.
+    private static bool TryGetKey(JsonElement obj, string name, out JsonElement value)
+    {
+        if (obj.TryGetProperty(name, out value)) return true;
+        foreach (var item in obj.EnumerateObject())
+        {
+            if (!string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)) continue;
+            value = item.Value;
+            return true;
+        }
+        value = default;
+        return false;
+    }
 
     private static bool Unique(JsonElement item)
     {
