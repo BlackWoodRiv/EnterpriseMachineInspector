@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SVC-09-PER-SELECTION-VISIBILITY-01 | Jarvis | 2026-12-13 04:30 | Extend approved service report slots with supplied access-scope visibility; overlap risk: ScopedServiceEvidenceCollector, ApprovedServiceOriginReport and WindowsServiceTests | No active overlap; no native access or changes to approval scopes |
 
 
 
