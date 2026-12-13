@@ -1,0 +1,1245 @@
+﻿using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace ConfigScanner
+{
+    public enum Severity { Info = 0, Low = 1, Medium = 2, High = 3, Critical = 4 }
+
+    public class Finding
+    {
+        public string FilePath;
+        public string Category;
+        public Severity Severity;
+        public int LineNumber;
+        public string MatchedText;
+        public string Description;
+        public int Occurrences = 1;
+        public string Source = "TEXT";
+        public string Key => FilePath + "|" + Category + "|" + MatchedText;
+    }
+
+    public class PeAggregate
+    {
+        public string CompanyName, ProductName, FileVersion, ProductVersion, DotNetVersion;
+        public int Count;
+        public List<string> SamplePaths = new List<string>();
+    }
+
+    class PatternDef
+    {
+        public string Name; public Regex Rx; public Severity Sev; public string Desc;
+        public string Group; public bool Luhn; public bool Entropy; public bool MultiLine;
+    }
+
+    // ============================================================
+    //  LiveSink — thread-safe real-time writer
+    // ============================================================
+    class LiveSink : IDisposable
+    {
+        private readonly StreamWriter _sw;
+        private readonly object _lock = new object();
+        private bool _disposed;
+        public int Count { get; private set; }
+
+        public LiveSink(string path)
+        {
+            _sw = new StreamWriter(path, false, Encoding.UTF8) { AutoFlush = true };
+            _sw.WriteLine("# Live Findings Stream (v3.0)");
+            _sw.WriteLine($"# Started : {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            _sw.WriteLine($"# Machine : {Environment.MachineName}");
+            _sw.WriteLine("# Format  : HH:mm:ss.fff | SEVERITY | CATEGORY | SOURCE | FILE:LINE | MATCH");
+            _sw.WriteLine(new string('=', 130));
+        }
+
+        public void Write(Finding f)
+        {
+            lock (_lock)
+            {
+                if (_disposed) return;
+                try
+                {
+                    Count++;
+                    _sw.WriteLine($"{DateTime.Now:HH:mm:ss.fff} | {f.Severity.ToString().ToUpper(),-8} | {f.Category,-18} | {f.Source,-10} | {f.FilePath}:{f.LineNumber} | {f.MatchedText}");
+                }
+                catch (ObjectDisposedException) { }
+            }
+        }
+
+        public void Dispose()
+        {
+            lock (_lock)
+            {
+                if (_disposed) return;
+                _disposed = true;
+                try { _sw.WriteLine(new string('=', 130)); _sw.WriteLine($"# END - Total: {Count} at {DateTime.Now:yyyy-MM-dd HH:mm:ss}"); } catch { }
+                _sw.Dispose();
+            }
+        }
+    }
+
+    // ============================================================
+    //  ProgressUI — thread-safe live progress bar
+    // ============================================================
+    class ProgressUI
+    {
+        private volatile int _current;
+        private int _total;
+        private string _phase = "Init";
+        private DateTime _phaseStart = DateTime.Now;
+        private DateTime _lastDraw = DateTime.MinValue;
+        private readonly object _drawLock = new object();
+        private int _lastLen;
+        private volatile bool _cancel;
+
+        public bool CancelRequested => _cancel;
+
+        public void StartPhase(string name, int total)
+        {
+            lock (_drawLock)
+            {
+                if (_lastLen > 0) { Console.WriteLine(); _lastLen = 0; }
+            }
+            _phase = name; _total = total; _current = 0;
+            _phaseStart = DateTime.Now; _lastDraw = DateTime.MinValue;
+        }
+
+        public void SetProgress(int current)
+        {
+            _current = current;
+            CheckKey();
+            if ((DateTime.Now - _lastDraw).TotalMilliseconds < 150 && current < _total) return;
+            Draw();
+        }
+
+        public void Complete()
+        {
+            _current = _total;
+            Draw();
+            lock (_drawLock) { if (_lastLen > 0) { Console.WriteLine(); _lastLen = 0; } }
+        }
+
+        private void CheckKey()
+        {
+            try { if (Console.KeyAvailable) { var k = Console.ReadKey(true); if (k.Key == ConsoleKey.Escape) _cancel = true; } }
+            catch { }
+        }
+
+        private void Draw()
+        {
+            lock (_drawLock)
+            {
+                _lastDraw = DateTime.Now;
+                try { if (Console.IsOutputRedirected) return; } catch { return; }
+
+                int current = _current, total = _total;
+                double secs = (DateTime.Now - _phaseStart).TotalSeconds;
+                double rate = secs > 0.01 ? current / secs : 0;
+                double eta = rate > 0 && total > current ? (total - current) / rate : 0;
+                double pct = total > 0 ? Math.Min(1.0, (double)current / total) : 1.0;
+
+                int barW = 20, fill = (int)(pct * barW);
+                string bar = "[" + new string('█', fill) + new string('░', barW - fill) + "]";
+
+                long c = Interlocked.Read(ref Program.SeverityCounts[(int)Severity.Critical]);
+                long h = Interlocked.Read(ref Program.SeverityCounts[(int)Severity.High]);
+                long m = Interlocked.Read(ref Program.SeverityCounts[(int)Severity.Medium]);
+                long l = Interlocked.Read(ref Program.SeverityCounts[(int)Severity.Low]);
+                long i = Interlocked.Read(ref Program.SeverityCounts[(int)Severity.Info]);
+                long totalFound = c + h + m + l + i;
+
+                string line = $"{_phase,-10} {bar} {pct * 100,5:0.0}% {current,7}/{total,-7} found:{totalFound,5} (C:{c} H:{h} M:{m} L:{l} I:{i}) {rate,6:0.0} f/s ETA {TimeSpan.FromSeconds(eta):hh\\:mm\\:ss}";
+
+                int maxW = 120;
+                try { maxW = Math.Max(60, Console.WindowWidth - 1); } catch { }
+                if (line.Length > maxW) line = line.Substring(0, maxW);
+
+                int padTo = Math.Max(line.Length, _lastLen);
+                if (padTo > maxW) padTo = maxW;
+                string padded = line.PadRight(padTo);
+                if (padded.Length > maxW) padded = padded.Substring(0, maxW);
+
+                Console.Write("\r" + padded);
+                _lastLen = padded.Length;
+            }
+        }
+    }
+
+    // ============================================================
+    //  Program
+    // ============================================================
+    class Program
+    {
+        // ---- shared state (thread-safe) ----
+        static readonly ConcurrentDictionary<string, Finding> Findings = new ConcurrentDictionary<string, Finding>();
+        static readonly ConcurrentDictionary<string, PeAggregate> PeAgg = new ConcurrentDictionary<string, PeAggregate>();
+        internal static readonly long[] SeverityCounts = new long[5];
+        internal static LiveSink Live;
+        static readonly List<PatternDef> Patterns = BuildPatterns();
+
+        static readonly HashSet<string> TextExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ".txt",".json",".config",".ini",".xml",".yaml",".yml",".conf",".env",".log",
+            ".cfg",".properties",".toml",".csv",".md",".sql",".cs",".js",".ts",".py",
+            ".php",".html",".htm",".ps1",".bat",".cmd",".sh",".asp",".aspx",".jsp",
+            ".rb",".go",".java",".kt",".swift",".vue",".jsx",".tsx",".cnf",".htaccess",
+            ".reg",".inf",".manifest",".plist",".gradle",".sbt",".csproj",".vbproj",
+            ".fsproj",".props",".targets",".sln",".dockerfile",".tf",".tfvars"
+        };
+
+        static readonly HashSet<string> BinExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        { ".dll",".exe",".sys",".ocx",".cpl",".scr",".drv",".node",".winmd",".pdb" };
+
+        static readonly HashSet<string> SkipDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "node_modules",".git",".vs","bin","obj","packages","$Recycle.Bin",
+            "System Volume Information","Recovery","Boot","WinSxS","DriverStore",
+            "System32","SysWOW64"
+        };
+
+        static readonly string[] SafeValues =
+        {
+            "null","none","n/a","na","empty","changeme","xxx","***","<hidden>",
+            "<redacted>","true","false","yes","no","0","1","-","example","sample",
+            "your-password","your_password","placeholder"
+        };
+
+        // ---- High-risk paths (relative to %USERPROFILE%) ----
+        static readonly string[] HighRiskUserPaths = {
+            @".ssh\id_rsa", @".ssh\id_ed25519", @".ssh\id_ecdsa", @".ssh\id_dsa",
+            @".ssh\config", @".ssh\known_hosts",
+            @".aws\credentials", @".aws\config",
+            @".azure\accessTokens.json", @".azure\azureProfile.json",
+            @".docker\config.json", @".npmrc", @".pypirc", @".netrc",
+            @".git-credentials", @".gitconfig",
+            @".kube\config",
+            @".terraform.d\credentials.tfrc.json", @".terraformrc",
+            @"AppData\Roaming\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt",
+            @"AppData\Roaming\Microsoft\Windows\PowerShell\PSReadLine\VisualStudio_history.txt",
+            @"AppData\Roaming\gcloud\application_default_credentials.json",
+            @"AppData\Roaming\gcloud\credentials.db",
+        };
+
+        // ============ MAIN ============
+        static void Main()
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            Console.ForegroundColor = ConsoleColor.Cyan;
+            Console.WriteLine("╔══════════════════════════════════════════════════════╗");
+            Console.WriteLine("║   Advanced Config & Secret Scanner  v3.0              ║");
+            Console.WriteLine("║   + Parallel + Multi-line + Windows Sources + 5 Out  ║");
+            Console.WriteLine("╚══════════════════════════════════════════════════════╝");
+            Console.ResetColor();
+
+            var drives = DriveInfo.GetDrives().Where(d => d.IsReady).ToList();
+            if (drives.Count == 0) { Console.WriteLine("No ready drive."); return; }
+
+            Console.WriteLine("\nAvailable drives:");
+            for (int i = 0; i < drives.Count; i++)
+                Console.WriteLine($"  [{i + 1}] {drives[i].Name} ({drives[i].DriveType}) - Free: {Fmt(drives[i].AvailableFreeSpace)} / {Fmt(drives[i].TotalSize)}");
+
+            int dIdx = ReadInt("\nSelect drive number: ", 1, drives.Count) - 1;
+            string root = drives[dIdx].RootDirectory.FullName;
+
+            Console.WriteLine($"\nContents of {root}:");
+            var items = new List<FileSystemInfo>();
+            try
+            {
+                var di = new DirectoryInfo(root);
+                foreach (var d in di.GetDirectories())
+                    if (!d.Attributes.HasFlag(FileAttributes.System)) items.Add(d);
+                foreach (var f in di.GetFiles()) items.Add(f);
+            }
+            catch (Exception ex) { Console.WriteLine("Error: " + ex.Message); return; }
+
+            for (int i = 0; i < items.Count; i++)
+                Console.WriteLine($"  [{i + 1,3}] {(items[i] is DirectoryInfo ? "[DIR] " : "[FILE]")} {items[i].Name}");
+
+            Console.Write("\nSelect items (1,3,5) or 'A' for ALL: ");
+            string sel = (Console.ReadLine() ?? "").Trim();
+            var selected = new List<FileSystemInfo>();
+            if (sel.Equals("A", StringComparison.OrdinalIgnoreCase)) selected.AddRange(items);
+            else foreach (var p in sel.Split(','))
+                if (int.TryParse(p.Trim(), out int n) && n >= 1 && n <= items.Count) selected.Add(items[n - 1]);
+            if (selected.Count == 0) { Console.WriteLine("Nothing selected."); return; }
+
+            Console.Write("\nOutput base path (e.g. C:\\report): ");
+            string outBase = (Console.ReadLine() ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(outBase))
+                outBase = Path.Combine(Environment.CurrentDirectory, "scan_report");
+            else
+                outBase = Path.Combine(
+                    Path.GetDirectoryName(Path.GetFullPath(outBase)) ?? Environment.CurrentDirectory,
+                    Path.GetFileNameWithoutExtension(outBase));
+
+            try
+            {
+                var dir = Path.GetDirectoryName(outBase);
+                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
+            }
+            catch { }
+
+            string txtPath = outBase + ".txt";
+            string csvPath = outBase + ".csv";
+            string jsonPath = outBase + ".json";
+            string htmlPath = outBase + ".html";
+            string sarifPath = outBase + ".sarif";
+            string livePath = outBase + ".live.txt";
+
+            Console.WriteLine($"\nOutputs will be written to: {outBase}.*");
+            Console.WriteLine("  (Press ESC during scan to abort)");
+
+            Console.WriteLine("\nScan mode:");
+            Console.WriteLine("  [1] Text files only (fast)");
+            Console.WriteLine("  [2] Text + PE version inventory (recommended)");
+            Console.WriteLine("  [3] Full: text + PE versions + binary strings");
+            int mode = ReadInt("Choose mode (1-3): ", 1, 3);
+
+            // ---- Collect files ----
+            var textFiles = new List<string>();
+            var binFiles = new List<string>();
+            foreach (var item in selected)
+            {
+                if (item is FileInfo fi)
+                {
+                    var ext = fi.Extension;
+                    if (TextExts.Contains(ext)) textFiles.Add(fi.FullName);
+                    else if (BinExts.Contains(ext)) binFiles.Add(fi.FullName);
+                }
+                else if (item is DirectoryInfo di)
+                {
+                    Console.WriteLine($"Enumerating: {di.FullName} ...");
+                    foreach (var f in SafeEnum(di.FullName))
+                    {
+                        var ext = Path.GetExtension(f);
+                        if (TextExts.Contains(ext)) textFiles.Add(f);
+                        else if (BinExts.Contains(ext)) binFiles.Add(f);
+                    }
+                }
+            }
+
+            Console.WriteLine($"\nText files: {textFiles.Count}, Binaries: {binFiles.Count}");
+            Console.WriteLine("Scanning...\n");
+
+            using var live = new LiveSink(livePath);
+            Program.Live = live;
+            var ui = new ProgressUI();
+            var sw = Stopwatch.StartNew();
+            bool cancelled = false;
+
+            try
+            {
+                // ======== PHASE 0: Environment Variables ========
+                ui.StartPhase("EnvVars", 1);
+                try { ScanEnvVars(); } catch (Exception ex) { Console.WriteLine("EnvVar err: " + ex.Message); }
+                ui.Complete();
+                if (ui.CancelRequested) throw new OperationCanceledException();
+
+                // ======== PHASE 1: IIS Configs ========
+                ui.StartPhase("IIS", 1);
+                try { ScanIIS(); } catch (Exception ex) { Console.WriteLine("IIS err: " + ex.Message); }
+                ui.Complete();
+                if (ui.CancelRequested) throw new OperationCanceledException();
+
+                // ======== PHASE 2: High-Risk Files ========
+                ui.StartPhase("HighRisk", HighRiskUserPaths.Length);
+                int hrDone = 0;
+                try { ScanHighRiskFiles(() => ui.SetProgress(Interlocked.Increment(ref hrDone))); } catch { }
+                ui.Complete();
+                if (ui.CancelRequested) throw new OperationCanceledException();
+
+                // ======== PHASE 3: Text (parallel) ========
+                if (textFiles.Count > 0)
+                {
+                    ui.StartPhase("Text", textFiles.Count);
+                    int tDone = 0;
+                    var cts = new CancellationTokenSource();
+                    var popts = new ParallelOptions
+                    {
+                        MaxDegreeOfParallelism = Math.Max(2, Environment.ProcessorCount),
+                        CancellationToken = cts.Token
+                    };
+                    try
+                    {
+                        Parallel.ForEach(textFiles, popts, f =>
+                        {
+                            try { ScanText(f); } catch { }
+                            int d = Interlocked.Increment(ref tDone);
+                            ui.SetProgress(d);
+                            if (ui.CancelRequested) cts.Cancel();
+                        });
+                    }
+                    catch (OperationCanceledException) { cancelled = true; }
+                    ui.Complete();
+                }
+                if (ui.CancelRequested) throw new OperationCanceledException();
+
+                // ======== PHASE 4: PE versions (parallel) ========
+                if (mode >= 2 && binFiles.Count > 0)
+                {
+                    ui.StartPhase("PE", binFiles.Count);
+                    int pDone = 0;
+                    var cts = new CancellationTokenSource();
+                    var popts = new ParallelOptions
+                    {
+                        MaxDegreeOfParallelism = Math.Max(2, Environment.ProcessorCount),
+                        CancellationToken = cts.Token
+                    };
+                    try
+                    {
+                        Parallel.ForEach(binFiles, popts, f =>
+                        {
+                            try { ProcessPe(f); } catch { }
+                            int d = Interlocked.Increment(ref pDone);
+                            ui.SetProgress(d);
+                            if (ui.CancelRequested) cts.Cancel();
+                        });
+                    }
+                    catch (OperationCanceledException) { cancelled = true; }
+                    ui.Complete();
+
+                    // ======== PHASE 5: Binary strings (parallel) ========
+                    if (mode == 3 && !cancelled)
+                    {
+                        ui.StartPhase("Strings", binFiles.Count);
+                        int sDone = 0;
+                        var cts2 = new CancellationTokenSource();
+                        var popts2 = new ParallelOptions
+                        {
+                            MaxDegreeOfParallelism = Math.Max(2, Environment.ProcessorCount),
+                            CancellationToken = cts2.Token
+                        };
+                        try
+                        {
+                            Parallel.ForEach(binFiles, popts2, f =>
+                            {
+                                try { ExtractBinaryStrings(f); } catch { }
+                                int d = Interlocked.Increment(ref sDone);
+                                ui.SetProgress(d);
+                                if (ui.CancelRequested) cts2.Cancel();
+                            });
+                        }
+                        catch (OperationCanceledException) { cancelled = true; }
+                        ui.Complete();
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                cancelled = true;
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine("\n⚠ Scan aborted by user. Writing partial reports...");
+                Console.ResetColor();
+            }
+
+            sw.Stop();
+            Program.Live = null;
+
+            // ---- Write all report formats ----
+            Console.WriteLine("\nWriting reports...");
+            try { ReportWriter.WriteTxt(txtPath, sw.Elapsed, cancelled); } catch (Exception ex) { Console.WriteLine("TXT err: " + ex.Message); }
+            try { ReportWriter.WriteCsv(csvPath); } catch (Exception ex) { Console.WriteLine("CSV err: " + ex.Message); }
+            try { ReportWriter.WriteJson(jsonPath, sw.Elapsed, cancelled); } catch (Exception ex) { Console.WriteLine("JSON err: " + ex.Message); }
+            try { ReportWriter.WriteHtml(htmlPath, sw.Elapsed, cancelled); } catch (Exception ex) { Console.WriteLine("HTML err: " + ex.Message); }
+            try { ReportWriter.WriteSarif(sarifPath); } catch (Exception ex) { Console.WriteLine("SARIF err: " + ex.Message); }
+
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine($"\n✔ Done in {sw.Elapsed:hh\\:mm\\:ss} {(cancelled ? "(aborted)" : "")}");
+            Console.WriteLine($"  Findings      : {Findings.Count}");
+            Console.WriteLine($"  Live stream   : {livePath}  ({live.Count} lines)");
+            Console.WriteLine($"  TXT           : {txtPath}");
+            Console.WriteLine($"  CSV           : {csvPath}");
+            Console.WriteLine($"  JSON          : {jsonPath}");
+            Console.WriteLine($"  HTML          : {htmlPath}");
+            Console.WriteLine($"  SARIF         : {sarifPath}");
+            Console.ResetColor();
+            Console.WriteLine("\nPress any key...");
+            Console.ReadKey();
+        }
+
+        // ============ Scanners: Environment Variables ============
+        static void ScanEnvVars()
+        {
+            var sensitiveNameRx = new Regex(
+                @"(PASSWORD|PASSWD|PWD|SECRET|TOKEN|API[_\-]?KEY|ACCESS[_\-]?KEY|CREDENTIAL|PRIVATE[_\-]?KEY|AUTH|CONNECTION)",
+                RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+            foreach (System.Collections.DictionaryEntry e in Environment.GetEnvironmentVariables())
+            {
+                string name = e.Key?.ToString() ?? "";
+                string value = e.Value?.ToString() ?? "";
+                if (string.IsNullOrEmpty(name)) continue;
+
+                // Sensitive env var name + non-empty value
+                if (sensitiveNameRx.IsMatch(name) && !string.IsNullOrEmpty(value))
+                {
+                    string masked = value.Length > 100 ? value.Substring(0, 100) + "..." : value;
+                    var f = new Finding
+                    {
+                        FilePath = "ENV:" + name,
+                        Category = "EnvVar",
+                        Severity = Severity.Critical,
+                        LineNumber = 0,
+                        MatchedText = name + "=" + masked,
+                        Description = "متغیر محیطی حاوی اطلاعات حساس",
+                        Source = "ENVVAR"
+                    };
+                    if (Findings.TryAdd(f.Key, f))
+                    {
+                        Interlocked.Increment(ref SeverityCounts[(int)f.Severity]);
+                        Program.Live?.Write(f);
+                    }
+                }
+
+                // Scan value with all single-line patterns
+                if (!string.IsNullOrEmpty(value) && value.Length < 4000)
+                {
+                    string combined = name + "=" + value;
+                    foreach (var p in Patterns)
+                    {
+                        if (p.MultiLine) continue;
+                        MatchAndAdd(p, combined, "ENV:" + name, 0, "ENVVAR");
+                    }
+                }
+            }
+        }
+
+        // ============ Scanners: IIS ============
+        static void ScanIIS()
+        {
+            string[] iisFiles = {
+                @"C:\Windows\System32\inetsrv\config\applicationHost.config",
+                @"C:\Windows\System32\inetsrv\config\administration.config",
+                @"C:\Windows\System32\inetsrv\config\redirection.config",
+            };
+
+            foreach (var f in iisFiles)
+            {
+                if (!File.Exists(f)) continue;
+                try
+                {
+                    var hf = new Finding
+                    {
+                        FilePath = f,
+                        Category = "HighRiskFile",
+                        Severity = Severity.High,
+                        LineNumber = 0,
+                        MatchedText = "IIS Configuration",
+                        Description = "فایل پیکربندی IIS",
+                        Source = "IIS"
+                    };
+                    if (Findings.TryAdd(hf.Key, hf))
+                    {
+                        Interlocked.Increment(ref SeverityCounts[(int)hf.Severity]);
+                        Program.Live?.Write(hf);
+                    }
+                    ScanText(f);
+                }
+                catch { }
+            }
+        }
+
+        // ============ Scanners: High-Risk Files ============
+        static void ScanHighRiskFiles(Action onTick)
+        {
+            string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+            foreach (var rel in HighRiskUserPaths)
+            {
+                string full;
+                try { full = Path.Combine(userProfile, rel); }
+                catch { onTick(); continue; }
+
+                if (File.Exists(full))
+                {
+                    try
+                    {
+                        var hf = new Finding
+                        {
+                            FilePath = full,
+                            Category = "HighRiskFile",
+                            Severity = Severity.Critical,
+                            LineNumber = 0,
+                            MatchedText = Path.GetFileName(full),
+                            Description = "فایل شناخته‌شده حاوی اطلاعات حساس: " + rel,
+                            Source = "HIGHRISK"
+                        };
+                        if (Findings.TryAdd(hf.Key, hf))
+                        {
+                            Interlocked.Increment(ref SeverityCounts[(int)hf.Severity]);
+                            Program.Live?.Write(hf);
+                        }
+                        ScanText(full);
+                    }
+                    catch { }
+                }
+                onTick();
+            }
+        }
+
+        // ============ Text scanning (single + multi-line) ============
+        static void ScanText(string path)
+        {
+            string[] lines;
+            try { lines = File.ReadAllLines(path); }
+            catch { return; }
+            if (lines.Length == 0) return;
+
+            // ----- Single-line (fast path) -----
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i];
+                if (line.Length > 4000) line = line.Substring(0, 4000);
+                if (line.Length == 0) continue;
+                foreach (var p in Patterns)
+                {
+                    if (p.MultiLine) continue;
+                    MatchAndAdd(p, line, path, i + 1, "TEXT");
+                }
+            }
+
+            // ----- Multi-line (window) -----
+            // skip huge files
+            long size;
+            try { size = new FileInfo(path).Length; } catch { size = 0; }
+            if (size > 5 * 1024 * 1024) return;
+
+            var sb = new StringBuilder();
+            var lineOffsets = new int[lines.Length];
+            int offset = 0;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                lineOffsets[i] = offset;
+                sb.Append(lines[i]);
+                sb.Append('\n');
+                offset += lines[i].Length + 1;
+            }
+            string fullText = sb.ToString();
+
+            foreach (var p in Patterns)
+            {
+                if (!p.MultiLine) continue;
+                MatchCollection matches;
+                try { matches = p.Rx.Matches(fullText); } catch { continue; }
+                foreach (Match m in matches)
+                {
+                    int ln = FindLine(lineOffsets, m.Index) + 1;
+                    string val = string.IsNullOrEmpty(p.Group) ? m.Value : (m.Groups[p.Group].Success ? m.Groups[p.Group].Value : m.Value);
+                    AddFinding(p, val, path, ln, "TEXT-MULTI");
+                }
+            }
+        }
+
+        static int FindLine(int[] offsets, int byteOffset)
+        {
+            int idx = Array.BinarySearch(offsets, byteOffset);
+            if (idx >= 0) return idx;
+            idx = ~idx - 1;
+            return idx < 0 ? 0 : idx;
+        }
+
+        // ============ Binary strings extraction ============
+        static void ExtractBinaryStrings(string path)
+        {
+            long len;
+            try { len = new FileInfo(path).Length; } catch { return; }
+            if (len > 80L * 1024 * 1024) return;
+
+            byte[] data;
+            try { data = File.ReadAllBytes(path); } catch { return; }
+
+            int lineNo = 0;
+            var sb = new StringBuilder();
+            for (int i = 0; i < data.Length; i++)
+            {
+                byte b = data[i];
+                if (b >= 0x20 && b < 0x7F) sb.Append((char)b);
+                else
+                {
+                    if (sb.Length >= 8)
+                    {
+                        string s = sb.ToString();
+                        lineNo++;
+                        if (s.Length > 4000) s = s.Substring(0, 4000);
+                        foreach (var p in Patterns)
+                            if (!p.MultiLine) MatchAndAdd(p, s, path, lineNo, "BINARY");
+                    }
+                    sb.Clear();
+                }
+            }
+        }
+
+        // ============ PE metadata ============
+        static void ProcessPe(string path)
+        {
+            string fileVer = null, prodVer = null, company = null, product = null, dotnet = null;
+            try
+            {
+                var vi = FileVersionInfo.GetVersionInfo(path);
+                fileVer = vi.FileVersion; prodVer = vi.ProductVersion;
+                company = vi.CompanyName; product = vi.ProductName;
+            }
+            catch { }
+            try
+            {
+                var an = AssemblyName.GetAssemblyName(path);
+                dotnet = an.Version?.ToString();
+                if (string.IsNullOrEmpty(product)) product = an.Name;
+            }
+            catch { }
+
+            if (string.IsNullOrEmpty(fileVer) && string.IsNullOrEmpty(prodVer) &&
+                string.IsNullOrEmpty(company) && string.IsNullOrEmpty(dotnet)) return;
+
+            var key = (company ?? "") + "|" + (product ?? "") + "|" + (fileVer ?? "") + "|" + (prodVer ?? "") + "|" + (dotnet ?? "");
+            var agg = PeAgg.GetOrAdd(key, _ => new PeAggregate
+            {
+                CompanyName = company,
+                ProductName = product,
+                FileVersion = fileVer,
+                ProductVersion = prodVer,
+                DotNetVersion = dotnet
+            });
+            Interlocked.Increment(ref agg.Count);
+            lock (agg.SamplePaths) { if (agg.SamplePaths.Count < 3) agg.SamplePaths.Add(path); }
+        }
+
+        // ============ Match helper ============
+        static void MatchAndAdd(PatternDef p, string text, string path, int ln, string source)
+        {
+            MatchCollection matches;
+            try { matches = p.Rx.Matches(text); } catch { return; }
+            foreach (Match m in matches)
+            {
+                string val = string.IsNullOrEmpty(p.Group) ? m.Value
+                    : (m.Groups[p.Group].Success ? m.Groups[p.Group].Value : m.Value);
+                AddFinding(p, val, path, ln, source);
+            }
+        }
+
+        static void AddFinding(PatternDef p, string val, string path, int ln, string source)
+        {
+            if (string.IsNullOrWhiteSpace(val) || val.Length < 3) return;
+            if (IsSafe(val)) return;
+            if (p.Luhn && !PassLuhn(val)) return;
+            if (p.Entropy && Entropy(val) < 3.5) return;
+
+            if (val.Length > 240) val = val.Substring(0, 240) + "...";
+            val = val.Replace("\r", " ").Replace("\n", " ").Replace("\t", " ");
+            if (val.Length > 500) val = val.Substring(0, 500);
+
+            var f = new Finding
+            {
+                FilePath = path,
+                Category = p.Name,
+                Severity = p.Sev,
+                LineNumber = ln,
+                MatchedText = val,
+                Description = p.Desc,
+                Source = source
+            };
+
+            if (Findings.TryAdd(f.Key, f))
+            {
+                Interlocked.Increment(ref SeverityCounts[(int)p.Sev]);
+                Program.Live?.Write(f);
+            }
+            else if (Findings.TryGetValue(f.Key, out var existing))
+            {
+                Interlocked.Increment(ref existing.Occurrences);
+            }
+        }
+
+        static bool IsSafe(string v)
+        {
+            if (string.IsNullOrWhiteSpace(v)) return true;
+            if (v.StartsWith("$") || v.StartsWith("{") || v.StartsWith("%") || v.StartsWith("&")) return true;
+            if (v.StartsWith("<") && v.EndsWith(">")) return true;
+            return SafeValues.Any(s => v.Equals(s, StringComparison.OrdinalIgnoreCase));
+        }
+
+        static bool PassLuhn(string s)
+        {
+            var digits = new string(s.Where(char.IsDigit).ToArray());
+            if (digits.Length < 13 || digits.Length > 19) return false;
+            int sum = 0; bool alt = false;
+            for (int i = digits.Length - 1; i >= 0; i--)
+            {
+                int d = digits[i] - '0';
+                if (alt) { d *= 2; if (d > 9) d -= 9; }
+                sum += d; alt = !alt;
+            }
+            return sum % 10 == 0;
+        }
+
+        static double Entropy(string s)
+        {
+            if (s.Length == 0) return 0;
+            var freq = new Dictionary<char, int>();
+            foreach (var c in s) { if (freq.ContainsKey(c)) freq[c]++; else freq[c] = 1; }
+            double e = 0;
+            foreach (var kv in freq) { double pp = (double)kv.Value / s.Length; e -= pp * Math.Log(pp, 2); }
+            return e;
+        }
+
+        // ============ File enum ============
+        static IEnumerable<string> SafeEnum(string root)
+        {
+            var stack = new Stack<string>();
+            stack.Push(root);
+            while (stack.Count > 0)
+            {
+                var dir = stack.Pop();
+                string[] files = Array.Empty<string>();
+                string[] subs = Array.Empty<string>();
+                try { files = Directory.GetFiles(dir); } catch { }
+                try { subs = Directory.GetDirectories(dir); } catch { }
+                foreach (var f in files) yield return f;
+                foreach (var s in subs)
+                {
+                    var name = Path.GetFileName(s);
+                    if (SkipDirs.Contains(name)) continue;
+                    try { if (new FileInfo(s).Attributes.HasFlag(FileAttributes.ReparsePoint)) continue; } catch { continue; }
+                    stack.Push(s);
+                }
+            }
+        }
+
+        // ============ Patterns ============
+        static List<PatternDef> BuildPatterns()
+        {
+            var P = new List<PatternDef>();
+            void Add(string name, string pattern, Severity sev, string desc,
+                     string grp = null, bool luhn = false, bool entropy = false, bool multiline = false)
+                => P.Add(new PatternDef
+                {
+                    Name = name,
+                    Rx = new Regex(pattern, RegexOptions.Compiled | RegexOptions.IgnoreCase),
+                    Sev = sev,
+                    Desc = desc,
+                    Group = grp,
+                    Luhn = luhn,
+                    Entropy = entropy,
+                    MultiLine = multiline
+                });
+
+            // ===== CRITICAL =====
+            Add("Password", @"\b(?:password|passwd|pwd|pass|secret|token|apikey|api_key|auth|credential)\s*[:=]\s*[""']?(?<v>[^\s""',;]{4,})",
+                Severity.Critical, "پسورد/سکرت متنی غیررمزنگاری‌شده", "v");
+            Add("PasswordMulti", @"(?i)\b(?:password|passwd|pwd|passphrase)\b[ \t]*[:=][ \t]*[\r\n]+[ \t]*[""']?(?<v>[^\s""',;]{4,})",
+                Severity.Critical, "پسورد multi-line", "v", multiline: true);
+            Add("PEMFullBlock", @"-----BEGIN\s+(?:RSA\s+|EC\s+|DSA\s+|OPENSSH\s+|PGP\s+)?PRIVATE\s+KEY-----[\s\S]{20,8192}?-----END\s+(?:RSA\s+|EC\s+|DSA\s+|OPENSSH\s+|PGP\s+)?PRIVATE\s+KEY-----",
+                Severity.Critical, "بلوک کامل کلید خصوصی PEM", multiline: true);
+            Add("PrivateKeyHeader", @"-----BEGIN\s+(?:RSA\s+|EC\s+|DSA\s+|OPENSSH\s+|PGP\s+)?PRIVATE\s+KEY-----",
+                Severity.Critical, "هدر کلید خصوصی (بدون END)");
+            Add("AWSAccessKey", @"\bAKIA[0-9A-Z]{16}\b", Severity.Critical, "AWS Access Key ID");
+            Add("AWSSecretKey", @"(?<v>(?<=aws_secret_access_key\s[:=]\s[""']?)[A-Za-z0-9/+=]{40})",
+                Severity.Critical, "AWS Secret Access Key", "v");
+            Add("AzureStorageConn", @"DefaultEndpointsProtocol=https?;AccountName=[^;]+;AccountKey=[^;]+",
+                Severity.Critical, "رشته اتصال Azure Storage");
+            Add("StorageAccountKey", @"AccountKey\s*=\s*(?<v>[A-Za-z0-9+/=]{20,})",
+                Severity.Critical, "Storage Account Key", "v");
+            Add("AzureSAS", @"[?&]sig=[A-Za-z0-9%+/=]{20,}", Severity.Critical, "SAS Token آژور");
+            Add("CreditCard", @"\b(?:\d[ -]?){13,19}\b", Severity.Critical, "احتمال شماره کارت (Luhn)", null, luhn: true);
+            Add("GenericSecret", @"(?<v>(?<=(?:secret|apikey|api_key|access_key|client_secret)\s[:=]\s[""']?)[A-Za-z0-9\-_/+=\.]{16,})",
+                Severity.Critical, "کلید/سکرت عمومی طولانی", "v");
+
+            // ===== HIGH =====
+            Add("JWT", @"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}",
+                Severity.High, "توکن JWT");
+            Add("BearerToken", @"(?<v>(?<=Bearer\s+)[A-Za-z0-9\-_\.]{20,})", Severity.High, "Bearer Token", "v");
+            Add("BasicAuth", @"(?<v>(?<=Basic\s+)[A-Za-z0-9+/=]{10,})", Severity.High, "Basic Auth", "v");
+            Add("SQLConnStr", @"(?:Data Source|Server)\s*=\s*[^;]+;\s*(?:Initial Catalog|Database)\s*=\s*[^;]+(?:;[^\s""']*)?",
+                Severity.High, "رشته اتصال SQL Server");
+            Add("MongoURI", @"mongodb(?:\+srv)?://[^\s""'<>]+", Severity.High, "MongoDB URI");
+            Add("RedisURI", @"redis://[^\s""'<>]+", Severity.High, "Redis URI");
+            Add("PostgresURI", @"postgres(?:ql)?://[^\s""'<>]+", Severity.High, "PostgreSQL URI");
+            Add("MySQLURI", @"mysql://[^\s""'<>]+", Severity.High, "MySQL URI");
+            Add("LicenseKey", @"\b(?:licen[cs]e[-_]?key|activation[-_]?key|serial[-_]?key)\s*[:=]\s*[""']?(?<v>[A-Z0-9\-]{10,})",
+                Severity.High, "کلید لایسنس", "v");
+
+            // ===== MEDIUM =====
+            Add("Username", @"\b(?:username|user_name|user|login|userid|user_id|uid|account)\s*[:=]\s*[""']?(?<v>[^\s""',;]{2,})",
+                Severity.Medium, "نام کاربری", "v");
+            Add("Email", @"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", Severity.Medium, "آدرس ایمیل");
+            Add("ServerHost", @"\b(?:server|host|hostname|server[-_]?address|server[-_]?url|base[-_]?url|domain)\s*[:=]\s*[""']?(?<v>(?:[a-z0-9\-]+\.)+[a-z]{2,}|(?:\d{1,3}\.){3}\d{1,3}|localhost)",
+                Severity.Medium, "آدرس/هاست سرور", "v");
+            Add("Port", @"\b(?:port|endpoint[-_]?port|server[-_]?port)\s*[:=]\s*[""']?(?<v>\d{1,5})",
+                Severity.Medium, "شماره پورت", "v");
+            Add("Endpoint", @"(?<v>\b(?:https?|ftps?|wss?)://[^\s""'<>]+)", Severity.Medium, "URL/Endpoint", "v");
+            Add("SMTPConfig", @"\b(?:smtp|mail)[._-]?(?:host|server|user|pass|port)\s*[:=]", Severity.Medium, "تنظیمات SMTP");
+            Add("FTPConfig", @"\bftp(?:[-_]?(?:host|user|pass|url))?\s*[:=]", Severity.Medium, "تنظیمات FTP");
+            Add("ProxyConfig", @"\bproxy[-_]?(?:url|host|user|pass|port)\s*[:=]", Severity.Medium, "تنظیمات Proxy");
+            Add("WebhookURL", @"\bwebhook[-_]?url\s*[:=]\s*[""']?(?<v>https?://[^\s""'<>]+)",
+                Severity.Medium, "Webhook URL", "v");
+
+            // ===== LOW =====
+            Add("IPv4", @"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b", Severity.Low, "آدرس IPv4");
+            Add("MAC", @"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b", Severity.Low, "آدرس MAC");
+            Add("UNCPath", @"\\\\[A-Za-z0-9_.\-]+\\[^\s""'<>]+", Severity.Low, "مسیر شبکه UNC");
+            Add("TenantId", @"\btenant[-_]?id\s*[:=]\s*[""']?(?<v>[0-9a-f\-]{8,})", Severity.Low, "Tenant ID", "v");
+            Add("SubscriptionId", @"\bsubscription[-_]?id\s*[:=]\s*[""']?(?<v>[0-9a-f\-]{8,})", Severity.Low, "Subscription ID", "v");
+            Add("OAuthClientId", @"\b(?:client[-_]?id|app[-_]?id)\s*[:=]\s*[""']?(?<v>[A-Za-z0-9\-_\.]{8,})",
+                Severity.Low, "OAuth Client ID", "v");
+            Add("RedirectURI", @"\bredirect[-_]?uri\s*[:=]\s*[""']?(?<v>https?://[^\s""'<>]+)", Severity.Low, "Redirect URI", "v");
+            Add("DebugFlag", @"\bdebug\s*[:=]\s*[""']?(?:true|1|on|yes)", Severity.Low, "فلگ Debug فعال");
+            Add("MD5Hash", @"\b[a-fA-F0-9]{32}\b", Severity.Low, "احتمال هش MD5");
+            Add("SHA256Hash", @"\b[a-fA-F0-9]{64}\b", Severity.Low, "احتمال هش SHA-256");
+            Add("Base64Blob", @"(?<v>[A-Za-z0-9+/]{60,}={0,2})", Severity.Low, "بلاب Base64", "v", entropy: true);
+
+            // ===== INFO =====
+            Add("LogLevel", @"\b(?:log[-_]?level|logging[-_]?level|loglevel|verbosity|trace[-_]?level)\s*[:=]\s*[""']?(?<v>trace|debug|info|information|warn|warning|error|fatal|critical|verbose|off)",
+                Severity.Info, "سطح لاگ", "v");
+            Add("Version", @"\b(?:version|ver)\s*[:=]\s*[""']?(?<v>\d+\.\d+(?:\.\d+)?(?:\.\d+)?)", Severity.Info, "نسخه", "v");
+            Add("EnvVarRef", @"\$\{?[A-Z_][A-Z0-9_]{2,}\}?|%[A-Z_][A-Z0-9_]{2,}%", Severity.Info, "ارجاع به متغیر محیطی");
+            Add("Region", @"\b(?:region|datacenter|zone|location)\s*[:=]\s*[""']?(?<v>[a-z]{2,}[-_][a-z0-9]+)", Severity.Info, "Region", "v");
+            Add("CORS", @"\b(?:cors|allowed[-_]?origins|access[-_]?control[-_]?allow[-_]?origin)\s*[:=]", Severity.Info, "تنظیمات CORS");
+            Add("TLSVersion", @"\b(?:tls|ssl)[-_]?version\s*[:=]\s*[""']?(?<v>[\d\.]+)", Severity.Info, "نسخه TLS/SSL", "v");
+            Add("GUID", @"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b", Severity.Info, "GUID");
+
+            return P;
+        }
+
+        // ============ Helpers ============
+        static int ReadInt(string p, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(p);
+                if (int.TryParse(Console.ReadLine(), out int v) && v >= min && v <= max) return v;
+                Console.WriteLine($"Invalid, enter {min}-{max}");
+            }
+        }
+
+        static string Fmt(long b)
+        {
+            string[] u = { "B", "KB", "MB", "GB", "TB" };
+            double v = b; int i = 0;
+            while (v >= 1024 && i < u.Length - 1) { v /= 1024; i++; }
+            return $"{v:0.00} {u[i]}";
+        }
+
+        // Expose state for reporters
+        internal static IReadOnlyCollection<Finding> GetFindings() => Findings.Values.ToList();
+        internal static IReadOnlyCollection<PeAggregate> GetPeAgg() => PeAgg.Values.ToList();
+    }
+
+    // ============================================================
+    //  Report Writers
+    // ============================================================
+    static class ReportWriter
+    {
+        static int Sev(Dictionary<Severity, int> d, Severity s) => d.TryGetValue(s, out var v) ? v : 0;
+
+        static Dictionary<Severity, int> Summary()
+        {
+            var d = new Dictionary<Severity, int>();
+            foreach (var f in Program.GetFindings())
+                d[f.Severity] = (d.TryGetValue(f.Severity, out var v) ? v : 0) + 1;
+            return d;
+        }
+
+        // ---------- TXT ----------
+        public static void WriteTxt(string path, TimeSpan elapsed, bool cancelled)
+        {
+            using var sw = new StreamWriter(path, false, Encoding.UTF8);
+            var sum = Summary();
+
+            sw.WriteLine("╔══════════════════════════════════════════════════════════════════╗");
+            sw.WriteLine("║  Advanced Configuration & Secret Scan Report (v3.0)              ║");
+            sw.WriteLine("╚══════════════════════════════════════════════════════════════════╝");
+            sw.WriteLine($"Generated : {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            sw.WriteLine($"Elapsed   : {elapsed:hh\\:mm\\:ss}{(cancelled ? "  (ABORTED)" : "")}");
+            sw.WriteLine($"Computer  : {Environment.MachineName}");
+            sw.WriteLine($"User      : {Environment.UserName}");
+            sw.WriteLine();
+            sw.WriteLine("═══ SUMMARY ═══");
+            sw.WriteLine($"Total findings   : {Program.GetFindings().Count}");
+            sw.WriteLine($"  Critical       : {Sev(sum, Severity.Critical)}");
+            sw.WriteLine($"  High           : {Sev(sum, Severity.High)}");
+            sw.WriteLine($"  Medium         : {Sev(sum, Severity.Medium)}");
+            sw.WriteLine($"  Low            : {Sev(sum, Severity.Low)}");
+            sw.WriteLine($"  Info           : {Sev(sum, Severity.Info)}");
+            sw.WriteLine($"Unique PE groups : {Program.GetPeAgg().Count}");
+            sw.WriteLine();
+
+            if (Program.GetPeAgg().Count > 0)
+            {
+                sw.WriteLine("═══ DLL / EXE INVENTORY ═══");
+                foreach (var g in Program.GetPeAgg().OrderByDescending(x => x.Count))
+                {
+                    sw.WriteLine($"  Company       : {g.CompanyName ?? "-"}");
+                    sw.WriteLine($"  Product       : {g.ProductName ?? "-"}");
+                    sw.WriteLine($"  File Version  : {g.FileVersion ?? "-"}");
+                    sw.WriteLine($"  Product Ver   : {g.ProductVersion ?? "-"}");
+                    if (!string.IsNullOrEmpty(g.DotNetVersion)) sw.WriteLine($"  .NET Version  : {g.DotNetVersion}");
+                    sw.WriteLine($"  Files         : {g.Count}");
+                    foreach (var p in g.SamplePaths) sw.WriteLine($"    - {p}");
+                    sw.WriteLine();
+                }
+            }
+
+            sw.WriteLine("═══ FINDINGS BY FILE ═══");
+            foreach (var fg in Program.GetFindings().GroupBy(f => f.FilePath).OrderBy(g => g.Key))
+            {
+                sw.WriteLine();
+                sw.WriteLine($"FILE: {fg.Key}");
+                sw.WriteLine(new string('-', 70));
+                foreach (var f in fg.OrderByDescending(x => x.Severity).ThenBy(x => x.LineNumber))
+                {
+                    sw.WriteLine($"  [{f.Severity.ToString().ToUpper(),-8}] {f.Category} (Line {f.LineNumber}, {f.Source})");
+                    sw.WriteLine($"    → {f.MatchedText}");
+                    if (f.Occurrences > 1) sw.WriteLine($"    (×{f.Occurrences} occurrences)");
+                    sw.WriteLine($"    {f.Description}");
+                }
+            }
+
+            sw.WriteLine();
+            sw.WriteLine("═══ SUMMARY BY CATEGORY ═══");
+            foreach (var g in Program.GetFindings().GroupBy(f => f.Category).OrderByDescending(g => g.Count()))
+                sw.WriteLine($"  {g.Key,-22} : {g.Count(),5}");
+
+            sw.WriteLine();
+            sw.WriteLine("═══ NOTES ═══");
+            sw.WriteLine("  • Findings are heuristic — manual verification required.");
+            sw.WriteLine("  • Encrypted / placeholder values may appear as false positives.");
+            sw.WriteLine("  • BINARY source = extracted from DLL/EXE strings.");
+            sw.WriteLine("  • ENVVAR source = environment variables.");
+            sw.WriteLine("  • HIGHRISK source = well-known credential file locations.");
+        }
+
+        // ---------- CSV ----------
+        public static void WriteCsv(string path)
+        {
+            using var sw = new StreamWriter(path, false, new UTF8Encoding(true));
+            sw.WriteLine("Severity,Category,FilePath,LineNumber,MatchedText,Description,Source,Occurrences");
+            foreach (var f in Program.GetFindings().OrderByDescending(x => x.Severity).ThenBy(x => x.FilePath))
+            {
+                sw.WriteLine(string.Join(",",
+                    Esc(f.Severity.ToString()), Esc(f.Category), Esc(f.FilePath),
+                    f.LineNumber.ToString(), Esc(f.MatchedText), Esc(f.Description),
+                    Esc(f.Source), f.Occurrences.ToString()));
+            }
+        }
+
+        static string Esc(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            return s.IndexOfAny(new[] { ',', '"', '\n', '\r' }) >= 0
+                ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
+        }
+
+        // ---------- JSON ----------
+        public static void WriteJson(string path, TimeSpan elapsed, bool cancelled)
+        {
+            using var sw = new StreamWriter(path, false, Encoding.UTF8);
+            var sum = Summary();
+            sw.WriteLine("{");
+            sw.WriteLine("  \"scanInfo\": {");
+            sw.WriteLine($"    \"generated\": \"{DateTime.Now:yyyy-MM-ddTHH:mm:ss}\",");
+            sw.WriteLine($"    \"elapsedSeconds\": {elapsed.TotalSeconds:0.0},");
+            sw.WriteLine($"    \"cancelled\": {(cancelled ? "true" : "false")},");
+            sw.WriteLine($"    \"computer\": \"{J(Environment.MachineName)}\",");
+            sw.WriteLine($"    \"user\": \"{J(Environment.UserName)}\"");
+            sw.WriteLine("  },");
+            sw.WriteLine("  \"summary\": {");
+            sw.WriteLine($"    \"total\": {Program.GetFindings().Count},");
+            sw.WriteLine("    \"bySeverity\": {");
+            for (int i = 0; i < 5; i++)
+            {
+                string comma = i < 4 ? "," : "";
+                sw.WriteLine($"      \"{(Severity)i}\": {Sev(sum, (Severity)i)}{comma}");
+            }
+            sw.WriteLine("    }");
+            sw.WriteLine("  },");
+
+            sw.WriteLine("  \"findings\": [");
+            var list = Program.GetFindings().OrderByDescending(x => x.Severity).ThenBy(x => x.FilePath).ToList();
+            for (int i = 0; i < list.Count; i++)
+            {
+                var f = list[i];
+                sw.WriteLine("    {");
+                sw.WriteLine($"      \"severity\": \"{f.Severity}\",");
+                sw.WriteLine($"      \"category\": \"{J(f.Category)}\",");
+                sw.WriteLine($"      \"filePath\": \"{J(f.FilePath)}\",");
+                sw.WriteLine($"      \"lineNumber\": {f.LineNumber},");
+                sw.WriteLine($"      \"matchedText\": \"{J(f.MatchedText)}\",");
+                sw.WriteLine($"      \"description\": \"{J(f.Description)}\",");
+                sw.WriteLine($"      \"source\": \"{J(f.Source)}\",");
+                sw.WriteLine($"      \"occurrences\": {f.Occurrences}");
+                sw.WriteLine($"    }}{(i < list.Count - 1 ? "," : "")}");
+            }
+            sw.WriteLine("  ],");
+
+            sw.WriteLine("  \"peInventory\": [");
+            var pe = Program.GetPeAgg().OrderByDescending(x => x.Count).ToList();
+            for (int i = 0; i < pe.Count; i++)
+            {
+                var g = pe[i];
+                sw.WriteLine("    {");
+                sw.WriteLine($"      \"company\": \"{J(g.CompanyName)}\",");
+                sw.WriteLine($"      \"product\": \"{J(g.ProductName)}\",");
+                sw.WriteLine($"      \"fileVersion\": \"{J(g.FileVersion)}\",");
+                sw.WriteLine($"      \"productVersion\": \"{J(g.ProductVersion)}\",");
+                sw.WriteLine($"      \"dotNetVersion\": \"{J(g.DotNetVersion)}\",");
+                sw.WriteLine($"      \"count\": {g.Count}");
+                sw.WriteLine($"    }}{(i < pe.Count - 1 ? "," : "")}");
+            }
+            sw.WriteLine("  ]");
+            sw.WriteLine("}");
+        }
+
+        static string J(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            return s.Replace("\\", "\\\\").Replace("\"", "\\\"")
+                    .Replace("\n", "\\n").Replace("\r", "\\r").Replace("\t", "\\t");
+        }
+
+        // ---------- HTML ----------
+        public static void WriteHtml(string path, TimeSpan elapsed, bool cancelled)
+        {
+            using var sw = new StreamWriter(path, false, Encoding.UTF8);
+            var sum = Summary();
+            var list = Program.GetFindings().OrderByDescending(x => x.Severity).ThenBy(x => x.FilePath).ToList();
+
+            sw.WriteLine("<!DOCTYPE html><html><head><meta charset='utf-8'><title>Scan Report</title>");
+            sw.WriteLine("<style>");
+            sw.WriteLine("body{font-family:Segoe UI,Arial,sans-serif;margin:20px;background:#f5f6f8;color:#222;font-size:14px}");
+            sw.WriteLine("h1{color:#1a237e;margin:0 0 5px 0}");
+            sw.WriteLine(".info{background:#fff;padding:12px 18px;border-radius:6px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}");
+            sw.WriteLine(".stats{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}");
+            sw.WriteLine(".stat{background:#fff;padding:10px 16px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.08);min-width:90px}");
+            sw.WriteLine(".stat b{display:block;font-size:20px}");
+            sw.WriteLine(".stat.CRITICAL{border-left:4px solid #b71c1c}.stat.CRITICAL b{color:#b71c1c}");
+            sw.WriteLine(".stat.HIGH{border-left:4px solid #e65100}.stat.HIGH b{color:#e65100}");
+            sw.WriteLine(".stat.MEDIUM{border-left:4px solid #f57f17}.stat.MEDIUM b{color:#f57f17}");
+            sw.WriteLine(".stat.LOW{border-left:4px solid #33691e}.stat.LOW b{color:#33691e}");
+            sw.WriteLine(".stat.INFO{border-left:4px solid #555}.stat.INFO b{color:#555}");
+            sw.WriteLine("table{width:100%;border-collapse:collapse;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}");
+            sw.WriteLine("th,td{padding:8px 10px;text-align:left;border-bottom:1px solid #e6e6e6;font-size:13px;vertical-align:top}");
+            sw.WriteLine("th{background:#1a237e;color:#fff;position:sticky;top:0}");
+            sw.WriteLine("tr:hover{background:#f0f4ff}");
+            sw.WriteLine("td.sev.CRITICAL{color:#b71c1c;font-weight:bold}");
+            sw.WriteLine("td.sev.HIGH{color:#e65100;font-weight:bold}");
+            sw.WriteLine("td.sev.MEDIUM{color:#f57f17;font-weight:bold}");
+            sw.WriteLine("td.sev.LOW{color:#33691e}");
+            sw.WriteLine("td.sev.INFO{color:#555}");
+            sw.WriteLine("code{background:#f4f4f4;padding:1px 4px;border-radius:3px;font-family:Consolas,monospace;word-break:break-all}");
+            sw.WriteLine("</style></head><body>");
+            sw.WriteLine("<h1>Scan Report</h1>");
+            sw.WriteLine($"<div class='info'><b>Generated:</b> {DateTime.Now:yyyy-MM-dd HH:mm:ss} | <b>Computer:</b> {H(Environment.MachineName)} | <b>User:</b> {H(Environment.UserName)} | <b>Elapsed:</b> {elapsed:hh\\:mm\\:ss} {(cancelled ? "| <b style='color:#b71c1c'>ABORTED</b>" : "")}</div>");
+
+            sw.WriteLine("<div class='stats'>");
+            sw.WriteLine($"<div class='stat'><b>{list.Count}</b>Total</div>");
+            foreach (Severity s in new[] { Severity.Critical, Severity.High, Severity.Medium, Severity.Low, Severity.Info })
+                sw.WriteLine($"<div class='stat {s}'><b>{Sev(sum, s)}</b>{s}</div>");
+            sw.WriteLine("</div>");
+
+            sw.WriteLine("<table><thead><tr><th>Severity</th><th>Category</th><th>File</th><th>Line</th><th>Match</th><th>Source</th></tr></thead><tbody>");
+            foreach (var f in list)
+            {
+                sw.WriteLine("<tr>");
+                sw.WriteLine($"<td class='sev {f.Severity}'>{f.Severity}</td>");
+                sw.WriteLine($"<td>{H(f.Category)}</td>");
+                sw.WriteLine($"<td><code>{H(f.FilePath)}</code></td>");
+                sw.WriteLine($"<td>{f.LineNumber}</td>");
+                sw.WriteLine($"<td><code>{H(f.MatchedText)}</code></td>");
+                sw.WriteLine($"<td>{H(f.Source)}</td>");
+                sw.WriteLine("</tr>");
+            }
+            sw.WriteLine("</tbody></table>");
+            sw.WriteLine("</body></html>");
+        }
+
+        static string H(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            return s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")
+                    .Replace("\"", "&quot;").Replace("'", "&#39;");
+        }
+
+        // ---------- SARIF ----------
+        public static void WriteSarif(string path)
+        {
+            using var sw = new StreamWriter(path, false, Encoding.UTF8);
+            var list = Program.GetFindings();
+
+            // Rule list = unique categories
+            var rules = list.Select(f => f.Category).Distinct().OrderBy(x => x).ToList();
+
+            sw.WriteLine("{");
+            sw.WriteLine("  \"$schema\": \"https://json.schemastore.org/sarif-2.1.0.json\",");
+            sw.WriteLine("  \"version\": \"2.1.0\",");
+            sw.WriteLine("  \"runs\": [{");
+            sw.WriteLine("    \"tool\": {");
+            sw.WriteLine("      \"driver\": {");
+            sw.WriteLine("        \"name\": \"ConfigScanner\",");
+            sw.WriteLine("        \"version\": \"3.0.0\",");
+            sw.WriteLine("        \"informationUri\": \"https://example.local/configscanner\",");
+            sw.WriteLine("        \"rules\": [");
+            for (int i = 0; i < rules.Count; i++)
+            {
+                string c = rules[i];
+                sw.WriteLine("          {");
+                sw.WriteLine($"            \"id\": \"{J(c)}\",");
+                sw.WriteLine($"            \"shortDescription\": {{ \"text\": \"{J(c)}\" }}");
+                sw.WriteLine($"          }}{(i < rules.Count - 1 ? "," : "")}");
+            }
+            sw.WriteLine("        ]");
+            sw.WriteLine("      }");
+            sw.WriteLine("    },");
+            sw.WriteLine("    \"results\": [");
+
+            var arr = list.OrderByDescending(f => f.Severity).ToList();
+            for (int i = 0; i < arr.Count; i++)
+            {
+                var f = arr[i];
+                string level = f.Severity == Severity.Critical || f.Severity == Severity.High ? "error"
+                             : f.Severity == Severity.Medium ? "warning" : "note";
+
+                string uri = "";
+                try
+                {
+                    if (File.Exists(f.FilePath) || Path.IsPathRooted(f.FilePath))
+                        uri = new Uri(f.FilePath).AbsoluteUri;
+                    else
+                        uri = f.FilePath; // synthetic like ENV:VARNAME
+                }
+                catch { uri = f.FilePath; }
+
+                sw.WriteLine("      {");
+                sw.WriteLine($"        \"ruleId\": \"{J(f.Category)}\",");
+                sw.WriteLine($"        \"level\": \"{level}\",");
+                sw.WriteLine($"        \"message\": {{ \"text\": \"{J(f.Description)} | Match: {J(f.MatchedText)}\" }},");
+                sw.WriteLine("        \"locations\": [{");
+                sw.WriteLine("          \"physicalLocation\": {");
+                sw.WriteLine($"            \"artifactLocation\": {{ \"uri\": \"{J(uri)}\" }},");
+                if (f.LineNumber > 0)
+                {
+                    sw.WriteLine("            \"region\": {");
+                    sw.WriteLine($"              \"startLine\": {f.LineNumber}");
+                    sw.WriteLine("            }");
+                }
+                else
+                {
+                    sw.WriteLine("            \"region\": { \"startLine\": 1 }");
+                }
+                sw.WriteLine("          }");
+                sw.WriteLine("        }]");
+                sw.WriteLine($"      }}{(i < arr.Count - 1 ? "," : "")}");
+            }
+            sw.WriteLine("    ]");
+            sw.WriteLine("  }]");
+            sw.WriteLine("}");
+        }
+    }
+}
