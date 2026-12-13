@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| RPT-08-OPTIONAL-SOURCE-GRID-01 | Jarvis | 2026-12-13 | DashboardSoftwareScope.cs and ReportDashboardTests.cs; Module 08 report and its synthetic fixture only. | Native collectors and other reports remain independent. |
 
 
 
