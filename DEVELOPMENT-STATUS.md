@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SW-08-REGISTRATION-LOSS-01 | Jarvis | 2026-12-13 12:30 | WindowsSoftwareCollector.cs and WindowsSoftwareTests.cs; no active overlap. | Classify already collected outcomes only; native sampling unchanged. |
 
 
 
