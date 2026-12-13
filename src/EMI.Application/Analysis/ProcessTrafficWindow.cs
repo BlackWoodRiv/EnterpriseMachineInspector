@@ -9,7 +9,8 @@ public readonly record struct NormalizedProcessTraffic(Guid? InstanceKey, long S
 
 public readonly record struct ProcessTrafficWindowEvidence(ProcessTrafficCoverage Coverage,
     int? DroppedEvents = null, int? MatchedEvents = null, int? UnattributedEvents = null,
-    int? RejectedEvents = null, int? MatchedInstances = null, long? ObservedSentBytes = null, long? ObservedReceivedBytes = null);
+    int? RejectedEvents = null, int? MatchedInstances = null, long? ObservedSentBytes = null, long? ObservedReceivedBytes = null,
+    long? ObservedUnattributedBytes = null);
 
 /// <summary>Projects already authorized traffic metadata. Does not enable tracing or expose keys, addresses or payloads.</summary>
 public static class ProcessTrafficWindow
@@ -40,7 +41,7 @@ public static class ProcessTrafficWindow
         int expectedEvents = events.Count;
         int seen = 0, matched = 0, rejected = 0, unattributed = 0, sends = 0, receives = 0;
         var matchedInstances = new HashSet<Guid>();
-        long sentBytes = 0, receivedBytes = 0;
+        long sentBytes = 0, receivedBytes = 0, unattributedBytes = 0;
         foreach (var entry in events)
         {
             if (++seen > expectedEvents) return new(ProcessTrafficCoverage.Invalid);
@@ -49,7 +50,7 @@ public static class ProcessTrafficWindow
                 entry.InstanceKey == Guid.Empty)
             { rejected++; continue; }
             if (entry.InstanceKey is not Guid instance)
-            { unattributed++; continue; }
+            { unattributed++; unattributedBytes += entry.ObservedBytes; continue; }
             if (!known.Contains(instance))
             { rejected++; continue; }
 
@@ -67,6 +68,7 @@ public static class ProcessTrafficWindow
             : droppedEvents is null ? ProcessTrafficCoverage.Unknown : ProcessTrafficCoverage.Complete;
         return new(state, droppedEvents, matched, unattributed, rejected, matchedInstances.Count,
             state == ProcessTrafficCoverage.Complete || sends > 0 ? sentBytes : null,
-            state == ProcessTrafficCoverage.Complete || receives > 0 ? receivedBytes : null);
+            state == ProcessTrafficCoverage.Complete || receives > 0 ? receivedBytes : null,
+            state == ProcessTrafficCoverage.Complete || unattributed > 0 ? unattributedBytes : null);
     }
 }

@@ -37,11 +37,11 @@ internal static class ProcessSamplingWindowTests
     private static void CheckTrafficProjection(Guid a, Guid foreign, Action<bool, string> check)
     {
         check(ProcessTrafficWindow.Project(10, 20, [a], [], true, 0) is
-            { Coverage: ProcessTrafficCoverage.Complete, ObservedSentBytes: 0, ObservedReceivedBytes: 0 } &&
+            { Coverage: ProcessTrafficCoverage.Complete, ObservedSentBytes: 0, ObservedReceivedBytes: 0, ObservedUnattributedBytes: 0 } &&
             ProcessTrafficWindow.Project(10, 20, [a], [], true, null) is
             { Coverage: ProcessTrafficCoverage.Unknown, ObservedSentBytes: null, ObservedReceivedBytes: null } &&
             ProcessTrafficWindow.Project(10, 20, [a], [], false, 0) is
-            { Coverage: ProcessTrafficCoverage.Partial, ObservedSentBytes: null, ObservedReceivedBytes: null },
+            { Coverage: ProcessTrafficCoverage.Partial, ObservedSentBytes: null, ObservedReceivedBytes: null, ObservedUnattributedBytes: null },
             "Zero traffic requires a complete window and a known zero dropped-event count.");
         var sample = ProcessTrafficWindow.Project(10, 20, [a],
             [new(a, 10, ProcessTrafficDirection.Send, 20),
@@ -51,7 +51,7 @@ internal static class ProcessSamplingWindowTests
              new(null, 15, ProcessTrafficDirection.Receive, 900)], true, 1);
         check(sample is { Coverage: ProcessTrafficCoverage.Partial, MatchedEvents: 2, MatchedInstances: 1,
             DroppedEvents: 1, UnattributedEvents: 1, RejectedEvents: 2,
-            ObservedSentBytes: 50, ObservedReceivedBytes: null },
+            ObservedSentBytes: 50, ObservedReceivedBytes: null, ObservedUnattributedBytes: 900 },
             "Only authorized instance evidence inside the half-open window contributes traffic totals.");
         check(ProcessTrafficWindow.Project(10, 20, [a], [new(a, 11, ProcessTrafficDirection.Receive, 5)], true, 0)
             is { Coverage: ProcessTrafficCoverage.Complete, ObservedSentBytes: 0, ObservedReceivedBytes: 5 },
@@ -74,13 +74,19 @@ internal static class ProcessSamplingWindowTests
         var sample = new SuppliedProcessTrafficWindow(approval.Scope, approval.Snapshot, approval.Timebase,
             now.AddSeconds(-2), now, 0, 2 * TimeSpan.TicksPerSecond, false, 1,
             [new(instance, 0, ProcessTrafficDirection.Send, 20),
-             new(foreign, 1, ProcessTrafficDirection.Receive, 100)]);
+             new(foreign, 1, ProcessTrafficDirection.Receive, 100),
+             new(null, 2, ProcessTrafficDirection.Receive, 30)]);
         var rows = await Collect(sample);
         check(rows.Status == EMI.Domain.RunStatus.Partial &&
             rows.Observations.Any(o => o is { Field: "observedSentBytes", Value: 20L, ValueStatus: "Partial" }) &&
             rows.Observations.Any(o => o is { Field: "observedReceivedBytes", Value: null, ValueStatus: "Unresolved" }) &&
-            rows.Observations.Any(o => o is { Field: "rejectedTrafficEventCount", Value: 1 }),
+            rows.Observations.Any(o => o is { Field: "rejectedTrafficEventCount", Value: 1 }) &&
+            rows.Observations.Any(o => o is { Field: "observedUnattributedBytes", Value: 30L, ValueStatus: "Partial" }),
             "The supplied collector marks observed subtotals partial and does not invent the opposite direction.");
+        var emptyPartial = await Collect(sample with { Events = [] });
+        check(emptyPartial.Observations.Any(o => o is
+                { Field: "observedUnattributedBytes", Value: null, ValueStatus: "Unresolved" }),
+            "An incomplete sample with no unattributed events must not invent a zero byte total.");
         string serialized = System.Text.Json.JsonSerializer.Serialize(rows);
         check(new[] { instance, foreign, approval.Scope, approval.Snapshot, approval.Timebase }.All(id =>
             !serialized.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
