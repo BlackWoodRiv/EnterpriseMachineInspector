@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| LOG-16-XML-DECLARATION-SHAPE-01 | Jarvis | 2026-12-13 11:00 | ApprovedLogConfigurationEvidence.cs and LogSourceManifestTests.cs; same parser as previous delivered task, no active overlap. | Bounded supplied XML only; no source access or special fixtures. |
 
 
 
