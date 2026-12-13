@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| LOG-16-SOURCE-UNAVAILABLE-01 | Jarvis | 2026-12-13 14:00 | LogSourceEvidence.cs, ApplicationLogSourceManifest.cs, ScopedApplicationLogSourceCollector.cs, WindowsLogSourceMetadataProvider.cs and LogSourceManifestTests.cs; no active overlap. | Normalize a failed approved attribute probe; no new native calls or scope. |
 
 
 
