@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| LOG-16-DIRECTORY-COMPARISON-EXPIRY-01 | Jarvis | 2026-12-13 07:30 | WindowsLogDirectoryCollector and portable log manifest tests | No CLI, approval or directory boundary changes |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| SW-08-PORTABLE-INDEPENDENCE-01 | Implemented (CI pending) | Use frozen exact portable-marker grants before registry collection and retain approved evidence if registry access is denied. Report independent source outcomes. | No new marker paths or file reads beyond the existing exact attributes-only approval. Fake-clock regression added; Python and whitespace checks passed. Criterion 08.7 native acceptance remains open. |
+| LOG-16-DIRECTORY-COMPARISON-EXPIRY-01 | Implemented (CI pending) | Retain approved aggregate directory metadata when the optional configuration comparison completes after expiry; discard all late comparison counts. A listing completed after expiry still returns no evidence. | No changes to paths, approvals, or I/O. Fake-clock regression added; Python and whitespace checks passed. Criterion 16.4 native acceptance remains open. |
+| SW-08-PORTABLE-INDEPENDENCE-01 | Verified (three standard CI workflows) | Use frozen exact portable-marker grants before registry collection and retain approved evidence if registry access is denied. Report independent source outcomes. | No new marker paths or file reads beyond the existing exact attributes-only approval. Fake-clock regression added; Python and whitespace checks passed. Criterion 08.7 native acceptance remains open. |
 | LOG-16-SOURCE-ATTEMPT-WINDOW-01 | Verified (three standard CI workflows) | Accept metadata provenance only when its capture falls within the actual approved provider attempt. Reject stale or future evidence without losing independent sources. | Existing grants, I/O and evidence output unchanged; portable synthetic assertions added. Python status checks and whitespace passed; Windows native acceptance and criterion 16.4 remain open. |
 | FS-19-DISCOVERY-LIMITS-01 | Verified (three standard CI workflows) | Explain partial approved project discovery: project entry and directory candidate limits, depth and time, child denied/unavailable and excluded scope. Preserve discovered candidates and record per-project reasons in HTML and canonical observations. No changes to traversal, file-content consent, or 300 criteria. | Python checks and all three standard workflows passed, including portable .NET and Windows smoke; owner drive not reproduced. |
 | FS-19-DISCOVERY-ORDER-01 | Verified (three standard CI workflows) | Run project metadata discovery after approval but before unrelated Full Scan collectors can exhaust its three-minute approval window | Preserves exact original scope, expiry and limits with no content access; a portable clock fixture covers success before and denial after expiry. This is a plausible contributor, not a reconstruction of the user's Windows run. |

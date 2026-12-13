@@ -256,6 +256,32 @@ internal static class LogSourceManifestTests
             grant.ExpiresAt, new ScanOperationConsent(scope, [], clock), clock, Read, () => true, Compare);
         check((await denied.CollectAsync(default)).Status == RunStatus.Skipped && calls == 2 && comparisons == 1,
             "No directory consent means no enumeration or configuration comparison");
+        async Task<Collection> ReadThenExpire(string dir, IReadOnlyList<string> eligible,
+            Collection snapshot, CancellationToken token)
+        {
+            var correlation = await Compare(dir, eligible, snapshot, token);
+            clock.Utc = grant.ExpiresAt;
+            return correlation;
+        }
+        var lateComparison = new WindowsLogDirectoryCollector(scope, root, ApplicationLogSourceKind.Configured,
+            grant.ExpiresAt, new ScanOperationConsent(scope, [grant], clock), clock, Read, () => true, ReadThenExpire);
+        var retained = await lateComparison.CollectAsync(default);
+        check(retained is { Status: RunStatus.Partial, ErrorCode: "LogDirectoryApprovalExpired" } &&
+            retained.Observations.Any(r => r is { Field: "configuredCandidateCount", Value: 1 }) &&
+            retained.Observations.Any(r => r is { Field: "directoryConfigurationCoverage", Value: "ComparisonApprovalExpired" }) &&
+            !retained.Observations.Any(r => r.Field is "observedFileSinkLiteralMatchCount" or "unmatchedFileSinkLiteralCount"),
+            "A correlation completed at expiry is discarded without erasing independently accepted metadata.");
+        clock.Utc = now;
+        var lateListing = new WindowsLogDirectoryCollector(scope, root, ApplicationLogSourceKind.Configured,
+            grant.ExpiresAt, new ScanOperationConsent(scope, [grant], clock), clock, (path, token) =>
+            {
+                var snapshot = Read(path, token);
+                clock.Utc = grant.ExpiresAt;
+                return snapshot;
+            }, () => true, Compare);
+        var rejected = await lateListing.CollectAsync(default);
+        check(rejected is { Status: RunStatus.Partial, ErrorCode: "LogDirectoryApprovalExpired", Observations.Count: 0 } &&
+            comparisons == 2, "A listing itself completed at expiry supplies neither metadata nor a configuration comparison.");
     }
 
     private static void CheckConfiguration(Action<bool, string> check)

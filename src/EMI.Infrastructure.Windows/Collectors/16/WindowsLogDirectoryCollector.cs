@@ -133,8 +133,23 @@ public sealed class WindowsLogDirectoryCollector : ICollector
         var compared = await compare(request.Scope.ResourceId, eligible.AsReadOnly(), result, token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
         var comparedAt = clock.GetUtcNow();
-        if (comparedAt < finished || comparedAt >= expires)
-            return new Collection(RunStatus.Partial, Summary, [], "LogDirectoryApprovalExpired");
+        if (comparedAt < finished)
+            return new Collection(RunStatus.Partial, Summary, [], "LogDirectoryClockRegressed");
+        if (comparedAt >= expires)
+        {
+            // The aggregate directory sample was accepted inside the original window.
+            // Discard the late correlation, including any inferred match or absence.
+            var expiry = new Observation("logs.approvedDirectoryConfiguration", "directoryConfigurationCoverage",
+                "ComparisonApprovalExpired", "Approved directory metadata and lexical naming rules",
+                finished.ToUniversalTime(), EvidenceType: "Inferred", Classification: DataClassification.Restricted);
+            return result with
+            {
+                Status = RunStatus.Partial,
+                Coverage = Summary + " The optional configuration comparison exceeded its approval window.",
+                Observations = [.. result.Observations, expiry],
+                ErrorCode = "LogDirectoryApprovalExpired"
+            };
+        }
         return compared;
 
         void Add(string field, object value, string evidence = "Inferred") =>
