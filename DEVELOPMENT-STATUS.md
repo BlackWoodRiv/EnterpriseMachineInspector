@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| RPT-16-EXACT-SOURCE-COVERAGE-01 | Jarvis | 2026-12-13 14:30 | DashboardLogDirectory.cs and ReportDashboardTests.cs; no active overlap. | Project normalized source metadata only; no provider changes. |
 
 
 
