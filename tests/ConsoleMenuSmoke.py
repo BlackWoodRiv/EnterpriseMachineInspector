@@ -494,6 +494,12 @@ def main():
     scope = json.loads(preview.stdout)["logSourceMetadata"]
     assert scope["directoryDiscovery"] and scope["maximumEntries"] == 256 and scope["exactFiles"] == 0
     assert not scope["recursive"] and not scope["contentReads"] and "EMI-Synthetic" not in preview.stdout
+    joined = subprocess.run([*command, *discovery, "--log-config-stdin", "xml", "--dry-run"],
+                            input="not-read", capture_output=True, text=True, timeout=10)
+    assert joined.returncode == 0, joined.stderr
+    scope = json.loads(joined.stdout)["logSourceMetadata"]
+    assert scope["compareObservedDirectFiles"] and scope["suppliedConfiguration"] == "Xml"
+    assert not scope["contentReads"] and not scope["recursive"]
     for invalid in (
         [*discovery, "--log-source-file", "synthetic.log"],
         [item for item in discovery if item != "--confirm-log-source-metadata"],

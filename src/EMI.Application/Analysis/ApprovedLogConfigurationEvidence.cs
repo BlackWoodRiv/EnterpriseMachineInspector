@@ -30,7 +30,18 @@ public static class ApprovedLogConfigurationEvidence
     private const int MaximumDeclarations = 128;
 
     public static LogConfigurationEvidence Analyze(LogConfigurationFormat format, ReadOnlyMemory<byte> bytes,
-        string approvedPath, string approvedRelativePath)
+        string approvedPath, string approvedRelativePath) =>
+        Analyze(format, bytes, path => string.Equals(path, approvedPath.Replace('/', '\\'), StringComparison.Ordinal),
+            path => string.Equals(path, approvedRelativePath.Replace('/', '\\'), StringComparison.Ordinal));
+
+    // The set contains only already observed, eligible direct children of the approved directory.
+    // Relative declarations cannot be resolved without independent evidence of the framework's base directory.
+    public static LogConfigurationEvidence AnalyzeDirectory(LogConfigurationFormat format, ReadOnlyMemory<byte> bytes,
+        HashSet<string> observedPaths) =>
+        Analyze(format, bytes, observedPaths.Contains, _ => false);
+
+    private static LogConfigurationEvidence Analyze(LogConfigurationFormat format, ReadOnlyMemory<byte> bytes,
+        Func<string, bool> isExactMatch, Func<string, bool> isRelativeHint)
     {
         if (bytes.Length > MaximumBytes) return Empty("LimitExceeded");
         int serilog = 0, nlog = 0, log4net = 0, exact = 0, relative = 0, rolling = 0;
@@ -224,10 +235,8 @@ public static class ApprovedLogConfigurationEvidence
                 path.Any(char.IsControl))
                 return PathMatch.Unresolved;
             string normalized = path.Replace('/', '\\');
-            if (string.Equals(normalized, approvedPath.Replace('/', '\\'), StringComparison.Ordinal))
-                return PathMatch.Exact;
-            return string.Equals(normalized, approvedRelativePath.Replace('/', '\\'), StringComparison.Ordinal)
-                ? PathMatch.Relative : PathMatch.OtherLiteral;
+            if (isExactMatch(normalized)) return PathMatch.Exact;
+            return isRelativeHint(normalized) ? PathMatch.Relative : PathMatch.OtherLiteral;
         }
     }
 

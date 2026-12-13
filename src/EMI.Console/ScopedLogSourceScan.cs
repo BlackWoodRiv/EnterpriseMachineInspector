@@ -17,7 +17,8 @@ internal static class ScopedLogSourceScan
         var provider = new WindowsLogSourceMetadataProvider(approval, root, relativeFile, authorizer, clock);
         return new ScopedApplicationLogSourceCollector(scope, [approval], provider.ReadAsync, clock);
     }
-    internal static WindowsLogDirectoryCollector CreateDirectory(string root, ApplicationLogSourceKind kind, TimeProvider clock)
+    internal static WindowsLogDirectoryCollector CreateDirectory(string root, ApplicationLogSourceKind kind,
+        TimeProvider clock, LogConfigurationFormat? format = null)
     {
         var scope = Guid.NewGuid();
         var now = clock.GetUtcNow();
@@ -25,12 +26,75 @@ internal static class ScopedLogSourceScan
         var request = WindowsLogDirectoryCollector.CreateRequest(scope, root);
         var authorizer = new ScanOperationConsent(scope,
             [new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, now, expires)], clock);
-        return new WindowsLogDirectoryCollector(scope, root, kind, expires, authorizer, clock);
+        return new WindowsLogDirectoryCollector(scope, root, kind, expires, authorizer, clock, format is { } selected
+            ? async (approvedRoot, eligible, result, token) =>
+            {
+                using var input = Console.OpenStandardInput();
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+                deadline.CancelAfter(TimeSpan.FromSeconds(5));
+                return await CompareDirectoryAsync(approvedRoot, eligible, result, selected, input, clock, deadline.Token, token);
+            }
+            : null);
     }
-    internal static async Task<LogConfigurationEvidence> ReadConfigurationAsync(string root, string relative,
+    internal static async Task<Collection> CompareDirectoryAsync(string root, IReadOnlyList<string> eligible,
+        Collection result, LogConfigurationFormat format, Stream input, TimeProvider clock,
+        CancellationToken inputToken, CancellationToken scanToken)
+    {
+        var paths = eligible.Select(name => root.TrimEnd('\\') + "\\" + name).ToHashSet(StringComparer.Ordinal);
+        LogConfigurationEvidence evidence;
+        try
+        {
+            evidence = await ReadBoundedAsync(input, bytes =>
+                ApprovedLogConfigurationEvidence.AnalyzeDirectory(format, bytes, paths), inputToken);
+        }
+        catch (OperationCanceledException) when (!scanToken.IsCancellationRequested)
+        {
+            evidence = new("InputTimedOut", 0, 0, 0, 0, 0, 0);
+        }
+        catch (IOException)
+        {
+            evidence = new("InputUnavailable", 0, 0, 0, 0, 0, 0);
+        }
+        scanToken.ThrowIfCancellationRequested();
+
+        var rows = result.Observations.ToList();
+        string coverage = evidence.Coverage != "Evaluated" ? evidence.Coverage :
+            result.Status == RunStatus.Success ? "ComparedWithinObservedDirectory" : "ComparedWithinPartialDirectory";
+        Add("directoryConfigurationCoverage", coverage);
+        if (evidence.Coverage == "Evaluated")
+        {
+            Add("observedFileSinkLiteralMatchCount", evidence.ExactPathMatches);
+            Add("observedSerilogFileSinkLiteralMatchCount", evidence.SerilogExactMatches);
+            Add("observedSerilogAuditLiteralMatchCount", evidence.SerilogAuditExactMatches);
+            Add("observedNLogFileTargetLiteralMatchCount", evidence.NLogExactMatches);
+            Add("observedLog4netAppenderLiteralMatchCount", evidence.Log4NetExactMatches);
+            Add("observedArchiveLiteralMatchCount", evidence.NLogArchiveExactMatches);
+            Add("unmatchedFileSinkLiteralCount", evidence.UnmatchedLiteralDeclarations);
+            Add("unmatchedArchiveLiteralCount", evidence.NLogArchiveUnmatchedDeclarations);
+            Add("unresolvedFileSinkDeclarationCount", evidence.UnresolvedPathDeclarations);
+            Add("unresolvedArchiveDeclarationCount", evidence.NLogArchiveUnresolvedDeclarations);
+        }
+        return new(result.Status == RunStatus.Success && evidence.Coverage != "Evaluated" ? RunStatus.Partial : result.Status,
+            result.Coverage + " Supplied literal paths compared with observed direct files only; matches count declarations, not running sinks.",
+            rows.AsReadOnly(), result.ErrorCode);
+
+        void Add(string field, object value) => rows.Add(new("logs.approvedDirectoryConfiguration", field, value,
+            "Bounded inert configuration compared with approved direct directory metadata",
+            clock.GetUtcNow().ToUniversalTime(), Unit: value is int ? "count" : null,
+            EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+    }
+
+    internal static Task<LogConfigurationEvidence> ReadConfigurationAsync(string root, string relative,
         LogConfigurationFormat format, Stream input, CancellationToken token)
     {
         var request = WindowsLogSourceMetadataProvider.CreateRequest(Guid.NewGuid(), root, relative);
+        return ReadBoundedAsync(input, bytes => ApprovedLogConfigurationEvidence.Analyze(format, bytes,
+            request.Scope.ResourceId, relative), token);
+    }
+
+    private static async Task<LogConfigurationEvidence> ReadBoundedAsync(Stream input,
+        Func<ReadOnlyMemory<byte>, LogConfigurationEvidence> analyze, CancellationToken token)
+    {
         var buffer = new byte[ApprovedLogConfigurationEvidence.MaximumBytes + 1];
         try
         {
@@ -41,8 +105,8 @@ internal static class ScopedLogSourceScan
                 if (read == 0) break;
                 received += read;
             }
-            return ApprovedLogConfigurationEvidence.Analyze(format, buffer.AsMemory(0, received),
-                request.Scope.ResourceId, relative);
+            token.ThrowIfCancellationRequested();
+            return analyze(buffer.AsMemory(0, received));
         }
         finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(buffer); }
     }

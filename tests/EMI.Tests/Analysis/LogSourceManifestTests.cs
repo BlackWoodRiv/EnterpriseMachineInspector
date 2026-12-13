@@ -195,10 +195,41 @@ internal static class LogSourceManifestTests
             (_, _) => new([new("synthetic.log", FileAttributes.Normal)], true), () => true);
         check((await bounded.CollectAsync(default)).Observations.Any(r => r is
             { Field: "directoryCoverage", Value: "EntryLimitReached" }), "A bounded directory sample is not complete");
+        int comparisons = 0;
+        async Task<Collection> Compare(string approvedRoot, IReadOnlyList<string> eligible, Collection observation, CancellationToken token)
+        {
+            comparisons++;
+            using var input = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("""
+                <nlog><targets>
+                  <target type="File" fileName="D:/EMI-Synthetic/synthetic.log" archiveFileName="D:/EMI-Synthetic/synthetic.log.1.gz"/>
+                  <target type="File" fileName="D:/EMI-Synthetic/skip.log"/>
+                  <target type="File" fileName="D:/EMI-Synthetic/child.log"/>
+                  <target type="File" fileName="D:/EMI-Synthetic/child.log/inside.log"/>
+                  <target type="File" fileName="synthetic.log"/>
+                </targets></nlog>
+                """));
+            return await ScopedLogSourceScan.CompareDirectoryAsync(approvedRoot, eligible, observation,
+                LogConfigurationFormat.Xml, input, clock, token, token);
+        }
+        var joined = new WindowsLogDirectoryCollector(scope, root, ApplicationLogSourceKind.Configured,
+            grant.ExpiresAt, new ScanOperationConsent(scope, [grant], clock), clock,
+            (path, token) => Read(path, token) with { EntryLimitReached = true }, () => true, Compare);
+        var compared = await joined.CollectAsync(default);
+        check(compared.Status == RunStatus.Partial && comparisons == 1 && calls == 2 &&
+            compared.Observations.Any(r => r is { Field: "directoryConfigurationCoverage", Value: "ComparedWithinPartialDirectory" }) &&
+            compared.Observations.Any(r => r is { Field: "observedFileSinkLiteralMatchCount", Value: 1 }) &&
+            compared.Observations.Any(r => r is { Field: "observedArchiveLiteralMatchCount", Value: 1 }) &&
+            compared.Observations.Any(r => r is { Field: "unmatchedFileSinkLiteralCount", Value: 4 }),
+            "The same bounded listing corroborates direct active/archive literals without resolving relative paths or following excluded entries");
+        var comparedJson = JsonSerializer.Serialize(compared);
+        check(!comparedJson.Contains("synthetic.log", StringComparison.OrdinalIgnoreCase) &&
+            !comparedJson.Contains("EMI-Synthetic", StringComparison.OrdinalIgnoreCase),
+            "Comparison reports counts without emitting filenames or paths");
+
         var denied = new WindowsLogDirectoryCollector(scope, root, ApplicationLogSourceKind.Configured,
-            grant.ExpiresAt, new ScanOperationConsent(scope, [], clock), clock, Read, () => true);
-        check((await denied.CollectAsync(default)).Status == RunStatus.Skipped && calls == 1,
-            "No directory consent means no enumeration");
+            grant.ExpiresAt, new ScanOperationConsent(scope, [], clock), clock, Read, () => true, Compare);
+        check((await denied.CollectAsync(default)).Status == RunStatus.Skipped && calls == 2 && comparisons == 1,
+            "No directory consent means no enumeration or configuration comparison");
     }
 
     private static void CheckConfiguration(Action<bool, string> check)

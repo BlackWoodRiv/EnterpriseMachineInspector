@@ -18,14 +18,17 @@ public sealed class WindowsLogDirectoryCollector : ICollector
     private readonly TimeProvider clock;
     private readonly Func<string, CancellationToken, WindowsDirectoryListing> list;
     private readonly Func<bool> supported;
+    private readonly Func<string, IReadOnlyList<string>, Collection, CancellationToken, Task<Collection>>? compare;
 
     public WindowsLogDirectoryCollector(Guid scope, string root, ApplicationLogSourceKind kind,
-        DateTimeOffset expires, IScopedOperationAuthorizer authorizer, TimeProvider clock)
-        : this(scope, root, kind, expires, authorizer, clock, Read, OperatingSystem.IsWindows) { }
+        DateTimeOffset expires, IScopedOperationAuthorizer authorizer, TimeProvider clock,
+        Func<string, IReadOnlyList<string>, Collection, CancellationToken, Task<Collection>>? compare = null)
+        : this(scope, root, kind, expires, authorizer, clock, Read, OperatingSystem.IsWindows, compare) { }
 
     internal WindowsLogDirectoryCollector(Guid scope, string root, ApplicationLogSourceKind kind,
         DateTimeOffset expires, IScopedOperationAuthorizer authorizer, TimeProvider clock,
-        Func<string, CancellationToken, WindowsDirectoryListing> list, Func<bool> supported)
+        Func<string, CancellationToken, WindowsDirectoryListing> list, Func<bool> supported,
+        Func<string, IReadOnlyList<string>, Collection, CancellationToken, Task<Collection>>? compare = null)
     {
         if (!Enum.IsDefined(kind)) throw new ArgumentException("Expected a recognized declared category.", nameof(kind));
         request = CreateRequest(scope, root);
@@ -35,6 +38,7 @@ public sealed class WindowsLogDirectoryCollector : ICollector
         this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
         this.list = list ?? throw new ArgumentNullException(nameof(list));
         this.supported = supported ?? throw new ArgumentNullException(nameof(supported));
+        this.compare = compare;
     }
 
     public CollectorDescriptor Descriptor { get; } = new("16", "Application logs");
@@ -47,47 +51,49 @@ public sealed class WindowsLogDirectoryCollector : ICollector
         return new(new(scope, "16", ScopedOperation.FileMetadata, path), new(OperationBudgetUnit.Items, MaximumEntries));
     }
 
-    public Task<Collection> CollectAsync(CancellationToken token)
+    public async Task<Collection> CollectAsync(CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var started = clock.GetUtcNow();
         if (started >= expires || authorizer.TryCharge(request).Decision != OperationConsentResult.Approved)
-            return Task.FromResult(new Collection(RunStatus.Skipped, Summary, [], "LogDirectoryNotApproved"));
+            return new Collection(RunStatus.Skipped, Summary, [], "LogDirectoryNotApproved");
         token.ThrowIfCancellationRequested();
         if (!supported())
-            return Task.FromResult(new Collection(RunStatus.NotSupported, Summary, [], "LogDirectoryUnsupported"));
+            return new Collection(RunStatus.NotSupported, Summary, [], "LogDirectoryUnsupported");
         var before = clock.GetUtcNow();
         if (before < started || before >= expires)
-            return Task.FromResult(new Collection(RunStatus.Partial, Summary, [], "LogDirectoryApprovalExpired"));
+            return new Collection(RunStatus.Partial, Summary, [], "LogDirectoryApprovalExpired");
 
         WindowsDirectoryListing listing;
         try { listing = list(request.Scope.ResourceId, token); }
         catch (UnauthorizedAccessException)
-        { return Task.FromResult(new Collection(RunStatus.Partial, Summary, [], "LogDirectoryAccessDenied")); }
+        { return new Collection(RunStatus.Partial, Summary, [], "LogDirectoryAccessDenied"); }
         catch (IOException)
-        { return Task.FromResult(new Collection(RunStatus.Partial, Summary, [], "LogDirectoryUnavailable")); }
+        { return new Collection(RunStatus.Partial, Summary, [], "LogDirectoryUnavailable"); }
 
         token.ThrowIfCancellationRequested();
         var completed = clock.GetUtcNow();
         if (completed < before || completed >= expires)
-            return Task.FromResult(new Collection(RunStatus.Partial, Summary, [], "LogDirectoryApprovalExpired"));
+            return new Collection(RunStatus.Partial, Summary, [], "LogDirectoryApprovalExpired");
         if (listing.Entries.Count > MaximumEntries)
-            return Task.FromResult(new Collection(RunStatus.Partial, Summary, [], "LogDirectoryBudgetExceeded"));
+            return new Collection(RunStatus.Partial, Summary, [], "LogDirectoryBudgetExceeded");
 
         int observed = 0, configured = 0, framework = 0, rolled = 0, excluded = 0;
         int dated = 0, numbered = 0, compressed = 0;
         var seen = new HashSet<string>(StringComparer.Ordinal);
         bool invalid = false;
+        List<string>? eligible = compare is null ? null : [];
         foreach (var item in listing.Entries)
         {
             token.ThrowIfCancellationRequested();
             if (++observed > MaximumEntries)
-                return Task.FromResult(new Collection(RunStatus.Partial, Summary, [], "LogDirectoryBudgetExceeded"));
+                return new Collection(RunStatus.Partial, Summary, [], "LogDirectoryBudgetExceeded");
             if (!WindowsFileScope.IsSafeComponent(item.Name) || !seen.Add(item.Name))
             { excluded++; invalid = true; continue; }
             if ((item.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint | FileAttributes.Device)) != 0)
             { excluded++; continue; }
 
+            eligible?.Add(item.Name);
             var (pattern, compression) = ClassifyRolledName(item.Name);
             if (pattern != RollPattern.None)
             {
@@ -104,10 +110,10 @@ public sealed class WindowsLogDirectoryCollector : ICollector
             }
         }
         if (observed != listing.Entries.Count)
-            return Task.FromResult(new Collection(RunStatus.Partial, Summary, [], "LogDirectoryInvalidEvidence"));
+            return new Collection(RunStatus.Partial, Summary, [], "LogDirectoryInvalidEvidence");
         var finished = clock.GetUtcNow();
         if (finished < completed || finished >= expires)
-            return Task.FromResult(new Collection(RunStatus.Partial, Summary, [], "LogDirectoryApprovalExpired"));
+            return new Collection(RunStatus.Partial, Summary, [], "LogDirectoryApprovalExpired");
 
         bool bounded = listing.EntryLimitReached || observed == MaximumEntries;
         bool partial = bounded || invalid;
@@ -122,7 +128,14 @@ public sealed class WindowsLogDirectoryCollector : ICollector
         Add("datedRolloverNameCount", dated);
         Add("numberedRolloverNameCount", numbered);
         Add("compressedRolloverNameCount", compressed);
-        return Task.FromResult(new Collection(partial ? RunStatus.Partial : RunStatus.Success, Summary, rows.AsReadOnly()));
+        var result = new Collection(partial ? RunStatus.Partial : RunStatus.Success, Summary, rows.AsReadOnly());
+        if (compare is null || eligible is null) return result;
+        var compared = await compare(request.Scope.ResourceId, eligible.AsReadOnly(), result, token).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
+        var comparedAt = clock.GetUtcNow();
+        if (comparedAt < finished || comparedAt >= expires)
+            return new Collection(RunStatus.Partial, Summary, [], "LogDirectoryApprovalExpired");
+        return compared;
 
         void Add(string field, object value, string evidence = "Inferred") =>
             rows.Add(new("logs.approvedDirectory", field, value, "Approved directory metadata and lexical naming rules",

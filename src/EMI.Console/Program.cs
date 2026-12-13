@@ -41,7 +41,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 02 --confirm-os-posture [--os-recovery-config enabled|disabled] [--os-recovery-availability available|unavailable] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 19 --identity-folder LOCAL_FOLDER --identity-file EXACT_FILE --identity-file EXACT_FILE --confirm-file-identity [--confirm-file-hash] [--confirm-file-parser] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 16 --log-source-folder LOCAL_FOLDER --log-source-file RELATIVE_FILE --log-source-kind configured|framework|rolled --confirm-log-source-metadata [--log-config-stdin json|xml] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
-      emi scan --module 16 --log-source-folder LOCAL_FOLDER --log-source-kind configured|framework|rolled --discover-log-sources --confirm-log-source-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
+      emi scan --module 16 --log-source-folder LOCAL_FOLDER --log-source-kind configured|framework|rolled --discover-log-sources --confirm-log-source-metadata [--log-config-stdin json|xml] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 29 --confirm-local-docker [--docker-config-evidence-stdin] [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 22 --confirm-platform-posture [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --module 27 --confirm-winrm-metadata [--dry-run] [--output EXISTING_LOCAL_DIRECTORY]
@@ -527,7 +527,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
     if (includeDriverSigners && !confirmDriverPackages) return InvalidArguments();
     if (confirmDriverPackages && (modules is not ["26"] || profile is not null))
         return InvalidArguments();
-    if (logConfigFormat.HasValue && (!confirmLogSourceMetadata || discoverLogSources || !Console.IsInputRedirected || interactive))
+    if (logConfigFormat.HasValue && (!confirmLogSourceMetadata || !Console.IsInputRedirected || interactive))
         return InvalidArguments();
     if (confirmLogSourceMetadata || discoverLogSources || logSourceFolder is not null || logSourceFile is not null || logSourceKind.HasValue)
     {
@@ -767,7 +767,8 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 logSourceMetadata = new { approved = true, exactFiles = discoverLogSources ? 0 : 1, category = logSourceKind!.Value.ToString(),
                     localOnly = true, readOnly = true, contentReads = false, directoryDiscovery = discoverLogSources, rawPaths = false,
                     maximumEntries = discoverLogSources ? WindowsLogDirectoryCollector.MaximumEntries : 1, recursive = false,
-                    suppliedConfiguration = logConfigFormat?.ToString(), maximumConfigurationBytes = ApprovedLogConfigurationEvidence.MaximumBytes }
+                    suppliedConfiguration = logConfigFormat?.ToString(),
+                    compareObservedDirectFiles = discoverLogSources && logConfigFormat.HasValue, maximumConfigurationBytes = ApprovedLogConfigurationEvidence.MaximumBytes }
             }, ReportWriter.Json));
         }
         else if (confirmLocalDocker)
@@ -909,7 +910,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
         {
             EMI.Abstractions.ICollector logCollector;
             if (discoverLogSources)
-                logCollector = ScopedLogSourceScan.CreateDirectory(logSourceFolder!, logSourceKind!.Value, TimeProvider.System);
+                logCollector = ScopedLogSourceScan.CreateDirectory(logSourceFolder!, logSourceKind!.Value, TimeProvider.System, logConfigFormat);
             else if (logConfigFormat is { } logFormat)
             {
                 using var input = Console.OpenStandardInput();
