@@ -478,6 +478,19 @@ internal static class WindowsSoftwareTests
             Outcome("software:machine", "sampledRegistrationsWithVersion") is { Value: 1, ValueStatus: "Partial" },
             "An interrupted view preserves partial observations but never claims the limit was not reached");
 
+        var unopened = await new WindowsSoftwareCollector(() => true, () =>
+        [
+            new RegistrySource("unopened", _ => [new Registration("", null, null, null, SourceNotOpened: true)],
+                WindowsSoftwareCollector.RegistrationScope.CurrentUser),
+            new RegistrySource("readable-empty", _ => [], WindowsSoftwareCollector.RegistrationScope.Machine)
+        ]).CollectAsync(default);
+        check(unopened.Observations.Any(o => o is { Entity: "unopened", Field: "registryViewOutcome", Value: "SourceKeyNotOpened" }) &&
+            unopened.Observations.Any(o => o is { Entity: "unopened", Field: "readableSoftwareCount", Value: null, ValueStatus: "NotCollected" }) &&
+            unopened.Observations.Any(o => o is { Entity: "readable-empty", Field: "readableSoftwareCount", Value: 0, ValueStatus: "Present" }) &&
+            unopened.Observations.Any(o => o is { Entity: "software:currentUser", Field: "sampledRegistrationsWithVersion", Value: null, ValueStatus: "NotCollected" }) &&
+            unopened.Observations.Any(o => o is { Field: "sameDisplayLabelCrossViewCandidateGroups", Value: null, ValueStatus: "Unresolved" }),
+            "An unopened view contributes neither a zero count nor a readable view to cross-view comparison");
+
         var atLimit = new string('x', 4096) + "\0";
         check(WindowsSoftwareCollector.DecodeDisplayText(0, 8194, atLimit) is string { Length: 4096 } &&
             WindowsSoftwareCollector.DecodeDisplayText(0, 2, "\0") is "" &&

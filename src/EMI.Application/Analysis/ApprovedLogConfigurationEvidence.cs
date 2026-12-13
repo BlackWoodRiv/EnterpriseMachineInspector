@@ -121,8 +121,24 @@ public static class ApprovedLogConfigurationEvidence
                                 foreach (var target in targets.EnumerateObject())
                                 {
                                     var item = target.Value;
-                                    if (item.ValueKind != JsonValueKind.Object || Text(item, "type") != "File") continue;
+                                    if (item.ValueKind != JsonValueKind.Object) continue;
+                                    string? type = Text(item, "type");
+                                    bool asyncWrapper = type == "AsyncWrapper";
+                                    if (asyncWrapper)
+                                    {
+                                        // Only the explicit, single inline child is accepted. Do not follow references.
+                                        if (TryGetKey(item, "targets", out _) ||
+                                            TryGetKey(item, "target-ref", out _) ||
+                                            TryGetKey(item, "wrapped-target-ref", out _) ||
+                                            !TryGetKey(item, "target", out var wrapped) ||
+                                            wrapped.ValueKind != JsonValueKind.Object ||
+                                            string.IsNullOrWhiteSpace(type = Text(wrapped, "type")))
+                                            return Empty("InvalidEvidence");
+                                        item = wrapped;
+                                    }
+                                    if (type != "File") continue;
                                     if (++nlog + serilog + serilogAudit > MaximumDeclarations) return Empty("LimitExceeded");
+                                    if (asyncWrapper) nlogAsync++;
                                     if (Match(Text(item, "fileName"))) nlogExact++;
                                     if (TryGetKey(item, "archiveFileName", out var archive))
                                         MatchArchive(archive.ValueKind == JsonValueKind.String ? archive.GetString() : null);

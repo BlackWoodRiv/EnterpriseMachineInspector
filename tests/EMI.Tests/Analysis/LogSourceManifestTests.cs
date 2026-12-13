@@ -266,6 +266,18 @@ internal static class LogSourceManifestTests
         check(nlogJson is { Coverage: "Evaluated", NLogFileTargets: 2, NLogExactMatches: 1,
             ExactPathMatches: 1, UnresolvedPathDeclarations: 1, RollingDeclarations: 1 },
             "NLog JSON file declarations retain independent exact and unresolved coverage");
+        var wrappedJson = Read(LogConfigurationFormat.Json,
+            """{"NLog":{"targets":{"wrapped":{"type":"AsyncWrapper","fileName":"ignored.log","Target":{"type":"File","fileName":"D:/EMI-Synthetic/synthetic.log","archiveFileName":"synthetic.log","archiveAboveSize":1024}},"console":{"type":"AsyncWrapper","target":{"type":"Console","fileName":"synthetic.log"}}}}}""");
+        check(wrappedJson is { Coverage: "Evaluated", NLogFileTargets: 1, NLogAsyncFileTargets: 1,
+            ExactPathMatches: 1, NLogExactMatches: 1, NLogArchiveRelativeHints: 1, RollingDeclarations: 1 },
+            "An inline NLog JSON AsyncWrapper contributes only its child file target, archive and rolling evidence");
+        check(Read(LogConfigurationFormat.Json,
+                """{"NLog":{"targets":{"wrapped":{"type":"AsyncWrapper","target":{"type":"File","fileName":"synthetic.log"},"target-ref":"outside"}}}}""")
+                is { Coverage: "InvalidEvidence", NLogFileTargets: 0 } &&
+            Read(LogConfigurationFormat.Json,
+                """{"NLog":{"targets":{"wrapped":{"type":"AsyncWrapper","target":[{"type":"File"}]}}}}""")
+                is { Coverage: "InvalidEvidence", NLogFileTargets: 0 },
+            "Ambiguous references and non-object NLog JSON wrapper children do not produce partial counts");
         var archiveXml = Read(LogConfigurationFormat.Xml,
             """<nlog><targets><target type="File" fileName="active.log" archiveFileName="D:/EMI-Synthetic/synthetic.log"/></targets></nlog>""");
         check(archiveXml is { NLogArchiveExactMatches: 1, NLogExactMatches: 0, ExactPathMatches: 0,

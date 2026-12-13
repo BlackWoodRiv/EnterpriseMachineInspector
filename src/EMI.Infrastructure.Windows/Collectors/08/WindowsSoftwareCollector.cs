@@ -38,7 +38,7 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             return Task.FromResult(new Collection(RunStatus.NotSupported, "Live collection requires Windows.", []));
 
         var observations = new List<Observation>();
-        var scopes = new Dictionary<RegistrationScope, (int EvidenceViews, int Known, int Unavailable, bool Partial, bool ReadError)>();
+        var scopes = new Dictionary<RegistrationScope, (int EvidenceViews, int Known, int Unavailable, bool Partial, bool ReadError, bool NotOpened, bool Denied)>();
         var labelEvidence = new Dictionary<string, (HashSet<string> Views, int Rows)>(StringComparer.OrdinalIgnoreCase);
         int readableViews = 0;
         bool incompleteComparison = false;
@@ -56,6 +56,11 @@ public sealed partial class WindowsSoftwareCollector : ICollector
                 foreach (var entry in source.ReadEntries(cancellationToken))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
+                    if (entry.SourceNotOpened)
+                    {
+                        sourceStatus = "NotCollected";
+                        break;
+                    }
                     if (scanned == MaximumEntriesPerSource || entry.BeyondSampleLimit)
                     {
                         truncated = true;
@@ -123,6 +128,7 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             {
                 "NotAccessible" => "AccessDenied",
                 "Unresolved" => "ReadError",
+                "NotCollected" => "SourceKeyNotOpened",
                 _ when truncated => "LimitReached",
                 _ => "EnumerationCompleted"
             }, source.Path, now, EvidenceType: "Observed"));
@@ -134,7 +140,8 @@ public sealed partial class WindowsSoftwareCollector : ICollector
                 var prior = scopes.GetValueOrDefault(hive);
                 scopes[hive] = (prior.EvidenceViews + (unreadable ? 0 : 1),
                     prior.Known + versionReported, prior.Unavailable + included - versionReported,
-                    prior.Partial || sampleCoverage != "Complete", prior.ReadError || sourceStatus == "Unresolved");
+                    prior.Partial || sampleCoverage != "Complete", prior.ReadError || sourceStatus == "Unresolved",
+                    prior.NotOpened || sourceStatus == "NotCollected", prior.Denied || sourceStatus == "NotAccessible");
             }
             observations.Add(new Observation(source.Path, "registrationSampleCoverage", sampleCoverage, source.Path, now,
                 EvidenceType: "Inferred"));
@@ -158,7 +165,9 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             string entity = hive == RegistrationScope.Machine ? "software:machine" : "software:currentUser";
             const string source = "Bounded uninstall registrations across sampled registry views";
             var now = DateTimeOffset.UtcNow;
-            string coverage = scope.EvidenceViews == 0 ? (scope.ReadError ? "Unresolved" : "NotAccessible") : scope.Partial ? "Partial" : "Complete";
+            string coverage = scope.EvidenceViews > 0 ? (scope.Partial ? "Partial" : "Complete") :
+                scope.ReadError || (scope.NotOpened && scope.Denied) ? "Unresolved" :
+                scope.NotOpened ? "NotCollected" : "NotAccessible";
             observations.Add(new Observation(entity, "sampledVersionCoverage", coverage, source, now,
                 EvidenceType: "Inferred"));
             // These are registration observations, not deduplicated installations.
@@ -228,7 +237,11 @@ public sealed partial class WindowsSoftwareCollector : ICollector
         using var baseKey = RegistryKey.OpenBaseKey(hive, view);
         using var uninstall = baseKey.OpenSubKey(UninstallPath, writable: false);
         if (uninstall is null)
+        {
+            // No view was sampled. Do not equate an unopened key with an empty inventory.
+            yield return new Registration("", null, null, null, SourceNotOpened: true);
             yield break;
+        }
 
         var handle = uninstall.Handle;
         var sample = ReadRegistryKeySample(index => ReadRegistryKeyName(handle, index), token);
@@ -401,5 +414,5 @@ public sealed partial class WindowsSoftwareCollector : ICollector
         RegistrationScope Scope = RegistrationScope.Unspecified);
 
     internal sealed record Registration(string Key, string? DisplayName, object? DisplayVersion, object? Publisher,
-        string Status = "Present", RegistrationDate? DeclaredDate = null, DisplayTextFailure? DisplayNameReadStatus = null, bool BeyondSampleLimit = false);
+        string Status = "Present", RegistrationDate? DeclaredDate = null, DisplayTextFailure? DisplayNameReadStatus = null, bool BeyondSampleLimit = false, bool SourceNotOpened = false);
 }

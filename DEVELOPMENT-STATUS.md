@@ -31,9 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| IIS-11-PARTIAL-LOG-COUNT-01 | Jarvis | 2026-12-13 05:04 | Preserve partial normalized IIS log count separately; overlap risk: ApprovedIisLogWindowReport and IisTopologyCoverageTests | No active overlap; no data acquisition |
-| LOG-16-SUPPLIED-DECLARATION-BATCH-01 | Jarvis | 2026-12-13 05:04 | Bounded supplied log configuration analyzer and tests; overlap risk: Module 16 parser | No active overlap; no new native inputs |
-| SW-08-SOURCE-PROVENANCE-BATCH-01 | Jarvis | 2026-12-13 05:04 | Module 08 native inventory projection and portable tests; overlap risk: Module 08 collectors | No active overlap; no native fixture or runtime write |
 
 
 
@@ -81,7 +78,10 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| REPORT-09-SERVICE-SCOPE-GRID-01 | Implemented (CI pending) | Present an offline table of approved service origins and access-scope outcomes by anonymous selection | Existing raw evidence remains searchable with independent pagination; no raw identity output or extra collection. Portable bundle validation added; no change to 09.9 coverage. |
+| IIS-11-PARTIAL-LOG-COUNT-01 | Implemented (CI pending) | Preserve positive sample counts separately for incomplete approved IIS log windows | No inferred zero, full-window total or correlation; foreign, invalid and over-budget evidence remains suppressed. |
+| LOG-16-SUPPLIED-DECLARATION-BATCH-01 | Implemented (CI pending) | Recognize one inline NLog JSON AsyncWrapper file target with separate archive evidence | No target reference expansion or additional reads; [NLog configuration reference](https://github.com/NLog/NLog.Extensions.Logging/wiki/NLog-configuration-with-appsettings.json#extended-json-nlog-config-example). |
+| SW-08-SOURCE-PROVENANCE-BATCH-01 | Implemented (CI pending) | Separate unopened uninstall registry key from an observed empty view | Mixed unavailable reasons stay unresolved; source excluded from cross-view comparison. No native acceptance credit. |
+| REPORT-09-SERVICE-SCOPE-GRID-01 | Verified (three standard CI workflows) | Present an offline table of approved service origins and access-scope outcomes by anonymous selection | Existing raw evidence remains searchable with independent pagination; no raw identity output or extra collection. Portable bundle validation added; no change to 09.9 coverage. |
 | SVC-09-PER-SELECTION-VISIBILITY-01 | Verified (three standard CI workflows) | Present standard and elevated supplied visibility independently in the corresponding anonymous service-origin slot | Preserve denial, ambiguity, uncollected and stale-pair coverage. No service identity or access changes. Native two-context acceptance and authoritative origin under 09.9 stay open. |
 | SVC-09-ENUMERATION-ACCESS-CONTEXT-01 | Verified (three standard CI workflows) | Record current-token elevation alongside exact local SCM read outcome | Denied, failed and complete empty samples are distinct; no elevation, alternate token, permissions change or service action. [Token reference](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-token_elevation). Native permission comparison and authoritative origins for 09.9 remain open. |
 | IIS-11-LOG-PROVENANCE-WINDOW-01 | Verified (three standard CI workflows) | Enforce exact half-open time window for supplied independent IIS log-source corroboration | Out-of-window captures preserve independent topology, worker and log counts without corroborating the association. Portable boundary test; no activation, logs or endpoints. 11.7 remains open. |

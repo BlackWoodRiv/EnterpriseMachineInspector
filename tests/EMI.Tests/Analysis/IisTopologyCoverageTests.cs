@@ -781,8 +781,22 @@ internal static class IisTopologyCoverageTests
             "Foreign topology, end-boundary samples and overlapping but nonidentical windows never correlate.");
         var uncertain = Project(topology, worker, log with { Coverage = log.Coverage with { Window = LogWindowEvidence.Unknown } });
         check(uncertain.Status == RunStatus.Partial && Get(uncertain, "logWindowCoverage").Value is "RetentionOrCoverageGap" &&
-            uncertain.Observations.All(item => item.Field != "observedWindowRecordCount"),
-            "A record count without complete window evidence remains a gap.");
+            uncertain.Observations.All(item => item.Field != "observedWindowRecordCount") &&
+            Get(uncertain, "observedPartialRecordCount") is { Value: 3, ValueStatus: "Partial", Unit: "count" } &&
+            Get(uncertain, "temporalCorrelation").Value is "MissingComparableEvidence",
+            "A positive partial sample is useful evidence but never a complete time-window count or corroboration.");
+        var partialZero = Project(topology, worker, log with
+            { Coverage = log.Coverage with { Window = LogWindowEvidence.Partial, ObservedRecords = 0 } });
+        var overLimit = Project(topology, worker, log with
+            { Coverage = log.Coverage with { Window = LogWindowEvidence.Partial, ObservedRecords = 100_001 } });
+        var invalidPositive = Project(topology, worker, log with
+            { Coverage = log.Coverage with { Access = LogAccessAttempt.AccessDenied, Window = LogWindowEvidence.Partial } });
+        check(Get(partialZero, "logWindowCoverage").Value is "RetentionOrCoverageGap" &&
+            Get(overLimit, "logWindowCoverage").Value is "LimitExceeded" &&
+            Get(invalidPositive, "logWindowCoverage").Value is "InvalidEvidence" &&
+            new[] { partialZero, overLimit, invalidPositive, mismatch }.All(result => result.Observations.All(item =>
+                item.Field is not ("observedWindowRecordCount" or "observedPartialRecordCount"))),
+            "An incomplete zero, inadmissible count or mismatched window never becomes a reported total.");
 
 
         var grant = new LogSourceApproval(scope, source, ApplicationLogSourceKind.Framework, window.Start, now.AddMinutes(2));

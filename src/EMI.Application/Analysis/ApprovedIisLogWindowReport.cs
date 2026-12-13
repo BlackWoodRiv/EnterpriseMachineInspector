@@ -52,6 +52,7 @@ public static class ApprovedIisLogWindowReport
 
         string logStatus;
         int? boundedCompleteCount = null;
+        int? boundedPartialCount = null;
         if (log is not { } logSample) logStatus = "NotCollected";
         else if (logSample.Window != approved)
         {
@@ -68,6 +69,8 @@ public static class ApprovedIisLogWindowReport
                 ? "RetentionOrCoverageGap" : outcome.ToString();
             if (logStatus is "Readable" or "EmptyWindow")
                 boundedCompleteCount = logSample.Coverage.ObservedRecords;
+            else if (logStatus == "RetentionOrCoverageGap" && logSample.Coverage.ObservedRecords is > 0)
+                boundedPartialCount = logSample.Coverage.ObservedRecords;
         }
 
         string? sourceStatus = sourceApproval is { } grant
@@ -103,15 +106,20 @@ public static class ApprovedIisLogWindowReport
                 ? runtime!.Value.ObservedAt.ToUniversalTime() : reportAt, "Observed");
         Add("logWindowCoverage", logStatus, LogSource, reportAt, "Observed");
         if (boundedCompleteCount is { } count)
-            Add("observedWindowRecordCount", count, LogSource, reportAt, "Observed");
+            Add("observedWindowRecordCount", count, LogSource, reportAt, "Observed", unit: "count");
+        if (boundedPartialCount is { } partialCount)
+            Add("observedPartialRecordCount", partialCount,
+                "Approved aggregate sample only; not a complete window total", reportAt, "Observed",
+                unit: "count", valueStatus: "Partial");
         Add("temporalCorrelation", paired ? "ComparableEvidenceInApprovedWindow" : "MissingComparableEvidence",
             "Approved supplied evidence comparison", reportAt, "Inferred");
 
         return new(paired ? RunStatus.Success : RunStatus.Partial, ScopeText, rows.AsReadOnly());
 
         bool InWindow(DateTimeOffset captured) => captured >= approved.Start && captured < approved.End;
-        void Add(string field, object value, string source, DateTimeOffset at, string evidence) =>
-            rows.Add(new(Entity, field, value, source, at, ValueStatus: "Present",
+        void Add(string field, object value, string source, DateTimeOffset at, string evidence,
+            string? unit = null, string valueStatus = "Present") =>
+            rows.Add(new(Entity, field, value, source, at, Unit: unit, ValueStatus: valueStatus,
                 EvidenceType: evidence, Classification: DataClassification.Restricted));
     }
 }
