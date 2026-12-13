@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| LOG-16-ROLLOVER-NAME-PROVENANCE-01 | Jarvis | 2026-12-13 13:30 | WindowsLogDirectoryCollector.cs, DashboardLogDirectory.cs, LogSourceManifestTests.cs and ReportDashboardTests.cs; no active overlap. | Normalize existing opaque directory evidence; no new listing, reads or special fixture. |
 
 
 
