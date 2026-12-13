@@ -1091,9 +1091,12 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                         projectOperation, folder, dataRoots, projectBudget, cancellation.Token)).ToArray();
                     var batch = ProjectInspection.Combine(batches);
                     // Discovery is metadata consent, never implicit consent to read every discovered file.
-                    incompleteContent = batch.Coverage != "CompletedWithinScope" || batch.Files.Count > 0;
+                    bool discoveryComplete = batch.Coverage == "CompletedWithinScope";
+                    incompleteContent |= !discoveryComplete || batch.Files.Count > 0;
                     contentEvidence.Add(new("projectInspection", "discoveredContentNotAuthorizedCount",
-                        batch.Files.Count, "Scoped project metadata only", DateTimeOffset.UtcNow, Unit: "count",
+                        discoveryComplete || batch.Files.Count > 0 ? batch.Files.Count : null,
+                        "Scoped project metadata only", DateTimeOffset.UtcNow, Unit: "count",
+                        ValueStatus: discoveryComplete ? "Present" : "Partial",
                         Classification: DataClassification.Restricted));
                     review = new(string.Join(" | ", projects), batch.Coverage, []);
                     for (int n = 0; n < batches.Length; n++)

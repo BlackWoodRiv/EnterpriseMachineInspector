@@ -219,6 +219,8 @@ internal static class ReportDashboardTests
                     DataRow(1, "inferredFolderConfigurationCount", 2), DataRow(1, "inferredFileUnknownCount", 1),
                     DataRow(2, "dataInventoryCoverage", "WindowsVolumeExcluded"),
                     new("other", "dataInventoryCoverage", "PHONY_INVENTORY_CANARY", "Unrelated source", time),
+                    new("projectInspection", "discoveredContentNotAuthorizedCount", 3, "Scoped project metadata only", time,
+                        Unit: "count", ValueStatus: "Partial", Classification: DataClassification.Restricted),
                     .. ScopedIisFolderScan.InferenceObservations(
                         EMI.Infrastructure.Windows.Collectors.ConfigurationInference.Check(
                             EMI.Infrastructure.Windows.Collectors.InferenceInput.Text, "password=SYNTHETIC_PRIVATE_SAMPLE"u8.ToArray()),
@@ -235,6 +237,8 @@ internal static class ReportDashboardTests
                 dataPanel.Contains("known files omitted:") && dataPanel.Contains("Entries outside the candidate window are unknown.") &&
                 dataPanel.Contains("configuration and text metadata are prioritized") &&
                 dataPanel.Contains("Supplied file content:") && dataPanel.Contains("Evaluated") &&
+                dataPanel.Contains("At least 3 eligible file candidates were listed.") &&
+                dataPanel.Contains("Their contents were not read or assessed by discovery.") &&
                 dataHtml.Contains("<a href=\"#module-1\">Module <bdi dir=\"auto\">19</bdi></a>") &&
                 !dataHtml.Contains("SYNTHETIC_PRIVATE_SAMPLE") &&
                 dataPanel.Contains("Drive D:") && !dataPanel.Contains("PrivatePathCanary") &&

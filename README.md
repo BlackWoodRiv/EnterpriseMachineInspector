@@ -69,7 +69,7 @@ For all 40 modules and exact evidence, see [Project status](docs/project-status.
 4. **Explore.** Use the sidebar to select a module or the separate **Files & folders** view (Module 19). **Scan overview** shows recorded execution, not a health score. **Machine inventory**, **Drive capacity**, and **Network & IP** summarize observed CPU/RAM, per-letter capacity and usage, and recorded interface/IP details. Search across all rows within a grid and use its page controls; module evidence and findings also have status filters.
 
 To include file and folder metadata in the same **Full** report, choose the optional data roots by number in the interactive menu (for example `1,3`), or type a full folder path, then confirm the scan. The list shows local fixed-drive candidates and omits the Windows system drive; scan-time validation still rejects Windows volume aliases and out-of-scope roots. The console displays per-root entries examined plus counted files and folders; there is no claimed completion percentage for a tree of unknown size. With no roots selected, Full does not enumerate file and folder trees.
-After choosing data roots, select up to four non-overlapping numbered project folders (for example `1,3`) or enter a full path. Type `2` to select folder 2, `+2` to list its children, or `0` to go back. Leave the prompt blank for metadata only. Review the automatic output location and confirm once. EMI automatically checks eligible project files, including subdirectories, without per-file prompts. Choose a narrow project folder. Never use a drive root for content analysis. The private HTML report and InspectedFiles summaries include full local paths. Keep the report directory protected.
+After choosing data roots, select up to four non-overlapping numbered project folders (for example `1,3`) or enter a full path. Type `2` to select folder 2, `+2` to list its children, or `0` to go back. Leave the prompt blank to skip optional project discovery. Review the output location and confirm. Discovery lists eligible project candidates within the selected metadata scope, including subdirectories, but does not open them or run content rules. For content checks, use an explicitly selected input or the exact-file CLI below. Keep reports private.
 
 File counts in a crowded folder prioritize settings and text **metadata** within the bounded candidate window. To attach actual criteria results to the same report, explicitly pipe **one** supported input (up to 32 KiB). PowerShell 7 example:
 
@@ -78,7 +78,7 @@ Get-Content -Raw -LiteralPath 'D:\Data\appsettings.json' |
     .\emi.exe scan --profile full --data-root 'D:\Data' --confirm-data-metadata --data-config-stdin json
 ```
 
-The interactive **Files & folders** project review includes a searchable file table, timestamps when available, review priorities and suggested actions. The separate CLI workflow still accepts exact files via repeated `--data-config-folder` and `--data-config-file` with `--confirm-data-config-files`. Use the CLI for individual files. See [coverage and exclusions](docs/data-volume-metadata-inventory.md).
+The **Files & folders** view separates metadata discovery from evaluated configuration findings. The separate CLI workflow accepts exact files via repeated `--data-config-folder` and `--data-config-file` with `--confirm-data-config-files`. Use the CLI for individual files. See [coverage and exclusions](docs/data-volume-metadata-inventory.md).
 
 ```powershell
 .\emi.exe scan --profile full --data-root D:\Data --confirm-data-metadata

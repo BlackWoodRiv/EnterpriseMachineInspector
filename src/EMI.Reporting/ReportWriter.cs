@@ -589,6 +589,22 @@ public static partial class ReportWriter
             <p class="eyeline" id="data-drive-scope">Inventory counts cover only selected non-Windows roots. Only approved inputs are assessed. Project reviews include local paths but no raw content. Unrecorded counts do not mean zero.</p>
             """);
         if (review is not null) AppendReview(page, review);
+        var discoveryCounts = report.Runs.Where(run => run.Collector.Id == "19").SelectMany(run => run.Result.Observations)
+            .Where(item => item.Entity == "projectInspection" && item.Source == "Scoped project metadata only" &&
+                item.Classification == DataClassification.Restricted && item.Field == "discoveredContentNotAuthorizedCount")
+            .Take(2).ToArray();
+        if (discoveryCounts is [{ } discovered])
+        {
+            page.Append("<p><strong>Project discovery:</strong> ");
+            if (discovered.Value is int candidates && candidates >= 0 && discovered.ValueStatus is "Present" or "Partial")
+            {
+                if (discovered.ValueStatus == "Partial") page.Append("At least ");
+                page.Append(Number(candidates)).Append(" eligible file candidates were listed. ");
+            }
+            else page.Append("The number of eligible file candidates could not be established. ");
+            page.Append("Their contents were not read or assessed by discovery.</p>");
+        }
+
         var suppliedDataChecks = report.Runs.Where(run => run.Collector.Id == "19").SelectMany(run => run.Result.Observations)
             .Where(item => item.Entity == "suppliedDataConfiguration" && item.Source == "Bounded configuration inference" &&
                 item.Classification == DataClassification.Restricted && item.Field == "configurationInferenceCoverage").Take(2).ToArray();
@@ -603,9 +619,9 @@ public static partial class ReportWriter
                     item.Source == "Bounded configuration inference" && item.Classification == DataClassification.Restricted &&
                     item.Field == "configurationInferenceCoverage").Take(selectedFileLimit).ToArray();
             if (selectedChecks.Length == 0 && review is not null)
-                page.Append("<p>No project files were assessed. Check the discovery status above.</p>");
+                page.Append("<p>Project folder discovery does not assess file contents. Use explicitly selected files to run content checks.</p>");
             else if (selectedChecks.Length == 0)
-                page.Append("<p><strong>File content:</strong> Not assessed by the drive scan. Only metadata was checked when roots were selected. To include criterion results in a new report, choose 1, then Full scan, select data roots and specify a project folder.</p>");
+                page.Append("<p><strong>File content:</strong> Not assessed by the drive scan. Only metadata was checked when roots were selected. To include criterion results in a new report, supply an explicitly selected file to inspect-config or use the exact-file scan options.</p>");
             else
             {
                 var selectedFindings = inference.Where(item => report.Runs[item.ModuleIndex].Collector.Id == "19")
