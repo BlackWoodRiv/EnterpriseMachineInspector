@@ -13,6 +13,7 @@ public sealed partial class WindowsSoftwareCollector : ICollector
 {
     internal const int MaximumEntriesPerSource = 1024;
     private const int MaximumFieldLength = 4096;
+    private const int MaximumRegistryKeyNameLength = 255;
     private const string UninstallPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
 
     private readonly Func<bool> isSupported;
@@ -55,7 +56,7 @@ public sealed partial class WindowsSoftwareCollector : ICollector
                 foreach (var entry in source.ReadEntries(cancellationToken))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (scanned == MaximumEntriesPerSource)
+                    if (scanned == MaximumEntriesPerSource || entry.BeyondSampleLimit)
                     {
                         truncated = true;
                         break;
@@ -229,12 +230,70 @@ public sealed partial class WindowsSoftwareCollector : ICollector
         if (uninstall is null)
             yield break;
 
-        foreach (string key in uninstall.GetSubKeyNames().Order(StringComparer.OrdinalIgnoreCase))
+        var handle = uninstall.Handle;
+        var sample = ReadRegistryKeySample(index => ReadRegistryKeyName(handle, index), token);
+        foreach (string key in sample.Keys)
         {
             token.ThrowIfCancellationRequested();
             yield return ReadRegistration(uninstall, key);
         }
+        token.ThrowIfCancellationRequested();
+        if (sample.HasMore)
+            yield return new Registration("", null, null, null, BeyondSampleLimit: true);
+        else if (sample.Failure == KeyEnumerationFailure.AccessDenied)
+            throw new UnauthorizedAccessException("Uninstall registry view enumeration was denied.");
+        else if (sample.Failure == KeyEnumerationFailure.ReadError)
+            throw new IOException("Uninstall registry view enumeration was interrupted.");
     }
+
+    internal enum KeyEnumerationFailure { None, AccessDenied, ReadError }
+
+    internal static (IReadOnlyList<string> Keys, bool HasMore, KeyEnumerationFailure Failure) ReadRegistryKeySample(
+        Func<uint, (string? Name, KeyEnumerationFailure Failure)> read, CancellationToken token)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (uint index = 0; index <= MaximumEntriesPerSource; index++)
+        {
+            token.ThrowIfCancellationRequested();
+            var (name, failure) = read(index);
+            if (failure != KeyEnumerationFailure.None || name is null)
+                return (Sorted(), false, failure);
+            if (name.Length is 0 or > MaximumRegistryKeyNameLength || name.Contains('\0') || name.Contains('\\') ||
+                names.Contains(name))
+                return (Sorted(), false, KeyEnumerationFailure.ReadError);
+            // The one lookahead determines truncation without opening an extra registration.
+            if (index == MaximumEntriesPerSource)
+                return (Sorted(), true, KeyEnumerationFailure.None);
+            names.Add(name);
+        }
+        return (Sorted(), false, KeyEnumerationFailure.None);
+
+        string[] Sorted() => names.Order(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    private static unsafe (string? Name, KeyEnumerationFailure Failure) ReadRegistryKeyName(SafeRegistryHandle key, uint index)
+    {
+        Span<char> buffer = stackalloc char[MaximumRegistryKeyNameLength + 1];
+        buffer.Clear();
+        uint chars = (uint)buffer.Length;
+        fixed (char* output = buffer)
+        {
+            int status = RegEnumKey(key, index, output, ref chars, 0, 0, 0, 0);
+            return status switch
+            {
+                0 when chars is > 0 and <= MaximumRegistryKeyNameLength && buffer[(int)chars] == '\0'
+                    => (new string(buffer[..(int)chars]), KeyEnumerationFailure.None),
+                259 => (null, KeyEnumerationFailure.None), // ERROR_NO_MORE_ITEMS
+                5 => (null, KeyEnumerationFailure.AccessDenied),
+                _ => (null, KeyEnumerationFailure.ReadError)
+            };
+        }
+    }
+
+    // https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-regenumkeyexw
+    [LibraryImport("advapi32.dll", EntryPoint = "RegEnumKeyExW")]
+    private static unsafe partial int RegEnumKey(SafeRegistryHandle key, uint index, char* name, ref uint chars,
+        nint reserved, nint className, nint classLength, nint lastWriteTime);
 
     [SupportedOSPlatform("windows")]
     private static Registration ReadRegistration(RegistryKey parent, string name)
@@ -342,5 +401,5 @@ public sealed partial class WindowsSoftwareCollector : ICollector
         RegistrationScope Scope = RegistrationScope.Unspecified);
 
     internal sealed record Registration(string Key, string? DisplayName, object? DisplayVersion, object? Publisher,
-        string Status = "Present", RegistrationDate? DeclaredDate = null, DisplayTextFailure? DisplayNameReadStatus = null);
+        string Status = "Present", RegistrationDate? DeclaredDate = null, DisplayTextFailure? DisplayNameReadStatus = null, bool BeyondSampleLimit = false);
 }

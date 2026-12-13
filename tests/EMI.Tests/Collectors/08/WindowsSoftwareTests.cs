@@ -530,6 +530,29 @@ internal static class WindowsSoftwareTests
             fieldTypes.Observations.Single(item => item.Field == "namedRegistrationsWithPublisher").Value is 1,
             "Only usable nonblank text contributes to version and publisher coverage");
 
+        int keyCalls = 0;
+        var nativeCap = WindowsSoftwareCollector.ReadRegistryKeySample(index =>
+        {
+            keyCalls++;
+            return (FormattableString.Invariant($"key-{index:D4}"), WindowsSoftwareCollector.KeyEnumerationFailure.None);
+        }, default);
+        check(keyCalls == WindowsSoftwareCollector.MaximumEntriesPerSource + 1 &&
+            nativeCap.HasMore && nativeCap.Keys.Count == WindowsSoftwareCollector.MaximumEntriesPerSource &&
+            !nativeCap.Keys.Contains("key-1024"), "One lookahead detects a truncated key sample without giving the extra key to the registration reader");
+        var nativeComplete = WindowsSoftwareCollector.ReadRegistryKeySample(index =>
+            (index == 0 ? "z" : index == 1 ? "A" : null, WindowsSoftwareCollector.KeyEnumerationFailure.None), default);
+        check(!nativeComplete.HasMore && nativeComplete.Keys.SequenceEqual(["A", "z"]),
+            "Completed key samples retain deterministic ordering without reading every name in an oversized view");
+        var nativeDuplicate = WindowsSoftwareCollector.ReadRegistryKeySample(index =>
+            (index == 0 ? "Fixture" : "fixture", WindowsSoftwareCollector.KeyEnumerationFailure.None), default);
+        check(nativeDuplicate.Failure == WindowsSoftwareCollector.KeyEnumerationFailure.ReadError &&
+            nativeDuplicate.Keys.SequenceEqual(["Fixture"]), "Duplicate key evidence cannot inflate a changing registry sample");
+        var nativeDenied = WindowsSoftwareCollector.ReadRegistryKeySample(index =>
+            index == 0 ? ("Fixture", WindowsSoftwareCollector.KeyEnumerationFailure.None)
+            : (null, WindowsSoftwareCollector.KeyEnumerationFailure.AccessDenied), default);
+        check(nativeDenied.Failure == WindowsSoftwareCollector.KeyEnumerationFailure.AccessDenied &&
+            nativeDenied.Keys.SequenceEqual(["Fixture"]), "Interrupted key samples preserve earlier evidence and the actual failure class");
+
         var many = new WindowsSoftwareCollector(() => true, () =>
         [
             new RegistrySource("fixture", _ => Enumerable.Range(0, WindowsSoftwareCollector.MaximumEntriesPerSource + 1)
