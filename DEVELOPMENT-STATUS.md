@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| IIS-11-LOG-CORRELATION-BASIS-01 | Jarvis | 2026-12-13 13:00 | ApprovedIisLogWindowReport.cs and IisTopologyCoverageTests.cs; no active overlap. | Normalize supplied-only evidence; no live source reads or fixture dispatch. |
 
 
 
