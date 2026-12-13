@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| LOG-16-COMPARISON-INPUT-OUTCOME-01 | Jarvis | 2026-12-13 | ScopedLogSourceScan.cs, DashboardLogDirectory.cs and LogSourceManifestTests.cs; Module 16 optional approved input outcomes only. | Native collectors and unrelated CLI remain independent. |
 
 
 
