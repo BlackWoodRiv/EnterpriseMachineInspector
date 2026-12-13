@@ -44,7 +44,7 @@ public static class ApprovedServiceOriginReport
         for (int i = 0; i < frozenServices.Count; i++)
         {
             var service = frozenServices[i];
-            string entity = FormattableString.Invariant($"services.approvedOrigin:{i + 1}");
+            string entity = ApprovedSlotEntity(i);
             var catalogClaim = Resolve(declared, service, _ => true);
             var publisherClaim = Resolve(publisher, service, p => Enum.IsDefined(p));
             string catalogCoverage = catalogClaim.Status;
@@ -150,6 +150,9 @@ public static class ApprovedServiceOriginReport
                     asOf.ToUniversalTime(), unit, EvidenceType: "Inferred", Classification: DataClassification.Restricted));
         }
     }
+
+    internal static string ApprovedSlotEntity(int zeroBasedIndex) =>
+        FormattableString.Invariant($"services.approvedOrigin:{zeroBasedIndex + 1}");
 
     private static (string Status, SuppliedServiceOrigin<T> Row) Resolve<T>(
         OriginSource<T> source, Guid service, Func<T, bool> valid) where T : struct

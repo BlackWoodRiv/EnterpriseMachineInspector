@@ -342,6 +342,15 @@ internal static class WindowsServiceTests
         check(enumeration.Observations.Any(r => r is { Field: "elevatedVisibleOnlyCount", Value: 1 }) &&
             enumeration.Observations.Any(r => r is { Field: "incompleteComparisonCount", Value: 2 }),
             "Only comparable visible/missing pairs contribute to access-scope differences.");
+        check(enumeration.Observations.Any(r => r is { Entity: "services.approvedOrigin:1", Field: "standardEnumerationOutcome", Value: "AccessDenied" }) &&
+            enumeration.Observations.Any(r => r is { Entity: "services.approvedOrigin:1", Field: "enumerationComparisonOutcome", Value: "Incomplete" }) &&
+            enumeration.Observations.Any(r => r is { Entity: "services.approvedOrigin:2", Field: "enumerationComparisonOutcome", Value: "ElevatedVisibleOnly" }) &&
+            enumeration.Observations.Any(r => r is { Entity: "services.approvedOrigin:3", Field: "standardEnumerationOutcome", Value: "NotCollected" }),
+            "The same anonymous slot retains independent per-scope observations and compares only complete pairs.");
+        string slotJson = JsonSerializer.Serialize(enumeration.Observations, ReportWriter.Json);
+        check(new[] { scope, snapshot, service, other, third }.All(id =>
+                !slotJson.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+            "Joining access-scope samples to origin slots does not disclose opaque identifiers.");
         var oldEnumeration = enumerationInput with
         {
             Enumeration =
@@ -353,12 +362,14 @@ internal static class WindowsServiceTests
         var oldResult = await new ScopedServiceEvidenceCollector(enumerationScope with { StartsAt = now.AddMinutes(-20) },
             (_, _) => ValueTask.FromResult(oldEnumeration), clock).CollectAsync(default);
         check(oldResult.Observations.Any(r => r is { Field: "outsideComparisonWindowCount", Value: 1 }) &&
-            oldResult.Observations.Any(r => r is { Field: "bothVisibleCount", Value: 0 }),
+            oldResult.Observations.Any(r => r is { Field: "bothVisibleCount", Value: 0 }) &&
+            oldResult.Observations.Any(r => r is { Entity: "services.approvedOrigin:1", Field: "enumerationComparisonOutcome", Value: "OutsideComparisonWindow" }),
             "Old access-scope captures cannot certify contemporaneous agreement.");
         var standardOnly = await new ScopedServiceEvidenceCollector(enumerationScope with
             { EnumerationScopes = ServiceEnumerationScopes.Standard }, (_, _) =>
             ValueTask.FromResult(enumerationInput), clock).CollectAsync(default);
-        check(standardOnly.Observations.All(r => r.Entity != "services.approvedEnumeration.Elevated") &&
+        check(standardOnly.Observations.All(r => r.Entity != "services.approvedEnumeration.Elevated" &&
+                r.Field is not ("elevatedEnumerationOutcome" or "enumerationComparisonOutcome")) &&
             standardOnly.Observations.Any(r => r is { Field: "rejectedEvidenceCount", Value: 3 }),
             "An unapproved access scope cannot publish enumeration evidence.");
         var batch = new ScopedServiceEvidenceCollector(batchApproval, Batch, clock);
