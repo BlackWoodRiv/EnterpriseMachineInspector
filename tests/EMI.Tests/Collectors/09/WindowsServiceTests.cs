@@ -351,6 +351,22 @@ internal static class WindowsServiceTests
         check(new[] { scope, snapshot, service, other, third }.All(id =>
                 !slotJson.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
             "Joining access-scope samples to origin slots does not disclose opaque identifiers.");
+        var gridFolder = Directory.CreateTempSubdirectory("emi-approved-service-grid-");
+        try
+        {
+            var gridScan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now,
+                enumeration.Status, [new(Guid.NewGuid(), new("09", "Windows services"), now, now, 0, enumeration)]);
+            ReportWriter.Write(gridScan, gridFolder);
+            string html = File.ReadAllText(Path.Combine(gridFolder.FullName, "index.html"));
+            check(ReportValidator.LoadSnapshot(gridFolder).Validation.Valid &&
+                html.Contains("Approved service visibility and origin", StringComparison.Ordinal) &&
+                html.Contains("<th scope=\"row\">Selection 2</th><td>Other publisher declared</td><td>Not observed in sample</td><td>Observed</td><td>Observed under elevated access only</td>", StringComparison.Ordinal) &&
+                html.Contains("Recorded observations", StringComparison.Ordinal) &&
+                new[] { scope, snapshot, service, other, third }.All(id =>
+                    !html.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
+                "The offline summary groups anonymous scoped evidence without dropping raw observation detail.");
+        }
+        finally { gridFolder.Delete(recursive: true); }
         var oldEnumeration = enumerationInput with
         {
             Enumeration =

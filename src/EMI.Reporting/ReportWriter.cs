@@ -300,7 +300,9 @@ public static partial class ReportWriter
             const next = controls.querySelector("[data-evidence-next]");
             const resetEvidence = controls.querySelector("[data-evidence-reset]");
             const info = controls.querySelector("[role=status]");
-            const rows = Array.from(detail.querySelectorAll("tbody > tr"));
+            const evidenceTable = document.getElementById(search.getAttribute("aria-controls"));
+            if (!evidenceTable) continue;
+            const rows = Array.from(evidenceTable.querySelectorAll("tbody > tr"));
             const pageSize = Number(controls.dataset.pageSize);
             let current = 0;
             let index;
@@ -857,6 +859,8 @@ public static partial class ReportWriter
                 page.Append("<p><a href=\"#data-drive-heading\">Open the Files &amp; folders summary</a> for coverage, exclusions and how entries were categorized.</p>");
             if (run.Result.ErrorCode is { } error)
                 page.Append("<p class=\"meta\">Result code: ").Append(Bidi(error)).Append("</p>");
+            if (run.Collector.Id == "09")
+                AppendServiceScopeGrid(page, run.Result.Observations, i + 1);
             if (run.Result.Observations.Count == 0)
                 page.Append("<p class=\"eyeline\">No observations recorded for this module.</p>");
             else

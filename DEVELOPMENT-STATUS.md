@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| REPORT-09-SERVICE-SCOPE-GRID-01 | Jarvis | 2026-12-13 05:00 | Offline HTML comparison grid for approved service slots; overlap risk: ReportWriter evidence pagination and WindowsServiceTests | No active overlap; presentation only, no source changes or native fixture dispatch |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| SVC-09-PER-SELECTION-VISIBILITY-01 | Implemented (CI pending) | Present standard and elevated supplied visibility independently in the corresponding anonymous service-origin slot | Preserve denial, ambiguity, uncollected and stale-pair coverage. No service identity or access changes. Native two-context acceptance and authoritative origin under 09.9 stay open. |
+| REPORT-09-SERVICE-SCOPE-GRID-01 | Implemented (CI pending) | Present an offline table of approved service origins and access-scope outcomes by anonymous selection | Existing raw evidence remains searchable with independent pagination; no raw identity output or extra collection. Portable bundle validation added; no change to 09.9 coverage. |
+| SVC-09-PER-SELECTION-VISIBILITY-01 | Verified (three standard CI workflows) | Present standard and elevated supplied visibility independently in the corresponding anonymous service-origin slot | Preserve denial, ambiguity, uncollected and stale-pair coverage. No service identity or access changes. Native two-context acceptance and authoritative origin under 09.9 stay open. |
 | SVC-09-ENUMERATION-ACCESS-CONTEXT-01 | Verified (three standard CI workflows) | Record current-token elevation alongside exact local SCM read outcome | Denied, failed and complete empty samples are distinct; no elevation, alternate token, permissions change or service action. [Token reference](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-token_elevation). Native permission comparison and authoritative origins for 09.9 remain open. |
 | IIS-11-LOG-PROVENANCE-WINDOW-01 | Verified (three standard CI workflows) | Enforce exact half-open time window for supplied independent IIS log-source corroboration | Out-of-window captures preserve independent topology, worker and log counts without corroborating the association. Portable boundary test; no activation, logs or endpoints. 11.7 remains open. |
 | SW-08-BOUNDED-KEY-ENUMERATION-01 | Verified (three standard CI workflows) | Enforce the software inventory limit while enumerating uninstall registry keys, not after loading all names | At most 1,024 registrations per existing view plus one name-only lookahead; stable ordering within the bounded sample; duplicate or interrupted enumerations are partial. [Native API reference](https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-regenumkeyexw). Native acceptance 08.7 stays open. |
