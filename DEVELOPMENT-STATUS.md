@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SW-08-FEATURE-INTERRUPTED-SAMPLE-01 | Jarvis | 2026-12-13 15:30 | ApprovedWindowsFeatureCollector.cs and WindowsSoftwareTests.cs; no active overlap. | Preserve accepted prefixes of interrupted authorized enumeration; no extra native calls or scope. |
 
 
 
