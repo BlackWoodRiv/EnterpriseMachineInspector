@@ -74,6 +74,26 @@ internal static class LogSourceManifestTests
         check(foreign.Status == RunStatus.Partial &&
             foreign.Observations.Any(r => r is { Field: "rejectedDeclarationCount", Value: 1 }),
             "Foreign source declarations are rejected");
+        int freshCalls = 0;
+        var freshness = await new ScopedApplicationLogSourceCollector(scope, sources, (approval, _) =>
+        {
+            freshCalls++;
+            check(approval.GrantedAt == now.AddMinutes(-1), "Provider still receives the frozen grant.");
+            var row = rows.Single(item => item.Source == approval.Source);
+            var captured = approval.Kind switch
+            {
+                ApplicationLogSourceKind.Configured => now.AddSeconds(-1),
+                ApplicationLogSourceKind.Framework => now.AddSeconds(1),
+                _ => now
+            };
+            return ValueTask.FromResult<LogSourceDeclaration?>(row with { CapturedAt = captured });
+        }, clock).CollectAsync(default);
+        check(freshCalls == 3 && freshness.Status == RunStatus.Partial &&
+            freshness.Observations.Any(r => r is { Field: "rejectedDeclarationCount", Value: 2 }) &&
+            freshness.Observations.Any(r => r is { Field: "unobservedSourceCount", Value: 2 }) &&
+            freshness.Observations.Any(r => r is { Field: "configuredSourceCount", Value: 0 }) &&
+            freshness.Observations.Any(r => r is { Field: "rolledSourceCount", Value: 1 }),
+            "Stale and future captures cannot corroborate a probe; an independent fresh capture survives.");
         var expiry = await new ScopedApplicationLogSourceCollector(scope, sources, (approval, token) =>
         {
             clock.Utc = now.AddMinutes(1);

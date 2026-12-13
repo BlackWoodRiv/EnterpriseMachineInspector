@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| LOG-16-SOURCE-ATTEMPT-WINDOW-01 | Jarvis | 2026-12-13 06:30 | ScopedApplicationLogSourceCollector and log manifest portable tests | No CLI, native provider or input-scope change |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| FS-19-DISCOVERY-LIMITS-01 | Delivered | Explain partial approved project discovery: project entry and directory candidate limits, depth and time, child denied/unavailable and excluded scope. Preserve discovered candidates and record per-project reasons in HTML and canonical observations. No changes to traversal, file-content consent, or 300 criteria. | Python status tests and whitespace check passed; portable .NET and Windows smoke pending push CI; owner drive not reproduced. |
+| LOG-16-SOURCE-ATTEMPT-WINDOW-01 | Implemented (CI pending) | Accept metadata provenance only when its capture falls within the actual approved provider attempt. Reject stale or future evidence without losing independent sources. | Existing grants, I/O and evidence output unchanged; portable synthetic assertions added. Python status checks and whitespace passed; Windows native acceptance and criterion 16.4 remain open. |
+| FS-19-DISCOVERY-LIMITS-01 | Verified (three standard CI workflows) | Explain partial approved project discovery: project entry and directory candidate limits, depth and time, child denied/unavailable and excluded scope. Preserve discovered candidates and record per-project reasons in HTML and canonical observations. No changes to traversal, file-content consent, or 300 criteria. | Python checks and all three standard workflows passed, including portable .NET and Windows smoke; owner drive not reproduced. |
 | FS-19-DISCOVERY-ORDER-01 | Verified (three standard CI workflows) | Run project metadata discovery after approval but before unrelated Full Scan collectors can exhaust its three-minute approval window | Preserves exact original scope, expiry and limits with no content access; a portable clock fixture covers success before and denial after expiry. This is a plausible contributor, not a reconstruction of the user's Windows run. |
 | FS-19-DISCOVERY-REPORT-DIAGNOSTIC-01 | Verified (three standard CI workflows) | Distinguish project discovery candidate counts from authorized content analysis in HTML and correct contradictory Full Scan guidance | Preserve partial or unknown counts rather than reporting false zero, and retain independent supplied-content status. No scope expansion. Baseline portable CI exercised 60 inference-rule and 240 literal-rule fixtures; native reproduction of the reported run remains unverified. |
 | IIS-11-PARTIAL-LOG-COUNT-01 | Implemented (CI pending) | Preserve positive sample counts separately for incomplete approved IIS log windows | No inferred zero, full-window total or correlation; foreign, invalid and over-budget evidence remains suppressed. |

@@ -85,7 +85,10 @@ public sealed class ScopedApplicationLogSourceCollector : ICollector
                 continue;
             }
             last = completed;
-            var count = ApplicationLogSourceManifest.Summarize(scope, completed, [approval],
+            // The provider received the original grant; only the evidence window is tightened.
+            // A capture from an earlier attempt cannot corroborate this metadata probe.
+            var attemptWindow = approval with { GrantedAt = before };
+            var count = ApplicationLogSourceManifest.Summarize(scope, completed, [attemptWindow],
                 declaration is { } item ? [item] : []);
             configured += count.Configured;
             framework += count.Framework;
