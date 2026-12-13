@@ -370,12 +370,15 @@ internal static class ReportDashboardTests
                 review.Files.Add(externalXml);
                 for (int n = review.Files.Count; n < 65; n++)
                     review.Files.Add(new($@"D:\Fixture\extra-{n}.txt", "Evaluated", []));
+                review = review with { Coverage = "PartialCoverage", DiscoveryDiagnostics = ["Project 1: folder <not opened>."] };
                 ReportWriter.Write(batch, reviewed, review);
                 check(File.Exists(Path.Combine(reviewed.FullName, "InspectedFiles", "file-065.json")) &&
                     ReportValidator.Validate(reviewed).Valid, "Project reports beyond 64 files retain valid supplemental integrity.");
                 var htmlReview = File.ReadAllText(Path.Combine(reviewed.FullName, "index.html"));
                 var summary = File.ReadAllText(Path.Combine(reviewed.FullName, "InspectedFiles", "file-001.json"));
-                check(htmlReview.Contains("A&amp;B.json") && htmlReview.Contains("Return generic errors") &&
+                check(htmlReview.Contains("Why discovery was incomplete") &&
+                    htmlReview.Contains("Project 1: folder &lt;not opened&gt;.") &&
+                    htmlReview.Contains("A&amp;B.json") && htmlReview.Contains("Return generic errors") &&
                     summary.Contains("J12") && summary.Contains("environmentHint") && htmlReview.Contains("Environment hint:") &&
                     summary.Contains("locationStatus") && htmlReview.Contains("Evidence location: Line 7, column 3 (Utf8Byte)") &&
                     htmlReview.Contains("Evidence location: Unknown") && !summary.Contains("SYNTHETIC_TEXT_GRID_CANARY") &&

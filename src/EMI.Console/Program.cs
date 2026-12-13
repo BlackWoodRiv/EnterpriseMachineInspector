@@ -1092,9 +1092,33 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                         ValueStatus: discoveryComplete ? "Present" : "Partial",
                         Classification: DataClassification.Restricted));
                     review = new(string.Join(" | ", projects), batch.Coverage, []);
+                    var diagnostics = new List<string>();
                     for (int n = 0; n < batches.Length; n++)
-                        contentEvidence.Add(new(FormattableString.Invariant($"projectInspection.{n + 1}"), "discoveryCoverage",
-                            batches[n].Coverage, "Scoped project inventory", DateTimeOffset.UtcNow, Classification: DataClassification.Restricted));
+                    {
+                        var project = batches[n];
+                        string entity = FormattableString.Invariant($"projectInspection.{n + 1}");
+                        contentEvidence.Add(new(entity, "discoveryCoverage",
+                            project.Coverage, "Scoped project inventory", DateTimeOffset.UtcNow, Classification: DataClassification.Restricted));
+                        if (project.Coverage is not ("PartialCoverage" or "CompletedWithinScope"))
+                            diagnostics.Add(FormattableString.Invariant($"Project {n + 1}: {project.Coverage}."));
+                        foreach (var (flag, label) in new (ProjectInspection.DiscoveryLimit, string)[]
+                        {
+                            (ProjectInspection.DiscoveryLimit.EntryBudget, "project entry budget reached"),
+                            (ProjectInspection.DiscoveryLimit.DirectoryCandidateLimit, "directory candidate limit reached"),
+                            (ProjectInspection.DiscoveryLimit.Depth, "depth limit reached"),
+                            (ProjectInspection.DiscoveryLimit.Time, "time limit reached"),
+                            (ProjectInspection.DiscoveryLimit.ChildAccessDenied, "access denied to a subfolder"),
+                            (ProjectInspection.DiscoveryLimit.ChildUnavailable, "a subfolder was unavailable"),
+                            (ProjectInspection.DiscoveryLimit.ScopeExcluded, "an entry could not be included within the approved scope")
+                        })
+                        {
+                            if (!project.Limits.HasFlag(flag)) continue;
+                            contentEvidence.Add(new(entity, "discoveryLimit." + flag, true, "Scoped project inventory",
+                                DateTimeOffset.UtcNow, Classification: DataClassification.Restricted));
+                            diagnostics.Add(FormattableString.Invariant($"Project {n + 1}: {label}."));
+                        }
+                    }
+                    review = review with { DiscoveryDiagnostics = diagnostics };
                 }
                 catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
             }

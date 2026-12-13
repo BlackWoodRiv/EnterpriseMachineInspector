@@ -88,7 +88,8 @@ internal static class DataDrivePickerTests
             return new([new("nested", FileAttributes.Directory), new("config.json", FileAttributes.Normal),
                 new("ignored.bin", FileAttributes.Normal)], false);
         }, default, limits);
-        check(bounded.Coverage == "PartialCoverage" && bounded.Files.Count == 1 && calls == 1,
+        check(bounded.Coverage == "PartialCoverage" && bounded.Files.Count == 1 && calls == 1 &&
+            bounded.Limits == (ProjectInspection.DiscoveryLimit.EntryBudget | ProjectInspection.DiscoveryLimit.Depth),
             "Depth and candidate limits preserve partial metadata without descending");
         var clock = new ProjectClock();
         int delayedCalls = 0;
@@ -100,6 +101,25 @@ internal static class DataDrivePickerTests
         }, default, limits, clock);
         check(timed.Coverage == "PartialCoverage" && delayedCalls == 1 && timed.Files.Count == 0,
             "Project metadata deadline prevents subsequent reads and late result acceptance");
+        check(timed.Limits == ProjectInspection.DiscoveryLimit.Time,
+            "The discovery deadline is distinct from file or directory caps.");
+        var childProblems = ProjectInspection.Select(project, (relative, _, _) => relative switch
+        {
+            "" => new([new("denied", FileAttributes.Directory), new("missing", FileAttributes.Directory),
+                new("settings.json", FileAttributes.Normal)], false),
+            "denied" => throw new UnauthorizedAccessException(),
+            _ => throw new IOException()
+        }, default);
+        var cappedDirectory = ProjectInspection.Select(project, (_, _, _) => new([], true), default);
+        var combined = ProjectInspection.Combine([childProblems, cappedDirectory]);
+        check(childProblems.Files.Count == 1 && childProblems.Limits ==
+                (ProjectInspection.DiscoveryLimit.ChildAccessDenied | ProjectInspection.DiscoveryLimit.ChildUnavailable) &&
+            cappedDirectory.Limits == ProjectInspection.DiscoveryLimit.DirectoryCandidateLimit &&
+            combined.Coverage == "PartialCoverage" && combined.Limits == (childProblems.Limits | cappedDirectory.Limits),
+            "Directory cap, child denial and child unavailability are distinct and retain independent candidates.");
+        var deniedRoot = ProjectInspection.Select(project, (_, _, _) => throw new UnauthorizedAccessException(), default);
+        check(deniedRoot.Coverage == "AccessDenied" && deniedRoot.Limits == ProjectInspection.DiscoveryLimit.None,
+            "A root denial is not mislabeled as partial child access.");
         var metadataRequest = WindowsDataMetadataInventory.Request(scope, project, limits);
         check(metadataRequest.Scope != request.Scope &&
             request.Scope.Operation == EMI.Domain.ScopedOperation.FileMetadata,

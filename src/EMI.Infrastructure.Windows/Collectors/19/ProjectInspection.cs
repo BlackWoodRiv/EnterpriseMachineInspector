@@ -6,7 +6,17 @@ namespace EMI.Infrastructure.Windows.Collectors;
 
 public static class ProjectInspection
 {
-    public sealed record Batch(string Coverage, IReadOnlyList<WindowsExplicitDataText.Selection> Files);
+    [Flags]
+    public enum DiscoveryLimit
+    {
+        None = 0, EntryBudget = 1, DirectoryCandidateLimit = 2, Depth = 4,
+        Time = 8, ChildAccessDenied = 16, ChildUnavailable = 32, ScopeExcluded = 64
+    }
+
+    public sealed record Batch(string Coverage, IReadOnlyList<WindowsExplicitDataText.Selection> Files)
+    {
+        public DiscoveryLimit Limits { get; init; }
+    }
 
     public static bool InScope(string folder, IEnumerable<string> roots) =>
         WindowsDataMetadataInventory.TryNormalizeRoot(folder, out var normalized) &&
@@ -61,7 +71,10 @@ public static class ProjectInspection
             if (files.Count == before) break;
         }
         bool complete = batches.All(b => b.Coverage == "CompletedWithinScope");
-        return new(complete ? "CompletedWithinScope" : "PartialCoverage", files);
+        return new(complete ? "CompletedWithinScope" : "PartialCoverage", files)
+        {
+            Limits = batches.Aggregate(DiscoveryLimit.None, (all, batch) => all | batch.Limits)
+        };
     }
 
     public static OperationRequest Request(Guid operation, string folder, IReadOnlyList<string> approvedRoots,
@@ -126,28 +139,33 @@ public static class ProjectInspection
         var files = new List<WindowsExplicitDataText.Selection>();
         var pending = new Queue<(string Relative, int Depth)>();
         pending.Enqueue(("", 0));
-        bool limited = false;
+        DiscoveryLimit limitations = DiscoveryLimit.None;
+        Batch Partial(DiscoveryLimit reason) =>
+            new("PartialCoverage", files) { Limits = limitations | reason };
         int remaining = limits.Entries;
         while (pending.TryDequeue(out var current))
         {
             token.ThrowIfCancellationRequested();
-            if (remaining <= 0 || Expired()) return new("PartialCoverage", files);
+            if (remaining <= 0) return Partial(DiscoveryLimit.EntryBudget);
+            if (Expired()) return Partial(DiscoveryLimit.Time);
             int entryLimit = Math.Min(remaining, WindowsDataMetadataInventory.DirectoryCandidateBudget);
             WindowsDirectoryListing listing;
             try { listing = list(current.Relative, entryLimit, token); }
             catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
             {
                 if (current.Depth == 0) return new(ex is IOException ? "Unavailable" : "AccessDenied", []);
-                limited = true;
+                limitations |= ex is UnauthorizedAccessException
+                    ? DiscoveryLimit.ChildAccessDenied : DiscoveryLimit.ChildUnavailable;
                 continue;
             }
-            limited |= listing.EntryLimitReached || listing.Entries.Count >= entryLimit;
-            if (Expired()) return new("PartialCoverage", files);
+            if (listing.EntryLimitReached || listing.Entries.Count >= entryLimit)
+                limitations |= entryLimit == remaining ? DiscoveryLimit.EntryBudget : DiscoveryLimit.DirectoryCandidateLimit;
+            if (Expired()) return Partial(DiscoveryLimit.Time);
             string parent = current.Depth == 0 ? folder : folder + "\\" + current.Relative;
             foreach (var item in listing.Entries.Take(entryLimit).OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase))
             {
                 token.ThrowIfCancellationRequested();
-                if (Expired()) return new("PartialCoverage", files);
+                if (Expired()) return Partial(DiscoveryLimit.Time);
                 remaining--;
                 if ((item.Attributes & (FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint)) != 0 ||
                     !WindowsFileScope.IsSafeComponent(item.Name) || item.Name.StartsWith('.')) continue;
@@ -155,8 +173,10 @@ public static class ProjectInspection
                 if (item.Attributes.HasFlag(FileAttributes.Directory))
                 {
                     if (item.Name.ToLowerInvariant() is "bin" or "obj" or "node_modules" or "inspectedfiles") continue;
-                    if (current.Depth + 1 >= limits.Depth || !InScope(path, [folder]))
-                        limited = true;
+                    if (current.Depth + 1 >= limits.Depth)
+                        limitations |= DiscoveryLimit.Depth;
+                    else if (!InScope(path, [folder]))
+                        limitations |= DiscoveryLimit.ScopeExcluded;
                     else pending.Enqueue((path[(folder.Length + 1)..], current.Depth + 1));
                     continue;
                 }
@@ -164,12 +184,14 @@ public static class ProjectInspection
                     (".json" or ".config" or ".xml" or ".ini" or ".yaml" or ".yml" or ".txt" or ".jsonc" or ".json5" or ".csproj" or ".targets" or ".props" or ".conf" or ".toml" or ".cnf" or ".properties")) continue;
                 if (!WindowsExplicitDataText.TrySelect(path, [parent], out var selection) || selection is null)
                 {
-                    limited = true;
+                    limitations |= DiscoveryLimit.ScopeExcluded;
                     continue;
                 }
                 files.Add(selection);
             }
         }
-        return new(limited || Expired() || remaining == 0 ? "PartialCoverage" : "CompletedWithinScope", files);
+        if (Expired()) limitations |= DiscoveryLimit.Time;
+        if (remaining == 0) limitations |= DiscoveryLimit.EntryBudget;
+        return limitations == DiscoveryLimit.None ? new("CompletedWithinScope", files) : Partial(DiscoveryLimit.None);
     }
 }

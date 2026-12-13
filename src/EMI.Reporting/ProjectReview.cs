@@ -5,7 +5,11 @@ using System.Text.Json;
 
 namespace EMI.Reporting;
 
-public sealed record ProjectReview(string Folder, string Coverage, List<ProjectFile> Files);
+public sealed record ProjectReview(string Folder, string Coverage, List<ProjectFile> Files)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<string> DiscoveryDiagnostics { get; init; } = [];
+}
 public sealed record ProjectFile(string Path, string Status, ProjectFinding[] Findings,
     long? Bytes = null, DateTime? CreatedUtc = null, DateTime? ModifiedUtc = null)
 {
@@ -161,6 +165,13 @@ public static partial class ReportWriter
         page.Append("<h3>Project review</h3><p><bdi dir=\"auto\">").Append(Encode(review.Folder))
             .Append("</bdi> · ").Append(Encode(review.Coverage)).Append(" · Files checked or attempted: ")
             .Append(review.Files.Count).Append("</p><p>Private paths. Priorities are provisional; recognized filenames suggest an environment, not runtime deployment. InspectedFiles and Analysis contain summaries checked against the report manifest.</p>");
+        if (review.DiscoveryDiagnostics.Count > 0)
+        {
+            page.Append("<h4>Why discovery was incomplete</h4><ul>");
+            foreach (var reason in review.DiscoveryDiagnostics)
+                page.Append("<li>").Append(Encode(reason)).Append("</li>");
+            page.Append("</ul>");
+        }
         if (review.Files.Count == 0) return;
         int total = review.Files.Sum(f => f.Findings.Length);
         page.Append("<h4>Review priorities</h4><p>Evaluated ").Append(review.Files.Count(f => f.Status == "Evaluated"))
