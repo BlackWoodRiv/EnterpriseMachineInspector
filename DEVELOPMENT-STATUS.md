@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SW-08-REGISTRY-SOURCE-OUTCOME-01 | Jarvis | 2026-12-13 02:00 | Installed-software uninstall view coverage and portable fixtures; overlap risk: WindowsSoftwareCollector and WindowsSoftwareTests | No active overlap; no new Windows reads, fixture dispatch or inventory sources |
 
 
 
