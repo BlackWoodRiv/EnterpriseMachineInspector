@@ -58,7 +58,7 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
             var rows = new List<Observation>(result.Observations);
             rows.Add(new(entity, "featureCoverage", state, Source, at.ToUniversalTime(),
                 EvidenceType: "Inferred", Classification: DataClassification.Restricted));
-            bool complete = state == "CompleteSourceSample";
+            bool completeIdentityCoverage = state == "CompleteSourceSample" && counts?.Unidentified == 0;
             bool hasSample = counts is not null &&
                 state is ("CompleteSourceSample" or "LimitExceeded" or "InterruptedAccessDenied" or "InterruptedUnavailable" or "InterruptedUnsupported");
             string status = state switch
@@ -74,7 +74,7 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
             {
                 ("enabledFeatureCount", counts?.Enabled), ("disabledFeatureCount", counts?.Disabled),
                 ("absentFeatureCount", counts?.Absent), ("unknownFeatureStateCount", counts?.Unknown),
-                ("sampledFeatureCount", counts?.Total)
+                ("sampledFeatureCount", counts?.Total), ("unidentifiedFeatureRowCount", counts?.Unidentified)
             })
                 rows.Add(new(entity, field, hasSample ? count : null, Source,
                     at.ToUniversalTime(), "count", ValueStatus: status, EvidenceType: "Inferred",
@@ -82,7 +82,7 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
             for (int i = 0; i < KnownFeatures.Length; i++)
             {
                 string? value = hasSample ? counts?.KnownStates?[i] : null;
-                if (complete) value ??= "NotInSource";
+                if (completeIdentityCoverage) value ??= "NotInSource";
                 rows.Add(new(entity, KnownFeatures[i].Field, value, Source, at.ToUniversalTime(),
                     ValueStatus: hasSample && value is null ? "Unresolved" : status,
                     EvidenceType: "Observed", Classification: DataClassification.Restricted));
@@ -128,13 +128,13 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
     };
 
     internal sealed record Sample(string Coverage, int Enabled = 0, int Disabled = 0,
-        int Absent = 0, int Unknown = 0, int Total = 0, string?[]? KnownStates = null);
+        int Absent = 0, int Unknown = 0, int Total = 0, string?[]? KnownStates = null, int Unidentified = 0);
 
     internal readonly record struct FeatureRow(string? Name, object? State);
 
     internal static Sample Count(IEnumerable<object?> values, CancellationToken token, Func<bool> active)
     {
-        int enabled = 0, disabled = 0, absent = 0, unknown = 0, total = 0;
+        int enabled = 0, disabled = 0, absent = 0, unknown = 0, total = 0, unidentified = 0;
         var known = new string?[KnownFeatures.Length];
         try
         {
@@ -145,12 +145,12 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
                 if (!active()) return new("OutsideApprovalWindow");
                 if (!iterator.MoveNext()) break;
                 token.ThrowIfCancellationRequested();
-                if (total == MaximumRows) return new("LimitExceeded", enabled, disabled, absent, unknown, total, known);
+                if (total == MaximumRows) return new("LimitExceeded", enabled, disabled, absent, unknown, total, known, unidentified);
                 object? item = iterator.Current;
                 total++;
                 object? rawState = item is FeatureRow row ? row.State : item;
                 uint? state = rawState switch { uint u => u, int i when i >= 0 => (uint)i, _ => null };
-                if (item is FeatureRow { Name: { } name })
+                if (item is FeatureRow { Name: { } name } && !string.IsNullOrWhiteSpace(name))
                 {
                     int slot = Array.FindIndex(KnownFeatures, entry => StringComparer.OrdinalIgnoreCase.Equals(entry.Name, name));
                     if (slot >= 0)
@@ -159,6 +159,7 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
                         known[slot] = known[slot] is null || known[slot] == value ? value : "ConflictingRows";
                     }
                 }
+                else unidentified++;
                 switch (state)
                 {
                     case 1: enabled++; break;
@@ -172,9 +173,9 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
         {
             token.ThrowIfCancellationRequested();
             string cause = ProviderFailure(ex);
-            return total == 0 ? new(cause) : new("Interrupted" + cause, enabled, disabled, absent, unknown, total, known);
+            return total == 0 ? new(cause) : new("Interrupted" + cause, enabled, disabled, absent, unknown, total, known, unidentified);
         }
-        return new("CompleteSourceSample", enabled, disabled, absent, unknown, total, known);
+        return new("CompleteSourceSample", enabled, disabled, absent, unknown, total, known, unidentified);
     }
 
     private static IEnumerable<object?> ReadLocal(CancellationToken token)

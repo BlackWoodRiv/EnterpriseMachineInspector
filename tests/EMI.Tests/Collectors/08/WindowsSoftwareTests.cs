@@ -300,6 +300,18 @@ internal static class WindowsSoftwareTests
             selectedRows.Any(o => o is { Field: "virtualMachinePlatformState", Value: "Unknown" }) &&
             selectedRows.All(o => !o.Field.Contains("SyntheticCustomFeature", StringComparison.Ordinal)),
             "Only fixed known feature states leave the provider; missing, unknown and conflicting rows remain distinct");
+        var incompleteIdentity = await new ApprovedWindowsFeatureCollector(baseline, now, now.AddMinutes(2), clock, _ =>
+        [
+            new ApprovedWindowsFeatureCollector.FeatureRow("IIS-WebServerRole", 1),
+            new ApprovedWindowsFeatureCollector.FeatureRow(null, 2),
+            new ApprovedWindowsFeatureCollector.FeatureRow("  ", 9)
+        ]).CollectAsync(default);
+        check(incompleteIdentity.Observations.Any(o => o is { Field: "featureCoverage", Value: "CompleteSourceSample" }) &&
+            incompleteIdentity.Observations.Any(o => o is { Field: "unidentifiedFeatureRowCount", Value: 2, ValueStatus: "Present" }) &&
+            incompleteIdentity.Observations.Any(o => o is { Field: "disabledFeatureCount", Value: 1, ValueStatus: "Present" }) &&
+            incompleteIdentity.Observations.Any(o => o is { Field: "iisWebServerRoleState", Value: "Enabled", ValueStatus: "Present" }) &&
+            incompleteIdentity.Observations.Any(o => o is { Field: "dotNetFramework35State", Value: null, ValueStatus: "Unresolved" }),
+            "A complete enumeration with missing names preserves state totals, not a false absence for selected features.");
         var exceeded = ApprovedWindowsFeatureCollector.Count(Enumerable.Repeat<object?>(1, 8193), default, () => true);
         check(exceeded is { Coverage: "LimitExceeded", Enabled: 8192, Total: 8192 } &&
             ApprovedWindowsFeatureCollector.Count(Enumerable.Repeat<object?>(1, 8192), default, () => true)
