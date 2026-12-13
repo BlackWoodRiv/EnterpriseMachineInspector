@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| LOG-16-APPSETTINGS-SYNTAX-01 | Jarvis | 2026-12-13 00:30 UTC | Supplied log configuration parser and portable tests only; APP-16K acquisition unchanged | Other collectors independent |
 
 
 
