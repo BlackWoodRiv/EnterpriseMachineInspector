@@ -123,8 +123,10 @@ public static class ApprovedLogConfigurationEvidence
                                 foreach (var target in targets.EnumerateObject())
                                 {
                                     var item = target.Value;
-                                    if (item.ValueKind != JsonValueKind.Object) continue;
+                                    if (item.ValueKind != JsonValueKind.Object)
+                                        return Empty("InvalidEvidence");
                                     string? type = Text(item, "type");
+                                    if (string.IsNullOrWhiteSpace(type)) return Empty("InvalidEvidence");
                                     bool asyncWrapper = type == "AsyncWrapper";
                                     if (asyncWrapper)
                                     {

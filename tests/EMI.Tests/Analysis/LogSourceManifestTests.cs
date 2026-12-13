@@ -358,6 +358,17 @@ internal static class LogSourceManifestTests
         check(nlogJson is { Coverage: "Evaluated", NLogFileTargets: 2, NLogExactMatches: 1,
             ExactPathMatches: 1, UnresolvedPathDeclarations: 1, RollingDeclarations: 1 },
             "NLog JSON file declarations retain independent exact and unresolved coverage");
+        foreach (string malformed in new[] { "{}", "null", "[]", """{"type":" "}""", """{"type":3}""" })
+        {
+            string input = """{"NLog":{"targets":{"file":{"type":"File","fileName":"D:/EMI-Synthetic/synthetic.log"},"malformed":"""
+                + malformed + "}}}";
+            check(Read(LogConfigurationFormat.Json, input) is
+                { Coverage: "InvalidEvidence", NLogFileTargets: 0, ExactPathMatches: 0 },
+                "Malformed NLog JSON target declarations do not produce authoritative or partial counts");
+        }
+        check(Read(LogConfigurationFormat.Json, """{"NLog":{"targets":{"console":{"type":"Console"}}}}""")
+            is { Coverage: "Evaluated", NLogFileTargets: 0, ExactPathMatches: 0 },
+            "A declared non-file NLog target is a valid zero, not malformed evidence");
         var wrappedJson = Read(LogConfigurationFormat.Json,
             """{"NLog":{"targets":{"wrapped":{"type":"AsyncWrapper","fileName":"ignored.log","Target":{"type":"File","fileName":"D:/EMI-Synthetic/synthetic.log","archiveFileName":"synthetic.log","archiveAboveSize":1024}},"console":{"type":"AsyncWrapper","target":{"type":"Console","fileName":"synthetic.log"}}}}}""");
         check(wrappedJson is { Coverage: "Evaluated", NLogFileTargets: 1, NLogAsyncFileTargets: 1,
