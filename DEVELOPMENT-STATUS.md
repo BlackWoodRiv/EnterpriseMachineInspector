@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| IIS-11-LOG-PROVENANCE-WINDOW-01 | Jarvis | 2026-12-13 03:30 | IIS supplied log provenance versus exact approved time window; overlap risk: ApprovedIisLogWindowReport and IisTopologyCoverageTests | No active overlap; no IIS activation, log reads, endpoints or fixture dispatch |
 
 
 
