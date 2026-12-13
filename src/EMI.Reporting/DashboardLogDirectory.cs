@@ -86,6 +86,7 @@ public static partial class ReportWriter
             "ComparisonApprovalExpired" => "Not compared: approval expired",
             "InputTimedOut" => "Not compared: supplied input timed out",
             "InputUnavailable" => "Not compared: supplied input unavailable",
+            "InputAccessDenied" => "Not compared: access to supplied input denied",
             "InvalidEvidence" => "Not compared: supplied input invalid",
             "ExternalDeclaration" => "Not compared: external declaration",
             "LimitExceeded" => "Not compared: input limit reached",

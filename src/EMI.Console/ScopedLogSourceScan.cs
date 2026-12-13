@@ -27,15 +27,35 @@ internal static class ScopedLogSourceScan
         var authorizer = new ScanOperationConsent(scope,
             [new OperationApproval(Guid.NewGuid(), request.Scope, request.Budget, now, expires)], clock);
         return new WindowsLogDirectoryCollector(scope, root, kind, expires, authorizer, clock, format is { } selected
-            ? async (approvedRoot, eligible, result, token) =>
-            {
-                using var input = Console.OpenStandardInput();
-                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-                deadline.CancelAfter(TimeSpan.FromSeconds(5));
-                return await CompareDirectoryAsync(approvedRoot, eligible, result, selected, input, clock, deadline.Token, token);
-            }
+            ? (approvedRoot, eligible, result, token) =>
+                CompareDirectoryInputAsync(approvedRoot, eligible, result, selected, () => Console.OpenStandardInput(), clock, token)
             : null);
     }
+
+    internal static async Task<Collection> CompareDirectoryInputAsync(string root, IReadOnlyList<string> eligible,
+        Collection result, LogConfigurationFormat format, Func<Stream> openInput, TimeProvider clock, CancellationToken scanToken)
+    {
+        scanToken.ThrowIfCancellationRequested();
+        try
+        {
+            using var input = openInput();
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(scanToken);
+            deadline.CancelAfter(TimeSpan.FromSeconds(5));
+            return await CompareDirectoryAsync(root, eligible, result, format, input, clock, deadline.Token, scanToken);
+        }
+        catch (Exception ex) when (IsInputFailure(ex))
+        {
+            scanToken.ThrowIfCancellationRequested();
+            return WithDirectoryComparison(result, InputFailure(ex), clock);
+        }
+    }
+
+    private static bool IsInputFailure(Exception error) =>
+        error is IOException or ObjectDisposedException or NotSupportedException or UnauthorizedAccessException;
+
+    private static LogConfigurationEvidence InputFailure(Exception error) =>
+        new(error is UnauthorizedAccessException ? "InputAccessDenied" : "InputUnavailable", 0, 0, 0, 0, 0, 0);
+
     internal static async Task<Collection> CompareDirectoryAsync(string root, IReadOnlyList<string> eligible,
         Collection result, LogConfigurationFormat format, Stream input, TimeProvider clock,
         CancellationToken inputToken, CancellationToken scanToken)
@@ -50,12 +70,16 @@ internal static class ScopedLogSourceScan
         {
             evidence = new("InputTimedOut", 0, 0, 0, 0, 0, 0);
         }
-        catch (IOException)
+        catch (Exception ex) when (IsInputFailure(ex))
         {
-            evidence = new("InputUnavailable", 0, 0, 0, 0, 0, 0);
+            evidence = InputFailure(ex);
         }
         scanToken.ThrowIfCancellationRequested();
+        return WithDirectoryComparison(result, evidence, clock);
+    }
 
+    private static Collection WithDirectoryComparison(Collection result, LogConfigurationEvidence evidence, TimeProvider clock)
+    {
         var rows = result.Observations.ToList();
         string coverage = evidence.Coverage != "Evaluated" ? evidence.Coverage :
             result.Status == RunStatus.Success ? "ComparedWithinObservedDirectory" : "ComparedWithinPartialDirectory";
@@ -77,9 +101,12 @@ internal static class ScopedLogSourceScan
             Add("unresolvedFileSinkDeclarationCount", evidence.UnresolvedPathDeclarations);
             Add("unresolvedArchiveDeclarationCount", evidence.NLogArchiveUnresolvedDeclarations);
         }
-        return new(result.Status == RunStatus.Success && evidence.Coverage != "Evaluated" ? RunStatus.Partial : result.Status,
-            result.Coverage + " Supplied literal paths compared with observed direct files only; matches count declarations, not running sinks.",
-            rows.AsReadOnly(), result.ErrorCode);
+        bool evaluated = evidence.Coverage == "Evaluated";
+        string explanation = evaluated
+            ? " Supplied literal paths compared with observed direct files only; matches count declarations, not running sinks."
+            : " Optional configuration evidence could not be compared; accepted directory metadata is retained.";
+        return new(result.Status == RunStatus.Success && !evaluated ? RunStatus.Partial : result.Status,
+            result.Coverage + explanation, rows.AsReadOnly(), result.ErrorCode);
 
         void Add(string field, object value) => rows.Add(new("logs.approvedDirectoryConfiguration", field, value,
             "Bounded inert configuration compared with approved direct directory metadata",

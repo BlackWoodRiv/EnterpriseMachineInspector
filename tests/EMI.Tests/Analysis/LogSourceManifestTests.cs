@@ -314,6 +314,19 @@ internal static class LogSourceManifestTests
             compared.Observations.Any(r => r is { Field: "unobservedDirectArchiveDeclarationCount", Value: 1 }) &&
             compared.Observations.Any(r => r is { Field: "unmatchedFileSinkLiteralCount", Value: 5 }),
             "The listing separates exact matches, relative name hints and unobserved direct declarations without claiming missing files or following excluded entries");
+        var deniedInput = await ScopedLogSourceScan.CompareDirectoryInputAsync(root, ["synthetic.log"], result,
+            LogConfigurationFormat.Json, () => throw new UnauthorizedAccessException("synthetic private diagnostic"), clock, default);
+        using var closedInput = new MemoryStream();
+        closedInput.Dispose();
+        var unavailableInput = await ScopedLogSourceScan.CompareDirectoryAsync(root, ["synthetic.log"], result,
+            LogConfigurationFormat.Json, closedInput, clock, default, default);
+        check(deniedInput.Status == RunStatus.Partial &&
+            deniedInput.Observations.Any(r => r is { Field: "directoryConfigurationCoverage", Value: "InputAccessDenied" }) &&
+            unavailableInput.Observations.Any(r => r is { Field: "directoryConfigurationCoverage", Value: "InputUnavailable" }) &&
+            new[] { deniedInput, unavailableInput }.All(failure => failure.Observations.Contains(result.Observations[0]) &&
+                !failure.Observations.Any(r => r.Field == "observedFileSinkLiteralMatchCount")) &&
+            !JsonSerializer.Serialize(deniedInput).Contains("private diagnostic", StringComparison.Ordinal),
+            "Optional input failure preserves accepted directory evidence without fabricated match counts or exception details.");
         var comparedJson = JsonSerializer.Serialize(compared);
         check(!comparedJson.Contains("synthetic.log", StringComparison.OrdinalIgnoreCase) &&
             !comparedJson.Contains("EMI-Synthetic", StringComparison.OrdinalIgnoreCase),
