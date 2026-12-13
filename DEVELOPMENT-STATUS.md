@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| REPORT-09-SERVICE-SCOPE-GRID-01 | Jarvis | 2026-12-13 05:00 | Offline HTML comparison grid for approved service slots; overlap risk: ReportWriter evidence pagination and WindowsServiceTests | No active overlap; presentation only, no source changes or native fixture dispatch |
 
 
 
