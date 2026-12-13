@@ -106,7 +106,11 @@ internal static class ReportDashboardTests
             {
                 Log(logDirectory, "directoryCoverage", "EntryLimitReached"),
                 Log(logDirectory, "observedEntryCount", 256),
-                Log(logComparison, "observedFileSinkLiteralMatchCount", 3)
+                Log(logComparison, "observedFileSinkLiteralMatchCount", 3),
+                Log(logComparison, "observedSerilogFileSinkLiteralMatchCount", 1),
+                Log(logComparison, "observedSerilogAuditLiteralMatchCount", 0),
+                Log(logComparison, "observedNLogFileTargetLiteralMatchCount", 2),
+                Log(logComparison, "fileSinkRelativeNameHintCount", 4)
             };
             string LogHtml(string coverage)
             {
@@ -128,7 +132,15 @@ internal static class ReportDashboardTests
                 logHtml.Contains("Archive declarations matched</th><td>Not recorded</td>") &&
                 expiredLogHtml.Contains("Not compared: approval expired") &&
                 expiredLogHtml.Contains("Directory entries observed</th><td>256</td>") &&
-                !expiredLogHtml.Contains("Active file declarations matched</th>"),
+                logHtml.Contains("Serilog regular file exact matches</th><td>1</td>") &&
+                logHtml.Contains("Serilog audit file exact matches</th><td>0</td>") &&
+                logHtml.Contains("NLog active file exact matches</th><td>2</td>") &&
+                logHtml.Contains("log4net appender exact matches</th><td>Not recorded</td>") &&
+                logHtml.Contains("Active file relative name hints</th><td>4</td>") &&
+                logHtml.Contains("Archive relative name hints</th><td>Not recorded</td>") &&
+                !expiredLogHtml.Contains("Active file declarations matched</th>") &&
+                !expiredLogHtml.Contains("NLog active file exact matches</th>") &&
+                !expiredLogHtml.Contains("Active file relative name hints</th>"),
                 "Dashboard separates directory observations and approved comparison; missing counts never imply zero.");
             const string softwareSource = "Bounded uninstall registrations across sampled registry views";
             var softwareDirectory = Directory.CreateTempSubdirectory("emi-software-scope-");
