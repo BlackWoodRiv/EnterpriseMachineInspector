@@ -46,7 +46,7 @@ public sealed partial class WindowsSoftwareCollector : ICollector
         {
             int scanned = 0;
             int included = 0;
-            int unavailable = 0, unnamed = 0;
+            int unavailable = 0, deniedRegistrations = 0, otherUnavailableRegistrations = 0, unnamed = 0;
             int versionReported = 0, publisherReported = 0;
             int validInstallDates = 0, blankInstallDates = 0;
             bool truncated = false;
@@ -71,6 +71,8 @@ public sealed partial class WindowsSoftwareCollector : ICollector
                     if (entry.Status != "Present")
                     {
                         unavailable++;
+                        if (entry.Status == "NotAccessible") deniedRegistrations++;
+                        else otherUnavailableRegistrations++;
                         observations.Add(new Observation(path, "registration", null, path, DateTimeOffset.UtcNow,
                             ValueStatus: entry.Status, EvidenceType: "Configured"));
                         continue;
@@ -78,6 +80,8 @@ public sealed partial class WindowsSoftwareCollector : ICollector
                     if (entry.DisplayNameReadStatus is { } displayFailure)
                     {
                         unavailable++;
+                        if (displayFailure == DisplayTextFailure.NotAccessible) deniedRegistrations++;
+                        else otherUnavailableRegistrations++;
                         AddField(path, "displayName", displayFailure);
                         continue;
                     }
@@ -154,6 +158,8 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             foreach (var (field, count) in new (string, int)[]
                 {
                     ("sampledRegistrations", scanned), ("unavailableRegistrations", unavailable),
+                    ("accessDeniedRegistrationCount", deniedRegistrations),
+                    ("otherUnavailableRegistrationCount", otherUnavailableRegistrations),
                     ("unnamedRegistrations", unnamed), ("namedRegistrationsWithVersion", versionReported),
                     ("namedRegistrationsWithoutUsableVersion", included - versionReported),
                     ("namedRegistrationsWithPublisher", publisherReported),

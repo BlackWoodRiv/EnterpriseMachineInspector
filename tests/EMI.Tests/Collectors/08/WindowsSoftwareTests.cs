@@ -483,7 +483,11 @@ internal static class WindowsSoftwareTests
                 new Registration("id", "Product", "1.0", "Vendor",
                     DeclaredDate: WindowsSoftwareCollector.NormalizeRegistrationDate("20240229")),
                 new Registration("unnamed", null, null, null),
-                new Registration("denied", null, null, null, "NotAccessible")
+                new Registration("denied", null, null, null, "NotAccessible"),
+                new Registration("denied-name", null, null, null,
+                    DisplayNameReadStatus: WindowsSoftwareCollector.DisplayTextFailure.NotAccessible),
+                new Registration("bad-name", null, null, null,
+                    DisplayNameReadStatus: WindowsSoftwareCollector.DisplayTextFailure.Unresolved)
             ]),
             new RegistrySource("unreadable", _ => throw new UnauthorizedAccessException()),
             new RegistrySource("current-user", _ => [new Registration("id", "Product", null, null)])
@@ -504,8 +508,12 @@ internal static class WindowsSoftwareTests
             "A denial is distinct from an empty source and does not stop independent scopes");
 
         check(Find("machine", "registrationSampleCoverage").Value is "Partial" &&
-            Find("machine", "sampledRegistrations") is { Value: 3, Unit: "count", EvidenceType: "Inferred" } &&
-            Find("machine", "unavailableRegistrations").Value is 1 && Find("machine", "unnamedRegistrations").Value is 1 &&
+            Find("machine", "sampledRegistrations") is { Value: 5, Unit: "count", EvidenceType: "Inferred" } &&
+            Find("machine", "unavailableRegistrations").Value is 3 && Find("machine", "unnamedRegistrations").Value is 1 &&
+            Find("machine", "accessDeniedRegistrationCount") is { Value: 2, ValueStatus: "Partial" } &&
+            Find("machine", "otherUnavailableRegistrationCount") is { Value: 1, ValueStatus: "Partial" } &&
+            Find("unreadable", "accessDeniedRegistrationCount") is { Value: null, ValueStatus: "NotAccessible" } &&
+            Find("current-user", "accessDeniedRegistrationCount") is { Value: 0, ValueStatus: "Present" } &&
             Find("current-user", "registrationSampleCoverage").Value is "Complete" &&
             Find("current-user", "sampledRegistrations").Value is 1 &&
             Find("unreadable", "sampledRegistrations") is { Value: null, ValueStatus: "NotAccessible" },

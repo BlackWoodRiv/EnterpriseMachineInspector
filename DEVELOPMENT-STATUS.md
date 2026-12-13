@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| SW-08-REGISTRATION-LOSS-01 | Jarvis | 2026-12-13 12:30 | WindowsSoftwareCollector.cs and WindowsSoftwareTests.cs; no active overlap. | Classify already collected outcomes only; native sampling unchanged. |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| FS-19-PROJECT-RESULTS-01 | Implemented (CI pending) | Show candidate counts per selected project, separately from file contents and without turning denied or incomplete coverage into zero. | Corrected v2 status and recorded a two-phase disposable Windows procedure. Synthetic report checks added; Python 6/6 and whitespace passed. Ordinary CI pending; no native reproduction, scope expansion or rubric change. |
+| SW-08-REGISTRATION-LOSS-01 | Implemented (CI pending) | Separate access-denied sampled registrations from other unavailable rows in every uninstall registry view. | Synthetic tests cover denial of a subkey or display read, unresolved display data, inaccessible views and known zero. Python 6/6 and whitespace passed; standard CI pending; 08.7 native acceptance remains open. |
+| FS-19-PROJECT-RESULTS-01 | Implemented (standard CI passed) | Show candidate counts per selected project, separately from file contents and without turning denied or incomplete coverage into zero. | Corrected v2 status and recorded a two-phase disposable Windows procedure. Synthetic report checks added; Python 6/6 and whitespace passed. Ordinary CI pending; no native reproduction, scope expansion or rubric change. |
 | RPT-16-LOG-FRAMEWORK-MATCHES-01 | Implemented (standard CI passed) | Surface configured file match provenance by framework in the offline log directory grid, with separate relative-name hints. | Synthetic report checks cover a known zero, absent counts and expired approval; six Python checks and whitespace passed. Standard CI pending; criterion 16.4 remains open. |
 | LOG-16-XML-DECLARATION-SHAPE-01 | Implemented (standard CI passed) | Reject missing or blank XML target and appender types instead of reporting an evaluated zero. | Synthetic tests cover NLog, an inline wrapper, log4net and valid non-file declarations. Python 6/6 and whitespace passed; .NET and Windows Smoke pending on standard CI. Criterion 16.4 remains open. |
 | LOG-16-FRAMEWORK-COVERAGE-01 | Implemented (standard CI passed) | Distinguish an inert supplied input with no recognized logging framework section from a recognized section with zero literal matches. | No extra I/O, source expansion or raw values. Added portable analyzer and report projection regressions; Python and whitespace checks passed. Criterion 16.4 remains open. |
