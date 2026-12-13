@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| LOG-16-PREFIX-NUMBER-ROLLOVER-01 | Jarvis | 2026-12-13 | WindowsLogDirectoryCollector.cs and LogSourceManifestTests.cs; Module 16 lexical classification only, no Windows boundary or fixture workflow changes. | Configuration analyzers and other metadata collectors remain independent. |
 
 
 
