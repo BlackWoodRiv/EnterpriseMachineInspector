@@ -384,6 +384,19 @@ internal static class LogSourceManifestTests
             """<nlog><targets><target type="AsyncWrapper"><target type="File"/><target type="File"/></target></targets></nlog>""")
             is { Coverage: "InvalidEvidence", NLogFileTargets: 0 },
             "Ambiguous multiple wrapper children cannot produce false file evidence");
+        check(Read(LogConfigurationFormat.Xml,
+                """<nlog><targets><target type="File" fileName="synthetic.log"/><target fileName="other.log"/></targets></nlog>""")
+                is { Coverage: "InvalidEvidence", NLogFileTargets: 0, ExactPathMatches: 0 } &&
+            Read(LogConfigurationFormat.Xml,
+                """<nlog><targets><target type="AsyncWrapper"><target type=" "/></target></targets></nlog>""")
+                is { Coverage: "InvalidEvidence", NLogFileTargets: 0 } &&
+            Read(LogConfigurationFormat.Xml,
+                """<log4net><appender><file value="synthetic.log"/></appender></log4net>""")
+                is { Coverage: "InvalidEvidence", Log4NetFileAppenders: 0 } &&
+            Read(LogConfigurationFormat.Xml,
+                """<configuration><nlog><targets><target type="Console"/></targets></nlog><log4net><appender type="log4net.Appender.ConsoleAppender"/></log4net></configuration>""")
+                is { Coverage: "Evaluated", NLogFileTargets: 0, Log4NetFileAppenders: 0 },
+            "Missing target types invalidate XML evidence; explicitly typed non-file destinations remain a valid zero.");
         var appsettings = Read(LogConfigurationFormat.Json, """
             {
               // Comments are accepted by the .NET JSON configuration provider.

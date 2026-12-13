@@ -220,6 +220,7 @@ public static class ApprovedLogConfigurationEvidence
                                 foreach (var appender in section.Elements("appender"))
                                 {
                                     string? type = (string?)appender.Attribute("type");
+                                    if (string.IsNullOrWhiteSpace(type)) return Empty("InvalidEvidence");
                                     if (type is not ("log4net.Appender.FileAppender" or "log4net.Appender.RollingFileAppender")) continue;
                                     if (++log4net + nlog > MaximumDeclarations) return Empty("LimitExceeded");
                                     var files = appender.Elements("file").Take(2).ToArray();
@@ -289,7 +290,7 @@ public static class ApprovedLogConfigurationEvidence
         string? typed = (string?)target.Attribute(xsi + "type");
         string? untyped = (string?)target.Attribute("type");
         type = typed ?? untyped;
-        return typed is null || untyped is null || typed == untyped;
+        return !string.IsNullOrWhiteSpace(type) && (typed is null || untyped is null || typed == untyped);
     }
 
     private enum PathMatch { Unresolved, Exact, Relative, DirectUnobserved, OtherLiteral }
