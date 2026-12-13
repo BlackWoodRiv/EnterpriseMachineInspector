@@ -65,6 +65,18 @@ internal static class LogSourceManifestTests
             denied.Observations.Any(r => r is { Field: "deniedSourceCount", Value: 1 }) &&
             denied.Observations.Any(r => r is { Field: "configuredSourceCount", Value: 1 }),
             "A denied source retains independent declared evidence");
+        var unavailable = await new ScopedApplicationLogSourceCollector(scope, sources, (approval, _) =>
+            approval.Kind switch
+            {
+                ApplicationLogSourceKind.Configured => throw new IOException("Synthetic failure"),
+                ApplicationLogSourceKind.Framework => ValueTask.FromResult<LogSourceDeclaration?>(null),
+                _ => ValueTask.FromResult<LogSourceDeclaration?>(rows.Single(row => row.Source == approval.Source))
+            }, clock).CollectAsync(default);
+        check(unavailable.Status == RunStatus.Partial &&
+            unavailable.Observations.Any(r => r is { Field: "metadataUnavailableSourceCount", Value: 1 }) &&
+            unavailable.Observations.Any(r => r is { Field: "unobservedSourceCount", Value: 1 }) &&
+            unavailable.Observations.Any(r => r is { Field: "rolledSourceCount", Value: 1 }),
+            "An unsuccessful metadata probe is distinct from an absent declaration and preserves sibling evidence.");
         int before = calls;
         var invalid = await new ScopedApplicationLogSourceCollector(scope, [sources[0], sources[0]],
             Read, clock).CollectAsync(default);

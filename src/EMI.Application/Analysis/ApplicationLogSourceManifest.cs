@@ -4,7 +4,10 @@ namespace EMI.Application.Analysis;
 
 public readonly record struct LogSourceManifestCounts(int Configured, int Framework, int Rolled,
     int Denied, int Unsupported, int Unobserved, int Ambiguous, int Rejected,
-    bool InvalidScope = false, bool LimitExceeded = false);
+    bool InvalidScope = false, bool LimitExceeded = false)
+{
+    public int Unavailable { get; init; }
+}
 
 /// <summary>Classifies explicitly supplied, opaque log-source declarations. No file discovery or content access.</summary>
 public static class ApplicationLogSourceManifest
@@ -58,7 +61,7 @@ public static class ApplicationLogSourceManifest
             return new(0, 0, 0, 0, 0, 0, 0, 0, InvalidScope: true);
 
         int configured = 0, framework = 0, rolled = 0, denied = 0, unsupported = 0,
-            unobserved = 0, ambiguous = 0;
+            unobserved = 0, ambiguous = 0, unavailable = 0;
         foreach (var (source, approval) in allowed)
         {
             if (!observations.TryGetValue(source, out var states)) { unobserved++; continue; }
@@ -68,6 +71,7 @@ public static class ApplicationLogSourceManifest
                 case ApplicationLogSourceState.AccessDenied: denied++; break;
                 case ApplicationLogSourceState.Unsupported: unsupported++; break;
                 case ApplicationLogSourceState.NotCollected: unobserved++; break;
+                case ApplicationLogSourceState.MetadataUnavailable: unavailable++; break;
                 case ApplicationLogSourceState.Declared:
                     switch (approval.Kind)
                     {
@@ -78,6 +82,6 @@ public static class ApplicationLogSourceManifest
                     break;
             }
         }
-        return new(configured, framework, rolled, denied, unsupported, unobserved, ambiguous, rejected);
+        return new(configured, framework, rolled, denied, unsupported, unobserved, ambiguous, rejected) { Unavailable = unavailable };
     }
 }

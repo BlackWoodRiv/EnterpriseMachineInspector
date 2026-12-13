@@ -44,7 +44,7 @@ public sealed class ScopedApplicationLogSourceCollector : ICollector
 
         var rows = new List<Observation>();
         int configured = 0, framework = 0, rolled = 0, denied = 0, unsupported = 0,
-            unobserved = 0, rejected = 0, expired = 0, attempted = 0;
+            unobserved = 0, unavailable = 0, rejected = 0, expired = 0, attempted = 0;
         bool clockInvalid = false;
         foreach (var approval in allowed)
         {
@@ -73,7 +73,7 @@ public sealed class ScopedApplicationLogSourceCollector : ICollector
             }
             catch (IOException)
             {
-                declaration = null;
+                declaration = new(scope, approval.Source, approval.Kind, ApplicationLogSourceState.MetadataUnavailable, before);
             }
 
             token.ThrowIfCancellationRequested();
@@ -96,6 +96,7 @@ public sealed class ScopedApplicationLogSourceCollector : ICollector
             denied += count.Denied;
             unsupported += count.Unsupported;
             unobserved += count.Unobserved;
+            unavailable += count.Unavailable;
             rejected += count.Rejected;
         }
         Add("approvedSourceCount", allowed.Count);
@@ -106,6 +107,7 @@ public sealed class ScopedApplicationLogSourceCollector : ICollector
         Add("deniedSourceCount", denied);
         Add("unsupportedSourceCount", unsupported);
         Add("unobservedSourceCount", unobserved);
+        Add("metadataUnavailableSourceCount", unavailable);
         Add("rejectedDeclarationCount", rejected);
         Add("expiredSourceCount", expired);
         var complete = configured + framework + rolled == allowed.Count;

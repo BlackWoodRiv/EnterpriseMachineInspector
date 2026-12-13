@@ -79,6 +79,6 @@ public sealed class WindowsLogSourceMetadataProvider
             return ApplicationLogSourceState.Declared;
         }
         catch (UnauthorizedAccessException) { return ApplicationLogSourceState.AccessDenied; }
-        catch (IOException) { return ApplicationLogSourceState.NotCollected; }
+        catch (IOException) { return ApplicationLogSourceState.MetadataUnavailable; }
     }
 }
