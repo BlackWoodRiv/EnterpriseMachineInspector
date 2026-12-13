@@ -1184,6 +1184,16 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
             ConsoleTheme.WriteLine($"Scan status: {report.Status}",
                 report.Status == RunStatus.Success ? ConsoleColor.Green : ConsoleColor.Yellow);
             ConsoleTheme.WriteLine($"Report ready: {destination.FullName}", ConsoleColor.Cyan);
+            if (report.Runs.Any(run => run.Collector.Id == "19"))
+            {
+                // A separate report may predate this scan. Never read or attach its contents.
+                foreach (var suffix in new[] { ".html", ".json", ".csv", ".txt", ".sarif", ".live.txt" })
+                {
+                    var separatePath = Path.Combine(parent.FullName, "scan_report" + suffix);
+                    if (File.Exists(separatePath))
+                        ConsoleTheme.WriteLine($"Separate report (unverified): {separatePath}", ConsoleColor.Cyan);
+                }
+            }
         }
         else
         {
