@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| LOG-16-DIRECTORY-SCOPE-01 | Jarvis | 2026-12-13 01:30 | Module 16 directory comparison evidence and portable tests; overlap risk: log configuration analyzer and Console path comparison | No active overlap; same metadata listing, no native fixture or extra file access |
 
 
 
