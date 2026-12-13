@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| LOG-16-NLOG-JSON-TARGET-SHAPE-01 | Jarvis | 2026-12-13 | ApprovedLogConfigurationEvidence.cs and LogSourceManifestTests.cs; Module 16 inert JSON only, potential overlap with logging parser tests. | Other collectors, reporting, and native workflows remain independent. |
 
 
 
