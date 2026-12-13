@@ -1,0 +1,87 @@
+using System.Globalization;
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using EMI.Domain;
+
+namespace EMI.Reporting;
+
+public static partial class ReportWriter
+{
+    private static void AppendLogDirectoryGrid(StringBuilder page, IReadOnlyList<Observation> observations, int moduleOrdinal)
+    {
+        const string directory = "logs.approvedDirectory";
+        const string comparison = "logs.approvedDirectoryConfiguration";
+        var fields = observations.Where(row => row.Classification == DataClassification.Restricted &&
+            row.Entity is directory or comparison).ToLookup(row => (row.Entity, row.Field));
+        if (!fields.Contains((directory, "directoryCoverage")) &&
+            !fields.Contains((comparison, "directoryConfigurationCoverage"))) return;
+
+        object? Value(string entity, string field)
+        {
+            var candidates = fields[(entity, field)].Take(2).ToArray();
+            return candidates is [{ ValueStatus: "Present" } accepted] ? accepted.Value : null;
+        }
+        static string? Text(object? value) => value switch
+        {
+            string s => s,
+            JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
+            _ => null
+        };
+        string Count(string entity, string field, int maximum)
+        {
+            int? value = Value(entity, field) switch
+            {
+                int n => n,
+                JsonElement { ValueKind: JsonValueKind.Number } j when j.TryGetInt32(out int n) => n,
+                _ => null
+            };
+            return value is int count && count >= 0 && count <= maximum
+                ? count.ToString(CultureInfo.InvariantCulture) : "Not recorded";
+        }
+        string? sample = Text(Value(directory, "directoryCoverage"));
+        string? match = Text(Value(comparison, "directoryConfigurationCoverage"));
+        string sampleLabel = sample switch
+        {
+            "Complete" => "Complete within approved directory",
+            "EntryLimitReached" => "Partial: directory entry limit reached",
+            "Partial" => "Partial: some entries could not be accepted",
+            _ => "Not recorded"
+        };
+        string comparisonLabel = match switch
+        {
+            "ComparedWithinObservedDirectory" => "Compared with observed entries",
+            "ComparedWithinPartialDirectory" => "Compared with a partial sample",
+            "ComparisonApprovalExpired" => "Not compared: approval expired",
+            "InputTimedOut" => "Not compared: supplied input timed out",
+            "InputUnavailable" => "Not compared: supplied input unavailable",
+            "InvalidEvidence" => "Not compared: supplied input invalid",
+            "ExternalDeclaration" => "Not compared: external declaration",
+            "LimitExceeded" => "Not compared: input limit reached",
+            "UnsupportedFormat" => "Not compared: unsupported format",
+            _ => "Not recorded"
+        };
+        page.Append("<p class=\"eyeline\">Only approved direct directory entries are shown as counts. Literal matches refer to supplied configuration declarations, not running log sinks. Unobserved declarations do not establish that files are missing.</p>");
+        OpenGrid(page, FormattableString.Invariant($"log-directory-summary-{moduleOrdinal}"), "Approved log directory evidence",
+            ["Evidence", "Result"]);
+        Row("Directory coverage", sampleLabel);
+        if (sampleLabel != "Not recorded")
+        {
+            Row("Directory entries observed", Count(directory, "observedEntryCount", 256));
+            Row("Rollover filename candidates", Count(directory, "rolledCandidateCount", 256));
+        }
+        Row("Configuration comparison", comparisonLabel);
+        if (sampleLabel != "Not recorded" && match is ("ComparedWithinObservedDirectory" or "ComparedWithinPartialDirectory"))
+        {
+            Row("Active file declarations matched", Count(comparison, "observedFileSinkLiteralMatchCount", 128));
+            Row("Archive declarations matched", Count(comparison, "observedArchiveLiteralMatchCount", 128));
+            Row("Active file declarations not observed", Count(comparison, "unobservedDirectFileSinkDeclarationCount", 128));
+            Row("Archive declarations not observed", Count(comparison, "unobservedDirectArchiveDeclarationCount", 128));
+        }
+        CloseGrid(page);
+
+        void Row(string label, string value) =>
+            page.Append("<tr><th scope=\"row\">").Append(WebUtility.HtmlEncode(label)).Append("</th><td>")
+                .Append(WebUtility.HtmlEncode(value)).Append("</td></tr>");
+    }
+}

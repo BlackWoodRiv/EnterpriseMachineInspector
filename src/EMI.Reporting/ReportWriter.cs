@@ -877,6 +877,8 @@ public static partial class ReportWriter
                 page.Append("<p class=\"meta\">Result code: ").Append(Bidi(error)).Append("</p>");
             if (run.Collector.Id == "09")
                 AppendServiceScopeGrid(page, run.Result.Observations, i + 1);
+            if (run.Collector.Id == "16")
+                AppendLogDirectoryGrid(page, run.Result.Observations, i + 1);
             if (run.Result.Observations.Count == 0)
                 page.Append("<p class=\"eyeline\">No observations recorded for this module.</p>");
             else
