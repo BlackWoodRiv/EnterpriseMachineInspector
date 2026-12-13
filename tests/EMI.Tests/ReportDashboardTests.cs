@@ -292,6 +292,12 @@ internal static class ReportDashboardTests
                     new("other", "dataInventoryCoverage", "PHONY_INVENTORY_CANARY", "Unrelated source", time),
                     new("projectInspection", "discoveredContentNotAuthorizedCount", 3, "Scoped project metadata only", time,
                         Unit: "count", ValueStatus: "Partial", Classification: DataClassification.Restricted),
+                    new("projectInspection.1", "discoveredContentNotAuthorizedCount", 3, "Scoped project metadata only", time,
+                        Unit: "count", ValueStatus: "Partial", Classification: DataClassification.Restricted),
+                    new("projectInspection.2", "discoveredContentNotAuthorizedCount", null, "Scoped project metadata only", time,
+                        Unit: "count", ValueStatus: "Partial", Classification: DataClassification.Restricted),
+                    new("projectInspection.3", "discoveredContentNotAuthorizedCount", 0, "Scoped project metadata only", time,
+                        Unit: "count", ValueStatus: "Present", Classification: DataClassification.Restricted),
                     .. ScopedIisFolderScan.InferenceObservations(
                         EMI.Infrastructure.Windows.Collectors.ConfigurationInference.Check(
                             EMI.Infrastructure.Windows.Collectors.InferenceInput.Text, "password=SYNTHETIC_PRIVATE_SAMPLE"u8.ToArray()),
@@ -310,6 +316,10 @@ internal static class ReportDashboardTests
                 dataPanel.Contains("Supplied file content:") && dataPanel.Contains("Evaluated") &&
                 dataPanel.Contains("At least 3 eligible file candidates were listed.") &&
                 dataPanel.Contains("Their contents were not read or assessed by discovery.") &&
+                dataPanel.Contains("Configuration candidates by selected project") &&
+                dataPanel.Contains("Project 1</th><td>At least 3</td><td>Not assessed by discovery") &&
+                dataPanel.Contains("Project 2</th><td>Not recorded</td>") &&
+                dataPanel.Contains("Project 3</th><td>0</td>") &&
                 dataHtml.Contains("<a href=\"#module-1\">Module <bdi dir=\"auto\">19</bdi></a>") &&
                 !dataHtml.Contains("SYNTHETIC_PRIVATE_SAMPLE") &&
                 dataPanel.Contains("Drive D:") && !dataPanel.Contains("PrivatePathCanary") &&

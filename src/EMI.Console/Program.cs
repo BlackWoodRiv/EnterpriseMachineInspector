@@ -1099,6 +1099,12 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                         string entity = FormattableString.Invariant($"projectInspection.{n + 1}");
                         contentEvidence.Add(new(entity, "discoveryCoverage",
                             project.Coverage, "Scoped project inventory", DateTimeOffset.UtcNow, Classification: DataClassification.Restricted));
+                        bool projectComplete = project.Coverage == "CompletedWithinScope";
+                        contentEvidence.Add(new(entity, "discoveredContentNotAuthorizedCount",
+                            projectComplete || project.Files.Count > 0 ? project.Files.Count : null,
+                            "Scoped project metadata only", DateTimeOffset.UtcNow, Unit: "count",
+                            ValueStatus: projectComplete ? "Present" : "Partial",
+                            Classification: DataClassification.Restricted));
                         if (project.Coverage is not ("PartialCoverage" or "CompletedWithinScope"))
                             diagnostics.Add(FormattableString.Invariant($"Project {n + 1}: {project.Coverage}."));
                         foreach (var (flag, label) in new (ProjectInspection.DiscoveryLimit, string)[]

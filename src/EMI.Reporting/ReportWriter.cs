@@ -605,6 +605,31 @@ public static partial class ReportWriter
             page.Append("Their contents were not read or assessed by discovery.</p>");
         }
 
+        var byProject = report.Runs.Where(run => run.Collector.Id == "19").SelectMany(run => run.Result.Observations)
+            .Where(item => item.Source == "Scoped project metadata only" &&
+                item.Classification == DataClassification.Restricted && item.Field == "discoveredContentNotAuthorizedCount")
+            .ToLookup(item => item.Entity, StringComparer.Ordinal);
+        var projectRows = Enumerable.Range(1, 4)
+            .Select(number => (Number: number, Rows: byProject[FormattableString.Invariant($"projectInspection.{number}")].Take(2).ToArray()))
+            .Where(project => project.Rows.Length > 0).ToArray();
+        if (projectRows.Length > 0)
+        {
+            OpenGrid(page, "project-discovery-counts", "Configuration candidates by selected project",
+                ["Project", "Candidates discovered", "Content assessment"]);
+            foreach (var project in projectRows)
+            {
+                string count = project.Rows switch
+                {
+                    [{ Value: int candidates, ValueStatus: "Present" }] when candidates >= 0 => Number(candidates),
+                    [{ Value: int candidates, ValueStatus: "Partial" }] when candidates > 0 => "At least " + Number(candidates),
+                    _ => "Not recorded"
+                };
+                page.Append("<tr><th scope=\"row\">Project ").Append(Number(project.Number))
+                    .Append("</th><td>").Append(count).Append("</td><td>Not assessed by discovery</td></tr>");
+            }
+            CloseGrid(page);
+        }
+
         var suppliedDataChecks = report.Runs.Where(run => run.Collector.Id == "19").SelectMany(run => run.Result.Observations)
             .Where(item => item.Entity == "suppliedDataConfiguration" && item.Source == "Bounded configuration inference" &&
                 item.Classification == DataClassification.Restricted && item.Field == "configurationInferenceCoverage").Take(2).ToArray();

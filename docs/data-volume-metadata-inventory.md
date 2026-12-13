@@ -39,3 +39,10 @@ node tests/ProjectReviewBrowserSmoke.cjs review-fixture.html
 ```
 
 For native acceptance, use two disposable sibling folders on a fixed non-Windows volume. Place synthetic config and text fixtures in the selected folders. From Full Scan, select the folders and verify discovery coverage without content findings. In a separate exact-file scan, explicitly select a synthetic file and verify its analysis result. Run validate on both bundles. This native acceptance exercise is separate from the portable suite.
+
+
+For a minimal regression check on an authorized disposable Windows fixture, place one synthetic `appsettings.json` containing `{"DetailedErrors":true}` in a project folder on a fixed non-system volume:
+
+1. Select the volume and project in interactive Full Scan. The project row should report one candidate and **Not assessed by discovery**; it must not report a content result for J12. A partial count is a lower bound, while an unavailable count is not zero.
+2. Run a separate exact-file scan with `--data-config-folder`, `--data-config-file` and `--confirm-data-config-files` for that same file. Expect an evaluated content result for J12, with no raw input printed in the report.
+3. Validate each output bundle with `emi validate --report <report-folder>`. Record the build and results separately. The ordinary Windows package smoke and the portable 300-rule tests do not run this interactive workflow or reproduce an operator's drive.
