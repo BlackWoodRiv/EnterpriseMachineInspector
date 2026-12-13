@@ -113,6 +113,10 @@ public static class ApprovedIisLogWindowReport
                 unit: "count", valueStatus: "Partial");
         Add("temporalCorrelation", paired ? "ComparableEvidenceInApprovedWindow" : "MissingComparableEvidence",
             "Approved supplied evidence comparison", reportAt, "Inferred");
+        string correlationBasis = !paired ? "NotComparable" : sourceWindow == "InsideWindow"
+            ? "IndependentSourceCorroborated" : "SuppliedEvidenceOnly";
+        Add("temporalCorrelationBasis", correlationBasis, "Approved supplied evidence comparison",
+            reportAt, "Inferred");
 
         return new(paired ? RunStatus.Success : RunStatus.Partial, ScopeText, rows.AsReadOnly());
 

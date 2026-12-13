@@ -762,7 +762,8 @@ internal static class IisTopologyCoverageTests
             Get(valid, "workerObservationCoverage") is { Value: "RunningObserved", EvidenceType: "Observed" } &&
             Get(valid, "observedWindowRecordCount").Value is 3 &&
             Get(valid, "logSourceWindowCoverage").Value is "IndependentProvenanceNotSupplied" &&
-            Get(valid, "temporalCorrelation").Value is "ComparableEvidenceInApprovedWindow",
+            Get(valid, "temporalCorrelation").Value is "ComparableEvidenceInApprovedWindow" &&
+            Get(valid, "temporalCorrelationBasis").Value is "SuppliedEvidenceOnly",
             "Only the exact approved site, pool, log source and window can correlate independent observations.");
         var limited = Project(topology, worker, log with { Coverage = new(LogAccessAttempt.AccessDenied) });
         var empty = Project(topology, worker with { Worker = IisWorkerSample.NoWorkerObserved },
@@ -809,7 +810,8 @@ internal static class IisTopologyCoverageTests
             Get(joined, "logSourceProvenanceCoverage").Value is "Declared" &&
             Get(joined, "approvedLogSourceCategory").Value is "Framework" &&
             Get(joined, "logSourceWindowCoverage").Value is "InsideWindow" &&
-            Get(joined, "temporalCorrelation").Value is "ComparableEvidenceInApprovedWindow",
+            Get(joined, "temporalCorrelation").Value is "ComparableEvidenceInApprovedWindow" &&
+            Get(joined, "temporalCorrelationBasis").Value is "IndependentSourceCorroborated",
             "Independently approved source provenance supports exact IIS correlation");
         var widerGrant = grant with { GrantedAt = window.Start.AddMinutes(-1) };
         Collection CaptureAt(DateTimeOffset captured) => Joined(widerGrant,
@@ -820,7 +822,8 @@ internal static class IisTopologyCoverageTests
                 Get(report, "logSourceProvenanceCoverage").Value is "Declared" &&
                 Get(report, "logSourceWindowCoverage").Value is "OutsideWindow" &&
                 Get(report, "observedWindowRecordCount").Value is 3 &&
-                Get(report, "temporalCorrelation").Value is "MissingComparableEvidence") &&
+                Get(report, "temporalCorrelation").Value is "MissingComparableEvidence" &&
+                Get(report, "temporalCorrelationBasis").Value is "NotComparable") &&
             CaptureAt(window.Start).Status == RunStatus.Success,
             "An independently valid source capture corroborates only the half-open approved IIS window; other evidence is preserved.");
         var deniedSource = Joined(grant, sourceClaim with
@@ -828,7 +831,8 @@ internal static class IisTopologyCoverageTests
         check(deniedSource.Status == RunStatus.Partial &&
             Get(deniedSource, "logSourceProvenanceCoverage").Value is "AccessDenied" &&
             Get(deniedSource, "observedWindowRecordCount").Value is 3 &&
-            Get(deniedSource, "temporalCorrelation").Value is "MissingComparableEvidence",
+            Get(deniedSource, "temporalCorrelation").Value is "MissingComparableEvidence" &&
+            Get(deniedSource, "temporalCorrelationBasis").Value is "NotComparable",
             "Denied source provenance preserves independent log counts without certifying correlation");
         check(Get(Joined(grant, sourceClaim with { Snapshot = other }), "logSourceProvenanceCoverage").Value is "ScopeMismatch" &&
             Get(Joined(grant, sourceClaim with { Declaration = sourceClaim.Declaration with { Source = other } }),
@@ -856,6 +860,8 @@ internal static class IisTopologyCoverageTests
             check(validator is { Validation.Valid: true, Classification: DataClassification.Restricted } &&
                 html.Contains("temporalCorrelation", StringComparison.Ordinal) &&
                 html.Contains("logSourceProvenanceCoverage", StringComparison.Ordinal) &&
+                html.Contains("IndependentSourceCorroborated", StringComparison.Ordinal) &&
+                json.Contains("IndependentSourceCorroborated", StringComparison.Ordinal) &&
                 html.Contains("does not prove causation", StringComparison.Ordinal) &&
                 new[] {scope, snapshot, site, pool, source, other}.All(id =>
                     !html.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
