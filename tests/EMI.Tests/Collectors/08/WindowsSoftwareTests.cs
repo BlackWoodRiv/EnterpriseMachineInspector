@@ -301,7 +301,24 @@ internal static class WindowsSoftwareTests
             selectedRows.All(o => !o.Field.Contains("SyntheticCustomFeature", StringComparison.Ordinal)),
             "Only fixed known feature states leave the provider; missing, unknown and conflicting rows remain distinct");
         var exceeded = ApprovedWindowsFeatureCollector.Count(Enumerable.Repeat<object?>(1, 8193), default, () => true);
-        check(exceeded.Coverage == "LimitExceeded", "Native feature enumeration has a hard row ceiling");
+        check(exceeded is { Coverage: "LimitExceeded", Enabled: 8192, Total: 8192 } &&
+            ApprovedWindowsFeatureCollector.Count(Enumerable.Repeat<object?>(1, 8192), default, () => true)
+                is { Coverage: "CompleteSourceSample", Enabled: 8192, Total: 8192 },
+            "A hard row ceiling preserves accepted evidence and distinguishes exact from exceeded capacity.");
+        IEnumerable<object?> LimitedFeatureRows()
+        {
+            yield return new ApprovedWindowsFeatureCollector.FeatureRow("IIS-WebServerRole", 1);
+            foreach (var row in Enumerable.Repeat<object?>(2, 8191)) yield return row;
+            yield return new ApprovedWindowsFeatureCollector.FeatureRow("NetFx3", 1);
+        }
+        var capped = await new ApprovedWindowsFeatureCollector(baseline, now, now.AddMinutes(2), clock,
+            _ => LimitedFeatureRows()).CollectAsync(default);
+        check(capped.Status == RunStatus.Partial &&
+            capped.Observations.Any(o => o is { Field: "featureCoverage", Value: "LimitExceeded" }) &&
+            capped.Observations.Any(o => o is { Field: "sampledFeatureCount", Value: 8192, ValueStatus: "Partial" }) &&
+            capped.Observations.Any(o => o is { Field: "iisWebServerRoleState", Value: "Enabled", ValueStatus: "Partial" }) &&
+            capped.Observations.Any(o => o is { Field: "dotNetFramework35State", Value: null, ValueStatus: "Unresolved" }),
+            "The bounded feature sample is retained without claiming an unobserved feature is absent or including the lookahead.");
         var refused = await new ApprovedWindowsFeatureCollector(baseline, now.AddMinutes(-2), now, clock, Read).CollectAsync(default);
         check(reads == 1 && refused.Observations.Any(row => row is { Field: "featureCoverage", Value: "OutsideApprovalWindow" }),
             "Expired approval does not invoke feature provider");

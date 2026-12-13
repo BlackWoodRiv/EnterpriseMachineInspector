@@ -58,9 +58,12 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
             var rows = new List<Observation>(result.Observations);
             rows.Add(new(entity, "featureCoverage", state, Source, at.ToUniversalTime(),
                 EvidenceType: "Inferred", Classification: DataClassification.Restricted));
+            bool complete = state == "CompleteSourceSample";
+            bool hasSample = counts is not null && state is ("CompleteSourceSample" or "LimitExceeded");
             string status = state switch
             {
                 "CompleteSourceSample" => "Present",
+                "LimitExceeded" => "Partial",
                 "AccessDenied" => "NotAccessible",
                 "Unsupported" => "NotSupported",
                 "OutsideApprovalWindow" => "NotCollected",
@@ -72,16 +75,18 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
                 ("absentFeatureCount", counts?.Absent), ("unknownFeatureStateCount", counts?.Unknown),
                 ("sampledFeatureCount", counts?.Total)
             })
-                rows.Add(new(entity, field, state == "CompleteSourceSample" ? count : null, Source,
+                rows.Add(new(entity, field, hasSample ? count : null, Source,
                     at.ToUniversalTime(), "count", ValueStatus: status, EvidenceType: "Inferred",
                     Classification: DataClassification.Restricted));
             for (int i = 0; i < KnownFeatures.Length; i++)
             {
-                string? value = state == "CompleteSourceSample" ? counts?.KnownStates?[i] ?? "NotInSource" : null;
+                string? value = hasSample ? counts?.KnownStates?[i] : null;
+                if (complete) value ??= "NotInSource";
                 rows.Add(new(entity, KnownFeatures[i].Field, value, Source, at.ToUniversalTime(),
-                    ValueStatus: status, EvidenceType: "Observed", Classification: DataClassification.Restricted));
+                    ValueStatus: hasSample && value is null ? "Unresolved" : status,
+                    EvidenceType: "Observed", Classification: DataClassification.Restricted));
             }
-            var combinedStatus = (result.Status is RunStatus.Success or RunStatus.Partial) || state == "CompleteSourceSample"
+            var combinedStatus = (result.Status is RunStatus.Success or RunStatus.Partial) || hasSample
                 ? RunStatus.Partial : result.Status;
             return result with { Status = combinedStatus, Observations = rows.AsReadOnly(),
                 Coverage = $"Registry: {result.Status}. {result.Coverage} Approved local optional-feature totals and selected feature states; no installation or feature changes." };
@@ -133,7 +138,8 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
             if (!active()) return new("OutsideApprovalWindow");
             if (!iterator.MoveNext()) break;
             token.ThrowIfCancellationRequested();
-            if (++total > MaximumRows) return new("LimitExceeded");
+            if (total == MaximumRows) return new("LimitExceeded", enabled, disabled, absent, unknown, total, known);
+            total++;
             object? item = iterator.Current;
             object? rawState = item is FeatureRow row ? row.State : item;
             uint? state = rawState switch { uint u => u, int i when i >= 0 => (uint)i, _ => null };
