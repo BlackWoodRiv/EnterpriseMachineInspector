@@ -74,9 +74,15 @@ public static class ApprovedIisLogWindowReport
             ? ApprovedLogSourceProvenance.Classify(approved.Scope, approved.Snapshot, approved.LogSource,
                 grant, sourceEvidence, asOf)
             : sourceEvidence.HasValue ? "ScopeNotApproved" : null;
+        string sourceWindow = (sourceStatus, sourceEvidence) switch
+        {
+            ("Declared", { } evidence) => InWindow(evidence.Declaration.CapturedAt) ? "InsideWindow" : "OutsideWindow",
+            (null, _) => "IndependentProvenanceNotSupplied",
+            _ => "IndependentProvenanceNotComparable"
+        };
         bool paired = topologyStatus == "Declared" &&
             (runtimeStatus is "RunningObserved" or "NoWorkerObserved") && boundedCompleteCount.HasValue &&
-            (sourceStatus is null or "Declared");
+            (sourceStatus is null || sourceWindow == "InsideWindow");
         if (sourceStatus is not null)
         {
             Add("logSourceProvenanceCoverage", sourceStatus, "Independent approved log-source manifest",
@@ -85,6 +91,8 @@ public static class ApprovedIisLogWindowReport
                 Add("approvedLogSourceCategory", declaredGrant.Kind.ToString(),
                     "Independent approved log-source manifest", reportAt, "Configured");
         }
+        Add("logSourceWindowCoverage", sourceWindow, "Independent provenance capture compared with approved IIS window",
+            reportAt, "Inferred");
         Add("approvedWindowStartUtc", approved.Start.ToUniversalTime(), "Approved supplied scope", reportAt, "Configured");
         Add("approvedWindowEndUtc", approved.End.ToUniversalTime(), "Approved supplied scope", reportAt, "Configured");
         Add("topologyAssociationCoverage", topologyStatus, TopologySource,

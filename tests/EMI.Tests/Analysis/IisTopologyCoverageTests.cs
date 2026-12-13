@@ -761,6 +761,7 @@ internal static class IisTopologyCoverageTests
             Get(valid, "topologyAssociationCoverage") is { Value: "Declared", EvidenceType: "Configured" } &&
             Get(valid, "workerObservationCoverage") is { Value: "RunningObserved", EvidenceType: "Observed" } &&
             Get(valid, "observedWindowRecordCount").Value is 3 &&
+            Get(valid, "logSourceWindowCoverage").Value is "IndependentProvenanceNotSupplied" &&
             Get(valid, "temporalCorrelation").Value is "ComparableEvidenceInApprovedWindow",
             "Only the exact approved site, pool, log source and window can correlate independent observations.");
         var limited = Project(topology, worker, log with { Coverage = new(LogAccessAttempt.AccessDenied) });
@@ -793,8 +794,21 @@ internal static class IisTopologyCoverageTests
         check(joined.Status == RunStatus.Success &&
             Get(joined, "logSourceProvenanceCoverage").Value is "Declared" &&
             Get(joined, "approvedLogSourceCategory").Value is "Framework" &&
+            Get(joined, "logSourceWindowCoverage").Value is "InsideWindow" &&
             Get(joined, "temporalCorrelation").Value is "ComparableEvidenceInApprovedWindow",
             "Independently approved source provenance supports exact IIS correlation");
+        var widerGrant = grant with { GrantedAt = window.Start.AddMinutes(-1) };
+        Collection CaptureAt(DateTimeOffset captured) => Joined(widerGrant,
+            sourceClaim with { Declaration = sourceClaim.Declaration with { CapturedAt = captured } });
+        var beforeWindow = CaptureAt(window.Start.AddTicks(-1));
+        var endBoundary = CaptureAt(window.End);
+        check(new[] { beforeWindow, endBoundary }.All(report => report.Status == RunStatus.Partial &&
+                Get(report, "logSourceProvenanceCoverage").Value is "Declared" &&
+                Get(report, "logSourceWindowCoverage").Value is "OutsideWindow" &&
+                Get(report, "observedWindowRecordCount").Value is 3 &&
+                Get(report, "temporalCorrelation").Value is "MissingComparableEvidence") &&
+            CaptureAt(window.Start).Status == RunStatus.Success,
+            "An independently valid source capture corroborates only the half-open approved IIS window; other evidence is preserved.");
         var deniedSource = Joined(grant, sourceClaim with
             { Declaration = sourceClaim.Declaration with { State = ApplicationLogSourceState.AccessDenied } });
         check(deniedSource.Status == RunStatus.Partial &&

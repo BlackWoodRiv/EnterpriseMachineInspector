@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| IIS-11-LOG-PROVENANCE-WINDOW-01 | Jarvis | 2026-12-13 03:30 | IIS supplied log provenance versus exact approved time window; overlap risk: ApprovedIisLogWindowReport and IisTopologyCoverageTests | No active overlap; no IIS activation, log reads, endpoints or fixture dispatch |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| SW-08-BOUNDED-KEY-ENUMERATION-01 | Implemented (CI pending) | Enforce the software inventory limit while enumerating uninstall registry keys, not after loading all names | At most 1,024 registrations per existing view plus one name-only lookahead; stable ordering within the bounded sample; duplicate or interrupted enumerations are partial. [Native API reference](https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-regenumkeyexw). Native acceptance 08.7 stays open. |
+| IIS-11-LOG-PROVENANCE-WINDOW-01 | Implemented (CI pending) | Enforce exact half-open time window for supplied independent IIS log-source corroboration | Out-of-window captures preserve independent topology, worker and log counts without corroborating the association. Portable boundary test; no activation, logs or endpoints. 11.7 remains open. |
+| SW-08-BOUNDED-KEY-ENUMERATION-01 | Verified (three standard CI workflows) | Enforce the software inventory limit while enumerating uninstall registry keys, not after loading all names | At most 1,024 registrations per existing view plus one name-only lookahead; stable ordering within the bounded sample; duplicate or interrupted enumerations are partial. [Native API reference](https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-regenumkeyexw). Native acceptance 08.7 stays open. |
 | SW-08-BOUNDED-DISPLAY-METADATA-01 | Verified (three standard CI workflows) | Use fixed-size reads for allowlisted uninstall DisplayName, DisplayVersion and Publisher values | Reject oversized or malformed values before materialization, without expansion or additional source reads. Portable decoder and provenance tests; [native API reference](https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-reggetvaluew). Native standard/elevated acceptance under 08.7 remains open. |
 | SW-08-REGISTRY-SOURCE-OUTCOME-01 | Verified (three standard CI workflows) | Separate empty, denied and failed uninstall registry views, and preserve partial sampled counts | Adds portable provenance tests; no new Windows reads or permission scope. Native standard/elevated acceptance under 08.7 remains open. |
 | LOG-16-DIRECTORY-SCOPE-01 | Verified (three standard CI workflows) | Separate corroborated literal sinks, relative-name hints and direct declarations not observed in the approved sample | Active and archive evidence remain separate. No inferred base directory, missing-file claims, path export or extra I/O. Fixture tests cover partial samples and excluded entries. |
