@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| LOG-16-DIRECTORY-COMPARISON-EXPIRY-01 | Jarvis | 2026-12-13 07:30 | WindowsLogDirectoryCollector and portable log manifest tests | No CLI, approval or directory boundary changes |
 
 
 
