@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using EMI.Domain;
@@ -9,6 +10,7 @@ public static partial class ReportWriter
 {
     private static void AppendSoftwareScopeGrid(StringBuilder page, IReadOnlyList<Observation> rows, int moduleOrdinal)
     {
+        AppendOptionalSoftwareSourceGrid(page, rows, moduleOrdinal);
         const string machine = "software:machine", currentUser = "software:currentUser";
         const string total = "registryViewCount";
         const string source = "Bounded uninstall registrations across sampled registry views";
@@ -51,5 +53,68 @@ public static partial class ReportWriter
             page.Append("<tr><th scope=\"row\">").Append(label).Append("</th><td>")
                 .Append(Cell(machine, field)).Append("</td><td>").Append(Cell(currentUser, field)).Append("</td></tr>");
         CloseGrid(page);
+    }
+
+    private static void AppendOptionalSoftwareSourceGrid(StringBuilder page, IReadOnlyList<Observation> rows, int moduleOrdinal)
+    {
+        var sources = new (string Entity, string Source, string Label, string CoverageField, string CountField, string Unit)[]
+        {
+            ("software.currentUserAppx", "Local Get-AppxPackage, current user, Main/Framework/Resource/Bundle/Optional",
+                "AppX / MSIX (current user)", "packageCoverage", "registeredPackageCount", "registrations"),
+            ("software.optionalFeatures", "Local Win32_OptionalFeature name and install state",
+                "Windows optional features", "featureCoverage", "sampledFeatureCount", "sampled feature records"),
+            ("software.approvedPortableMarkers", "Attributes-only check of explicitly approved local executable markers",
+                "Approved portable markers", "evidenceCoverage", "sampledMarkerCount", "sampled markers")
+        };
+        var fields = rows.ToLookup(row => (row.Entity, row.Source, row.Field));
+        if (!sources.Any(s => fields.Contains((s.Entity, s.Source, s.CoverageField)))) return;
+
+        Observation? Find(string entity, string source, string field)
+        {
+            var candidates = fields[(entity, source, field)].Take(2).ToArray();
+            return candidates.Length == 1 ? candidates[0] : null;
+        }
+
+        OpenGrid(page, FormattableString.Invariant($"software-optional-sources-{moduleOrdinal}"), "Optional software source coverage",
+            ["Source", "Coverage", "Count", "Count describes"]);
+        foreach (var (entity, source, label, coverageField, countField, unit) in sources)
+        {
+            string? observedCoverage = Find(entity, source, coverageField) is { ValueStatus: "Present" } state
+                ? state.Value switch
+                {
+                    string value => value,
+                    JsonElement { ValueKind: JsonValueKind.String } j => j.GetString(),
+                    _ => null
+                } : null;
+            (string coverage, string? expectedCountStatus) = observedCoverage switch
+            {
+                "Observed" or "CompleteSourceSample" => ("Observed", "Present"),
+                "LimitExceeded" when entity == "software.optionalFeatures" => ("Partial: sample limit reached", "Partial"),
+                "LimitExceeded" => ("Sample limit reached", null),
+                "InterruptedAccessDenied" => ("Partial: access denied", "Partial"),
+                "InterruptedUnavailable" => ("Partial: source unavailable", "Partial"),
+                "InterruptedUnsupported" => ("Partial: unsupported source", "Partial"),
+                "Partial" when entity == "software.approvedPortableMarkers" => ("Partial: some markers not verified", "Present"),
+                "AccessDenied" => ("Access denied", null),
+                "Unsupported" => ("Not supported", null),
+                "Unavailable" => ("Source unavailable", null),
+                "OutsideApprovalWindow" or "OutsideCaptureWindow" => ("Outside approval window", null),
+                "Ambiguous" or "InvalidEvidence" => ("Invalid or conflicting evidence", null),
+                _ => ("Not recorded", null)
+            };
+            int? count = expectedCountStatus is not null &&
+                Find(entity, source, countField) is { } sample && sample.ValueStatus == expectedCountStatus
+                ? sample.Value switch
+                {
+                    int n when n >= 0 => n,
+                    JsonElement { ValueKind: JsonValueKind.Number } j when j.TryGetInt32(out int n) && n >= 0 => n,
+                    _ => null
+                } : null;
+            page.Append("<tr><th scope=\"row\">").Append(WebUtility.HtmlEncode(label)).Append("</th><td>")
+                .Append(WebUtility.HtmlEncode(coverage)).Append("</td><td>").Append(count?.ToString(CultureInfo.InvariantCulture) ?? "Not recorded")
+                .Append("</td><td>").Append(WebUtility.HtmlEncode(unit)).Append("</td></tr>");
+        }
+        CloseGrid(page);
+        page.Append("<p class=\"eyeline\">These counts describe different sources and must not be added together. Markers do not prove installation.</p>");
     }
 }

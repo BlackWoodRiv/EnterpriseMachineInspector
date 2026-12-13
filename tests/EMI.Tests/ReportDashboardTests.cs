@@ -172,7 +172,19 @@ internal static class ReportDashboardTests
                     Registry("currentUser", "registryCompleteViewCount", 0),
                     Registry("currentUser", "registryIncompleteViewCount", 0),
                     Registry("currentUser", "registryIncompleteViewCount", 1),
-                    Registry("currentUser", "registryNotOpenedViewCount", 1)
+                    Registry("currentUser", "registryNotOpenedViewCount", 1),
+                    new("software.currentUserAppx", "packageCoverage", "Observed",
+                        "Local Get-AppxPackage, current user, Main/Framework/Resource/Bundle/Optional", time),
+                    new("software.currentUserAppx", "registeredPackageCount", 0,
+                        "Local Get-AppxPackage, current user, Main/Framework/Resource/Bundle/Optional", time),
+                    new("software.optionalFeatures", "featureCoverage", "InterruptedAccessDenied",
+                        "Local Win32_OptionalFeature name and install state", time),
+                    new("software.optionalFeatures", "sampledFeatureCount", 2,
+                        "Local Win32_OptionalFeature name and install state", time, ValueStatus: "Partial"),
+                    new("software.approvedPortableMarkers", "evidenceCoverage", "OutsideCaptureWindow",
+                        "Attributes-only check of explicitly approved local executable markers", time),
+                    new("software.approvedPortableMarkers", "sampledMarkerCount", 99,
+                        "Attributes-only check of explicitly approved local executable markers", time)
                 ]));
                 ReportWriter.Write(report with { Runs = [softwareRun] }, softwareDirectory);
                 string registryHtml = File.ReadAllText(Path.Combine(softwareDirectory.FullName, "index.html"));
@@ -181,6 +193,11 @@ internal static class ReportDashboardTests
                     registryHtml.Contains("Incomplete views with evidence</th><td>0</td><td>Not recorded</td>") &&
                     registryHtml.Contains("Access denied before evidence</th><td>1</td><td>Not recorded</td>"),
                     "Software scope grid distinguishes explicit zero from missing or conflicting coverage.");
+                check(registryHtml.Contains("Optional software source coverage") &&
+                    registryHtml.Contains("AppX / MSIX (current user)</th><td>Observed</td><td>0</td>") &&
+                    registryHtml.Contains("Windows optional features</th><td>Partial: access denied</td><td>2</td>") &&
+                    registryHtml.Contains("Approved portable markers</th><td>Outside approval window</td><td>Not recorded</td>"),
+                    "Optional source coverage retains valid zero and partial counts without accepting expired counts.");
             }
             finally { softwareDirectory.Delete(recursive: true); }
 
