@@ -875,6 +875,8 @@ public static partial class ReportWriter
                 page.Append("<p><a href=\"#data-drive-heading\">Open the Files &amp; folders summary</a> for coverage, exclusions and how entries were categorized.</p>");
             if (run.Result.ErrorCode is { } error)
                 page.Append("<p class=\"meta\">Result code: ").Append(Bidi(error)).Append("</p>");
+            if (run.Collector.Id == "08")
+                AppendSoftwareScopeGrid(page, run.Result.Observations, i + 1);
             if (run.Collector.Id == "09")
                 AppendServiceScopeGrid(page, run.Result.Observations, i + 1);
             if (run.Collector.Id == "16")

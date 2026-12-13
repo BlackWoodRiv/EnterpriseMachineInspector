@@ -130,6 +130,33 @@ internal static class ReportDashboardTests
                 expiredLogHtml.Contains("Directory entries observed</th><td>256</td>") &&
                 !expiredLogHtml.Contains("Active file declarations matched</th>"),
                 "Dashboard separates directory observations and approved comparison; missing counts never imply zero.");
+            const string softwareSource = "Bounded uninstall registrations across sampled registry views";
+            var softwareDirectory = Directory.CreateTempSubdirectory("emi-software-scope-");
+            try
+            {
+                Observation Registry(string scope, string field, int value) =>
+                    new("software:" + scope, field, value, softwareSource, time);
+                var softwareRun = Run("08", "Installed software", new(RunStatus.Partial, "Synthetic registry evidence", [
+                    Registry("machine", "registryViewCount", 2),
+                    Registry("machine", "registryCompleteViewCount", 1),
+                    Registry("machine", "registryIncompleteViewCount", 0),
+                    Registry("machine", "registryDeniedBeforeEvidenceViewCount", 1),
+                    Registry("currentUser", "registryViewCount", 1),
+                    Registry("currentUser", "registryCompleteViewCount", 0),
+                    Registry("currentUser", "registryIncompleteViewCount", 0),
+                    Registry("currentUser", "registryIncompleteViewCount", 1),
+                    Registry("currentUser", "registryNotOpenedViewCount", 1)
+                ]));
+                ReportWriter.Write(report with { Runs = [softwareRun] }, softwareDirectory);
+                string registryHtml = File.ReadAllText(Path.Combine(softwareDirectory.FullName, "index.html"));
+                check(registryHtml.Contains("Uninstall registry coverage by scope") &&
+                    registryHtml.Contains("Complete views</th><td>1</td><td>0</td>") &&
+                    registryHtml.Contains("Incomplete views with evidence</th><td>0</td><td>Not recorded</td>") &&
+                    registryHtml.Contains("Access denied before evidence</th><td>1</td><td>Not recorded</td>"),
+                    "Software scope grid distinguishes explicit zero from missing or conflicting coverage.");
+            }
+            finally { softwareDirectory.Delete(recursive: true); }
+
 
             string html = File.ReadAllText(Path.Combine(directory.FullName, "index.html"));
             check(html.Contains("Classification: Restricted") &&
