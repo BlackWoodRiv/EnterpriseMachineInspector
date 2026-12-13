@@ -168,17 +168,20 @@ public sealed class WindowsLogDirectoryCollector : ICollector
         int marker = name.LastIndexOf(".log", StringComparison.OrdinalIgnoreCase);
         if (marker <= 0) return default;
         ReadOnlySpan<char> tail = name.AsSpan(marker + 4);
-        if (tail.Equals(".gz", StringComparison.OrdinalIgnoreCase) || tail.Equals(".zip", StringComparison.OrdinalIgnoreCase))
-            return (RollPattern.CompressionOnly, true);
         bool gzip = tail.EndsWith(".gz", StringComparison.OrdinalIgnoreCase);
         bool compressed = gzip || tail.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+        if (tail.IsEmpty || (compressed && tail.Length == (gzip ? 3 : 4)))
+        {
+            // Require a separator and an actual calendar date before .log or .log.{gz,zip}.
+            var stem = name.AsSpan(0, marker);
+            if (HasDatedStem(stem, 8) || HasDatedStem(stem, 10))
+                return (RollPattern.Date, compressed);
+            return compressed ? (RollPattern.CompressionOnly, true) : default;
+        }
         if (compressed) tail = tail[..^(gzip ? 3 : 4)];
         bool separated = !tail.IsEmpty && tail[0] == '.';
         if (separated) tail = tail[1..];
-        if ((tail.Length == 8 && DateOnly.TryParseExact(tail, "yyyyMMdd", CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out _)) ||
-            (tail.Length == 10 && DateOnly.TryParseExact(tail, "yyyy-MM-dd", CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out _)))
+        if (IsRolloverDate(tail))
             return (RollPattern.Date, compressed);
         if (separated && tail.Length is > 0 and <= 16)
         {
@@ -188,6 +191,16 @@ public sealed class WindowsLogDirectoryCollector : ICollector
         }
         return default;
     }
+
+    private static bool HasDatedStem(ReadOnlySpan<char> stem, int dateLength)
+    {
+        int start = stem.Length - dateLength;
+        return start > 1 && stem[start - 1] is ('-' or '_' or '.') && IsRolloverDate(stem[start..]);
+    }
+
+    private static bool IsRolloverDate(ReadOnlySpan<char> value) =>
+        value.Length is 8 or 10 && DateOnly.TryParseExact(value,
+            value.Length == 8 ? "yyyyMMdd" : "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
 
     private static WindowsDirectoryListing Read(string path, CancellationToken token)
     {

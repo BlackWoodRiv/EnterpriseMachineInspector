@@ -239,6 +239,23 @@ internal static class LogSourceManifestTests
             rollover.Observations.Any(r => r is { Field: "baseLogNameInRolledDirectoryCount", Value: 1 }) &&
             !result.Observations.Any(r => r.Field == "baseLogNameInRolledDirectoryCount"),
             "A declared rollover directory does not turn an ordinary .log name into observed rollover evidence.");
+        var beforeExtension = new WindowsLogDirectoryCollector(scope, root, ApplicationLogSourceKind.Framework,
+            grant.ExpiresAt, new ScanOperationConsent(scope, [grant], clock), clock,
+            (_, _) => new([
+                new("synthetic-2024-02-29.log", FileAttributes.Normal),
+                new("synthetic_20261212.log.gz", FileAttributes.Archive),
+                new("synthetic-2026-02-29.log", FileAttributes.Normal),
+                new("synthetic20261212.log", FileAttributes.Normal),
+                new("synthetic_20261212.log.tmp", FileAttributes.Normal),
+                new("synthetic-2024-02-29.log.zip", FileAttributes.ReparsePoint)
+            ], false), () => true);
+        var datedBeforeExtension = await beforeExtension.CollectAsync(default);
+        check(datedBeforeExtension.Status == RunStatus.Success &&
+            datedBeforeExtension.Observations.Any(r => r is { Field: "rolledCandidateCount", Value: 2 }) &&
+            datedBeforeExtension.Observations.Any(r => r is { Field: "datedRolloverNameCount", Value: 2 }) &&
+            datedBeforeExtension.Observations.Any(r => r is { Field: "compressedRolloverNameCount", Value: 1 }) &&
+            datedBeforeExtension.Observations.Any(r => r is { Field: "frameworkCandidateCount", Value: 2 }),
+            "Delimited valid dates before .log or .log.gz count as rollover hints; invalid, unseparated and excluded names do not.");
         var bounded = new WindowsLogDirectoryCollector(scope, root, ApplicationLogSourceKind.Configured,
             grant.ExpiresAt, new ScanOperationConsent(scope, [grant], clock), clock,
             (_, _) => new([new("synthetic.log", FileAttributes.Normal)], true), () => true);
