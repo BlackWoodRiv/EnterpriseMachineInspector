@@ -31,6 +31,9 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| IIS-11-PARTIAL-LOG-COUNT-01 | Jarvis | 2026-12-13 05:04 | Preserve partial normalized IIS log count separately; overlap risk: ApprovedIisLogWindowReport and IisTopologyCoverageTests | No active overlap; no data acquisition |
+| LOG-16-SUPPLIED-DECLARATION-BATCH-01 | Jarvis | 2026-12-13 05:04 | Bounded supplied log configuration analyzer and tests; overlap risk: Module 16 parser | No active overlap; no new native inputs |
+| SW-08-SOURCE-PROVENANCE-BATCH-01 | Jarvis | 2026-12-13 05:04 | Module 08 native inventory projection and portable tests; overlap risk: Module 08 collectors | No active overlap; no native fixture or runtime write |
 
 
 
