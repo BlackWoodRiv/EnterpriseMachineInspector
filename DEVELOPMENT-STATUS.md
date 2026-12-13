@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| IIS-11-READABLE-UNKNOWN-WINDOW-01 | Jarvis | 2026-12-14 00:00 | Supplied IIS log window report and synthetic tests; no log acquisition, report markup or shared CLI | Modules 08, 09, 10, 14 and 16 independent |
 
 
 
