@@ -37,7 +37,7 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             return Task.FromResult(new Collection(RunStatus.NotSupported, "Live collection requires Windows.", []));
 
         var observations = new List<Observation>();
-        var scopes = new Dictionary<RegistrationScope, (int EvidenceViews, int Known, int Unavailable, bool Partial)>();
+        var scopes = new Dictionary<RegistrationScope, (int EvidenceViews, int Known, int Unavailable, bool Partial, bool ReadError)>();
         var labelEvidence = new Dictionary<string, (HashSet<string> Views, int Rows)>(StringComparer.OrdinalIgnoreCase);
         int readableViews = 0;
         bool incompleteComparison = false;
@@ -98,17 +98,27 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException)
             {
-                sourceStatus = "NotAccessible";
+                sourceStatus = ex is IOException ? "Unresolved" : "NotAccessible";
             }
 
             var now = DateTimeOffset.UtcNow;
-            observations.Add(new Observation(source.Path, "readableSoftwareCount", included, source.Path, now, "count"));
-            observations.Add(new Observation(source.Path, "entryLimitReached", truncated, source.Path, now));
-            observations.Add(new Observation(source.Path, "sourceReadable", sourceStatus == "Present" ? true : null,
-                source.Path, now, ValueStatus: sourceStatus));
             bool unreadable = scanned == 0 && sourceStatus != "Present";
             string sampleCoverage = truncated ? "Truncated" : unreadable ? sourceStatus
                 : sourceStatus != "Present" || unavailable != 0 ? "Partial" : "Complete";
+            string sampleValueStatus = unreadable ? sourceStatus : sampleCoverage == "Complete" ? "Present" : "Partial";
+            observations.Add(new Observation(source.Path, "readableSoftwareCount", unreadable ? null : included,
+                source.Path, now, "count", sampleValueStatus));
+            observations.Add(new Observation(source.Path, "entryLimitReached", sourceStatus == "Present" ? truncated : null,
+                source.Path, now, ValueStatus: sourceStatus));
+            observations.Add(new Observation(source.Path, "sourceReadable", sourceStatus == "Present" ? true : null,
+                source.Path, now, ValueStatus: sourceStatus));
+            observations.Add(new Observation(source.Path, "registryViewOutcome", sourceStatus switch
+            {
+                "NotAccessible" => "AccessDenied",
+                "Unresolved" => "ReadError",
+                _ when truncated => "LimitReached",
+                _ => "EnumerationCompleted"
+            }, source.Path, now, EvidenceType: "Observed"));
             if (!unreadable) readableViews++;
             incompleteComparison |= sampleCoverage != "Complete";
             if (source.Scope is RegistrationScope.Machine or RegistrationScope.CurrentUser)
@@ -117,7 +127,7 @@ public sealed partial class WindowsSoftwareCollector : ICollector
                 var prior = scopes.GetValueOrDefault(hive);
                 scopes[hive] = (prior.EvidenceViews + (unreadable ? 0 : 1),
                     prior.Known + versionReported, prior.Unavailable + included - versionReported,
-                    prior.Partial || sampleCoverage != "Complete");
+                    prior.Partial || sampleCoverage != "Complete", prior.ReadError || sourceStatus == "Unresolved");
             }
             observations.Add(new Observation(source.Path, "registrationSampleCoverage", sampleCoverage, source.Path, now,
                 EvidenceType: "Inferred"));
@@ -133,7 +143,7 @@ public sealed partial class WindowsSoftwareCollector : ICollector
                     ("unavailableDeclaredInstallDateCount", included - validInstallDates - blankInstallDates)
                 })
                 observations.Add(new Observation(source.Path, field, unreadable ? null : count, source.Path, now,
-                    "count", unreadable ? sourceStatus : "Present", EvidenceType: "Inferred"));
+                    "count", sampleValueStatus, EvidenceType: "Inferred"));
         }
 
         foreach (var (hive, scope) in scopes.OrderBy(item => item.Key))
@@ -141,7 +151,7 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             string entity = hive == RegistrationScope.Machine ? "software:machine" : "software:currentUser";
             const string source = "Bounded uninstall registrations across sampled registry views";
             var now = DateTimeOffset.UtcNow;
-            string coverage = scope.EvidenceViews == 0 ? "NotAccessible" : scope.Partial ? "Partial" : "Complete";
+            string coverage = scope.EvidenceViews == 0 ? (scope.ReadError ? "Unresolved" : "NotAccessible") : scope.Partial ? "Partial" : "Complete";
             observations.Add(new Observation(entity, "sampledVersionCoverage", coverage, source, now,
                 EvidenceType: "Inferred"));
             // These are registration observations, not deduplicated installations.
@@ -229,7 +239,7 @@ public sealed partial class WindowsSoftwareCollector : ICollector
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException)
         {
-            return new Registration(name, null, null, null, "NotAccessible");
+            return new Registration(name, null, null, null, ex is IOException ? "Unresolved" : "NotAccessible");
         }
     }
 

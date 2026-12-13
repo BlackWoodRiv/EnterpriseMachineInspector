@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| SW-08-REGISTRY-SOURCE-OUTCOME-01 | Jarvis | 2026-12-13 02:00 | Installed-software uninstall view coverage and portable fixtures; overlap risk: WindowsSoftwareCollector and WindowsSoftwareTests | No active overlap; no new Windows reads, fixture dispatch or inventory sources |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| LOG-16-DIRECTORY-SCOPE-01 | Implemented (CI pending) | Separate corroborated literal sinks, relative-name hints and direct declarations not observed in the approved sample | Active and archive evidence remain separate. No inferred base directory, missing-file claims, path export or extra I/O. Fixture tests cover partial samples and excluded entries. |
+| SW-08-REGISTRY-SOURCE-OUTCOME-01 | Implemented (CI pending) | Separate empty, denied and failed uninstall registry views, and preserve partial sampled counts | Adds portable provenance tests; no new Windows reads or permission scope. Native standard/elevated acceptance under 08.7 remains open. |
+| LOG-16-DIRECTORY-SCOPE-01 | Verified (three standard CI workflows) | Separate corroborated literal sinks, relative-name hints and direct declarations not observed in the approved sample | Active and archive evidence remain separate. No inferred base directory, missing-file claims, path export or extra I/O. Fixture tests cover partial samples and excluded entries. |
 | LOG-16-DIRECTORY-CONFIG-JOIN-01 | Verified (four standard CI workflows) | Match supplied framework log and archive literals with observed direct files in one approved local directory | Scoped metadata only and aggregate report; no path expansion, recursive listing, log content, or runtime assertion. Portable integration and CLI preview tests added; criterion 16.4 stays open. |
 | LOG-16-APPSETTINGS-SYNTAX-01 | Verified (three standard CI checks) | Accept .NET-style JSON comments, trailing commas and case-insensitive keys in supplied Serilog and NLog declarations | Duplicate keys and external declarations remain rejected; no path value changes or file opening. [Provider reference](https://github.com/dotnet/runtime/blob/main/src/libraries/Microsoft.Extensions.Configuration.Json/src/JsonConfigurationFileParser.cs). |
 | LOG-16-NLOG-ASYNC-01 | Verified (ordinary push CI) | Recognize a single XML File target wrapped in NLog AsyncWrapper and preserve configured path, archive and rollover categories | Portable cases verify namespace, separate console target and ambiguous children. [NLog syntax](https://github.com/NLog/NLog/wiki/AsyncWrapper-target). No activation or file opens. |

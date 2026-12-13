@@ -451,6 +451,33 @@ internal static class WindowsSoftwareTests
             ScopeField("software:currentUser", "sampledRegistrationsWithVersion") is { Value: null, ValueStatus: "NotAccessible" },
             "An inaccessible user scope is not reported as zero installations");
 
+        static IEnumerable<Registration> Interrupted()
+        {
+            yield return new Registration("before-error", "Fixture", "1.0", null);
+            throw new IOException("Synthetic read failure");
+        }
+        var registryOutcomes = await new WindowsSoftwareCollector(() => true, () =>
+        [
+            new RegistrySource("empty", _ => [], WindowsSoftwareCollector.RegistrationScope.Machine),
+            new RegistrySource("denied", _ => throw new UnauthorizedAccessException(), WindowsSoftwareCollector.RegistrationScope.Machine),
+            new RegistrySource("io-error", _ => throw new IOException(), WindowsSoftwareCollector.RegistrationScope.CurrentUser),
+            new RegistrySource("interrupted", _ => Interrupted(), WindowsSoftwareCollector.RegistrationScope.Machine)
+        ]).CollectAsync(default);
+        Observation Outcome(string entity, string field) =>
+            registryOutcomes.Observations.Single(item => item.Entity == entity && item.Field == field);
+        check(Outcome("empty", "readableSoftwareCount") is { Value: 0, ValueStatus: "Present" } &&
+            Outcome("denied", "readableSoftwareCount") is { Value: null, ValueStatus: "NotAccessible" } &&
+            Outcome("denied", "registryViewOutcome").Value is "AccessDenied" &&
+            Outcome("io-error", "readableSoftwareCount") is { Value: null, ValueStatus: "Unresolved" } &&
+            Outcome("io-error", "registryViewOutcome").Value is "ReadError" &&
+            Outcome("software:currentUser", "sampledVersionCoverage").Value is "Unresolved",
+            "A completed empty view, access denial and a provider failure have distinct provenance");
+        check(Outcome("interrupted", "readableSoftwareCount") is { Value: 1, ValueStatus: "Partial" } &&
+            Outcome("interrupted", "entryLimitReached") is { Value: null, ValueStatus: "Unresolved" } &&
+            Outcome("interrupted", "registryViewOutcome").Value is "ReadError" &&
+            Outcome("software:machine", "sampledRegistrationsWithVersion") is { Value: 1, ValueStatus: "Partial" },
+            "An interrupted view preserves partial observations but never claims the limit was not reached");
+
         var fieldTypes = await new WindowsSoftwareCollector(() => true, () =>
         [
             new RegistrySource("types", _ =>
