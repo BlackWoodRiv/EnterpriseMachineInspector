@@ -65,6 +65,7 @@ internal static class ScopedLogSourceScan
             {
                 Add("serilogFileSinkCount", evidence.SerilogFileSinks);
                 Add("nlogFileTargetCount", evidence.NLogFileTargets);
+                Add("nlogAsyncFileTargetCount", evidence.NLogAsyncFileTargets);
                 Add("log4netFileAppenderCount", evidence.Log4NetFileAppenders);
                 Add("exactApprovedPathMatchCount", evidence.ExactPathMatches);
                 Add("relativePathHintCount", evidence.RelativePathHints);

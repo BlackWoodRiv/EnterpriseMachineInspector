@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| LOG-16-NLOG-ASYNC-01 | Jarvis | 2026-12-13 00:00 UTC | Inert NLog XML parsing, report projection and portable tests only; APP-16K acquisition unchanged | Other collectors independent |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| LOG-16-ROLLED-NAMES-01 | Implemented (CI pending) | Recognize dated, numbered and compressed rollover candidates in approved immediate log-directory metadata without assuming an active framework | Portable tests cover valid and invalid leap dates, numbered ZIP/GZIP and name omission. [log4net rolling reference](https://logging.apache.org/log4net/manual/configuration/appenders/rollingfileappender.html). No new file opens or native acceptance. |
+| LOG-16-NLOG-ASYNC-01 | Implemented (CI pending) | Recognize a single XML File target wrapped in NLog AsyncWrapper and preserve configured path, archive and rollover categories | Portable cases verify namespace, separate console target and ambiguous children. [NLog syntax](https://github.com/NLog/NLog/wiki/AsyncWrapper-target). No activation or file opens. |
+| LOG-16-ROLLED-NAMES-01 | Verified (ordinary push CI) | Recognize dated, numbered and compressed rollover candidates in approved immediate log-directory metadata without assuming an active framework | Portable tests cover valid and invalid leap dates, numbered ZIP/GZIP and name omission. [log4net rolling reference](https://logging.apache.org/log4net/manual/configuration/appenders/rollingfileappender.html). No new file opens or native acceptance. |
 | SW-08-INVENTORY-IMPLEMENTATION-01 | Verified (scoped implementation) | Close 08.4: existing opt-in CLI combines current-user AppX registration counts, selected known package families and architecture, selected optional Windows feature states, and approved portable executable marker outcomes | AppX [exact push CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/49034886686), optional features [CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/49028703938), portable markers [CI](https://github.com/BlackWoodRiv/EnterpriseMachineInspector/actions/runs/49031804894). Acceptance W100-030 and criterion 08.7 remain open; no native verification claim. |
 | SW-08-KNOWN-APPX-01 | Verified (ordinary push CI) | Report registration counts for fixed Calculator, Store and Notepad AppX families from the existing current-user query | Portable tests preserve observed zero and reject incompatible counts; arbitrary package identifiers are never exported; no native acceptance. |
 | SW-08-PORTABLE-SLOTS-01 | Verified (ordinary push CI) | Report each explicitly selected portable executable marker by its scan-local ordinal and outcome, alongside aggregate counts | Portable tests check stable ordering, aggregate-only default and invalid-evidence suppression; no name/path/reference export, new file access or native acceptance. |

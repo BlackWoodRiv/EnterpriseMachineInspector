@@ -274,6 +274,15 @@ internal static class LogSourceManifestTests
             { SerilogAuditFileSinks: 1, SerilogAuditExactMatches: 0, UnresolvedPathDeclarations: 1 } &&
             Read(LogConfigurationFormat.Json, """{"Serilog":{"AuditTo":true}}""").Coverage == "InvalidEvidence",
             "Audit supports array declarations, preserves unresolved paths and rejects malformed groups");
+        var wrapped = Read(LogConfigurationFormat.Xml,
+            """<nlog xmlns="http://www.nlog-project.org/schemas/NLog.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><targets><target xsi:type="AsyncWrapper"><target xsi:type="File" fileName="D:/EMI-Synthetic/synthetic.log" archiveFileName="synthetic.log" archiveEvery="Day"/></target><target xsi:type="AsyncWrapper"><target xsi:type="Console"/></target></targets></nlog>""");
+        check(wrapped is { Coverage: "Evaluated", NLogFileTargets: 1, NLogAsyncFileTargets: 1,
+            NLogExactMatches: 1, NLogArchiveRelativeHints: 1, RollingDeclarations: 1 },
+            "A wrapped NLog file carries its own path and rollover declarations; a console wrapper does not");
+        check(Read(LogConfigurationFormat.Xml,
+            """<nlog><targets><target type="AsyncWrapper"><target type="File"/><target type="File"/></target></targets></nlog>""")
+            is { Coverage: "InvalidEvidence", NLogFileTargets: 0 },
+            "Ambiguous multiple wrapper children cannot produce false file evidence");
         string deepXml = string.Concat(Enumerable.Repeat("<a>", 40)) + string.Concat(Enumerable.Repeat("</a>", 40));
         check(Read(LogConfigurationFormat.Xml, deepXml).Coverage == "LimitExceeded",
             "XML depth is bounded before loading a document");

@@ -13,6 +13,7 @@ public readonly record struct LogConfigurationEvidence(string Coverage, int Seri
     public int SerilogAuditFileSinks { get; init; }
     public int SerilogAuditExactMatches { get; init; }
     public int NLogExactMatches { get; init; }
+    public int NLogAsyncFileTargets { get; init; }
     public int Log4NetExactMatches { get; init; }
     public int UnresolvedPathDeclarations { get; init; }
     public int UnmatchedLiteralDeclarations { get; init; }
@@ -34,7 +35,7 @@ public static class ApprovedLogConfigurationEvidence
         if (bytes.Length > MaximumBytes) return Empty("LimitExceeded");
         int serilog = 0, nlog = 0, log4net = 0, exact = 0, relative = 0, rolling = 0;
         int serilogExact = 0, nlogExact = 0, log4netExact = 0, unresolved = 0, unmatched = 0;
-        int serilogAudit = 0, serilogAuditExact = 0;
+        int serilogAudit = 0, serilogAuditExact = 0, nlogAsync = 0;
         int archiveExact = 0, archiveRelative = 0, archiveUnresolved = 0, archiveUnmatched = 0;
         try
         {
@@ -139,17 +140,25 @@ public static class ApprovedLogConfigurationEvidence
                                 foreach (var target in section.Elements(section.Name.Namespace + "targets")
                                     .SelectMany(x => x.Elements(section.Name.Namespace + "target")))
                                 {
-                                    string? typed = (string?)target.Attribute(xsi + "type");
-                                    string? untyped = (string?)target.Attribute("type");
-                                    if (typed is not null && untyped is not null && typed != untyped)
+                                    if (!TryReadTargetType(target, xsi, out string? type))
                                         return Empty("InvalidEvidence");
-                                    if ((typed ?? untyped) != "File") continue;
+                                    bool asyncWrapper = type == "AsyncWrapper";
+                                    var fileTarget = target;
+                                    if (asyncWrapper)
+                                    {
+                                        var children = target.Elements(section.Name.Namespace + "target").Take(2).ToArray();
+                                        if (children.Length != 1 || !TryReadTargetType(children[0], xsi, out type))
+                                            return Empty("InvalidEvidence");
+                                        fileTarget = children[0];
+                                    }
+                                    if (type != "File") continue;
                                     if (++nlog + log4net > MaximumDeclarations) return Empty("LimitExceeded");
-                                    if (Match((string?)target.Attribute("fileName"))) nlogExact++;
-                                    if (target.Attribute("archiveFileName") is { } archive)
+                                    if (asyncWrapper) nlogAsync++;
+                                    if (Match((string?)fileTarget.Attribute("fileName"))) nlogExact++;
+                                    if (fileTarget.Attribute("archiveFileName") is { } archive)
                                         MatchArchive(archive.Value);
-                                    if (IsRollingInterval((string?)target.Attribute("archiveEvery")) ||
-                                        Positive((string?)target.Attribute("archiveAboveSize")))
+                                    if (IsRollingInterval((string?)fileTarget.Attribute("archiveEvery")) ||
+                                        Positive((string?)fileTarget.Attribute("archiveAboveSize")))
                                         rolling++;
                                 }
                             }
@@ -179,7 +188,7 @@ public static class ApprovedLogConfigurationEvidence
         {
             SerilogExactMatches = serilogExact, NLogExactMatches = nlogExact,
             SerilogAuditFileSinks = serilogAudit, SerilogAuditExactMatches = serilogAuditExact,
-            Log4NetExactMatches = log4netExact, UnresolvedPathDeclarations = unresolved,
+            NLogAsyncFileTargets = nlogAsync, Log4NetExactMatches = log4netExact, UnresolvedPathDeclarations = unresolved,
             UnmatchedLiteralDeclarations = unmatched,
             NLogArchiveExactMatches = archiveExact, NLogArchiveRelativeHints = archiveRelative,
             NLogArchiveUnresolvedDeclarations = archiveUnresolved, NLogArchiveUnmatchedDeclarations = archiveUnmatched
@@ -220,6 +229,14 @@ public static class ApprovedLogConfigurationEvidence
             return string.Equals(normalized, approvedRelativePath.Replace('/', '\\'), StringComparison.Ordinal)
                 ? PathMatch.Relative : PathMatch.OtherLiteral;
         }
+    }
+
+    private static bool TryReadTargetType(XElement target, XNamespace xsi, out string? type)
+    {
+        string? typed = (string?)target.Attribute(xsi + "type");
+        string? untyped = (string?)target.Attribute("type");
+        type = typed ?? untyped;
+        return typed is null || untyped is null || typed == untyped;
     }
 
     private enum PathMatch { Unresolved, Exact, Relative, OtherLiteral }
