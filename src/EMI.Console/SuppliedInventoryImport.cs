@@ -13,7 +13,7 @@ internal static class SuppliedInventoryImport
     internal static async Task<Collection> ReadAsync(string module, Stream input, TimeProvider clock, CancellationToken token,
         LocalContainerEngine? expectedContainerEngine = null)
     {
-        if (module is not ("06" or "08" or "09" or "14" or "29")) throw new ArgumentException("Unsupported module.");
+        if (module is not ("06" or "08" or "09" or "10" or "14" or "29")) throw new ArgumentException("Unsupported module.");
         var buffer = new byte[MaximumBytes + 1];
         try
         {
@@ -34,6 +34,7 @@ internal static class SuppliedInventoryImport
                 "06" => ["capturedAt", "proxy", "vpnProfile", "remoteAccessPolicy"],
                 "08" => ["capturedAt", "installedPackages", "enabledFeatures", "portableMarkers"],
                 "09" => ["capturedAt", "members"],
+                "10" => ["capturedAt", "startedAt", "durationTicks", "captureComplete", "droppedEvents", "events"],
                 "14" => ["capturedAt", "instances", "databases", "schemas", "objects", "files"],
                 _ when root.ValueKind == JsonValueKind.Object && root.TryGetProperty("topology", out _) =>
                     ["capturedAt", "engine", "defaultLogging", "members", "topology"],
@@ -47,6 +48,8 @@ internal static class SuppliedInventoryImport
                 return Label(await ReadNetworkConfigurationAsync(root, captured, now, clock, token).ConfigureAwait(false));
             if (module == "08")
                 return Label(await ReadSoftwareAsync(root, captured, now, clock, token).ConfigureAwait(false));
+            if (module == "10")
+                return Label(await ReadProcessTrafficAsync(root, captured, now, clock, token).ConfigureAwait(false));
             if (module == "14")
                 return Label(await ReadDatabaseAsync(root, captured, now, clock, token).ConfigureAwait(false));
             var members = root.GetProperty("members");
@@ -204,6 +207,58 @@ internal static class SuppliedInventoryImport
         }
         finally { CryptographicOperations.ZeroMemory(buffer); }
     }
+
+    private static Task<Collection> ReadProcessTrafficAsync(JsonElement root, DateTimeOffset captured,
+        DateTimeOffset now, TimeProvider clock, CancellationToken token)
+    {
+        if (!root.GetProperty("startedAt").TryGetDateTimeOffset(out var start) || start >= captured)
+            throw new FormatException("Invalid supplied traffic window.");
+        var length = root.GetProperty("durationTicks");
+        long wallTicks = (captured - start).Ticks;
+        if (length.ValueKind != JsonValueKind.Number || !length.TryGetInt64(out long ticks) || ticks <= 0 ||
+            ticks > ProcessSamplingWindow.MaximumWindowTicks || wallTicks > ProcessSamplingWindow.MaximumWindowTicks ||
+            Math.Abs(wallTicks - ticks) > TimeSpan.TicksPerSecond)
+            throw new FormatException("Invalid supplied traffic duration.");
+        var complete = root.GetProperty("captureComplete");
+        if (complete.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+            throw new FormatException("Expected explicit traffic capture coverage.");
+        var dropped = root.GetProperty("droppedEvents");
+        int? droppedEvents = dropped.ValueKind switch
+        {
+            JsonValueKind.Null => null,
+            JsonValueKind.Number when dropped.TryGetInt32(out int n) && n >= 0 => n,
+            _ => throw new FormatException("Invalid dropped event count.")
+        };
+
+        var supplied = root.GetProperty("events");
+        if (supplied.ValueKind != JsonValueKind.Array || supplied.GetArrayLength() > ProcessTrafficWindow.MaximumEvents)
+            throw new FormatException("Invalid supplied traffic event count.");
+        var scope = Guid.NewGuid();
+        var snapshot = Guid.NewGuid();
+        var timebase = Guid.NewGuid();
+        var process = Guid.NewGuid();
+        var events = new List<NormalizedProcessTraffic>();
+        foreach (var item in supplied.EnumerateArray())
+        {
+            token.ThrowIfCancellationRequested();
+            RequireShape(item, ["association", "offsetTicks", "direction", "bytes"]);
+            Guid? instance = ReadEnum<ProcessAssociation>(item, "association") == ProcessAssociation.SelectedInstance
+                ? process : null;
+            var offset = item.GetProperty("offsetTicks");
+            var bytes = item.GetProperty("bytes");
+            if (offset.ValueKind != JsonValueKind.Number || !offset.TryGetInt64(out long at) || at < 0 || at >= ticks ||
+                bytes.ValueKind != JsonValueKind.Number || !bytes.TryGetUInt32(out uint amount))
+                throw new FormatException("Invalid supplied traffic event.");
+            events.Add(new(instance, at, ReadEnum<ProcessTrafficDirection>(item, "direction"), amount));
+        }
+        var approval = new ApprovedProcessTrafficScope(scope, snapshot, timebase, process, start, now.AddMinutes(2));
+        var window = new SuppliedProcessTrafficWindow(scope, snapshot, timebase, start, captured, 0, ticks,
+            complete.GetBoolean(), droppedEvents, events.AsReadOnly());
+        return new ScopedProcessTrafficCollector(approval,
+            (_, _) => ValueTask.FromResult<SuppliedProcessTrafficWindow?>(window), clock).CollectAsync(token);
+    }
+
+    private enum ProcessAssociation { SelectedInstance, Unattributed }
 
     private static Collection Label(Collection result) =>
         new(result.Status, "Inert caller-supplied snapshot; timestamps and categories are not independently verified. " +

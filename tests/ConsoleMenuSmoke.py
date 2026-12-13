@@ -945,6 +945,26 @@ def main():
     ):
         rejected = imported("08", invalid_software)
         assert rejected.returncode == 2 and not rejected.stdout and "PRIVATE_CANARY" not in rejected.stderr
+    from datetime import timedelta
+    traffic = {"capturedAt": captured,
+               "startedAt": (datetime.fromisoformat(captured) - timedelta(seconds=2)).isoformat(),
+               "durationTicks": 20_000_000, "captureComplete": False, "droppedEvents": 1,
+               "events": [{"association": "SelectedInstance", "offsetTicks": 0, "direction": "Send", "bytes": 50},
+                          {"association": "Unattributed", "offsetTicks": 1, "direction": "Receive", "bytes": 900}]}
+    traffic_result = imported("10", traffic)
+    assert traffic_result.returncode == 0, traffic_result.stderr
+    traffic_rows = {r["field"]: r for r in json.loads(traffic_result.stdout)["observations"]}
+    assert traffic_rows["trafficCoverage"]["value"] == "Partial"
+    assert traffic_rows["observedSentBytes"]["value"] == 50 and traffic_rows["observedSentBytes"]["valueStatus"] == "Partial"
+    assert traffic_rows["unattributedTrafficEventCount"]["value"] == 1
+    assert traffic_rows["observedReceivedBytes"].get("value") is None
+    for invalid_traffic in (
+        {**traffic, "events": [{**traffic["events"][0], "address": "PRIVATE_CANARY"}]},
+        {**traffic, "events": [{**traffic["events"][0], "offsetTicks": 20_000_000}]},
+        {**traffic, "durationTicks": 1}, {**traffic, "droppedEvents": -1},
+    ):
+        rejected = imported("10", invalid_traffic)
+        assert rejected.returncode == 2 and not rejected.stdout and "PRIVATE_CANARY" not in rejected.stderr
     database = {"capturedAt": captured, "instances": {"status": "Supplied", "count": 1},
                 "databases": {"status": "Supplied", "count": 0},
                 "schemas": {"status": "AccessDenied", "count": None}, "objects": None,

@@ -60,7 +60,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --module 19 --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--data-max-entries N] [--data-max-depth N] [--data-max-seconds N] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --profile full --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--data-config-stdin json|xml|text] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --profile full --data-config-folder LOCAL_PROJECT_FOLDER --data-config-file EXACT_FILE --confirm-data-config-files
-      emi inspect-supplied-inventory --module 06|08|09|14|29
+      emi inspect-supplied-inventory --module 06|08|09|10|14|29
       emi inspect-msix-manifest
       emi inspect-config --format json|xml|text [--output EXISTING_LOCAL_DIRECTORY]
       emi inspect-config --list-rules
@@ -1254,7 +1254,7 @@ static async Task<int> ExportSbomAsync(string[] args)
 
 static async Task<int> InspectSuppliedInventoryAsync(string[] args)
 {
-    if (args is not ["inspect-supplied-inventory", "--module", ("06" or "08" or "09" or "14" or "29")] || !Console.IsInputRedirected)
+    if (args is not ["inspect-supplied-inventory", "--module", ("06" or "08" or "09" or "10" or "14" or "29")] || !Console.IsInputRedirected)
         return InvalidArguments();
     using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
     try

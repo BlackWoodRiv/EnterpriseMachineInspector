@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| PROC-10-TRAFFIC-STDIN-01 | Jarvis | 2026-12-13 | SuppliedInventoryImport.cs, Program.cs (only offline command), ConsoleMenuSmoke.py and README.md; coordinate shared CLI help, tests and docs. | Native processes, ETW and all scan collectors remain independent. |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| PROC-10-APPROVED-TRAFFIC-COLLECTOR-01 | Implemented (CI pending) | Present one approved normalized process instance traffic window through the collector contract, rejecting scope, timebase and capture mismatches; no keys or addresses in output. | Synthetic tests distinguish observed subtotals from unknowns and reject expired evidence. Python 6/6 and diff checks passed; .NET pending in standard CI. No native capture, CLI registration, endpoint join or closure of 10.7. |
+| PROC-10-TRAFFIC-STDIN-01 | Implemented (CI pending) | Accept bounded anonymous supplied process traffic for module 10 in the existing offline stdin command. | CLI fixture checks valid partial results and rejects identity fields, end-boundary events, inconsistent duration and bad drop counts. Python 6/6, fixture syntax and diff checks passed; CLI/.NET pending in standard CI. No native capture, endpoint join or closure of 10.7. |
+| PROC-10-APPROVED-TRAFFIC-COLLECTOR-01 | Implemented (standard CI passed) | Present one approved normalized process instance traffic window through the collector contract, rejecting scope, timebase and capture mismatches; no keys or addresses in output. | Synthetic tests distinguish observed subtotals from unknowns and reject expired evidence. Python 6/6 and diff checks passed; .NET pending in standard CI. No native capture, CLI registration, endpoint join or closure of 10.7. |
 | PROC-10-TRAFFIC-WINDOW-PROJECTION-01 | Implemented (standard CI passed) | Project approved normalized process-instance traffic in a monotonic window; report independent observed send/receive totals and dropped, unmatched and rejected evidence without disclosing keys. | Portable cases verify withheld zeros, stale or foreign evidence, direction and bounds. Python 6/6 and diff checks passed; .NET pending in standard CI. Analyzer only: no CLI/native ETW, endpoint joins or completion of 10.7. |
 | LOG-16-COMPARISON-INPUT-OUTCOME-01 | Implemented (standard CI passed) | Retain accepted approved directory metadata when optional configuration input cannot open or read, with distinct denied and unavailable outcomes. | Synthetic failure tests preserve independent evidence and omit fabricated counts and error text. Python 6/6 and diff checks passed; .NET pending in standard CI. Does not extend native access or complete 16.4. |
 | LOG-16-PREFIX-NUMBER-ROLLOVER-01 | Implemented (standard CI passed) | Recognize positive underscore size-roll sequences before .log or an allowed compressed extension in already approved directory listings. | Synthetic tests distinguish lexical candidates from zero and malformed sequences, excluded directories and unrelated suffixes. No additional I/O or framework attribution; 16.4 remains open. Python 6/6 and diff checks passed; .NET pending in standard CI. |
