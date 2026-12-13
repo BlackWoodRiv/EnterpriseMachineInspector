@@ -12,10 +12,11 @@ public static partial class ReportWriter
     {
         const string directory = "logs.approvedDirectory";
         const string comparison = "logs.approvedDirectoryConfiguration";
+        const string sources = "logs.approvedSources";
         var fields = observations.Where(row => row.Classification == DataClassification.Restricted &&
-            row.Entity is directory or comparison).ToLookup(row => (row.Entity, row.Field));
-        if (!fields.Contains((directory, "directoryCoverage")) &&
-            !fields.Contains((comparison, "directoryConfigurationCoverage"))) return;
+            (row.Entity is directory or comparison ||
+             row.Entity == sources && row.Source == "Scoped supplied log-source metadata"))
+            .ToLookup(row => (row.Entity, row.Field));
 
         object? Value(string entity, string field)
         {
@@ -39,6 +40,36 @@ public static partial class ReportWriter
             return value is int count && count >= 0 && count <= maximum
                 ? count.ToString(CultureInfo.InvariantCulture) : "Not recorded";
         }
+        if (fields.Contains((sources, "sourceCoverage")))
+        {
+            page.Append("<p class=\"eyeline\">Counts refer to approved source metadata, not log contents or proof the logger is running.</p>");
+            OpenGrid(page, FormattableString.Invariant($"log-source-summary-{moduleOrdinal}"), "Approved exact log sources",
+                ["Evidence", "Result"]);
+            Row("Overall source coverage", Text(Value(sources, "sourceCoverage")) switch
+            {
+                "AllApprovedSourcesDeclared" => "All approved sources reported",
+                "Partial" => "Partial",
+                _ => "Not recorded"
+            });
+            foreach (var (label, field) in new (string, string)[]
+                {
+                    ("Approved sources", "approvedSourceCount"),
+                    ("Sources attempted", "attemptedSourceCount"),
+                    ("Configured sources reported", "configuredSourceCount"),
+                    ("Framework sources reported", "frameworkSourceCount"),
+                    ("Rolled sources reported", "rolledSourceCount"),
+                    ("Metadata unavailable", "metadataUnavailableSourceCount"),
+                    ("Access denied", "deniedSourceCount"),
+                    ("Not observed", "unobservedSourceCount"),
+                    ("Unsupported", "unsupportedSourceCount"),
+                    ("Approval expired", "expiredSourceCount"),
+                    ("Rejected declarations", "rejectedDeclarationCount")
+                })
+                Row(label, Count(sources, field, 256));
+            CloseGrid(page);
+        }
+        if (!fields.Contains((directory, "directoryCoverage")) &&
+            !fields.Contains((comparison, "directoryConfigurationCoverage"))) return;
         string? sample = Text(Value(directory, "directoryCoverage"));
         string? match = Text(Value(comparison, "directoryConfigurationCoverage"));
         string sampleLabel = sample switch

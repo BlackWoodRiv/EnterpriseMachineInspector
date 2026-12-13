@@ -115,13 +115,18 @@ internal static class ReportDashboardTests
                 Log(logComparison, "observedNLogFileTargetLiteralMatchCount", 2),
                 Log(logComparison, "fileSinkRelativeNameHintCount", 4)
             };
+            Observation ExactLog(string field, object value) => new("logs.approvedSources", field, value,
+                "Scoped supplied log-source metadata", time, Classification: DataClassification.Restricted);
             string LogHtml(string coverage)
             {
                 var target = Directory.CreateTempSubdirectory("emi-log-comparison-");
                 try
                 {
                     var run = Run("16", "Application logs", new(RunStatus.Partial, "Synthetic log evidence",
-                        [.. logRows, Log(logComparison, "directoryConfigurationCoverage", coverage)]));
+                        [.. logRows, Log(logComparison, "directoryConfigurationCoverage", coverage),
+                            ExactLog("sourceCoverage", "Partial"), ExactLog("approvedSourceCount", 3),
+                            ExactLog("metadataUnavailableSourceCount", 1), ExactLog("unobservedSourceCount", 0),
+                            ExactLog("deniedSourceCount", 2), ExactLog("deniedSourceCount", 1)]));
                     ReportWriter.Write(report with { Runs = [run] }, target);
                     return File.ReadAllText(Path.Combine(target.FullName, "index.html"));
                 }
@@ -129,7 +134,12 @@ internal static class ReportDashboardTests
             }
             var logHtml = LogHtml("ComparedWithinPartialDirectory");
             var expiredLogHtml = LogHtml("ComparisonApprovalExpired");
-            check(logHtml.Contains("Approved log directory evidence") &&
+            check(logHtml.Contains("Approved exact log sources") &&
+                logHtml.Contains("Overall source coverage</th><td>Partial</td>") &&
+                logHtml.Contains("Metadata unavailable</th><td>1</td>") &&
+                logHtml.Contains("Not observed</th><td>0</td>") &&
+                logHtml.Contains("Access denied</th><td>Not recorded</td>") &&
+                logHtml.Contains("Approved log directory evidence") &&
                 logHtml.Contains("Partial: directory entry limit reached") &&
                 logHtml.Contains("Rollover filename candidates</th><td>2</td>") &&
                 logHtml.Contains("Plain log names in the declared rollover directory</th><td>1</td>") &&
