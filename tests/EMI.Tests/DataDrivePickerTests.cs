@@ -66,6 +66,20 @@ internal static class DataDrivePickerTests
         check(Run(project, limits).Coverage == "CompletedWithinScope" &&
             Run(project, limits).Coverage == "MetadataConsentBudgetExceeded" && reads == 1,
             "Project metadata approval is cumulative and single-use");
+        var orchestrationClock = new ProjectClock();
+        var startsAt = orchestrationClock.GetUtcNow();
+        var projectGrant = grant with { ApprovedAt = startsAt, ExpiresAt = startsAt.AddMinutes(3) };
+        var firstConsent = new EMI.Application.ScanOperationConsent(scope, [projectGrant], orchestrationClock);
+        var delayedConsent = new EMI.Application.ScanOperationConsent(scope, [projectGrant], orchestrationClock);
+        var immediately = ProjectInspection.DiscoverAuthorizedCore(firstConsent, scope, project,
+            approvedRoots, limits, default, Provider);
+        orchestrationClock.Advance(TimeSpan.FromMinutes(3));
+        var afterLongScan = ProjectInspection.DiscoverAuthorizedCore(delayedConsent, scope, project,
+            approvedRoots, limits, default, Provider);
+        check(immediately.Coverage == "CompletedWithinScope" &&
+            afterLongScan.Coverage == "MetadataConsentOutsideApprovalWindow" && reads == 2,
+            "Discovery can use a fresh grant before inventory collection, but cannot open the project after the original grant expires.");
+
         int calls = 0;
         var bounded = ProjectInspection.Select(project, (relative, cap, token) =>
         {
@@ -115,6 +129,7 @@ internal static class DataDrivePickerTests
         private long ticks;
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;
         public override long GetTimestamp() => ticks;
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch.AddTicks(ticks);
         public void Advance(TimeSpan duration) => ticks += duration.Ticks;
     }
 }

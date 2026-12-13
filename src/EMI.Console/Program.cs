@@ -1070,17 +1070,10 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                 registry = new CollectorRegistry(Catalog.All.Where(item => item.Id != "19")
                     .Select(item => registry.Find(item.Id)).OfType<EMI.Abstractions.ICollector>().Append(scopedData));
             }
-            var scanner = new Scanner(registry, TimeProvider.System);
-            display?.SetStage("Collecting local inventory...");
-            report = await scanner.ScanAsync(MachineId(), selectedProfile, plan, cancellation.Token,
-                display is null ? null : display.CollectionProgress);
             var contentEvidence = new List<Observation>();
             bool incompleteContent = false;
-            if (configuration is { } supplied)
-            {
-                contentEvidence.AddRange(ScopedIisFolderScan.InferenceObservations(supplied, "suppliedDataConfiguration", report.CompletedAtUtc));
-                incompleteContent = supplied.Coverage != "Evaluated";
-            }
+            // Consume the frozen project metadata approvals before unrelated module collection can outlast them.
+            // Reordering does not renew approval, change its scope, or permit any file content reads.
             ProjectReview? review = null;
             if (projects.Count != 0 && !cancellation.IsCancellationRequested)
             {
@@ -1104,6 +1097,15 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
                             batches[n].Coverage, "Scoped project inventory", DateTimeOffset.UtcNow, Classification: DataClassification.Restricted));
                 }
                 catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+            }
+            var scanner = new Scanner(registry, TimeProvider.System);
+            display?.SetStage("Collecting local inventory...");
+            report = await scanner.ScanAsync(MachineId(), selectedProfile, plan, cancellation.Token,
+                display is null ? null : display.CollectionProgress);
+            if (configuration is { } supplied)
+            {
+                contentEvidence.AddRange(ScopedIisFolderScan.InferenceObservations(supplied, "suppliedDataConfiguration", report.CompletedAtUtc));
+                incompleteContent |= supplied.Coverage != "Evaluated";
             }
             // Exact-file approvals are established once from the already confirmed explicit selections.
             // Project discovery must not mint additional content approvals.

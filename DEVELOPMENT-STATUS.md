@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| FS-19-DISCOVERY-ORDER-01 | Jarvis | 2026-12-13 05:30 | Run separately authorized metadata discovery before unrelated Full Scan collection; overlap risk: Console scan orchestration, Module 19 tests and guide | No active overlap; same inputs, approval lifetime, metadata-only scope and budgets |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| FS-19-DISCOVERY-REPORT-DIAGNOSTIC-01 | Implemented (CI pending) | Distinguish project discovery candidate counts from authorized content analysis in HTML and correct contradictory Full Scan guidance | Preserve partial or unknown counts rather than reporting false zero, and retain independent supplied-content status. No scope expansion. Baseline portable CI exercised 60 inference-rule and 240 literal-rule fixtures; native reproduction of the reported run remains unverified. |
+| FS-19-DISCOVERY-ORDER-01 | Implemented (CI pending) | Run project metadata discovery after approval but before unrelated Full Scan collectors can exhaust its three-minute approval window | Preserves exact original scope, expiry and limits with no content access; a portable clock fixture covers success before and denial after expiry. This is a plausible contributor, not a reconstruction of the user's Windows run. |
+| FS-19-DISCOVERY-REPORT-DIAGNOSTIC-01 | Verified (three standard CI workflows) | Distinguish project discovery candidate counts from authorized content analysis in HTML and correct contradictory Full Scan guidance | Preserve partial or unknown counts rather than reporting false zero, and retain independent supplied-content status. No scope expansion. Baseline portable CI exercised 60 inference-rule and 240 literal-rule fixtures; native reproduction of the reported run remains unverified. |
 | IIS-11-PARTIAL-LOG-COUNT-01 | Implemented (CI pending) | Preserve positive sample counts separately for incomplete approved IIS log windows | No inferred zero, full-window total or correlation; foreign, invalid and over-budget evidence remains suppressed. |
 | LOG-16-SUPPLIED-DECLARATION-BATCH-01 | Implemented (CI pending) | Recognize one inline NLog JSON AsyncWrapper file target with separate archive evidence | No target reference expansion or additional reads; [NLog configuration reference](https://github.com/NLog/NLog.Extensions.Logging/wiki/NLog-configuration-with-appsettings.json#extended-json-nlog-config-example). |
 | SW-08-SOURCE-PROVENANCE-BATCH-01 | Implemented (CI pending) | Separate unopened uninstall registry key from an observed empty view | Mixed unavailable reasons stay unresolved; source excluded from cross-view comparison. No native acceptance credit. |
