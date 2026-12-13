@@ -353,6 +353,20 @@ internal static class LogSourceManifestTests
         check(!JsonSerializer.Serialize(json).Contains(relative, StringComparison.OrdinalIgnoreCase) &&
             !JsonSerializer.Serialize(xml).Contains(approved, StringComparison.OrdinalIgnoreCase),
             "No declared paths or configuration values leave the analyzer");
+        var serilogAsync = Read(LogConfigurationFormat.Json,
+            """{"Serilog":{"WriteTo":[{"Name":"Async","Args":{"path":"ignored.log","configure":[{"Name":"File","Args":{"path":"D:/EMI-Synthetic/synthetic.log","rollingInterval":"Day"}},{"Name":"File","Args":{"path":"synthetic.log"}},{"Name":"Console"},{"Name":"Async","Args":{"configure":[{"Name":"File","Args":{"path":"synthetic.log"}}]}}]}}]}}""");
+        check(serilogAsync is { Coverage: "Evaluated", SerilogFileSinks: 2, SerilogExactMatches: 1,
+            RelativePathHints: 1, RollingDeclarations: 1, UnmatchedLiteralDeclarations: 0 },
+            "An inline Serilog Async File inherits ordinary counts without matching the wrapper or recursing.");
+        check(Read(LogConfigurationFormat.Json,
+            """{"Serilog":{"WriteTo":[{"Name":"Async","Args":{"configure":"external.json"}}]}}""")
+            is { Coverage: "InvalidEvidence", SerilogFileSinks: 0 },
+            "A Serilog Async configure reference is not followed or counted as a valid empty configuration.");
+        string excessiveAsync = """{"Serilog":{"WriteTo":[{"Name":"Async","Args":{"configure":["""
+            + string.Join(",", Enumerable.Repeat("""{"Name":"File"}""", 129)) + "]}}]}}";
+        check(Read(LogConfigurationFormat.Json, excessiveAsync) is { Coverage: "LimitExceeded", SerilogFileSinks: 0 },
+            "Serilog Async children are subject to the same declaration cap as direct sinks.");
+
         var nlogJson = Read(LogConfigurationFormat.Json,
             """{"NLog":{"targets":{"file":{"type":"File","fileName":"D:/EMI-Synthetic/synthetic.log","archiveAboveSize":1024},"dynamic":{"type":"File","fileName":"%TEMP%/synthetic.log"},"console":{"type":"Console"}}}}""");
         check(nlogJson is { Coverage: "Evaluated", NLogFileTargets: 2, NLogExactMatches: 1,

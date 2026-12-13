@@ -97,18 +97,29 @@ public static class ApprovedLogConfigurationEvidence
                                     : sinks.EnumerateObject().Select(property => property.Value);
                                 foreach (var sink in entries)
                                 {
-                                    if (sink.ValueKind != JsonValueKind.Object || Text(sink, "Name") != "File") continue;
-                                    if (audit) serilogAudit++; else serilog++;
-                                    if (serilog + serilogAudit > MaximumDeclarations) return Empty("LimitExceeded");
-                                    if (!TryGetKey(sink, "Args", out var args) || args.ValueKind != JsonValueKind.Object)
-                                    { unresolved++; continue; }
-                                    if (Match(Text(args, "path")))
+                                    if (sink.ValueKind != JsonValueKind.Object) continue;
+                                    string? name = Text(sink, "Name");
+                                    if (name == "File")
                                     {
-                                        if (audit) serilogAuditExact++; else serilogExact++;
+                                        if (!ReadSerilogFileSink(sink, audit)) return Empty("LimitExceeded");
                                     }
-                                    if (!audit && (Text(args, "rollingInterval") is "Year" or "Month" or "Day" or "Hour" or "Minute" ||
-                                        TryGetKey(args, "rollOnFileSizeLimit", out var roll) && roll.ValueKind == JsonValueKind.True))
-                                        rolling++;
+                                    else if (!audit && name == "Async")
+                                    {
+                                        // Only the documented literal configure array is inspected, one level deep.
+                                        // https://github.com/serilog/serilog-sinks-async#xml-appsettings-and-json-configuration
+                                        if (!TryGetKey(sink, "Args", out var args) || args.ValueKind != JsonValueKind.Object ||
+                                            !TryGetKey(args, "configure", out var configured) || configured.ValueKind != JsonValueKind.Array)
+                                            return Empty("InvalidEvidence");
+                                        foreach (var child in configured.EnumerateArray())
+                                        {
+                                            if (child.ValueKind == JsonValueKind.String) continue;
+                                            if (child.ValueKind != JsonValueKind.Object ||
+                                                string.IsNullOrWhiteSpace(Text(child, "Name")))
+                                                return Empty("InvalidEvidence");
+                                            if (Text(child, "Name") == "File" && !ReadSerilogFileSink(child, false))
+                                                return Empty("LimitExceeded");
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -256,6 +267,26 @@ public static class ApprovedLogConfigurationEvidence
             DirectUnobservedDeclarations = directUnobserved,
             NLogArchiveDirectUnobservedDeclarations = archiveDirectUnobserved
         };
+
+        bool ReadSerilogFileSink(JsonElement sink, bool audit)
+        {
+            if (audit) serilogAudit++; else serilog++;
+            if (serilog + serilogAudit > MaximumDeclarations) return false;
+            if (!TryGetKey(sink, "Args", out var args) || args.ValueKind != JsonValueKind.Object)
+            {
+                unresolved++;
+                return true;
+            }
+
+            if (Match(Text(args, "path")))
+            {
+                if (audit) serilogAuditExact++; else serilogExact++;
+            }
+            if (!audit && (Text(args, "rollingInterval") is "Year" or "Month" or "Day" or "Hour" or "Minute" ||
+                TryGetKey(args, "rollOnFileSizeLimit", out var roll) && roll.ValueKind == JsonValueKind.True))
+                rolling++;
+            return true;
+        }
 
         bool Match(string? path)
         {
