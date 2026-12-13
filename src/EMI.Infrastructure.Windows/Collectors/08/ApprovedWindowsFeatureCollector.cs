@@ -43,33 +43,14 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
     public async Task<Collection> CollectAsync(CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        var result = await baseline.CollectAsync(token).ConfigureAwait(false);
-        if (result.Status is not (RunStatus.Success or RunStatus.Partial)) return result;
-        var started = clock.GetUtcNow();
-        if (!Active(started)) return Append("OutsideApprovalWindow", null, started);
-        Sample? sample;
-        string coverage;
-        try
-        {
-            sample = Count(read(token), token, () => Active(clock.GetUtcNow()));
-            coverage = sample.Coverage;
-        }
-        catch (UnauthorizedAccessException) { sample = null; coverage = "AccessDenied"; }
-        catch (COMException ex)
-        {
-            sample = null;
-            coverage = unchecked((uint)ex.ErrorCode) is 0x80070005 or 0x80041003 ? "AccessDenied" :
-                unchecked((uint)ex.ErrorCode) == 0x80041010 ? "Unsupported" : "Unavailable";
-        }
-        catch (NotSupportedException) { sample = null; coverage = "Unsupported"; }
-        catch (Exception ex) when (ex is IOException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
-        { sample = null; coverage = "Unavailable"; }
+        // Optional features have their own bounded approval. Collect them before the
+        // unrelated registry sample can consume the remaining window.
+        var (coverage, sample, observedAt) = CollectFeatureSample(token);
         token.ThrowIfCancellationRequested();
-        var ended = clock.GetUtcNow();
-        if (ended < started || !Active(ended)) return Append("OutsideApprovalWindow", null, ended);
-        return Append(coverage, sample, ended);
-
-        bool Active(DateTimeOffset at) => at >= startsAt && at < expiresAt && at >= started;
+        var result = await baseline.CollectAsync(token).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
+        if (result.Status == RunStatus.Cancelled) return result;
+        return Append(coverage, sample, observedAt);
 
         Collection Append(string state, Sample? counts, DateTimeOffset at)
         {
@@ -100,9 +81,40 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
                 rows.Add(new(entity, KnownFeatures[i].Field, value, Source, at.ToUniversalTime(),
                     ValueStatus: status, EvidenceType: "Observed", Classification: DataClassification.Restricted));
             }
-            return result with { Status = RunStatus.Partial, Observations = rows.AsReadOnly(),
-                Coverage = result.Coverage + " Approved local optional-feature totals and selected feature states; no installation or feature changes." };
+            var combinedStatus = (result.Status is RunStatus.Success or RunStatus.Partial) || state == "CompleteSourceSample"
+                ? RunStatus.Partial : result.Status;
+            return result with { Status = combinedStatus, Observations = rows.AsReadOnly(),
+                Coverage = $"Registry: {result.Status}. {result.Coverage} Approved local optional-feature totals and selected feature states; no installation or feature changes." };
         }
+    }
+
+    private (string Coverage, Sample? Sample, DateTimeOffset At) CollectFeatureSample(CancellationToken token)
+    {
+        var started = clock.GetUtcNow();
+        if (!Active(started)) return ("OutsideApprovalWindow", null, started);
+        Sample? sample;
+        string coverage;
+        try
+        {
+            sample = Count(read(token), token, () => Active(clock.GetUtcNow()));
+            coverage = sample.Coverage;
+        }
+        catch (UnauthorizedAccessException) { sample = null; coverage = "AccessDenied"; }
+        catch (COMException ex)
+        {
+            sample = null;
+            coverage = unchecked((uint)ex.ErrorCode) is 0x80070005 or 0x80041003 ? "AccessDenied" :
+                unchecked((uint)ex.ErrorCode) == 0x80041010 ? "Unsupported" : "Unavailable";
+        }
+        catch (NotSupportedException) { sample = null; coverage = "Unsupported"; }
+        catch (Exception ex) when (ex is IOException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+        { sample = null; coverage = "Unavailable"; }
+        token.ThrowIfCancellationRequested();
+        var ended = clock.GetUtcNow();
+        if (!Active(ended)) return ("OutsideApprovalWindow", null, ended);
+        return (coverage, sample, ended);
+
+        bool Active(DateTimeOffset at) => at >= startsAt && at < expiresAt && at >= started;
     }
 
     internal sealed record Sample(string Coverage, int Enabled = 0, int Disabled = 0,

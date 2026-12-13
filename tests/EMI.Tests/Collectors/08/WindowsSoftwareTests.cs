@@ -305,6 +305,28 @@ internal static class WindowsSoftwareTests
         var refused = await new ApprovedWindowsFeatureCollector(baseline, now.AddMinutes(-2), now, clock, Read).CollectAsync(default);
         check(reads == 1 && refused.Observations.Any(row => row is { Field: "featureCoverage", Value: "OutsideApprovalWindow" }),
             "Expired approval does not invoke feature provider");
+        var liveClock = new SoftwareFixtureClock(now);
+        var expires = now.AddMinutes(2);
+        int readsBeforeRegistry = 0;
+        var slowDeniedRegistry = new SoftwareProbe(_ =>
+        {
+            liveClock.Utc = expires;
+            return new(RunStatus.AccessDenied, "Registry denied.", [], "RegistryAccessDenied");
+        });
+        var independent = new ApprovedWindowsFeatureCollector(slowDeniedRegistry, now, expires, liveClock, _ =>
+        {
+            readsBeforeRegistry++;
+            return [new ApprovedWindowsFeatureCollector.FeatureRow("IIS-WebServerRole", 1)];
+        });
+        var retained = await independent.CollectAsync(default);
+        check(retained.Status == RunStatus.Partial && retained.ErrorCode == "RegistryAccessDenied" &&
+            retained.Observations.Any(o => o is { Field: "iisWebServerRoleState", Value: "Enabled" }),
+            "The feature sample taken before registry collection survives independent registry denial.");
+        var expiredAgain = await independent.CollectAsync(default);
+        check(readsBeforeRegistry == 1 && expiredAgain.Status == RunStatus.AccessDenied &&
+            expiredAgain.Observations.Any(o => o is { Field: "featureCoverage", Value: "OutsideApprovalWindow" }) &&
+            expiredAgain.Observations.Any(o => o is { Field: "iisWebServerRoleState", Value: null }),
+            "Reusing an expired collector never renews authorization or fills a missing feature value.");
     }
 
     private static async Task CheckAppxInventoryAsync(Action<bool, string> check)
