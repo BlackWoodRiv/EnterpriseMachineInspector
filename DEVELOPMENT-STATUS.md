@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| RPT-08-REGISTRY-SCOPE-GRID-01 | Jarvis | 2026-12-13 10:00 | DashboardSoftwareScope, ReportWriter integration, ReportDashboardTests | No collector, evidence schema, or Module 19 changes |
 
 
 
