@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| LOG-16-DIRECTORY-CONFIG-JOIN-01 | Jarvis | 2026-12-13 01:00 | Module 16 approved directory metadata + supplied log configuration join, Console wiring and portable tests; overlap risk: LOG-16 source reporting and Console input validation | No active overlap; no files opened from declarations, no Windows fixture changes |
 
 
 
