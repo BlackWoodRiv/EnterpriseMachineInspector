@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SW-08-PORTABLE-INDEPENDENCE-01 | Jarvis | 2026-12-13 07:00 | ScopedPortableSoftwareScan and WindowsSoftwareTests; CLI collector composition only | Native source code, arguments, and other software collectors remain independent |
 
 
 
