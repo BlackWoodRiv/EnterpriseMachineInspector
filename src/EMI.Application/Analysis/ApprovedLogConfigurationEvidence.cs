@@ -21,6 +21,8 @@ public readonly record struct LogConfigurationEvidence(string Coverage, int Seri
     public int NLogArchiveRelativeHints { get; init; }
     public int NLogArchiveUnresolvedDeclarations { get; init; }
     public int NLogArchiveUnmatchedDeclarations { get; init; }
+    public int DirectUnobservedDeclarations { get; init; }
+    public int NLogArchiveDirectUnobservedDeclarations { get; init; }
 }
 
 /// <summary>Classifies inert, explicitly supplied file-sink declarations. Never resolves or opens a declared path.</summary>
@@ -31,23 +33,42 @@ public static class ApprovedLogConfigurationEvidence
 
     public static LogConfigurationEvidence Analyze(LogConfigurationFormat format, ReadOnlyMemory<byte> bytes,
         string approvedPath, string approvedRelativePath) =>
-        Analyze(format, bytes, path => string.Equals(path, approvedPath.Replace('/', '\\'), StringComparison.Ordinal),
-            path => string.Equals(path, approvedRelativePath.Replace('/', '\\'), StringComparison.Ordinal));
+        Analyze(format, bytes, path =>
+            string.Equals(path, approvedPath.Replace('/', '\\'), StringComparison.Ordinal) ? PathMatch.Exact :
+            string.Equals(path, approvedRelativePath.Replace('/', '\\'), StringComparison.Ordinal) ? PathMatch.Relative :
+            PathMatch.OtherLiteral);
 
-    // The set contains only already observed, eligible direct children of the approved directory.
-    // Relative declarations cannot be resolved without independent evidence of the framework's base directory.
+    // Names come only from the same directory's bounded, already observed metadata.
+    // Relative names are hints; they never establish the framework's base directory.
     public static LogConfigurationEvidence AnalyzeDirectory(LogConfigurationFormat format, ReadOnlyMemory<byte> bytes,
-        HashSet<string> observedPaths) =>
-        Analyze(format, bytes, observedPaths.Contains, _ => false);
+        string approvedRoot, IReadOnlyList<string> observedNames)
+    {
+        string prefix = approvedRoot.TrimEnd('\\') + "\\";
+        var names = observedNames.ToHashSet(StringComparer.Ordinal);
+        return Analyze(format, bytes, path =>
+        {
+            if (path.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                string leaf = path[prefix.Length..];
+                if (leaf.Length == 0 || leaf is "." or ".." || leaf[^1] is ' ' or '.' ||
+                    leaf.IndexOfAny(['\\', ':', '<', '>', '|', '"']) >= 0)
+                    return PathMatch.OtherLiteral;
+                return names.Contains(leaf) ? PathMatch.Exact : PathMatch.DirectUnobserved;
+            }
+            return names.Contains(path.StartsWith(".\\", StringComparison.Ordinal) ? path[2..] : path)
+                ? PathMatch.Relative : PathMatch.OtherLiteral;
+        });
+    }
 
     private static LogConfigurationEvidence Analyze(LogConfigurationFormat format, ReadOnlyMemory<byte> bytes,
-        Func<string, bool> isExactMatch, Func<string, bool> isRelativeHint)
+        Func<string, PathMatch> classifyLiteral)
     {
         if (bytes.Length > MaximumBytes) return Empty("LimitExceeded");
         int serilog = 0, nlog = 0, log4net = 0, exact = 0, relative = 0, rolling = 0;
         int serilogExact = 0, nlogExact = 0, log4netExact = 0, unresolved = 0, unmatched = 0;
         int serilogAudit = 0, serilogAuditExact = 0, nlogAsync = 0;
         int archiveExact = 0, archiveRelative = 0, archiveUnresolved = 0, archiveUnmatched = 0;
+        int directUnobserved = 0, archiveDirectUnobserved = 0;
         try
         {
             switch (format)
@@ -202,7 +223,9 @@ public static class ApprovedLogConfigurationEvidence
             NLogAsyncFileTargets = nlogAsync, Log4NetExactMatches = log4netExact, UnresolvedPathDeclarations = unresolved,
             UnmatchedLiteralDeclarations = unmatched,
             NLogArchiveExactMatches = archiveExact, NLogArchiveRelativeHints = archiveRelative,
-            NLogArchiveUnresolvedDeclarations = archiveUnresolved, NLogArchiveUnmatchedDeclarations = archiveUnmatched
+            NLogArchiveUnresolvedDeclarations = archiveUnresolved, NLogArchiveUnmatchedDeclarations = archiveUnmatched,
+            DirectUnobservedDeclarations = directUnobserved,
+            NLogArchiveDirectUnobservedDeclarations = archiveDirectUnobserved
         };
 
         bool Match(string? path)
@@ -211,6 +234,7 @@ public static class ApprovedLogConfigurationEvidence
             {
                 case PathMatch.Exact: exact++; return true;
                 case PathMatch.Relative: relative++; break;
+                case PathMatch.DirectUnobserved: directUnobserved++; unmatched++; break;
                 case PathMatch.OtherLiteral: unmatched++; break;
                 default: unresolved++; break;
             }
@@ -223,6 +247,7 @@ public static class ApprovedLogConfigurationEvidence
             {
                 case PathMatch.Exact: archiveExact++; break;
                 case PathMatch.Relative: archiveRelative++; break;
+                case PathMatch.DirectUnobserved: archiveDirectUnobserved++; archiveUnmatched++; break;
                 case PathMatch.OtherLiteral: archiveUnmatched++; break;
                 default: archiveUnresolved++; break;
             }
@@ -234,9 +259,7 @@ public static class ApprovedLogConfigurationEvidence
                 path.Contains((char)36) || path.IndexOfAny(['%', '{', '}', '*', '?']) >= 0 ||
                 path.Any(char.IsControl))
                 return PathMatch.Unresolved;
-            string normalized = path.Replace('/', '\\');
-            if (isExactMatch(normalized)) return PathMatch.Exact;
-            return isRelativeHint(normalized) ? PathMatch.Relative : PathMatch.OtherLiteral;
+            return classifyLiteral(path.Replace('/', '\\'));
         }
     }
 
@@ -248,7 +271,7 @@ public static class ApprovedLogConfigurationEvidence
         return typed is null || untyped is null || typed == untyped;
     }
 
-    private enum PathMatch { Unresolved, Exact, Relative, OtherLiteral }
+    private enum PathMatch { Unresolved, Exact, Relative, DirectUnobserved, OtherLiteral }
 
     private static bool Positive(string? value) =>
         long.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture,

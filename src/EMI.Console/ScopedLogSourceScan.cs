@@ -40,12 +40,11 @@ internal static class ScopedLogSourceScan
         Collection result, LogConfigurationFormat format, Stream input, TimeProvider clock,
         CancellationToken inputToken, CancellationToken scanToken)
     {
-        var paths = eligible.Select(name => root.TrimEnd('\\') + "\\" + name).ToHashSet(StringComparer.Ordinal);
         LogConfigurationEvidence evidence;
         try
         {
             evidence = await ReadBoundedAsync(input, bytes =>
-                ApprovedLogConfigurationEvidence.AnalyzeDirectory(format, bytes, paths), inputToken);
+                ApprovedLogConfigurationEvidence.AnalyzeDirectory(format, bytes, root, eligible), inputToken);
         }
         catch (OperationCanceledException) when (!scanToken.IsCancellationRequested)
         {
@@ -69,6 +68,10 @@ internal static class ScopedLogSourceScan
             Add("observedNLogFileTargetLiteralMatchCount", evidence.NLogExactMatches);
             Add("observedLog4netAppenderLiteralMatchCount", evidence.Log4NetExactMatches);
             Add("observedArchiveLiteralMatchCount", evidence.NLogArchiveExactMatches);
+            Add("fileSinkRelativeNameHintCount", evidence.RelativePathHints);
+            Add("archiveRelativeNameHintCount", evidence.NLogArchiveRelativeHints);
+            Add("unobservedDirectFileSinkDeclarationCount", evidence.DirectUnobservedDeclarations);
+            Add("unobservedDirectArchiveDeclarationCount", evidence.NLogArchiveDirectUnobservedDeclarations);
             Add("unmatchedFileSinkLiteralCount", evidence.UnmatchedLiteralDeclarations);
             Add("unmatchedArchiveLiteralCount", evidence.NLogArchiveUnmatchedDeclarations);
             Add("unresolvedFileSinkDeclarationCount", evidence.UnresolvedPathDeclarations);

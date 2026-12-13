@@ -205,7 +205,9 @@ internal static class LogSourceManifestTests
                   <target type="File" fileName="D:/EMI-Synthetic/skip.log"/>
                   <target type="File" fileName="D:/EMI-Synthetic/child.log"/>
                   <target type="File" fileName="D:/EMI-Synthetic/child.log/inside.log"/>
-                  <target type="File" fileName="synthetic.log"/>
+                  <target type="File" fileName="synthetic.log" archiveFileName="./synthetic.log.1.gz"/>
+                  <target type="File" fileName="D:/EMI-Synthetic/not-seen.log" archiveFileName="D:/EMI-Synthetic/not-seen.log.zip"/>
+                  <target type="File" fileName="D:/EMI-Synthetic-neighbor/synthetic.log"/>
                 </targets></nlog>
                 """));
             return await ScopedLogSourceScan.CompareDirectoryAsync(approvedRoot, eligible, observation,
@@ -219,8 +221,12 @@ internal static class LogSourceManifestTests
             compared.Observations.Any(r => r is { Field: "directoryConfigurationCoverage", Value: "ComparedWithinPartialDirectory" }) &&
             compared.Observations.Any(r => r is { Field: "observedFileSinkLiteralMatchCount", Value: 1 }) &&
             compared.Observations.Any(r => r is { Field: "observedArchiveLiteralMatchCount", Value: 1 }) &&
-            compared.Observations.Any(r => r is { Field: "unmatchedFileSinkLiteralCount", Value: 4 }),
-            "The same bounded listing corroborates direct active/archive literals without resolving relative paths or following excluded entries");
+            compared.Observations.Any(r => r is { Field: "fileSinkRelativeNameHintCount", Value: 1 }) &&
+            compared.Observations.Any(r => r is { Field: "archiveRelativeNameHintCount", Value: 1 }) &&
+            compared.Observations.Any(r => r is { Field: "unobservedDirectFileSinkDeclarationCount", Value: 3 }) &&
+            compared.Observations.Any(r => r is { Field: "unobservedDirectArchiveDeclarationCount", Value: 1 }) &&
+            compared.Observations.Any(r => r is { Field: "unmatchedFileSinkLiteralCount", Value: 5 }),
+            "The listing separates exact matches, relative name hints and unobserved direct declarations without claiming missing files or following excluded entries");
         var comparedJson = JsonSerializer.Serialize(compared);
         check(!comparedJson.Contains("synthetic.log", StringComparison.OrdinalIgnoreCase) &&
             !comparedJson.Contains("EMI-Synthetic", StringComparison.OrdinalIgnoreCase),
