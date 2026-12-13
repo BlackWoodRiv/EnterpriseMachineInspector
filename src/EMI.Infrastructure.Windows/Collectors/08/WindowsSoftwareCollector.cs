@@ -38,7 +38,7 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             return Task.FromResult(new Collection(RunStatus.NotSupported, "Live collection requires Windows.", []));
 
         var observations = new List<Observation>();
-        var scopes = new Dictionary<RegistrationScope, (int EvidenceViews, int Known, int Unavailable, bool Partial, bool ReadError, bool NotOpened, bool Denied)>();
+        var scopes = new Dictionary<RegistrationScope, ScopeViewCounts>();
         var labelEvidence = new Dictionary<string, (HashSet<string> Views, int Rows)>(StringComparer.OrdinalIgnoreCase);
         int readableViews = 0;
         bool incompleteComparison = false;
@@ -138,10 +138,16 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             {
                 var hive = source.Scope;
                 var prior = scopes.GetValueOrDefault(hive);
-                scopes[hive] = (prior.EvidenceViews + (unreadable ? 0 : 1),
-                    prior.Known + versionReported, prior.Unavailable + included - versionReported,
-                    prior.Partial || sampleCoverage != "Complete", prior.ReadError || sourceStatus == "Unresolved",
-                    prior.NotOpened || sourceStatus == "NotCollected", prior.Denied || sourceStatus == "NotAccessible");
+                scopes[hive] = prior with
+                {
+                    Known = prior.Known + versionReported,
+                    Unavailable = prior.Unavailable + included - versionReported,
+                    Complete = prior.Complete + (sampleCoverage == "Complete" ? 1 : 0),
+                    Incomplete = prior.Incomplete + (!unreadable && sampleCoverage != "Complete" ? 1 : 0),
+                    ReadError = prior.ReadError + (unreadable && sourceStatus == "Unresolved" ? 1 : 0),
+                    NotOpened = prior.NotOpened + (unreadable && sourceStatus == "NotCollected" ? 1 : 0),
+                    Denied = prior.Denied + (unreadable && sourceStatus == "NotAccessible" ? 1 : 0)
+                };
             }
             observations.Add(new Observation(source.Path, "registrationSampleCoverage", sampleCoverage, source.Path, now,
                 EvidenceType: "Inferred"));
@@ -165,17 +171,29 @@ public sealed partial class WindowsSoftwareCollector : ICollector
             string entity = hive == RegistrationScope.Machine ? "software:machine" : "software:currentUser";
             const string source = "Bounded uninstall registrations across sampled registry views";
             var now = DateTimeOffset.UtcNow;
-            string coverage = scope.EvidenceViews > 0 ? (scope.Partial ? "Partial" : "Complete") :
-                scope.ReadError || (scope.NotOpened && scope.Denied) ? "Unresolved" :
-                scope.NotOpened ? "NotCollected" : "NotAccessible";
+            int evidenceViews = scope.Complete + scope.Incomplete;
+            int noEvidence = scope.ReadError + scope.NotOpened + scope.Denied;
+            string coverage = evidenceViews > 0 ? (scope.Incomplete + noEvidence > 0 ? "Partial" : "Complete") :
+                scope.ReadError > 0 || (scope.NotOpened > 0 && scope.Denied > 0) ? "Unresolved" :
+                scope.NotOpened > 0 ? "NotCollected" : "NotAccessible";
+            foreach (var (field, count) in new (string, int)[]
+            {
+                ("registryViewCount", evidenceViews + noEvidence),
+                ("registryCompleteViewCount", scope.Complete),
+                ("registryIncompleteViewCount", scope.Incomplete),
+                ("registryDeniedBeforeEvidenceViewCount", scope.Denied),
+                ("registryReadErrorBeforeEvidenceViewCount", scope.ReadError),
+                ("registryNotOpenedViewCount", scope.NotOpened)
+            })
+                observations.Add(new Observation(entity, field, count, source, now, "count", EvidenceType: "Inferred"));
             observations.Add(new Observation(entity, "sampledVersionCoverage", coverage, source, now,
                 EvidenceType: "Inferred"));
             // These are registration observations, not deduplicated installations.
             string status = coverage == "Complete" ? "Present" : coverage;
             observations.Add(new Observation(entity, "sampledRegistrationsWithVersion",
-                scope.EvidenceViews > 0 ? scope.Known : null, source, now, "count", status, EvidenceType: "Inferred"));
+                evidenceViews > 0 ? scope.Known : null, source, now, "count", status, EvidenceType: "Inferred"));
             observations.Add(new Observation(entity, "sampledRegistrationsWithoutUsableVersion",
-                scope.EvidenceViews > 0 ? scope.Unavailable : null, source, now, "count", status, EvidenceType: "Inferred"));
+                evidenceViews > 0 ? scope.Unavailable : null, source, now, "count", status, EvidenceType: "Inferred"));
         }
 
         var possibleDuplicates = labelEvidence.Values.Where(group => group.Views.Count > 1).ToArray();
@@ -407,6 +425,9 @@ public sealed partial class WindowsSoftwareCollector : ICollector
     [LibraryImport("advapi32.dll", EntryPoint = "RegGetValueW", StringMarshalling = StringMarshalling.Utf16)]
     private static unsafe partial int RegGetValue(SafeRegistryHandle key, string? subKey, string value,
         uint flags, nint type, char* data, ref uint bytes);
+
+    private readonly record struct ScopeViewCounts(int Known, int Unavailable, int Complete, int Incomplete,
+        int ReadError, int NotOpened, int Denied);
 
     internal enum RegistrationScope { Unspecified, Machine, CurrentUser }
 

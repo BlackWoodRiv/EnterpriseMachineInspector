@@ -565,6 +565,14 @@ internal static class WindowsSoftwareTests
             Outcome("interrupted", "registryViewOutcome").Value is "ReadError" &&
             Outcome("software:machine", "sampledRegistrationsWithVersion") is { Value: 1, ValueStatus: "Partial" },
             "An interrupted view preserves partial observations but never claims the limit was not reached");
+        check(Outcome("software:machine", "registryViewCount").Value is 3 &&
+            Outcome("software:machine", "registryCompleteViewCount").Value is 1 &&
+            Outcome("software:machine", "registryIncompleteViewCount").Value is 1 &&
+            Outcome("software:machine", "registryDeniedBeforeEvidenceViewCount").Value is 1 &&
+            Outcome("software:machine", "registryReadErrorBeforeEvidenceViewCount").Value is 0 &&
+            Outcome("software:currentUser", "registryReadErrorBeforeEvidenceViewCount").Value is 1 &&
+            Outcome("software:currentUser", "registryCompleteViewCount").Value is 0,
+            "Machine and current-user coverage distinguish denied, interrupted, empty-complete and unreadable views.");
 
         var unopened = await new WindowsSoftwareCollector(() => true, () =>
         [
@@ -578,6 +586,9 @@ internal static class WindowsSoftwareTests
             unopened.Observations.Any(o => o is { Entity: "software:currentUser", Field: "sampledRegistrationsWithVersion", Value: null, ValueStatus: "NotCollected" }) &&
             unopened.Observations.Any(o => o is { Field: "sameDisplayLabelCrossViewCandidateGroups", Value: null, ValueStatus: "Unresolved" }),
             "An unopened view contributes neither a zero count nor a readable view to cross-view comparison");
+        check(unopened.Observations.Any(o => o is { Entity: "software:currentUser", Field: "registryNotOpenedViewCount", Value: 1 }) &&
+            unopened.Observations.Any(o => o is { Entity: "software:machine", Field: "registryCompleteViewCount", Value: 1 }),
+            "The grouped projection counts an unopened key separately from a completed empty view.");
 
         var atLimit = new string('x', 4096) + "\0";
         check(WindowsSoftwareCollector.DecodeDisplayText(0, 8194, atLimit) is string { Length: 4096 } &&
