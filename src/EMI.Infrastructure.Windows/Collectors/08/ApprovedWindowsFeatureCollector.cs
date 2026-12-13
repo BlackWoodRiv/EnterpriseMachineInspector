@@ -59,11 +59,12 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
             rows.Add(new(entity, "featureCoverage", state, Source, at.ToUniversalTime(),
                 EvidenceType: "Inferred", Classification: DataClassification.Restricted));
             bool complete = state == "CompleteSourceSample";
-            bool hasSample = counts is not null && state is ("CompleteSourceSample" or "LimitExceeded");
+            bool hasSample = counts is not null &&
+                state is ("CompleteSourceSample" or "LimitExceeded" or "InterruptedAccessDenied" or "InterruptedUnavailable" or "InterruptedUnsupported");
             string status = state switch
             {
                 "CompleteSourceSample" => "Present",
-                "LimitExceeded" => "Partial",
+                "LimitExceeded" or "InterruptedAccessDenied" or "InterruptedUnavailable" or "InterruptedUnsupported" => "Partial",
                 "AccessDenied" => "NotAccessible",
                 "Unsupported" => "NotSupported",
                 "OutsideApprovalWindow" => "NotCollected",
@@ -104,16 +105,8 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
             sample = Count(read(token), token, () => Active(clock.GetUtcNow()));
             coverage = sample.Coverage;
         }
-        catch (UnauthorizedAccessException) { sample = null; coverage = "AccessDenied"; }
-        catch (COMException ex)
-        {
-            sample = null;
-            coverage = unchecked((uint)ex.ErrorCode) is 0x80070005 or 0x80041003 ? "AccessDenied" :
-                unchecked((uint)ex.ErrorCode) == 0x80041010 ? "Unsupported" : "Unavailable";
-        }
-        catch (NotSupportedException) { sample = null; coverage = "Unsupported"; }
-        catch (Exception ex) when (ex is IOException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
-        { sample = null; coverage = "Unavailable"; }
+        catch (Exception ex) when (IsProviderFailure(ex))
+        { sample = null; coverage = ProviderFailure(ex); }
         token.ThrowIfCancellationRequested();
         var ended = clock.GetUtcNow();
         if (!Active(ended)) return ("OutsideApprovalWindow", null, ended);
@@ -121,6 +114,18 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
 
         bool Active(DateTimeOffset at) => at >= startsAt && at < expiresAt && at >= started;
     }
+
+    private static bool IsProviderFailure(Exception exception) => exception is UnauthorizedAccessException or
+        COMException or NotSupportedException or IOException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException;
+
+    private static string ProviderFailure(Exception exception) => exception switch
+    {
+        UnauthorizedAccessException => "AccessDenied",
+        COMException ex when unchecked((uint)ex.ErrorCode) is 0x80070005 or 0x80041003 => "AccessDenied",
+        COMException ex when unchecked((uint)ex.ErrorCode) == 0x80041010 => "Unsupported",
+        NotSupportedException => "Unsupported",
+        _ => "Unavailable"
+    };
 
     internal sealed record Sample(string Coverage, int Enabled = 0, int Disabled = 0,
         int Absent = 0, int Unknown = 0, int Total = 0, string?[]? KnownStates = null);
@@ -131,34 +136,43 @@ public sealed class ApprovedWindowsFeatureCollector : ICollector
     {
         int enabled = 0, disabled = 0, absent = 0, unknown = 0, total = 0;
         var known = new string?[KnownFeatures.Length];
-        using var iterator = values.GetEnumerator();
-        while (true)
+        try
         {
-            token.ThrowIfCancellationRequested();
-            if (!active()) return new("OutsideApprovalWindow");
-            if (!iterator.MoveNext()) break;
-            token.ThrowIfCancellationRequested();
-            if (total == MaximumRows) return new("LimitExceeded", enabled, disabled, absent, unknown, total, known);
-            total++;
-            object? item = iterator.Current;
-            object? rawState = item is FeatureRow row ? row.State : item;
-            uint? state = rawState switch { uint u => u, int i when i >= 0 => (uint)i, _ => null };
-            if (item is FeatureRow { Name: { } name })
+            using var iterator = values.GetEnumerator();
+            while (true)
             {
-                int slot = Array.FindIndex(KnownFeatures, entry => StringComparer.OrdinalIgnoreCase.Equals(entry.Name, name));
-                if (slot >= 0)
+                token.ThrowIfCancellationRequested();
+                if (!active()) return new("OutsideApprovalWindow");
+                if (!iterator.MoveNext()) break;
+                token.ThrowIfCancellationRequested();
+                if (total == MaximumRows) return new("LimitExceeded", enabled, disabled, absent, unknown, total, known);
+                object? item = iterator.Current;
+                total++;
+                object? rawState = item is FeatureRow row ? row.State : item;
+                uint? state = rawState switch { uint u => u, int i when i >= 0 => (uint)i, _ => null };
+                if (item is FeatureRow { Name: { } name })
                 {
-                    string value = state switch { 1 => "Enabled", 2 => "Disabled", 3 => "Absent", _ => "Unknown" };
-                    known[slot] = known[slot] is null || known[slot] == value ? value : "ConflictingRows";
+                    int slot = Array.FindIndex(KnownFeatures, entry => StringComparer.OrdinalIgnoreCase.Equals(entry.Name, name));
+                    if (slot >= 0)
+                    {
+                        string value = state switch { 1 => "Enabled", 2 => "Disabled", 3 => "Absent", _ => "Unknown" };
+                        known[slot] = known[slot] is null || known[slot] == value ? value : "ConflictingRows";
+                    }
+                }
+                switch (state)
+                {
+                    case 1: enabled++; break;
+                    case 2: disabled++; break;
+                    case 3: absent++; break;
+                    default: unknown++; break;
                 }
             }
-            switch (state)
-            {
-                case 1: enabled++; break;
-                case 2: disabled++; break;
-                case 3: absent++; break;
-                default: unknown++; break;
-            }
+        }
+        catch (Exception ex) when (IsProviderFailure(ex))
+        {
+            token.ThrowIfCancellationRequested();
+            string cause = ProviderFailure(ex);
+            return total == 0 ? new(cause) : new("Interrupted" + cause, enabled, disabled, absent, unknown, total, known);
         }
         return new("CompleteSourceSample", enabled, disabled, absent, unknown, total, known);
     }

@@ -319,6 +319,21 @@ internal static class WindowsSoftwareTests
             capped.Observations.Any(o => o is { Field: "iisWebServerRoleState", Value: "Enabled", ValueStatus: "Partial" }) &&
             capped.Observations.Any(o => o is { Field: "dotNetFramework35State", Value: null, ValueStatus: "Unresolved" }),
             "The bounded feature sample is retained without claiming an unobserved feature is absent or including the lookahead.");
+        IEnumerable<object?> InterruptedFeatures(Exception failure)
+        {
+            yield return new ApprovedWindowsFeatureCollector.FeatureRow("IIS-WebServerRole", 1);
+            throw failure;
+        }
+        var interrupted = await new ApprovedWindowsFeatureCollector(baseline, now, now.AddMinutes(2), clock,
+            _ => InterruptedFeatures(new UnauthorizedAccessException())).CollectAsync(default);
+        check(interrupted.Status == RunStatus.Partial &&
+            interrupted.Observations.Any(o => o is { Field: "featureCoverage", Value: "InterruptedAccessDenied" }) &&
+            interrupted.Observations.Any(o => o is { Field: "sampledFeatureCount", Value: 1, ValueStatus: "Partial" }) &&
+            interrupted.Observations.Any(o => o is { Field: "iisWebServerRoleState", Value: "Enabled", ValueStatus: "Partial" }) &&
+            interrupted.Observations.Any(o => o is { Field: "dotNetFramework35State", Value: null, ValueStatus: "Unresolved" }) &&
+            ApprovedWindowsFeatureCollector.Count(InterruptedFeatures(new IOException()), default, () => true)
+                is { Coverage: "InterruptedUnavailable", Total: 1 },
+            "An interrupted source retains in-scope observations without claiming a complete inventory.");
         var refused = await new ApprovedWindowsFeatureCollector(baseline, now.AddMinutes(-2), now, clock, Read).CollectAsync(default);
         check(reads == 1 && refused.Observations.Any(row => row is { Field: "featureCoverage", Value: "OutsideApprovalWindow" }),
             "Expired approval does not invoke feature provider");
