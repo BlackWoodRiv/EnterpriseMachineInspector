@@ -69,6 +69,12 @@ public sealed partial class WindowsSoftwareCollector : ICollector
                             ValueStatus: entry.Status, EvidenceType: "Configured"));
                         continue;
                     }
+                    if (entry.DisplayNameReadStatus is { } displayFailure)
+                    {
+                        unavailable++;
+                        AddField(path, "displayName", displayFailure);
+                        continue;
+                    }
                     if (string.IsNullOrWhiteSpace(entry.DisplayName))
                     {
                         unnamed++;
@@ -180,7 +186,13 @@ public sealed partial class WindowsSoftwareCollector : ICollector
         void AddField(string path, string field, object? raw)
         {
             string? text = raw as string;
-            var status = raw is null ? "Missing" : text is { Length: <= MaximumFieldLength } ? "Present" : "Unresolved";
+            var status = raw switch
+            {
+                null => "Missing",
+                DisplayTextFailure failure => failure.ToString(),
+                string { Length: <= MaximumFieldLength } => "Present",
+                _ => "Unresolved"
+            };
             observations.Add(new Observation(path, field, status == "Present" ? text : null, path,
                 DateTimeOffset.UtcNow, ValueStatus: status, EvidenceType: "Configured"));
         }
@@ -231,16 +243,56 @@ public sealed partial class WindowsSoftwareCollector : ICollector
         try
         {
             using var entry = parent.OpenSubKey(name, writable: false);
-            return entry is null ? new Registration(name, null, null, null, "Missing") : new Registration(name,
-                entry.GetValue("DisplayName", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string,
-                entry.GetValue("DisplayVersion", null, RegistryValueOptions.DoNotExpandEnvironmentNames),
-                entry.GetValue("Publisher", null, RegistryValueOptions.DoNotExpandEnvironmentNames),
-                DeclaredDate: ReadDeclaredDate(entry));
+            if (entry is null) return new Registration(name, null, null, null, "Missing");
+            var display = ReadDisplayText(entry, "DisplayName");
+            if (display is DisplayTextFailure failure)
+                return new Registration(name, null, null, null, DisplayNameReadStatus: failure);
+            if (display is not string label || string.IsNullOrWhiteSpace(label))
+                return new Registration(name, null, null, null);
+            return new Registration(name, label, ReadDisplayText(entry, "DisplayVersion"),
+                ReadDisplayText(entry, "Publisher"), DeclaredDate: ReadDeclaredDate(entry));
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException)
         {
             return new Registration(name, null, null, null, ex is IOException ? "Unresolved" : "NotAccessible");
         }
+    }
+
+    internal enum DisplayTextFailure { NotAccessible, Unresolved }
+
+    // Only the three fixed display fields use this reader. Never resize after ERROR_MORE_DATA,
+    // expand variables or read any uninstall command or installation path.
+    [SupportedOSPlatform("windows")]
+    private static unsafe object? ReadDisplayText(RegistryKey key, string name)
+    {
+        const uint stringTypes = 0x00000002 | 0x00000004;
+        const uint noExpandAndClearOnFailure = 0x10000000 | 0x20000000;
+        Span<char> buffer = stackalloc char[MaximumFieldLength + 1];
+        buffer.Clear();
+        try
+        {
+            uint bytes = (uint)(buffer.Length * sizeof(char));
+            fixed (char* output = buffer)
+            {
+                int status = RegGetValue(key.Handle, null, name, stringTypes | noExpandAndClearOnFailure, 0,
+                    output, ref bytes);
+                return DecodeDisplayText(status, bytes, buffer);
+            }
+        }
+        finally { buffer.Clear(); }
+    }
+
+    internal static object? DecodeDisplayText(int status, uint bytes, ReadOnlySpan<char> buffer)
+    {
+        if (status == 2) return null;
+        if (status == 5) return DisplayTextFailure.NotAccessible;
+        if (status != 0 || bytes < sizeof(char) || bytes % sizeof(char) != 0 ||
+            bytes / sizeof(char) > Math.Min(buffer.Length, MaximumFieldLength + 1))
+            return DisplayTextFailure.Unresolved;
+        int terminal = (int)(bytes / sizeof(char)) - 1;
+        if (buffer[terminal] != '\0' || buffer[..terminal].Contains('\0'))
+            return DisplayTextFailure.Unresolved;
+        return new string(buffer[..terminal]);
     }
 
     internal readonly record struct RegistrationDate(string? IsoDate, string Status, bool IsBlank = false);
@@ -290,5 +342,5 @@ public sealed partial class WindowsSoftwareCollector : ICollector
         RegistrationScope Scope = RegistrationScope.Unspecified);
 
     internal sealed record Registration(string Key, string? DisplayName, object? DisplayVersion, object? Publisher,
-        string Status = "Present", RegistrationDate? DeclaredDate = null);
+        string Status = "Present", RegistrationDate? DeclaredDate = null, DisplayTextFailure? DisplayNameReadStatus = null);
 }

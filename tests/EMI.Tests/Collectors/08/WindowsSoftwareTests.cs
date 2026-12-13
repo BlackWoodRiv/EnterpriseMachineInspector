@@ -478,6 +478,36 @@ internal static class WindowsSoftwareTests
             Outcome("software:machine", "sampledRegistrationsWithVersion") is { Value: 1, ValueStatus: "Partial" },
             "An interrupted view preserves partial observations but never claims the limit was not reached");
 
+        var atLimit = new string('x', 4096) + "\0";
+        check(WindowsSoftwareCollector.DecodeDisplayText(0, 8194, atLimit) is string { Length: 4096 } &&
+            WindowsSoftwareCollector.DecodeDisplayText(0, 2, "\0") is "" &&
+            WindowsSoftwareCollector.DecodeDisplayText(0, 8, "%A%\0") is "%A%",
+            "A bounded registry display read preserves exact, empty or unexpanded text");
+        check(WindowsSoftwareCollector.DecodeDisplayText(2, 0, []) is null &&
+            WindowsSoftwareCollector.DecodeDisplayText(5, 0, []) is WindowsSoftwareCollector.DisplayTextFailure.NotAccessible &&
+            WindowsSoftwareCollector.DecodeDisplayText(234, 9000, []) is WindowsSoftwareCollector.DisplayTextFailure.Unresolved &&
+            WindowsSoftwareCollector.DecodeDisplayText(0, 8196, atLimit + "\0") is WindowsSoftwareCollector.DisplayTextFailure.Unresolved &&
+            WindowsSoftwareCollector.DecodeDisplayText(0, 3, "a\0") is WindowsSoftwareCollector.DisplayTextFailure.Unresolved &&
+            WindowsSoftwareCollector.DecodeDisplayText(0, 6, "a\0b") is WindowsSoftwareCollector.DisplayTextFailure.Unresolved &&
+            WindowsSoftwareCollector.DecodeDisplayText(0, 8, "a\0b\0") is WindowsSoftwareCollector.DisplayTextFailure.Unresolved,
+            "Missing, denied and malformed registry display values are not copied as software text");
+
+        var displayFailures = await new WindowsSoftwareCollector(() => true, () =>
+        [
+            new RegistrySource("display-failures", _ =>
+            [
+                new Registration("no-label", null, null, null,
+                    DisplayNameReadStatus: WindowsSoftwareCollector.DisplayTextFailure.NotAccessible),
+                new Registration("with-label", "Fixture", WindowsSoftwareCollector.DisplayTextFailure.Unresolved,
+                    WindowsSoftwareCollector.DisplayTextFailure.NotAccessible)
+            ])
+        ]).CollectAsync(default);
+        check(displayFailures.Observations.Any(o => o is { Field: "displayName", Value: null, ValueStatus: "NotAccessible" }) &&
+            displayFailures.Observations.Any(o => o is { Field: "displayVersion", Value: null, ValueStatus: "Unresolved" }) &&
+            displayFailures.Observations.Any(o => o is { Field: "publisher", Value: null, ValueStatus: "NotAccessible" }) &&
+            displayFailures.Observations.Any(o => o is { Field: "readableSoftwareCount", Value: 1, ValueStatus: "Partial" }),
+            "Display-field read errors remain attributed without turning an unavailable name into an installation");
+
         var fieldTypes = await new WindowsSoftwareCollector(() => true, () =>
         [
             new RegistrySource("types", _ =>
