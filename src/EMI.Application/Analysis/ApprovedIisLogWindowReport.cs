@@ -65,7 +65,9 @@ public static class ApprovedIisLogWindowReport
         else
         {
             var outcome = ApplicationLogAccessCoverage.Classify(logSample.Coverage);
-            logStatus = outcome == LogReadOutcome.Readable && logSample.Coverage.Window != LogWindowEvidence.Complete
+            // A successful supported read is evidence about access, not about coverage of the approved window.
+            logStatus = logSample.Coverage is { Access: LogAccessAttempt.Readable, Format: LogFormatEvidence.Supported,
+                    Window: LogWindowEvidence.Unknown } && outcome is (LogReadOutcome.Readable or LogReadOutcome.Unobserved)
                 ? "RetentionOrCoverageGap" : outcome.ToString();
             if (logStatus is "Readable" or "EmptyWindow")
                 boundedCompleteCount = logSample.Coverage.ObservedRecords;

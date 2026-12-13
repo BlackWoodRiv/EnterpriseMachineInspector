@@ -786,6 +786,23 @@ internal static class IisTopologyCoverageTests
             Get(uncertain, "observedPartialRecordCount") is { Value: 3, ValueStatus: "Partial", Unit: "count" } &&
             Get(uncertain, "temporalCorrelation").Value is "MissingComparableEvidence",
             "A positive partial sample is useful evidence but never a complete time-window count or corroboration.");
+        foreach (int? observed in new int?[] { null, 0 })
+        {
+            var readableUnknown = Project(topology, worker, log with
+                { Coverage = log.Coverage with { Window = LogWindowEvidence.Unknown, ObservedRecords = observed } });
+            check(readableUnknown.Status == RunStatus.Partial &&
+                Get(readableUnknown, "logWindowCoverage").Value is "RetentionOrCoverageGap" &&
+                Get(readableUnknown, "temporalCorrelationBasis").Value is "NotComparable" &&
+                readableUnknown.Observations.All(item =>
+                    item.Field is not ("observedWindowRecordCount" or "observedPartialRecordCount")),
+                "A supported read with unknown coverage has a coverage gap, not an unobserved source or a verified empty window.");
+        }
+        var unattempted = Project(topology, worker, log with { Coverage = new(LogAccessAttempt.NotAttempted) });
+        var unsupported = Project(topology, worker, log with
+            { Coverage = new(LogAccessAttempt.Readable, LogFormatEvidence.Unsupported) });
+        check(Get(unattempted, "logWindowCoverage").Value is "Unobserved" &&
+            Get(unsupported, "logWindowCoverage").Value is "UnsupportedFormat",
+            "A missing read and unsupported format stay distinct from successful reads with unknown window coverage.");
         var partialZero = Project(topology, worker, log with
             { Coverage = log.Coverage with { Window = LogWindowEvidence.Partial, ObservedRecords = 0 } });
         var overLimit = Project(topology, worker, log with
