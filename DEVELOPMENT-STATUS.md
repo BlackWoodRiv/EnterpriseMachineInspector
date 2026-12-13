@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| FS-19-DISCOVERY-LIMITS-01 | Jarvis | 2026-12-13 06:00 | ProjectInspection, CLI evidence, project report and fixtures; shared CLI/report integration | Other collectors and inference rules independent |
 
 
 
