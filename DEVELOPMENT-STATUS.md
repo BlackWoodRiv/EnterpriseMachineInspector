@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| SW-08-APPX-INDEPENDENCE-01 | Jarvis | 2026-12-13 09:00 | ApprovedAppxPackageCollector and software fixtures only | No changes to Module 19, CLI, or Windows query |
 
 
 
@@ -79,7 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| SW-08-FEATURE-INDEPENDENCE-01 | Implemented (CI pending) | Use the original bounded optional-feature approval before registry collection and retain accepted feature evidence independently of registry denial. | No expansion of the Windows query or authorization. Fake-clock regression added; Python and whitespace checks passed. Criterion 08.7 native acceptance remains open. |
+| SW-08-APPX-INDEPENDENCE-01 | Implemented (CI pending) | Use the original local current-user AppX window before baseline collection; retain accepted AppX counts independently of baseline denial. Bound the reader by both the original approval and its existing timeout. | No expansion of query or source permissions. Portable fake-clock fixtures added; Python and whitespace checks passed. Criterion 08.7 native acceptance remains open. |
+| SW-08-FEATURE-INDEPENDENCE-01 | Verified (ordinary push CI) | Use the original bounded optional-feature approval before registry collection and retain accepted feature evidence independently of registry denial. | No expansion of the Windows query or authorization. Fake-clock regression added; Python and whitespace checks passed. Criterion 08.7 native acceptance remains open. |
 | RPT-16-LOG-DIRECTORY-GRID-01 | Verified (three standard CI workflows) | Present approved directory coverage and active/archive configuration corroboration separately in the Module 16 offline dashboard. Hide out-of-window comparison counts and never infer zero for missing entries. | No collector or schema changes. Added a synthetic dashboard fixture; Python and whitespace checks passed. |
 | LOG-16-DIRECTORY-COMPARISON-EXPIRY-01 | Verified (three standard CI workflows) | Retain approved aggregate directory metadata when the optional configuration comparison completes after expiry; discard all late comparison counts. A listing completed after expiry still returns no evidence. | No changes to paths, approvals, or I/O. Fake-clock regression added; Python and whitespace checks passed. Criterion 16.4 native acceptance remains open. |
 | SW-08-PORTABLE-INDEPENDENCE-01 | Verified (three standard CI workflows) | Use frozen exact portable-marker grants before registry collection and retain approved evidence if registry access is denied. Report independent source outcomes. | No new marker paths or file reads beyond the existing exact attributes-only approval. Fake-clock regression added; Python and whitespace checks passed. Criterion 08.7 native acceptance remains open. |

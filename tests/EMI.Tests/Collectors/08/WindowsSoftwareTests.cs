@@ -400,6 +400,35 @@ internal static class WindowsSoftwareTests
         var expired = await refused.CollectAsync(default);
         check(reads == 0 && expired.Observations.Any(o => o is { Field: "packageCoverage", Value: "OutsideApprovalWindow" }),
             "The expired AppX scope never starts a query");
+        var fixtureClock = new SoftwareFixtureClock(now);
+        var expires = now.AddMinutes(2);
+        var deniedBaseline = new SoftwareProbe(_ =>
+        {
+            fixtureClock.Utc = expires;
+            return new(RunStatus.AccessDenied, "Baseline denied.", [], "RegistryAccessDenied");
+        });
+        var independent = new ApprovedAppxPackageCollector(deniedBaseline, now, fixtureClock, _ =>
+        {
+            reads++;
+            return Task.FromResult(new ApprovedAppxPackageCollector.Result("Observed", 0));
+        });
+        var retained = await independent.CollectAsync(default);
+        check(retained.Status == RunStatus.Partial && retained.ErrorCode == "RegistryAccessDenied" &&
+            retained.Observations.Any(o => o is { Field: "registeredPackageCount", Value: 0, ValueStatus: "Present" }),
+            "The valid AppX sample predates baseline expiry and preserves verified zero under baseline denial.");
+        var expiredAgain = await independent.CollectAsync(default);
+        check(reads == 1 && expiredAgain.Status == RunStatus.AccessDenied &&
+            expiredAgain.Observations.Any(o => o is { Field: "packageCoverage", Value: "OutsideApprovalWindow" }),
+            "The original AppX window cannot be renewed by retrying the combined collector.");
+        fixtureClock.Utc = now;
+        var late = new ApprovedAppxPackageCollector(deniedBaseline, now, fixtureClock, _ =>
+        {
+            fixtureClock.Utc = expires;
+            return Task.FromResult(new ApprovedAppxPackageCollector.Result("Observed", 1));
+        });
+        var lateResult = await late.CollectAsync(default);
+        check(lateResult.Observations.Any(o => o is { Field: "registeredPackageCount", Value: null, ValueStatus: "NotCollected" }),
+            "AppX evidence captured at expiry is not retained.");
     }
 
     private sealed class SoftwareProbe(Func<CancellationToken, Collection> collect) : EMI.Abstractions.ICollector

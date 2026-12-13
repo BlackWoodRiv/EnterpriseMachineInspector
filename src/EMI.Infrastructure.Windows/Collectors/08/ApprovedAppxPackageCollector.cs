@@ -34,15 +34,21 @@ public sealed class ApprovedAppxPackageCollector : ICollector
     public async Task<Collection> CollectAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var inventory = await baseline.CollectAsync(cancellationToken).ConfigureAwait(false);
-        if (inventory.Status is not (RunStatus.Success or RunStatus.Partial)) return inventory;
+        // Acquire the separately approved sample before the independent software inventory.
+        // Freeze its outcome before a slower baseline can consume the rest of the window.
         var started = clock.GetUtcNow();
         var result = new Result("OutsideApprovalWindow");
         if (InScope(started))
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(TimeSpan.FromSeconds(MaximumSeconds));
-            try { result = await read(timeout.Token).ConfigureAwait(false); }
+            var remaining = TimeSpan.FromMinutes(2) - (started - startsAt);
+            var ceiling = TimeSpan.FromSeconds(MaximumSeconds);
+            timeout.CancelAfter(remaining < ceiling ? remaining : ceiling);
+            try
+            {
+                result = await read(timeout.Token).ConfigureAwait(false);
+                timeout.Token.ThrowIfCancellationRequested();
+            }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             { result = new("TimedOut"); }
             catch (Exception ex) when (ex is UnauthorizedAccessException or Win32Exception { NativeErrorCode: 5 })
@@ -53,6 +59,9 @@ public sealed class ApprovedAppxPackageCollector : ICollector
         }
         var ended = clock.GetUtcNow();
         if (ended < started || !InScope(ended)) result = new("OutsideApprovalWindow");
+        var inventory = await baseline.CollectAsync(cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (inventory.Status == RunStatus.Cancelled) return inventory;
 
         const string entity = "software.currentUserAppx";
         var rows = new List<Observation>(inventory.Observations)
@@ -91,8 +100,10 @@ public sealed class ApprovedAppxPackageCollector : ICollector
                 rows.Add(new(entity, field, count, Source, ended.ToUniversalTime(), "count",
                     EvidenceType: "Observed", Classification: DataClassification.Restricted));
         }
-        return inventory with { Status = RunStatus.Partial, Observations = rows.AsReadOnly(),
-            Coverage = inventory.Coverage + " Approved local AppX/MSIX registration counts, architecture and selected inbox families apply only to the current user." };
+        var combinedStatus = (inventory.Status is RunStatus.Success or RunStatus.Partial) || result.Coverage == "Observed"
+            ? RunStatus.Partial : inventory.Status;
+        return inventory with { Status = combinedStatus, Observations = rows.AsReadOnly(),
+            Coverage = $"Baseline: {inventory.Status}. {inventory.Coverage} Approved local AppX/MSIX registration counts, architecture and selected inbox families apply only to the current user." };
 
         bool InScope(DateTimeOffset at) => at >= startsAt && at - startsAt < TimeSpan.FromMinutes(2);
     }
