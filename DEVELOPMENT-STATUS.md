@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| PROC-10-UNATTRIBUTED-BYTES-01 | Jarvis | 2026-12-13 22:30 | Process traffic projection, collector and synthetic fixture only; no CLI/schema, capture or endpoint changes | Modules 08, 09, 11, 14, 16 independent |
 
 
 
