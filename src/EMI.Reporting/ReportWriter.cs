@@ -161,6 +161,54 @@ public static partial class ReportWriter
     private const string DashboardScript = """
         (() => {
           "use strict";
+          const get = id => document.getElementById(id);
+          const input = get("external19");
+          if (!input) return;
+          const status = get("status19"), preview = get("preview19"), save = get("save19");
+          let generation = 0;
+          function clearPreview() {
+            generation++;
+            input.value = "";
+            status.textContent = preview.textContent = "";
+            preview.hidden = save.hidden = true;
+            if (save.hasAttribute("href")) URL.revokeObjectURL(save.href);
+            save.removeAttribute("href");
+          }
+          get("clear19").addEventListener("click", clearPreview);
+          input.addEventListener("change", async () => {
+            const file = input.files[0];
+            clearPreview();
+            const current = generation;
+            if (!file) return;
+            if (file.size > 16 * 1024 * 1024) {
+              status.textContent = "File exceeds 16 MiB. Select a smaller summary.";
+              return;
+            }
+            status.textContent = "Reading summary…";
+            try {
+              const {scanInfo, summary} = JSON.parse(await file.text());
+              if (current !== generation) return;
+              const {cancelled, elapsedSeconds} = scanInfo;
+              const {total} = summary;
+              const levels = ["Critical", "High", "Medium", "Low", "Info"];
+              const counts = levels.map(key => summary.bySeverity[key]);
+              if (typeof cancelled !== "boolean" || !Number.isFinite(elapsedSeconds) || elapsedSeconds < 0 ||
+                  ![total, ...counts].every(n => Number.isSafeInteger(n) && n >= 0) ||
+                  counts.reduce((a,b) => a+b, 0) !== total) throw new Error();
+              const bySeverity = Object.fromEntries(levels.map((key,i) => [key, counts[i]]));
+              const data = JSON.stringify({scanInfo: {cancelled, elapsedSeconds}, summary: {total, bySeverity}}, null, 2);
+              save.href = URL.createObjectURL(new Blob([data], {type: "application/json"}));
+              preview.textContent = data;
+              preview.hidden = save.hidden = false;
+              status.textContent = (cancelled ? "Cancelled scan (partial)" : "External scan") +
+                " · " + total + " findings · " + elapsedSeconds + " s";
+            } catch {
+              if (current === generation) status.textContent = "Invalid JSON or inconsistent scan summary.";
+            }
+          });
+        })();
+        (() => {
+          "use strict";
           const panel = document.getElementById("module-filters");
           if (!panel) return;
           const query = document.getElementById("module-query");
@@ -586,6 +634,15 @@ public static partial class ReportWriter
             <h2 id="data-drive-heading" tabindex="-1" aria-describedby="data-drive-scope">
             """).Append(ReportIcon("folder")).Append("""
             Files &amp; folders</h2>
+            <details>
+              <summary>Compare an external scan summary (JSON)</summary>
+              <p>Local preview only. Counts are separate from EMI results. Reloading clears the preview. Maximum size 16 MiB.</p>
+              <label>Scan report <input id="external19" type="file" accept=".json,application/json"></label>
+              <button type="button" id="clear19">Clear preview</button>
+              <p role="status" id="status19"></p>
+              <pre id="preview19" hidden></pre>
+              <a id="save19" download="module-19-summary.json" hidden>Save summary JSON</a>
+            </details>
             <p class="eyeline" id="data-drive-scope">Inventory counts cover only selected non-Windows roots. Only approved inputs are assessed. Project reviews include local paths but no raw content. Unrecorded counts do not mean zero.</p>
             """);
         if (review is not null) AppendReview(page, review);
