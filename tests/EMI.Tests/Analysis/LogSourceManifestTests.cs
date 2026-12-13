@@ -483,6 +483,18 @@ internal static class LogSourceManifestTests
         check(Read(LogConfigurationFormat.Json, """{"Serilog":{"WriteTo":true}}""").Coverage == "InvalidEvidence" &&
             Read(LogConfigurationFormat.Json, """{"NLog":[]}""").Coverage == "InvalidEvidence",
             "Malformed recognized sections cannot report evaluated coverage");
+        check(Read(LogConfigurationFormat.Json,
+            """{"Serilog":{"WriteTo":["Console","File",{"Name":"Async","Args":{"configure":["File"]}}],"AuditTo":{"audit":"File"}}}""")
+            is { Coverage: "Evaluated", SerilogFileSinks: 2, SerilogAuditFileSinks: 1,
+                ExactPathMatches: 0, UnresolvedPathDeclarations: 3 },
+            "File shorthand is a declaration with no literal path, including in an Async wrapper or AuditTo.");
+        check(Read(LogConfigurationFormat.Json, """{"Serilog":{"WriteTo":[{"Name":"Console"},12]}}""")
+                is { Coverage: "InvalidEvidence" } &&
+            Read(LogConfigurationFormat.Json, """{"Serilog":{"AuditTo":{"bad":{"Args":{}}}}}""")
+                is { Coverage: "InvalidEvidence" } &&
+            Read(LogConfigurationFormat.Json, """{"Serilog":{"WriteTo":["Async"]}}""")
+                is { Coverage: "InvalidEvidence" },
+            "Malformed sink entries or Async shorthand without configuration cannot imply a valid empty result.");
         var audit = Read(LogConfigurationFormat.Json,
             """{"Serilog":{"WriteTo":[{"Name":"File","Args":{"path":"synthetic.log"}}],"AuditTo":{"InternalAudit":{"Name":"File","Args":{"path":"D:/EMI-Synthetic/synthetic.log","rollingInterval":"Day"}},"ConsoleSink":"Console"}}}""");
         check(audit is { Coverage: "Evaluated", SerilogFileSinks: 1, SerilogExactMatches: 0,

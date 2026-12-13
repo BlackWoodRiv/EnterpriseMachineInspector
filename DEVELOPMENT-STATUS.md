@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| LOG-16-SERIALOG-SINK-EVIDENCE-01 | Jarvis | 2026-12-13 23:00 | Inert Serilog JSON parser and synthetic tests; no live source or shared CLI changes | Other modules independent |
 
 
 
@@ -79,6 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| LOG-16-SERIALOG-SINK-EVIDENCE-01 | Delivered (2026-12-13 23:00 UTC, Jarvis) | Inert supplied Serilog short-form File declares a sink but has no resolvable path; malformed WriteTo and AuditTo entries cannot masquerade as zero. Synthetic tests added; local status generator 6/6 and diff check passed. | Standard CI pending; criterion 16.4 remains open for representative source acquisition and acceptance. |
 | PROC-10-UNATTRIBUTED-BYTES-01 | Delivered (2026-12-13 22:30 UTC, Jarvis) | Criterion 10.7: add anonymous in-window unattributed byte subtotal, separate from selected-process and rejected events. Incomplete missing bytes stay unknown. Synthetic mixed/empty coverage assertions added. Status generator 6/6 and diff check passed; .NET and Windows not run locally, no live capture or endpoint validation. | Standard CI pending; 10.7 remains open. |
 | PROC-10-TRAFFIC-STDIN-01 | Implemented (CI pending) | Accept bounded anonymous supplied process traffic for module 10 in the existing offline stdin command. | CLI fixture checks valid partial results and rejects identity fields, end-boundary events, inconsistent duration and bad drop counts. Python 6/6, fixture syntax and diff checks passed; CLI/.NET pending in standard CI. No native capture, endpoint join or closure of 10.7. |
 | PROC-10-APPROVED-TRAFFIC-COLLECTOR-01 | Implemented (standard CI passed) | Present one approved normalized process instance traffic window through the collector contract, rejecting scope, timebase and capture mismatches; no keys or addresses in output. | Synthetic tests distinguish observed subtotals from unknowns and reject expired evidence. Python 6/6 and diff checks passed; .NET pending in standard CI. No native capture, CLI registration, endpoint join or closure of 10.7. |

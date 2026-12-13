@@ -97,8 +97,8 @@ public static class ApprovedLogConfigurationEvidence
                                     : sinks.EnumerateObject().Select(property => property.Value);
                                 foreach (var sink in entries)
                                 {
-                                    if (sink.ValueKind != JsonValueKind.Object) continue;
-                                    string? name = Text(sink, "Name");
+                                    string? name = SerilogSinkName(sink);
+                                    if (string.IsNullOrWhiteSpace(name)) return Empty("InvalidEvidence");
                                     if (name == "File")
                                     {
                                         if (!ReadSerilogFileSink(sink, audit)) return Empty("LimitExceeded");
@@ -107,16 +107,15 @@ public static class ApprovedLogConfigurationEvidence
                                     {
                                         // Only the documented literal configure array is inspected, one level deep.
                                         // https://github.com/serilog/serilog-sinks-async#xml-appsettings-and-json-configuration
-                                        if (!TryGetKey(sink, "Args", out var args) || args.ValueKind != JsonValueKind.Object ||
+                                        if (sink.ValueKind != JsonValueKind.Object ||
+                                            !TryGetKey(sink, "Args", out var args) || args.ValueKind != JsonValueKind.Object ||
                                             !TryGetKey(args, "configure", out var configured) || configured.ValueKind != JsonValueKind.Array)
                                             return Empty("InvalidEvidence");
                                         foreach (var child in configured.EnumerateArray())
                                         {
-                                            if (child.ValueKind == JsonValueKind.String) continue;
-                                            if (child.ValueKind != JsonValueKind.Object ||
-                                                string.IsNullOrWhiteSpace(Text(child, "Name")))
-                                                return Empty("InvalidEvidence");
-                                            if (Text(child, "Name") == "File" && !ReadSerilogFileSink(child, false))
+                                            string? childName = SerilogSinkName(child);
+                                            if (string.IsNullOrWhiteSpace(childName)) return Empty("InvalidEvidence");
+                                            if (childName == "File" && !ReadSerilogFileSink(child, false))
                                                 return Empty("LimitExceeded");
                                         }
                                     }
@@ -300,7 +299,8 @@ public static class ApprovedLogConfigurationEvidence
         {
             if (audit) serilogAudit++; else serilog++;
             if (serilog + serilogAudit > MaximumDeclarations) return false;
-            if (!TryGetKey(sink, "Args", out var args) || args.ValueKind != JsonValueKind.Object)
+            if (sink.ValueKind != JsonValueKind.Object ||
+                !TryGetKey(sink, "Args", out var args) || args.ValueKind != JsonValueKind.Object)
             {
                 unresolved++;
                 return true;
@@ -378,6 +378,15 @@ public static class ApprovedLogConfigurationEvidence
     private static bool IsRollingInterval(string? value) => value is "Year" or "Month" or "Day" or "Hour" or "Minute" or "Sunday" or "Monday" or "Tuesday" or "Wednesday" or "Thursday" or "Friday" or "Saturday";
 
     private static LogConfigurationEvidence Empty(string coverage) => new(coverage, 0, 0, 0, 0, 0, 0);
+
+    // Serilog settings accept both scalar names and objects with Name; neither proves runtime activation.
+    // https://github.com/serilog/serilog-settings-configuration#writeto-enrich-auditto-destructure-sections
+    private static string? SerilogSinkName(JsonElement sink) => sink.ValueKind switch
+    {
+        JsonValueKind.String => sink.GetString(),
+        JsonValueKind.Object => Text(sink, "Name"),
+        _ => null
+    };
 
     private static string? Text(JsonElement obj, string name) =>
         TryGetKey(obj, name, out var item) && item.ValueKind == JsonValueKind.String ? item.GetString() : null;
