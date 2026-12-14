@@ -949,7 +949,7 @@ def main():
     traffic = {"capturedAt": captured,
                "startedAt": (datetime.fromisoformat(captured) - timedelta(seconds=2)).isoformat(),
                "durationTicks": 20_000_000, "captureComplete": False, "droppedEvents": 1,
-               "events": [{"association": "SelectedInstance", "offsetTicks": 0, "direction": "Send", "bytes": 50},
+               "events": [{"association": "SelectedInstance", "offsetTicks": 0, "direction": "Send", "bytes": 50, "protocol": "Tcp"},
                           {"association": "Unattributed", "offsetTicks": 1, "direction": "Receive", "bytes": 900}]}
     traffic_result = imported("10", traffic)
     assert traffic_result.returncode == 0, traffic_result.stderr
@@ -958,8 +958,12 @@ def main():
     assert traffic_rows["observedSentBytes"]["value"] == 50 and traffic_rows["observedSentBytes"]["valueStatus"] == "Partial"
     assert traffic_rows["unattributedTrafficEventCount"]["value"] == 1
     assert traffic_rows["observedReceivedBytes"].get("value") is None
+    assert traffic_rows["trafficProtocolCoverage"]["value"] == "Incomplete"
+    assert traffic_rows["observedTcpSentBytes"]["value"] == 50 and traffic_rows["observedTcpSentBytes"]["valueStatus"] == "Partial"
+    assert traffic_rows["observedUdpSentBytes"].get("value") is None
     for invalid_traffic in (
         {**traffic, "events": [{**traffic["events"][0], "address": "PRIVATE_CANARY"}]},
+        {**traffic, "events": [{**traffic["events"][0], "protocol": "PRIVATE_CANARY"}]},
         {**traffic, "events": [{**traffic["events"][0], "offsetTicks": 20_000_000}]},
         {**traffic, "durationTicks": 1}, {**traffic, "droppedEvents": -1},
     ):

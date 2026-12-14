@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| PROC-10-OFFLINE-PROTOCOL-SUBTOTALS-01 | Jarvis | 2026-12-14 02:00 | Supplied traffic projection and collector, stdin importer, fixture, smoke and README only; shared CLI grammar unchanged, no native endpoint work | Other modules independent; avoid editing supplied inventory importer concurrently |
 
 
 
@@ -79,6 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| PROC-10-OFFLINE-PROTOCOL-SUBTOTALS-01 | Delivered (2026-12-14 02:00 UTC, Jarvis) | Approved offline module 10 snapshots accept optional TCP/UDP/unknown tags and project direction-specific observed byte subtotals. Unknown protocol stays in the overall total and incomplete buckets are not fabricated as zero. Added synthetic and CLI fixtures; status generator 6/6, Python syntax and diff check passed. | Standard CI pending; criterion 10.7 remains open for endpoint corroboration and approved native acquisition. |
 | LOG-16-NLOG-ASYNC-DEFAULT-01 | Delivered (2026-12-14 01:30 UTC, Jarvis) | Parse the NLog JSON target-group async flag separately from named targets; retain literal file/archive evidence and count each async file declaration once. Invalid flags fail closed, no path opens or runtime claims. Synthetic regressions added; status generator 6/6 and diff check passed. | Standard CI pending; criterion 16.4 and representative source acceptance remain open. |
 | DB-14-SUPPLIED-CAPTURE-PROVENANCE-01 | Delivered (2026-12-14 01:00 UTC, Jarvis) | Database inventory observations retain their own source capture time, not report generation time. Time-window rejection differs from scope mismatch; file modification after its source capture is rejected independently of other channels. Synthetic regressions added; status generator 6/6 and diff check passed. | Standard CI pending; criterion 14.5 and disposable engine catalog acceptance remain open. |
 | SVC-09-PARTIAL-ORIGIN-SOURCE-01 | Delivered (2026-12-14 00:30 UTC, Jarvis) | An origin feed with observed and unsupported slots is partial, not complete. Absent source is distinct from an individual service not collected. Independent accepted provenance remains visible. Synthetic regressions added; status generator 6/6 and diff check passed. | Standard CI pending; criterion 09.9 and native access-scope acceptance remain open. |

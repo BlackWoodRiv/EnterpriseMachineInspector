@@ -56,6 +56,19 @@ internal static class ProcessSamplingWindowTests
         check(ProcessTrafficWindow.Project(10, 20, [a], [new(a, 11, ProcessTrafficDirection.Receive, 5)], true, 0)
             is { Coverage: ProcessTrafficCoverage.Complete, ObservedSentBytes: 0, ObservedReceivedBytes: 5 },
             "Known receive evidence stays distinct from a verified zero send total.");
+        var protocolSample = new NormalizedProcessTraffic[]
+        {
+            new(a, 10, ProcessTrafficDirection.Send, 12, ProcessTrafficProtocol.Tcp),
+            new(a, 11, ProcessTrafficDirection.Receive, 15, ProcessTrafficProtocol.Udp)
+        };
+        check(ProcessTrafficWindow.Project(10, 20, [a], protocolSample, true, 0) is
+            { ProtocolCoverageComplete: true, TcpSentBytes: 12, TcpReceivedBytes: 0, UdpSentBytes: 0, UdpReceivedBytes: 15 },
+            "A complete classified sample permits a zero for an unobserved protocol/direction.");
+        check(ProcessTrafficWindow.Project(10, 20, [a],
+            [..protocolSample, new(a, 12, ProcessTrafficDirection.Receive, 4)], true, 0) is
+            { Coverage: ProcessTrafficCoverage.Complete, ProtocolCoverageComplete: false, MatchedEventsWithoutProtocol: 1,
+                TcpSentBytes: 12, TcpReceivedBytes: null, UdpSentBytes: null, UdpReceivedBytes: 15, ObservedReceivedBytes: 19 },
+            "Unclassified traffic stays in the overall total but cannot make a missing protocol subtotal zero.");
         check(ProcessTrafficWindow.Project(10, 20, [a, a], [], true, 0) is
             { Coverage: ProcessTrafficCoverage.Invalid, MatchedEvents: null } &&
             ProcessTrafficWindow.Project(10, 20, [a], Enumerable.Repeat(

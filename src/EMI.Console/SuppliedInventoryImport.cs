@@ -241,7 +241,11 @@ internal static class SuppliedInventoryImport
         foreach (var item in supplied.EnumerateArray())
         {
             token.ThrowIfCancellationRequested();
-            RequireShape(item, ["association", "offsetTicks", "direction", "bytes"]);
+            bool hasProtocol = item.ValueKind == JsonValueKind.Object && item.TryGetProperty("protocol", out _);
+            RequireShape(item, hasProtocol
+                ? ["association", "offsetTicks", "direction", "bytes", "protocol"]
+                : ["association", "offsetTicks", "direction", "bytes"]);
+            var protocol = hasProtocol ? ReadEnum<ProcessTrafficProtocol>(item, "protocol") : ProcessTrafficProtocol.Unknown;
             Guid? instance = ReadEnum<ProcessAssociation>(item, "association") == ProcessAssociation.SelectedInstance
                 ? process : null;
             var offset = item.GetProperty("offsetTicks");
@@ -249,7 +253,7 @@ internal static class SuppliedInventoryImport
             if (offset.ValueKind != JsonValueKind.Number || !offset.TryGetInt64(out long at) || at < 0 || at >= ticks ||
                 bytes.ValueKind != JsonValueKind.Number || !bytes.TryGetUInt32(out uint amount))
                 throw new FormatException("Invalid supplied traffic event.");
-            events.Add(new(instance, at, ReadEnum<ProcessTrafficDirection>(item, "direction"), amount));
+            events.Add(new(instance, at, ReadEnum<ProcessTrafficDirection>(item, "direction"), amount, protocol));
         }
         var approval = new ApprovedProcessTrafficScope(scope, snapshot, timebase, process, start, now.AddMinutes(2));
         var window = new SuppliedProcessTrafficWindow(scope, snapshot, timebase, start, captured, 0, ticks,
