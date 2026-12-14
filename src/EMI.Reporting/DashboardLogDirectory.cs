@@ -114,9 +114,14 @@ public static partial class ReportWriter
             Row("Archive declarations matched", Count(comparison, "observedArchiveLiteralMatchCount", 128));
             Row("Active file declarations not observed", Count(comparison, "unobservedDirectFileSinkDeclarationCount", 128));
             Row("Archive declarations not observed", Count(comparison, "unobservedDirectArchiveDeclarationCount", 128));
+            Row("Serilog regular file declarations", Count(comparison, "declaredSerilogFileSinkCount", 128));
             Row("Serilog regular file exact matches", Count(comparison, "observedSerilogFileSinkLiteralMatchCount", 128));
+            Row("Serilog audit file declarations", Count(comparison, "declaredSerilogAuditFileSinkCount", 128));
             Row("Serilog audit file exact matches", Count(comparison, "observedSerilogAuditLiteralMatchCount", 128));
+            Row("NLog file declarations", Count(comparison, "declaredNLogFileTargetCount", 128));
+            Row("NLog async file declarations (subset)", Count(comparison, "declaredNLogAsyncFileTargetCount", 128));
             Row("NLog active file exact matches", Count(comparison, "observedNLogFileTargetLiteralMatchCount", 128));
+            Row("log4net appender declarations", Count(comparison, "declaredLog4NetFileAppenderCount", 128));
             Row("log4net appender exact matches", Count(comparison, "observedLog4netAppenderLiteralMatchCount", 128));
             Row("Active file relative name hints", Count(comparison, "fileSinkRelativeNameHintCount", 128));
             Row("Archive relative name hints", Count(comparison, "archiveRelativeNameHintCount", 128));

@@ -112,6 +112,8 @@ internal static class ReportDashboardTests
                 Log(logComparison, "observedFileSinkLiteralMatchCount", 3),
                 Log(logComparison, "observedSerilogFileSinkLiteralMatchCount", 1),
                 Log(logComparison, "observedSerilogAuditLiteralMatchCount", 0),
+                Log(logComparison, "declaredNLogFileTargetCount", 7),
+                Log(logComparison, "declaredNLogAsyncFileTargetCount", 3),
                 Log(logComparison, "observedNLogFileTargetLiteralMatchCount", 2),
                 Log(logComparison, "fileSinkRelativeNameHintCount", 4)
             };
@@ -154,6 +156,10 @@ internal static class ReportDashboardTests
                 logHtml.Contains("Active file relative name hints</th><td>4</td>") &&
                 logHtml.Contains("Archive relative name hints</th><td>Not recorded</td>") &&
                 !expiredLogHtml.Contains("Active file declarations matched</th>") &&
+                logHtml.Contains("NLog file declarations</th><td>7</td>") &&
+                logHtml.Contains("NLog async file declarations (subset)</th><td>3</td>") &&
+                logHtml.Contains("Serilog regular file declarations</th><td>Not recorded</td>") &&
+                !expiredLogHtml.Contains("NLog file declarations</th>") &&
                 !expiredLogHtml.Contains("NLog active file exact matches</th>") &&
                 !expiredLogHtml.Contains("Active file relative name hints</th>"),
                 "Dashboard separates directory observations and approved comparison; missing counts never imply zero.");

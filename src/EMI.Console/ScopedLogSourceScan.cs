@@ -86,6 +86,11 @@ internal static class ScopedLogSourceScan
         Add("directoryConfigurationCoverage", coverage);
         if (evidence.Coverage == "Evaluated")
         {
+            Add("declaredSerilogFileSinkCount", evidence.SerilogFileSinks);
+            Add("declaredSerilogAuditFileSinkCount", evidence.SerilogAuditFileSinks);
+            Add("declaredNLogFileTargetCount", evidence.NLogFileTargets);
+            Add("declaredNLogAsyncFileTargetCount", evidence.NLogAsyncFileTargets);
+            Add("declaredLog4NetFileAppenderCount", evidence.Log4NetFileAppenders);
             Add("observedFileSinkLiteralMatchCount", evidence.ExactPathMatches);
             Add("observedSerilogFileSinkLiteralMatchCount", evidence.SerilogExactMatches);
             Add("observedSerilogAuditLiteralMatchCount", evidence.SerilogAuditExactMatches);

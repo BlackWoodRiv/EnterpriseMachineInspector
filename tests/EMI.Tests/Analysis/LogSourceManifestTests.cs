@@ -287,7 +287,7 @@ internal static class LogSourceManifestTests
         {
             comparisons++;
             using var input = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("""
-                <nlog><targets>
+                <nlog><targets async="true">
                   <target type="File" fileName="D:/EMI-Synthetic/synthetic.log" archiveFileName="D:/EMI-Synthetic/synthetic.log.1.gz"/>
                   <target type="File" fileName="D:/EMI-Synthetic/skip.log"/>
                   <target type="File" fileName="D:/EMI-Synthetic/child.log"/>
@@ -306,6 +306,9 @@ internal static class LogSourceManifestTests
         var compared = await joined.CollectAsync(default);
         check(compared.Status == RunStatus.Partial && comparisons == 1 && calls == 2 &&
             compared.Observations.Any(r => r is { Field: "directoryConfigurationCoverage", Value: "ComparedWithinPartialDirectory" }) &&
+            compared.Observations.Any(r => r is { Field: "declaredNLogFileTargetCount", Value: 7 }) &&
+            compared.Observations.Any(r => r is { Field: "declaredNLogAsyncFileTargetCount", Value: 7 }) &&
+            compared.Observations.Any(r => r is { Field: "declaredSerilogFileSinkCount", Value: 0 }) &&
             compared.Observations.Any(r => r is { Field: "observedFileSinkLiteralMatchCount", Value: 1 }) &&
             compared.Observations.Any(r => r is { Field: "observedArchiveLiteralMatchCount", Value: 1 }) &&
             compared.Observations.Any(r => r is { Field: "fileSinkRelativeNameHintCount", Value: 1 }) &&
