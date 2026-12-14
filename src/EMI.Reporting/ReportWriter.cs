@@ -911,6 +911,8 @@ public static partial class ReportWriter
                 AppendSoftwareScopeGrid(page, run.Result.Observations, i + 1);
             if (run.Collector.Id == "09")
                 AppendServiceScopeGrid(page, run.Result.Observations, i + 1);
+            if (run.Collector.Id == "10")
+                AppendProcessTrafficGrid(page, run.Result.Observations, i + 1);
             if (run.Collector.Id == "16")
                 AppendLogDirectoryGrid(page, run.Result.Observations, i + 1);
             if (run.Result.Observations.Count == 0)

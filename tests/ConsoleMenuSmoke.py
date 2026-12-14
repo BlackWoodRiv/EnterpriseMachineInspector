@@ -981,6 +981,14 @@ def main():
     assert html.returncode == 0 and "<!doctype html>" in html.stdout.lower(), html.stderr
     assert "observedTcpSentBytes" in html.stdout and "Classification: Restricted" in html.stdout
     assert "supplied-process-traffic" in html.stdout and "No live trace or endpoint was queried." in html.stdout
+    assert "Selected process traffic by direction" in html.stdout
+    assert "<th scope=\"row\">Observed bytes</th><td>50 bytes (partial observation)</td><td>Not recorded</td>" in html.stdout
+    assert "Not available for a partial sample" in html.stdout
+    full_html = subprocess.run(traffic_html_command,
+        input=json.dumps({**traffic, "captureComplete": True, "droppedEvents": 0, "events": [traffic["events"][0]]}),
+        capture_output=True, text=True, timeout=10)
+    assert full_html.returncode == 0, full_html.stderr
+    assert "<th scope=\"row\">Average rate</th><td>25 bytes/second</td><td>0 bytes/second</td>" in full_html.stdout
     rejected_html = subprocess.run(traffic_html_command,
         input=json.dumps({**traffic, "unknown": "PRIVATE_CANARY"}), capture_output=True, text=True, timeout=10)
     assert rejected_html.returncode == 2 and not rejected_html.stdout and "PRIVATE_CANARY" not in rejected_html.stderr
