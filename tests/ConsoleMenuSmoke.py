@@ -968,6 +968,18 @@ def main():
     complete_rates = {r["field"]: r for r in json.loads(complete_traffic.stdout)["observations"]}
     assert complete_rates["averageSentBytesPerSecond"]["value"] == 25
     assert complete_rates["averageReceivedBytesPerSecond"]["value"] == 0
+    assert complete_rates["averageTcpSentBytesPerSecond"]["value"] == 25
+    assert complete_rates["averageUdpReceivedBytesPerSecond"]["value"] == 0
+    assert traffic_rows["averageTcpSentBytesPerSecond"].get("value") is None
+    mixed_traffic = dict(traffic, captureComplete=True, droppedEvents=0,
+        events=[traffic["events"][0],
+                {"association": "SelectedInstance", "offsetTicks": 1, "direction": "Receive", "bytes": 12}])
+    mixed = imported("10", mixed_traffic)
+    assert mixed.returncode == 0, mixed.stderr
+    mixed_rates = {r["field"]: r for r in json.loads(mixed.stdout)["observations"]}
+    assert mixed_rates["averageReceivedBytesPerSecond"]["value"] == 6
+    assert mixed_rates["averageTcpSentBytesPerSecond"].get("value") is None
+    assert mixed_rates["averageUdpReceivedBytesPerSecond"].get("value") is None
     for invalid_traffic in (
         {**traffic, "events": [{**traffic["events"][0], "address": "PRIVATE_CANARY"}]},
         {**traffic, "events": [{**traffic["events"][0], "protocol": "PRIVATE_CANARY"}]},
@@ -989,6 +1001,11 @@ def main():
         capture_output=True, text=True, timeout=10)
     assert full_html.returncode == 0, full_html.stderr
     assert "<th scope=\"row\">Average rate</th><td>25 bytes/second</td><td>0 bytes/second</td>" in full_html.stdout
+    assert "<th scope=\"row\">TCP average rate</th><td>25 bytes/second</td><td>0 bytes/second</td>" in full_html.stdout
+    mixed_html = subprocess.run(traffic_html_command, input=json.dumps(mixed_traffic),
+        capture_output=True, text=True, timeout=10)
+    assert mixed_html.returncode == 0, mixed_html.stderr
+    assert "Not available without complete protocol classification" in mixed_html.stdout
     unknown_html = subprocess.run(traffic_html_command,
         input=json.dumps({**traffic, "captureComplete": True, "droppedEvents": None, "events": [traffic["events"][0]]}),
         capture_output=True, text=True, timeout=10)

@@ -82,6 +82,10 @@ public sealed class ScopedProcessTrafficCollector(ApprovedProcessTrafficScope? a
         AddProtocolBytes("observedTcpReceivedBytes", evidence.TcpReceivedBytes);
         AddProtocolBytes("observedUdpSentBytes", evidence.UdpSentBytes);
         AddProtocolBytes("observedUdpReceivedBytes", evidence.UdpReceivedBytes);
+        AddAverageRate("averageTcpSentBytesPerSecond", evidence.TcpSentBytes, evidence.ProtocolCoverageComplete);
+        AddAverageRate("averageTcpReceivedBytesPerSecond", evidence.TcpReceivedBytes, evidence.ProtocolCoverageComplete);
+        AddAverageRate("averageUdpSentBytesPerSecond", evidence.UdpSentBytes, evidence.ProtocolCoverageComplete);
+        AddAverageRate("averageUdpReceivedBytesPerSecond", evidence.UdpReceivedBytes, evidence.ProtocolCoverageComplete);
         return new(complete ? RunStatus.Success : RunStatus.Partial, Summary, rows.AsReadOnly());
 
         Collection Missing(string reason)
@@ -89,9 +93,9 @@ public sealed class ScopedProcessTrafficCollector(ApprovedProcessTrafficScope? a
             Add("trafficCoverage", reason);
             return new(RunStatus.Partial, Summary, rows.AsReadOnly());
         }
-        void AddAverageRate(string field, long? bytes)
+        void AddAverageRate(string field, long? bytes, bool coverageComplete = true)
         {
-            decimal? rate = complete && bytes is { } measured
+            decimal? rate = complete && coverageComplete && bytes is { } measured
                 ? decimal.Round(measured / durationSeconds, 3, MidpointRounding.ToEven)
                 : null;
             Add(field, rate, "bytes/second", rate.HasValue ? "Present" : "Unresolved");

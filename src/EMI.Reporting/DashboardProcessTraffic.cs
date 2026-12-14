@@ -69,6 +69,15 @@ public static partial class ReportWriter
             page.Append("<tr><th scope=\"row\">Average rate</th><td>").Append(WebUtility.HtmlEncode(reason))
                 .Append("</td><td>").Append(WebUtility.HtmlEncode(reason)).Append("</td></tr>");
         }
+        if (completeProtocols)
+        {
+            Directions("TCP average rate", "averageTcpSentBytesPerSecond", "averageTcpReceivedBytesPerSecond", "bytes/second", true);
+            Directions("UDP average rate", "averageUdpSentBytesPerSecond", "averageUdpReceivedBytesPerSecond", "bytes/second", true);
+        }
+        else if (complete)
+        {
+            page.Append("<tr><th scope=\"row\">Protocol average rates</th><td colspan=\"2\">Not available without complete protocol classification</td></tr>");
+        }
         CloseGrid(page);
 
         Observation? Find(string field) =>
