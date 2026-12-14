@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| DB-14-SUPPLIED-CAPTURE-PROVENANCE-01 | Jarvis | 2026-12-14 01:00 | Supplied database window validation and portable fixture only; no live catalog, connection or file changes | Modules 08, 09, 10, 11 and 16 independent |
 
 
 
