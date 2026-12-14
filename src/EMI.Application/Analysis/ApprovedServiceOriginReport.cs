@@ -135,7 +135,7 @@ public static class ApprovedServiceOriginReport
                 source.Missing ? "NotSupplied" :
                 source.ScopeRejected != 0 || source.WindowRejected != 0 ? "Partial" :
                 states.Count == 1 && states.Single() is "NotSupported" or "NotAccessible" or "NotCollected" ? states.Single() :
-                states.All(state => state is "Present" or "NotSupported") ? "Complete" : "Partial";
+                states.SetEquals(["Present"]) ? "Complete" : "Partial";
             Add(name + "SourceCoverage", status);
             if (source.LimitExceeded)
                 Add(name + "SourceLimit", "OutsideSourceBudget");
@@ -161,6 +161,8 @@ public static class ApprovedServiceOriginReport
             return ("OutsideSourceBudget", default);
         if (source.InvalidCardinality)
             return ("InvalidSourceCardinality", default);
+        if (source.Missing)
+            return ("NotSupplied", default);
         if (!source.Rows.TryGetValue(service, out var candidates))
             return (source.OutsideWindow.Contains(service) ? "OutsideCaptureWindow" : "NotCollected", default);
         if (candidates.Count != 1)

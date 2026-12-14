@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| SVC-09-PARTIAL-ORIGIN-SOURCE-01 | Jarvis | 2026-12-14 00:30 | Supplied service origin report and synthetic tests; no SCM source or UI changes | Modules 08, 10, 11, 14 and 16 independent |
 
 
 
@@ -79,6 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| SVC-09-PARTIAL-ORIGIN-SOURCE-01 | Delivered (2026-12-14 00:30 UTC, Jarvis) | An origin feed with observed and unsupported slots is partial, not complete. Absent source is distinct from an individual service not collected. Independent accepted provenance remains visible. Synthetic regressions added; status generator 6/6 and diff check passed. | Standard CI pending; criterion 09.9 and native access-scope acceptance remain open. |
 | IIS-11-READABLE-UNKNOWN-WINDOW-01 | Delivered (2026-12-14 00:00 UTC, Jarvis) | A supported, readable but unverified IIS log window stays a coverage gap even with a zero or missing count. Unattempted and unsupported reads remain separate; no inferred empty window or worker correlation. Added synthetic regression; local status generator 6/6 and diff check passed. | Standard CI pending; criterion 11.7 and authorized native acquisition remain open. |
 | SW-08-FEATURE-IDENTITY-COVERAGE-01 | Delivered (2026-12-13 23:30 UTC, Jarvis) | Count unidentified optional-feature rows without publishing names or expanding the source. A complete row enumeration does not imply a selected feature is absent when a name could not be read. Independent observed states and totals remain. Added synthetic regression; local status generator 6/6 and diff check passed. | Standard CI pending; criterion 08.7 and native standard/admin acceptance remain open. |
 | LOG-16-SERIALOG-SINK-EVIDENCE-01 | Delivered (2026-12-13 23:00 UTC, Jarvis) | Inert supplied Serilog short-form File declares a sink but has no resolvable path; malformed WriteTo and AuditTo entries cannot masquerade as zero. Synthetic tests added; local status generator 6/6 and diff check passed. | Standard CI pending; criterion 16.4 remains open for representative source acquisition and acceptance. |

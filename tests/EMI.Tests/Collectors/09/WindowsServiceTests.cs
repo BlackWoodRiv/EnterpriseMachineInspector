@@ -495,10 +495,22 @@ internal static class WindowsServiceTests
         var withoutCatalog = Project(null, [publisher with { Coverage = ServiceOriginCoverage.Unsupported, Value = null }]);
         var withoutPublisher = Project([catalog with { Coverage = ServiceOriginCoverage.AccessDenied, Value = null }], []);
         check(Value(withoutCatalog, "catalogSourceCoverage") is "NotSupplied" &&
+            Value(withoutCatalog, "catalogCoverage") is "NotSupplied" &&
             Value(withoutCatalog, "publisherSourceCoverage") is "NotSupported" &&
             Value(withoutPublisher, "catalogSourceCoverage") is "NotAccessible" &&
             Value(withoutPublisher, "publisherSourceCoverage") is "NotCollected",
             "Missing feed, unsupported source, access denied and an empty supplied feed are distinct.");
+
+        Guid second = Guid.NewGuid();
+        var mixedSupport = ApprovedServiceOriginReport.Project(scope, snapshot, now, now, [service, second],
+            [catalog, catalog with { Service = second, Coverage = ServiceOriginCoverage.Unsupported, Value = null }],
+            [publisher, publisher with { Service = second }]);
+        check(mixedSupport.Status == RunStatus.Partial &&
+            Value(mixedSupport, "catalogSourceCoverage") is "Partial" &&
+            Value(mixedSupport, "publisherSourceCoverage") is "Complete" &&
+            mixedSupport.Observations.Any(o => o is { Field: "catalogCoverage", Value: "NotSupported" }) &&
+            mixedSupport.Observations.Any(o => o is { Field: "declaredOriginAssessment", Value: "BothReportWindowsOrigin" }),
+            "An unsupported slot prevents complete source coverage while preserving evidence for supported slots.");
 
         var partial = Project([catalog, catalog with { Snapshot = foreign, Value = false },
             catalog with { CapturedAt = now.AddHours(-2), Value = false }],
