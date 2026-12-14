@@ -23,17 +23,18 @@ public static partial class ReportWriter
         };
         var state = Token(coverage.Value);
         bool complete = state == "Complete";
-        bool usable = complete || state == "Partial";
+        bool usable = state is "Complete" or "Partial" or "Unknown";
         bool completeProtocols = complete &&
             Find("trafficProtocolCoverage") is { ValueStatus: "Present" } protocol &&
             Token(protocol.Value) == "Complete";
-        page.Append("<p class=\"eyeline\">Supplied offline sample only. Observed bytes from a partial sample are not whole-window totals. Rates are averages, not live throughput.</p>");
+        page.Append("<p class=\"eyeline\">Supplied offline sample only. Observed bytes are not whole-window totals unless sample coverage is complete. Rates are averages, not live throughput.</p>");
         OpenGrid(page, FormattableString.Invariant($"process-traffic-summary-{moduleOrdinal}"), "Offline process traffic summary",
             ["Evidence", "Result"]);
         Row("Sample coverage", state switch
         {
             "Complete" => "Complete supplied sample",
             "Partial" => "Partial supplied sample",
+            "Unknown" => "Unknown coverage: event loss was not reported",
             "NotSupplied" => "No sample supplied",
             "ScopeMismatch" => "Sample did not match the approved scope",
             "OutsideCaptureWindow" => "Sample was outside the approved time window",
@@ -46,6 +47,9 @@ public static partial class ReportWriter
         {
             Row("Sample duration", Metric("sampleDuration", "seconds", false));
             Row("Dropped events", Metric("droppedEventCount", "count", false));
+            Row("Matched events", Metric("matchedTrafficEventCount", "count", false));
+            Row("Unattributed events", Metric("unattributedTrafficEventCount", "count", false));
+            Row("Rejected events", Metric("rejectedTrafficEventCount", "count", false));
             Row("Unattributed bytes", Metric("observedUnattributedBytes", "bytes", true, complete));
             Row("Protocol subtotals", completeProtocols ? "Complete" : "Incomplete");
         }
@@ -60,7 +64,11 @@ public static partial class ReportWriter
         if (complete)
             Directions("Average rate", "averageSentBytesPerSecond", "averageReceivedBytesPerSecond", "bytes/second", true);
         else
-            page.Append("<tr><th scope=\"row\">Average rate</th><td>Not available for a partial sample</td><td>Not available for a partial sample</td></tr>");
+        {
+            string reason = state == "Unknown" ? "Not available without confirmed coverage" : "Not available for a partial sample";
+            page.Append("<tr><th scope=\"row\">Average rate</th><td>").Append(WebUtility.HtmlEncode(reason))
+                .Append("</td><td>").Append(WebUtility.HtmlEncode(reason)).Append("</td></tr>");
+        }
         CloseGrid(page);
 
         Observation? Find(string field) =>

@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| RPT-10-UNKNOWN-LOSS-EVIDENCE-01 | Jarvis | 2026-12-14 | DashboardProcessTraffic and ConsoleMenuSmoke; preserve supplied partial evidence | All collectors and other reports |
 
 
 
@@ -79,8 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| RPT-10-UNKNOWN-LOSS-EVIDENCE-01 | In progress | Keep byte observations visible when sample loss is unknown | Offline HTML presentation only |
-| LOG-16-NLOG-XML-ASYNC-DEFAULT-01 | Delivered; CI pending | Supplied NLog XML target-group async flags classify file declarations once, preserving separate explicit wrapper and non-file behavior | Six Python ledger tests and diff check passed; portable C# fixtures pending standard CI; no live discovery, external source opens or closure of 16.4 |
+| RPT-10-UNKNOWN-LOSS-EVIDENCE-01 | Delivered; CI pending | Offline HTML preserves observed directional bytes and event-quality counts when event loss is unknown; no average or fabricated zero | Six local Python ledger tests, smoke syntax and diff check passed; standard CI pending; no live trace or closure of 10.7 |
+| LOG-16-NLOG-XML-ASYNC-DEFAULT-01 | Delivered; three standard workflows green | Supplied NLog XML target-group async flags classify file declarations once, preserving separate explicit wrapper and non-file behavior | Exact standard workflows 49212777217, 49212777220, 49212777233 passed; no live discovery or closure of 16.4 |
 | RPT-10-TRAFFIC-GRID-BUILD-01 | Delivered; three standard workflows green | Replace inaccessible local HTML formatter with the standard encoder used by adjacent report grids; continue encoding all rendered text | Three prior workflows failed with CS0103 in the same file. Three exact standard workflows passed: 49209252195, 49209252253, 49209252446 |
 | RPT-10-TRAFFIC-GRID-01 | Delivered; original build failed, correction pending CI | Offline Module 10 HTML now separates sample completeness, event loss, attribution and directional total/TCP/UDP bytes; rates withheld for partial samples | Six local Python ledger tests, smoke syntax and diff check passed; compiled smoke pending standard CI; live ETW and 10.7 remain open |
 | PROC-10-OFFLINE-DIRECTIONAL-RATES-01 | Delivered (2026-12-14 03:00 UTC, Jarvis) | Complete supplied monotonic traffic windows report separate average transmit and receive bytes per second. Partial and unknown windows preserve byte evidence but expose no average or false zero. Synthetic and CLI regressions added; status generator 6/6, Python syntax and diff check passed. | Standard CI pending; criterion 10.7 remains open for endpoint and approved native acquisition. |
