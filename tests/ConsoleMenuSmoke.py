@@ -961,6 +961,13 @@ def main():
     assert traffic_rows["trafficProtocolCoverage"]["value"] == "Incomplete"
     assert traffic_rows["observedTcpSentBytes"]["value"] == 50 and traffic_rows["observedTcpSentBytes"]["valueStatus"] == "Partial"
     assert traffic_rows["observedUdpSentBytes"].get("value") is None
+    assert traffic_rows["averageSentBytesPerSecond"].get("value") is None
+    complete_traffic = imported("10", {**traffic, "captureComplete": True, "droppedEvents": 0,
+                                      "events": [traffic["events"][0]]})
+    assert complete_traffic.returncode == 0, complete_traffic.stderr
+    complete_rates = {r["field"]: r for r in json.loads(complete_traffic.stdout)["observations"]}
+    assert complete_rates["averageSentBytesPerSecond"]["value"] == 25
+    assert complete_rates["averageReceivedBytesPerSecond"]["value"] == 0
     for invalid_traffic in (
         {**traffic, "events": [{**traffic["events"][0], "address": "PRIVATE_CANARY"}]},
         {**traffic, "events": [{**traffic["events"][0], "protocol": "PRIVATE_CANARY"}]},

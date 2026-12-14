@@ -17,7 +17,7 @@ public sealed class ScopedProcessTrafficCollector(ApprovedProcessTrafficScope? a
     TimeProvider clock) : ICollector
 {
     private const string Entity = "process.approvedTraffic";
-    private const string Summary = "Explicitly supplied process traffic aggregates only. Partial byte counts are observations, not whole-window totals. Unattributed bytes are separate from the selected process totals. Protocol subtotals are incomplete when event protocol is missing. No live trace or endpoint was queried.";
+    private const string Summary = "Explicitly supplied process traffic aggregates only. Partial byte counts are observations, not whole-window totals. Rates are averages for complete supplied windows only, not current throughput. Unattributed bytes are separate from the selected process totals. Protocol subtotals are incomplete when event protocol is missing. No live trace or endpoint was queried.";
     private readonly Func<ApprovedProcessTrafficScope, CancellationToken, ValueTask<SuppliedProcessTrafficWindow?>> read =
         provider ?? throw new ArgumentNullException(nameof(provider));
     private readonly TimeProvider time = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -65,7 +65,8 @@ public sealed class ScopedProcessTrafficCollector(ApprovedProcessTrafficScope? a
         at = supplied.EndedAt;
         bool complete = evidence.Coverage == ProcessTrafficCoverage.Complete;
         Add("trafficCoverage", evidence.Coverage.ToString());
-        Add("sampleDuration", (decimal)elapsed / TimeSpan.TicksPerSecond, "seconds");
+        decimal durationSeconds = (decimal)elapsed / TimeSpan.TicksPerSecond;
+        Add("sampleDuration", durationSeconds, "seconds");
         Add("droppedEventCount", evidence.DroppedEvents, "count", evidence.DroppedEvents.HasValue ? "Present" : "Unresolved");
         Add("matchedTrafficEventCount", evidence.MatchedEvents, "count");
         Add("unattributedTrafficEventCount", evidence.UnattributedEvents, "count");
@@ -73,6 +74,8 @@ public sealed class ScopedProcessTrafficCollector(ApprovedProcessTrafficScope? a
         AddBytes("observedSentBytes", evidence.ObservedSentBytes);
         AddBytes("observedReceivedBytes", evidence.ObservedReceivedBytes);
         AddBytes("observedUnattributedBytes", evidence.ObservedUnattributedBytes);
+        AddAverageRate("averageSentBytesPerSecond", evidence.ObservedSentBytes);
+        AddAverageRate("averageReceivedBytesPerSecond", evidence.ObservedReceivedBytes);
         Add("trafficProtocolCoverage", evidence.ProtocolCoverageComplete ? "Complete" : "Incomplete");
         Add("matchedEventsWithoutProtocol", evidence.MatchedEventsWithoutProtocol, "count");
         AddProtocolBytes("observedTcpSentBytes", evidence.TcpSentBytes);
@@ -85,6 +88,13 @@ public sealed class ScopedProcessTrafficCollector(ApprovedProcessTrafficScope? a
         {
             Add("trafficCoverage", reason);
             return new(RunStatus.Partial, Summary, rows.AsReadOnly());
+        }
+        void AddAverageRate(string field, long? bytes)
+        {
+            decimal? rate = complete && bytes is { } measured
+                ? decimal.Round(measured / durationSeconds, 3, MidpointRounding.ToEven)
+                : null;
+            Add(field, rate, "bytes/second", rate.HasValue ? "Present" : "Unresolved");
         }
         void AddProtocolBytes(string field, long? value) =>
             Add(field, value, "bytes", value is null ? "Unresolved" : evidence.ProtocolCoverageComplete ? "Present" : "Partial");

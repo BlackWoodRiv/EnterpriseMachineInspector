@@ -100,6 +100,15 @@ internal static class ProcessSamplingWindowTests
         check(emptyPartial.Observations.Any(o => o is
                 { Field: "observedUnattributedBytes", Value: null, ValueStatus: "Unresolved" }),
             "An incomplete sample with no unattributed events must not invent a zero byte total.");
+        var completeSample = await Collect(sample with { CaptureComplete = true, DroppedEvents = 0,
+            Events = [new(instance, 0, ProcessTrafficDirection.Send, 31)] });
+        check(completeSample.Status == EMI.Domain.RunStatus.Success &&
+            completeSample.Observations.Any(o => o is { Field: "averageSentBytesPerSecond", Value: 15.5m,
+                ValueStatus: "Present", Unit: "bytes/second" }) &&
+            completeSample.Observations.Any(o => o is { Field: "averageReceivedBytesPerSecond", Value: 0m,
+                ValueStatus: "Present" }) &&
+            rows.Observations.Any(o => o is { Field: "averageSentBytesPerSecond", Value: null, ValueStatus: "Unresolved" }),
+            "Only complete samples produce directional average rates, separate from partial byte subtotals.");
         string serialized = System.Text.Json.JsonSerializer.Serialize(rows);
         check(new[] { instance, foreign, approval.Scope, approval.Snapshot, approval.Timebase }.All(id =>
             !serialized.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)),
