@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| RPT-10-UNKNOWN-LOSS-EVIDENCE-01 | Jarvis | 2026-12-14 | DashboardProcessTraffic and ConsoleMenuSmoke; preserve supplied partial evidence | All collectors and other reports |
 
 
 
@@ -78,6 +79,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| RPT-10-UNKNOWN-LOSS-EVIDENCE-01 | In progress | Keep byte observations visible when sample loss is unknown | Offline HTML presentation only |
 | LOG-16-NLOG-XML-ASYNC-DEFAULT-01 | Delivered; CI pending | Supplied NLog XML target-group async flags classify file declarations once, preserving separate explicit wrapper and non-file behavior | Six Python ledger tests and diff check passed; portable C# fixtures pending standard CI; no live discovery, external source opens or closure of 16.4 |
 | RPT-10-TRAFFIC-GRID-BUILD-01 | Delivered; three standard workflows green | Replace inaccessible local HTML formatter with the standard encoder used by adjacent report grids; continue encoding all rendered text | Three prior workflows failed with CS0103 in the same file. Three exact standard workflows passed: 49209252195, 49209252253, 49209252446 |
 | RPT-10-TRAFFIC-GRID-01 | Delivered; original build failed, correction pending CI | Offline Module 10 HTML now separates sample completeness, event loss, attribution and directional total/TCP/UDP bytes; rates withheld for partial samples | Six local Python ledger tests, smoke syntax and diff check passed; compiled smoke pending standard CI; live ETW and 10.7 remain open |
