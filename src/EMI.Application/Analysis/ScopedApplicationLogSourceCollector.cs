@@ -44,19 +44,25 @@ public sealed class ScopedApplicationLogSourceCollector : ICollector
 
         var rows = new List<Observation>();
         int configured = 0, framework = 0, rolled = 0, denied = 0, unsupported = 0,
-            unobserved = 0, unavailable = 0, rejected = 0, expired = 0, attempted = 0;
+            unobserved = 0, unavailable = 0, rejected = 0, attempted = 0;
+        int expiredBeforeProbe = 0, expiredDuringProbe = 0, clockRejected = 0;
         bool clockInvalid = false;
         foreach (var approval in allowed)
         {
             token.ThrowIfCancellationRequested();
             var before = clock.GetUtcNow();
             clockInvalid |= before < last;
-            if (clockInvalid || before >= approval.ExpiresAt)
+            if (clockInvalid)
             {
-                expired++;
+                clockRejected++;
                 continue;
             }
             last = before;
+            if (before >= approval.ExpiresAt)
+            {
+                expiredBeforeProbe++;
+                continue;
+            }
             attempted++;
             LogSourceDeclaration? declaration;
             try
@@ -79,12 +85,17 @@ public sealed class ScopedApplicationLogSourceCollector : ICollector
             token.ThrowIfCancellationRequested();
             var completed = clock.GetUtcNow();
             clockInvalid |= completed < last;
-            if (clockInvalid || completed >= approval.ExpiresAt)
+            if (clockInvalid)
             {
-                expired++;
+                clockRejected++;
                 continue;
             }
             last = completed;
+            if (completed >= approval.ExpiresAt)
+            {
+                expiredDuringProbe++;
+                continue;
+            }
             // The provider received the original grant; only the evidence window is tightened.
             // A capture from an earlier attempt cannot corroborate this metadata probe.
             var attemptWindow = approval with { GrantedAt = before };
@@ -109,7 +120,10 @@ public sealed class ScopedApplicationLogSourceCollector : ICollector
         Add("unobservedSourceCount", unobserved);
         Add("metadataUnavailableSourceCount", unavailable);
         Add("rejectedDeclarationCount", rejected);
-        Add("expiredSourceCount", expired);
+        Add("expiredSourceCount", expiredBeforeProbe + expiredDuringProbe);
+        Add("expiredBeforeProbeSourceCount", expiredBeforeProbe);
+        Add("expiredDuringProbeSourceCount", expiredDuringProbe);
+        Add("clockRejectedSourceCount", clockRejected);
         var complete = configured + framework + rolled == allowed.Count;
         rows.Add(new("logs.approvedSources", "sourceCoverage", complete ? "AllApprovedSourcesDeclared" : "Partial",
             "Scoped supplied log-source metadata", last.ToUniversalTime(), EvidenceType: "Inferred",

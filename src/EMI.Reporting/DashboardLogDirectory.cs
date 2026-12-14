@@ -62,7 +62,10 @@ public static partial class ReportWriter
                     ("Access denied", "deniedSourceCount"),
                     ("Not observed", "unobservedSourceCount"),
                     ("Unsupported", "unsupportedSourceCount"),
-                    ("Approval expired", "expiredSourceCount"),
+                    ("Approval expired (total)", "expiredSourceCount"),
+                    ("Approval expired before probe", "expiredBeforeProbeSourceCount"),
+                    ("Approval expired during probe", "expiredDuringProbeSourceCount"),
+                    ("Clock moved backwards: evidence withheld", "clockRejectedSourceCount"),
                     ("Rejected declarations", "rejectedDeclarationCount")
                 })
                 Row(label, Count(sources, field, 256));

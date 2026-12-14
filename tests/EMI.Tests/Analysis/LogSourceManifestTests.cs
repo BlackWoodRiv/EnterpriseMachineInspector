@@ -112,8 +112,24 @@ internal static class LogSourceManifestTests
             return Read(approval, token);
         }, clock).CollectAsync(default);
         check(expiry.Status == RunStatus.Partial && calls == before + 1 &&
-            expiry.Observations.Any(r => r is { Field: "expiredSourceCount", Value: 3 }),
+            expiry.Observations.Any(r => r is { Field: "expiredSourceCount", Value: 3 }) &&
+            expiry.Observations.Any(r => r is { Field: "expiredDuringProbeSourceCount", Value: 1 }) &&
+            expiry.Observations.Any(r => r is { Field: "expiredBeforeProbeSourceCount", Value: 2 }) &&
+            expiry.Observations.Any(r => r is { Field: "clockRejectedSourceCount", Value: 0 }),
             "Expiry after a provider call discards the result and prevents further calls");
+        clock.Utc = now;
+        int rollbackCalls = 0;
+        var rollback = await new ScopedApplicationLogSourceCollector(scope, sources, (approval, _) =>
+        {
+            if (++rollbackCalls == 2) clock.Utc = now.AddTicks(-1);
+            return ValueTask.FromResult<LogSourceDeclaration?>(rows.Single(item => item.Source == approval.Source));
+        }, clock).CollectAsync(default);
+        check(rollback.Status == RunStatus.Partial && rollbackCalls == 2 &&
+            rollback.Observations.Any(r => r is { Field: "clockRejectedSourceCount", Value: 2 }) &&
+            rollback.Observations.Any(r => r is { Field: "expiredSourceCount", Value: 0 }) &&
+            rollback.Observations.Any(r => r is { Field: "configuredSourceCount", Value: 1 }) &&
+            rollback.Observations.Any(r => r is { Field: "frameworkSourceCount", Value: 0 }),
+            "The rollback rejects the in-flight and remaining probes without labeling them expired or discarding earlier evidence.");
         var json = JsonSerializer.Serialize(result);
         check(sources.All(a => !json.Contains(a.Source.ToString(), StringComparison.OrdinalIgnoreCase)),
             "Standard observations contain no opaque source identities");

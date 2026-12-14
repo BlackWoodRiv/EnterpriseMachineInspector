@@ -129,6 +129,7 @@ internal static class ReportDashboardTests
                         [.. logRows, Log(logComparison, "directoryConfigurationCoverage", coverage),
                             ExactLog("sourceCoverage", "Partial"), ExactLog("approvedSourceCount", 3),
                             ExactLog("metadataUnavailableSourceCount", 1), ExactLog("unobservedSourceCount", 0),
+                            ExactLog("expiredSourceCount", 0), ExactLog("clockRejectedSourceCount", 2),
                             ExactLog("deniedSourceCount", 2), ExactLog("deniedSourceCount", 1)]));
                     ReportWriter.Write(report with { Runs = [run] }, target);
                     return File.ReadAllText(Path.Combine(target.FullName, "index.html"));
@@ -140,6 +141,8 @@ internal static class ReportDashboardTests
             check(logHtml.Contains("Approved exact log sources") &&
                 logHtml.Contains("Overall source coverage</th><td>Partial</td>") &&
                 logHtml.Contains("Metadata unavailable</th><td>1</td>") &&
+                logHtml.Contains("Approval expired (total)</th><td>0</td>") &&
+                logHtml.Contains("Clock moved backwards: evidence withheld</th><td>2</td>") &&
                 logHtml.Contains("Not observed</th><td>0</td>") &&
                 logHtml.Contains("Access denied</th><td>Not recorded</td>") &&
                 logHtml.Contains("Approved log directory evidence") &&
