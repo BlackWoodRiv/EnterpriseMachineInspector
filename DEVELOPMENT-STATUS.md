@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| RPT-10-SUPPLIED-TRAFFIC-HTML-01 | Jarvis | 2026-12-14 02:30 | Console supplied module 10 dispatch, report writer standalone rendering, README and CLI smoke; shared CLI/report writer reserved; no collectors, bundles or native inputs | Other modules independent; avoid shared writer/dispatch edits concurrently |
 
 
 
@@ -79,6 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| RPT-10-SUPPLIED-TRAFFIC-HTML-01 | Delivered (2026-12-14 02:30 UTC, Jarvis) | Optional module 10 stdin importer format renders the existing offline HTML dashboard to stdout with source restrictions and no machine identity, file writes, or integrity manifest. Default JSON unchanged; CLI smoke asserts rendering and rejection. Status generator 6/6, Python syntax and diff check passed. | Standard CI pending; criterion 10.7 remains open for endpoint and native collection. |
 | PROC-10-OFFLINE-PROTOCOL-SUBTOTALS-01 | Delivered (2026-12-14 02:00 UTC, Jarvis) | Approved offline module 10 snapshots accept optional TCP/UDP/unknown tags and project direction-specific observed byte subtotals. Unknown protocol stays in the overall total and incomplete buckets are not fabricated as zero. Added synthetic and CLI fixtures; status generator 6/6, Python syntax and diff check passed. | Standard CI pending; criterion 10.7 remains open for endpoint corroboration and approved native acquisition. |
 | LOG-16-NLOG-ASYNC-DEFAULT-01 | Delivered (2026-12-14 01:30 UTC, Jarvis) | Parse the NLog JSON target-group async flag separately from named targets; retain literal file/archive evidence and count each async file declaration once. Invalid flags fail closed, no path opens or runtime claims. Synthetic regressions added; status generator 6/6 and diff check passed. | Standard CI pending; criterion 16.4 and representative source acceptance remain open. |
 | DB-14-SUPPLIED-CAPTURE-PROVENANCE-01 | Delivered (2026-12-14 01:00 UTC, Jarvis) | Database inventory observations retain their own source capture time, not report generation time. Time-window rejection differs from scope mismatch; file modification after its source capture is rejected independently of other channels. Synthetic regressions added; status generator 6/6 and diff check passed. | Standard CI pending; criterion 14.5 and disposable engine catalog acceptance remain open. |

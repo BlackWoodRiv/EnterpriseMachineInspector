@@ -16,13 +16,20 @@ public static partial class ReportWriter
         Converters = { new JsonStringEnumConverter() }
     };
 
-    // The caller supplies a new, empty, access-controlled directory.
-    public static void Write(ScanReport report, DirectoryInfo directory, ProjectReview? review = null)
-    {
-        string classification = review is not null || report.Runs.Any(run => run.Result.Observations.Any(
+    /// <summary>Renders an offline HTML copy without creating a bundle or integrity manifest.</summary>
+    public static string RenderStandaloneHtml(ScanReport report) =>
+        RenderHtml(report, ClassifyReport(report, false), null);
+
+    private static string ClassifyReport(ScanReport report, bool hasReview) =>
+        hasReview || report.Runs.Any(run => run.Result.Observations.Any(
             observation => observation.Classification == DataClassification.Restricted))
             ? DataClassification.Restricted
             : DataClassification.Internal;
+
+    // The caller supplies a new, empty, access-controlled directory.
+    public static void Write(ScanReport report, DirectoryInfo directory, ProjectReview? review = null)
+    {
+        string classification = ClassifyReport(report, review is not null);
         var artifacts = new Dictionary<string, byte[]>
         {
             ["summary.json"] = JsonSerializer.SerializeToUtf8Bytes(report, Json),

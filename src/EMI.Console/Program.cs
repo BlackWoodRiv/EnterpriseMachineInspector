@@ -61,6 +61,7 @@ static async Task<int> RunCommandAsync(string[] args, bool interactive)
       emi scan --profile full --data-root LOCAL_DRIVE_OR_DIRECTORY [--data-root LOCAL_DIRECTORY ...] --confirm-data-metadata [--data-config-stdin json|xml|text] [--output EXISTING_LOCAL_DIRECTORY]
       emi scan --profile full --data-config-folder LOCAL_PROJECT_FOLDER --data-config-file EXACT_FILE --confirm-data-config-files
       emi inspect-supplied-inventory --module 06|08|09|10|14|29
+      emi inspect-supplied-inventory --module 10 --format html
       emi inspect-msix-manifest
       emi inspect-config --format json|xml|text [--output EXISTING_LOCAL_DIRECTORY]
       emi inspect-config --list-rules
@@ -1254,14 +1255,28 @@ static async Task<int> ExportSbomAsync(string[] args)
 
 static async Task<int> InspectSuppliedInventoryAsync(string[] args)
 {
-    if (args is not ["inspect-supplied-inventory", "--module", ("06" or "08" or "09" or "10" or "14" or "29")] || !Console.IsInputRedirected)
+    bool html = args is ["inspect-supplied-inventory", "--module", "10", "--format", "html"];
+    if (!Console.IsInputRedirected || (!html &&
+        args is not ["inspect-supplied-inventory", "--module", ("06" or "08" or "09" or "10" or "14" or "29")]))
         return InvalidArguments();
     using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
     try
     {
+        var started = DateTimeOffset.UtcNow;
         using var input = Console.OpenStandardInput();
         var result = await SuppliedInventoryImport.ReadAsync(args[2], input, TimeProvider.System, deadline.Token);
-        Console.WriteLine(JsonSerializer.Serialize(result, ReportWriter.Json));
+        if (!html)
+            Console.WriteLine(JsonSerializer.Serialize(result, ReportWriter.Json));
+        else
+        {
+            var ended = DateTimeOffset.UtcNow;
+            if (ended < started) ended = started;
+            var run = new CollectorRun(Guid.NewGuid(), new("10", "Processes and performance"), started, ended,
+                (ended - started).TotalMilliseconds, result);
+            var report = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "supplied-input", "supplied-process-traffic",
+                started, ended, result.Status, [run]);
+            Console.Write(ReportWriter.RenderStandaloneHtml(report));
+        }
         return 0;
     }
     catch (Exception ex) when (ex is FormatException or JsonException or InvalidOperationException or ArgumentException or

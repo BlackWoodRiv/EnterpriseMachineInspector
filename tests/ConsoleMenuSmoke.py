@@ -969,6 +969,14 @@ def main():
     ):
         rejected = imported("10", invalid_traffic)
         assert rejected.returncode == 2 and not rejected.stdout and "PRIVATE_CANARY" not in rejected.stderr
+    traffic_html_command = [*command, "inspect-supplied-inventory", "--module", "10", "--format", "html"]
+    html = subprocess.run(traffic_html_command, input=json.dumps(traffic), capture_output=True, text=True, timeout=10)
+    assert html.returncode == 0 and "<!doctype html>" in html.stdout.lower(), html.stderr
+    assert "observedTcpSentBytes" in html.stdout and "Classification: Restricted" in html.stdout
+    assert "supplied-process-traffic" in html.stdout and "No live trace or endpoint was queried." in html.stdout
+    rejected_html = subprocess.run(traffic_html_command,
+        input=json.dumps({**traffic, "unknown": "PRIVATE_CANARY"}), capture_output=True, text=True, timeout=10)
+    assert rejected_html.returncode == 2 and not rejected_html.stdout and "PRIVATE_CANARY" not in rejected_html.stderr
     database = {"capturedAt": captured, "instances": {"status": "Supplied", "count": 1},
                 "databases": {"status": "Supplied", "count": 0},
                 "schemas": {"status": "AccessDenied", "count": None}, "objects": None,
