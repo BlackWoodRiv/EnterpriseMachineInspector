@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| RPT-11-APPROVED-CORRELATION-GRID-01 | Jarvis | 2026-12-14 09:30 UTC | ReportWriter module dispatch, IIS HTML partial and report fixture; overlaps dashboard dispatch | Supplied evidence only; no IIS activation or log reads |
 
 
 
@@ -78,6 +79,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| RPT-11-APPROVED-CORRELATION-GRID-01 | In progress | Present IIS topology, worker and log aggregate coverage side by side, distinguishing supplied-only and independently corroborated evidence | Synthetic dashboard fixture |
 | LOG-16-NLOG-XML-BUFFERING-01 | Delivered; CI pending | Compare inert NLog XML file and archive declarations through up to two inline AsyncWrapper or BufferingWrapper layers, without resolving names or treating buffering alone as async | Synthetic manifest cases; native 16.4 remains open |
 | RPT-08-PER-VIEW-PROVENANCE-01 | Delivered; three standard workflows green | HTML reports fixed 32-bit, 64-bit and current-user uninstall view provenance individually, distinguishing zero, partial observations and unopened sources without new reads | Synthetic dashboard fixture added; 08.7 Windows access matrix remains open |
 | PROC-10-OFFLINE-PROTOCOL-RATES-01 | Delivered; four standard workflows green | Show independently averaged TCP and UDP send/receive rates in supplied JSON and HTML for complete fully classified observations only; overall averages do not require protocol classification | Six local Python ledger tests, smoke syntax and diff check passed; standard CI pending; no live trace or closure of 10.7 |
