@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| LOG-16-NLOG-ASYNC-DEFAULT-01 | Jarvis | 2026-12-14 01:30 | Inert NLog JSON parser and synthetic tests; no live source or shared CLI changes | Other modules independent |
 
 
 
