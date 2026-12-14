@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| PROC-10-OFFLINE-PROTOCOL-SUBTOTALS-01 | Jarvis | 2026-12-14 02:00 | Supplied traffic projection and collector, stdin importer, fixture, smoke and README only; shared CLI grammar unchanged, no native endpoint work | Other modules independent; avoid editing supplied inventory importer concurrently |
 
 
 
