@@ -15,14 +15,14 @@ internal static class ScopedDatabaseInventoryReport
         var rows = new List<Observation>();
         bool complete = true;
         Add(ScopedDatabaseChannels.Declarations, "database.declarations", supplied?.Declarations,
-            item => item.OpaqueReference != Guid.Empty && item.Kind is
+            (item, _) => item.OpaqueReference != Guid.Empty && item.Kind is
                 ScopedDatabaseDeclarationKind.EngineDeclaration or ScopedDatabaseDeclarationKind.ConfiguredAssociation,
-            (entity, distinct) =>
+            (entity, distinct, captured) =>
             {
                 Field(entity, "engineDeclarations",
-                    distinct.Count(item => item.Kind == ScopedDatabaseDeclarationKind.EngineDeclaration));
+                    distinct.Count(item => item.Kind == ScopedDatabaseDeclarationKind.EngineDeclaration), captured);
                 Field(entity, "configuredAssociations",
-                    distinct.Count(item => item.Kind == ScopedDatabaseDeclarationKind.ConfiguredAssociation));
+                    distinct.Count(item => item.Kind == ScopedDatabaseDeclarationKind.ConfiguredAssociation), captured);
             });
         AddOpaque(ScopedDatabaseChannels.ObservedInstances, "database.instances", supplied?.ObservedInstances,
             "independentlyObservedInstances");
@@ -33,30 +33,30 @@ internal static class ScopedDatabaseInventoryReport
         AddOpaque(ScopedDatabaseChannels.ObjectCatalog, "database.catalog.objects", supplied?.Objects,
             "suppliedCatalogEntries");
         Add(ScopedDatabaseChannels.FileMetadata, "database.fileMetadata", supplied?.FileMetadata,
-            item => item.OpaqueReference != Guid.Empty &&
+            (item, captured) => item.OpaqueReference != Guid.Empty &&
                 item.Role is ScopedDatabaseFileRole.Data or ScopedDatabaseFileRole.TransactionLog or ScopedDatabaseFileRole.Other &&
                 (item.SizeBytes is null or (>= 0 and <= MaximumSingleFileBytes)) &&
-                (item.LastModifiedAt is not { } modified || modified != default && modified <= acceptedAt),
-            (entity, files) =>
+                (item.LastModifiedAt is not { } modified || modified != default && modified <= captured),
+            (entity, files, captured) =>
             {
-                Field(entity, "observedFiles", files.Count);
-                Field(entity, "dataFileCount", files.Count(file => file.Role == ScopedDatabaseFileRole.Data));
-                Field(entity, "transactionLogFileCount", files.Count(file => file.Role == ScopedDatabaseFileRole.TransactionLog));
-                Field(entity, "otherFileCount", files.Count(file => file.Role == ScopedDatabaseFileRole.Other));
+                Field(entity, "observedFiles", files.Count, captured);
+                Field(entity, "dataFileCount", files.Count(file => file.Role == ScopedDatabaseFileRole.Data), captured);
+                Field(entity, "transactionLogFileCount", files.Count(file => file.Role == ScopedDatabaseFileRole.TransactionLog), captured);
+                Field(entity, "otherFileCount", files.Count(file => file.Role == ScopedDatabaseFileRole.Other), captured);
                 int sizes = files.Count(file => file.SizeBytes.HasValue);
-                Field(entity, "filesWithObservedSize", sizes);
-                if (sizes > 0) Field(entity, "sumOfObservedSizeBytes", files.Sum(file => file.SizeBytes ?? 0));
-                Field(entity, "filesWithObservedModificationTime", files.Count(file => file.LastModifiedAt.HasValue));
+                Field(entity, "filesWithObservedSize", sizes, captured);
+                if (sizes > 0) Field(entity, "sumOfObservedSizeBytes", files.Sum(file => file.SizeBytes ?? 0), captured);
+                Field(entity, "filesWithObservedModificationTime", files.Count(file => file.LastModifiedAt.HasValue), captured);
             },
             files => files.Select(file => file.OpaqueReference).Distinct().Count() == files.Count);
         cancellationToken.ThrowIfCancellationRequested();
         return new(complete ? RunStatus.Success : RunStatus.Partial, Guidance, rows.AsReadOnly());
 
         void AddOpaque(ScopedDatabaseChannels channel, string entity, ScopedDatabaseSource<Guid>? source, string field) =>
-            Add(channel, entity, source, item => item != Guid.Empty, (name, distinct) => Field(name, field, distinct.Count));
+            Add(channel, entity, source, (item, _) => item != Guid.Empty, (name, distinct, captured) => Field(name, field, distinct.Count, captured));
 
         void Add<T>(ScopedDatabaseChannels channel, string entity, ScopedDatabaseSource<T>? source,
-            Func<T, bool> isValid, Action<string, HashSet<T>> writeCount,
+            Func<T, DateTimeOffset, bool> isValid, Action<string, HashSet<T>, DateTimeOffset> writeCount,
             Func<HashSet<T>, bool>? areConsistent = null)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -71,20 +71,21 @@ internal static class ScopedDatabaseInventoryReport
             }
             Field(entity, "coverage", coverage.ToString());
             if (distinct is not null)
-                writeCount(entity, distinct);
+                writeCount(entity, distinct, source!.CapturedAt);
             else
                 complete = false;
         }
 
-        Coverage Normalize<T>(ScopedDatabaseChannels channel, ScopedDatabaseSource<T>? source, Func<T, bool> isValid,
+        Coverage Normalize<T>(ScopedDatabaseChannels channel, ScopedDatabaseSource<T>? source, Func<T, DateTimeOffset, bool> isValid,
             out HashSet<T>? distinct)
         {
             distinct = null;
             if (source is null)
                 return Coverage.Missing;
-            if (source.Scope != approval.Scope || source.Snapshot != approval.Snapshot || source.Channel != channel ||
-                source.CapturedAt < approval.StartsAt || source.CapturedAt > acceptedAt)
+            if (source.Scope != approval.Scope || source.Snapshot != approval.Snapshot || source.Channel != channel)
                 return Coverage.ScopeMismatch;
+            if (source.CapturedAt < approval.StartsAt || source.CapturedAt > acceptedAt)
+                return Coverage.OutsideCaptureWindow;
 
             if (source.Status is ScopedDatabaseReadStatus.AccessDenied or ScopedDatabaseReadStatus.Unsupported)
                 return source.Items is not null ? Coverage.Invalid : source.Status == ScopedDatabaseReadStatus.AccessDenied
@@ -103,7 +104,7 @@ internal static class ScopedDatabaseInventoryReport
                 cancellationToken.ThrowIfCancellationRequested();
                 if (++visited > MaximumRowsPerSource)
                     return Coverage.OutsideSourceBudget;
-                if (!isValid(item))
+                if (!isValid(item, source.CapturedAt))
                     return Coverage.Invalid;
                 candidate.Add(item);
             }
@@ -113,10 +114,10 @@ internal static class ScopedDatabaseInventoryReport
             return candidate.Count == 0 ? Coverage.ObservedEmpty : Coverage.ObservedEntries;
         }
 
-        void Field(string entity, string field, object value) =>
-            rows.Add(new(entity, field, value, "Scoped supplied database evidence", acceptedAt.ToUniversalTime(),
+        void Field(string entity, string field, object value, DateTimeOffset? captured = null) =>
+            rows.Add(new(entity, field, value, "Scoped supplied database evidence", (captured ?? acceptedAt).ToUniversalTime(),
                 EvidenceType: "Inferred", Classification: DataClassification.Restricted));
     }
 
-    private enum Coverage { Missing, ScopeMismatch, Invalid, Conflicting, OutsideSourceBudget, AccessDenied, Unsupported, ObservedEmpty, ObservedEntries }
+    private enum Coverage { Missing, ScopeMismatch, OutsideCaptureWindow, Invalid, Conflicting, OutsideSourceBudget, AccessDenied, Unsupported, ObservedEmpty, ObservedEntries }
 }

@@ -137,8 +137,8 @@ foreach (var (badInstance, expected) in new (ScopedDatabaseSource<Guid>, string)
     (observed with { Scope = foreign }, "ScopeMismatch"),
     (observed with { Snapshot = foreign }, "ScopeMismatch"),
     (observed with { Channel = Channels.SchemaCatalog }, "ScopeMismatch"),
-    (observed with { CapturedAt = approval.StartsAt.AddTicks(-1) }, "ScopeMismatch"),
-    (observed with { CapturedAt = now.AddTicks(1) }, "ScopeMismatch"),
+    (observed with { CapturedAt = approval.StartsAt.AddTicks(-1) }, "OutsideCaptureWindow"),
+    (observed with { CapturedAt = now.AddTicks(1) }, "OutsideCaptureWindow"),
     (observed with { Items = Enumerable.Repeat(instance, 257).ToArray() }, "OutsideSourceBudget"),
     (observed with { Items = [instance, Guid.Empty] }, "Invalid"),
     (observed with { Status = Status.Unsupported }, "Invalid"),
@@ -205,6 +205,21 @@ foreach (var (bad, expected) in new (ScopedDatabaseSource<ScopedDatabaseFileMeta
         Field(limited, "database.catalog.databases", "suppliedCatalogEntries") is 1,
         "Rejected file evidence has its own coverage and cannot erase a sibling catalog source.");
 }
+var priorCapture = now.AddSeconds(-20);
+var older = Result(await Report(approvalWithFiles, fileInput with
+    { FileMetadata = files with { CapturedAt = priorCapture } }));
+Check(older.Observations.Any(o => o.Entity == fileEntity && o.Field == "observedFiles" &&
+    o.ObservedAtUtc == priorCapture) && older.Observations.Any(o => o.Entity == fileEntity &&
+    o.Field == "coverage" && o.ObservedAtUtc == now),
+    "Data fields retain the accepted source capture timestamp, independently of the report assessment time.");
+var impossibleModification = Result(await Report(approvalWithFiles, fileInput with
+    { FileMetadata = files with { CapturedAt = priorCapture,
+        Items = [fileSample with { LastModifiedAt = priorCapture.AddTicks(1) }] } }));
+Check(Field(impossibleModification, fileEntity, "coverage") is "Invalid" &&
+    Field(impossibleModification, fileEntity, "observedFiles") is null &&
+    Field(impossibleModification, "database.catalog.databases", "suppliedCatalogEntries") is 1,
+    "A file timestamp after its own capture is invalid even if before report acceptance; siblings are preserved.");
+
 var emptyFiles = Result(await Report(approvalWithFiles, fileInput with { FileMetadata = files with { Items = [] } }));
 Check(Field(emptyFiles, fileEntity, "coverage") is "ObservedEmpty" &&
     Field(emptyFiles, fileEntity, "observedFiles") is 0 &&
