@@ -130,8 +130,20 @@ public static class ApprovedLogConfigurationEvidence
                             if (TryGetKey(nlogSection, "targets", out var targets))
                             {
                                 if (targets.ValueKind != JsonValueKind.Object) return Empty("InvalidEvidence");
+                                // NLog accepts an async attribute on the target group, separate from named targets.
+                                // https://github.com/NLog/NLog.Extensions.Logging/blob/master/examples/NetCore2/ConsoleExampleJsonConfig/appsettings.json
+                                bool asyncGroup = false;
+                                if (TryGetKey(targets, "async", out var asyncSetting))
+                                {
+                                    if (asyncSetting.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                                        asyncGroup = asyncSetting.GetBoolean();
+                                    else if (asyncSetting.ValueKind != JsonValueKind.String ||
+                                        !bool.TryParse(asyncSetting.GetString(), out asyncGroup))
+                                        return Empty("InvalidEvidence");
+                                }
                                 foreach (var target in targets.EnumerateObject())
                                 {
+                                    if (string.Equals(target.Name, "async", StringComparison.OrdinalIgnoreCase)) continue;
                                     var item = target.Value;
                                     if (item.ValueKind != JsonValueKind.Object)
                                         return Empty("InvalidEvidence");
@@ -152,7 +164,7 @@ public static class ApprovedLogConfigurationEvidence
                                     }
                                     if (type != "File") continue;
                                     if (++nlog + serilog + serilogAudit > MaximumDeclarations) return Empty("LimitExceeded");
-                                    if (asyncWrapper) nlogAsync++;
+                                    if (asyncGroup || asyncWrapper) nlogAsync++;
                                     if (Match(Text(item, "fileName"))) nlogExact++;
                                     if (TryGetKey(item, "archiveFileName", out var archive))
                                         MatchArchive(archive.ValueKind == JsonValueKind.String ? archive.GetString() : null);

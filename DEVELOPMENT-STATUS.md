@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| LOG-16-NLOG-ASYNC-DEFAULT-01 | Jarvis | 2026-12-14 01:30 | Inert NLog JSON parser and synthetic tests; no live source or shared CLI changes | Other modules independent |
 
 
 
@@ -79,6 +78,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| LOG-16-NLOG-ASYNC-DEFAULT-01 | Delivered (2026-12-14 01:30 UTC, Jarvis) | Parse the NLog JSON target-group async flag separately from named targets; retain literal file/archive evidence and count each async file declaration once. Invalid flags fail closed, no path opens or runtime claims. Synthetic regressions added; status generator 6/6 and diff check passed. | Standard CI pending; criterion 16.4 and representative source acceptance remain open. |
 | DB-14-SUPPLIED-CAPTURE-PROVENANCE-01 | Delivered (2026-12-14 01:00 UTC, Jarvis) | Database inventory observations retain their own source capture time, not report generation time. Time-window rejection differs from scope mismatch; file modification after its source capture is rejected independently of other channels. Synthetic regressions added; status generator 6/6 and diff check passed. | Standard CI pending; criterion 14.5 and disposable engine catalog acceptance remain open. |
 | SVC-09-PARTIAL-ORIGIN-SOURCE-01 | Delivered (2026-12-14 00:30 UTC, Jarvis) | An origin feed with observed and unsupported slots is partial, not complete. Absent source is distinct from an individual service not collected. Independent accepted provenance remains visible. Synthetic regressions added; status generator 6/6 and diff check passed. | Standard CI pending; criterion 09.9 and native access-scope acceptance remain open. |
 | IIS-11-READABLE-UNKNOWN-WINDOW-01 | Delivered (2026-12-14 00:00 UTC, Jarvis) | A supported, readable but unverified IIS log window stays a coverage gap even with a zero or missing count. Unattempted and unsupported reads remain separate; no inferred empty window or worker correlation. Added synthetic regression; local status generator 6/6 and diff check passed. | Standard CI pending; criterion 11.7 and authorized native acquisition remain open. |

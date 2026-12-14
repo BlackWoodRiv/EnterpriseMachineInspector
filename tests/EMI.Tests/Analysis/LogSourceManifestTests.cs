@@ -435,6 +435,18 @@ internal static class LogSourceManifestTests
         check(Read(LogConfigurationFormat.Json, """{"NLog":{"targets":{"console":{"type":"Console"}}}}""")
             is { Coverage: "Evaluated", NLogFileTargets: 0, ExactPathMatches: 0 },
             "A declared non-file NLog target is a valid zero, not malformed evidence");
+        var asyncGroup = Read(LogConfigurationFormat.Json,
+            """{"NLog":{"targets":{"AsYnC":true,"file":{"type":"File","fileName":"synthetic.log"},"console":{"type":"Console"},"wrapped":{"type":"AsyncWrapper","target":{"type":"File","fileName":"D:/EMI-Synthetic/synthetic.log"}}}}}""");
+        check(asyncGroup is { Coverage: "Evaluated", NLogFileTargets: 2, NLogAsyncFileTargets: 2,
+                NLogExactMatches: 1, RelativePathHints: 1 },
+            "NLog target-group async is not a target and does not double-count the explicit wrapper.");
+        check(Read(LogConfigurationFormat.Json,
+            """{"NLog":{"targets":{"async":"false","file":{"type":"File","fileName":"synthetic.log"}}}}""")
+                is { Coverage: "Evaluated", NLogFileTargets: 1, NLogAsyncFileTargets: 0 } &&
+            Read(LogConfigurationFormat.Json,
+            """{"NLog":{"targets":{"async":"not-a-boolean","file":{"type":"File","fileName":"synthetic.log"}}}}""")
+                is { Coverage: "InvalidEvidence", NLogFileTargets: 0 },
+            "An explicit false leaves direct targets synchronous; malformed settings do not produce evidence.");
         var wrappedJson = Read(LogConfigurationFormat.Json,
             """{"NLog":{"targets":{"wrapped":{"type":"AsyncWrapper","fileName":"ignored.log","Target":{"type":"File","fileName":"D:/EMI-Synthetic/synthetic.log","archiveFileName":"synthetic.log","archiveAboveSize":1024}},"console":{"type":"AsyncWrapper","target":{"type":"Console","fileName":"synthetic.log"}}}}}""");
         check(wrappedJson is { Coverage: "Evaluated", NLogFileTargets: 1, NLogAsyncFileTargets: 1,
