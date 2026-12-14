@@ -633,9 +633,10 @@ internal static class WindowsSoftwareTests
             ScopeField("software:currentUser", "sampledRegistrationsWithVersion") is { Value: null, ValueStatus: "NotAccessible" },
             "An inaccessible user scope is not reported as zero installations");
 
-        static IEnumerable<Registration> Interrupted()
+        static IEnumerable<Registration> Interrupted(bool denied = false)
         {
             yield return new Registration("before-error", "Fixture", "1.0", null);
+            if (denied) throw new UnauthorizedAccessException("Synthetic denial after evidence");
             throw new IOException("Synthetic read failure");
         }
         var registryOutcomes = await new WindowsSoftwareCollector(() => true, () =>
@@ -643,6 +644,7 @@ internal static class WindowsSoftwareTests
             new RegistrySource("empty", _ => [], WindowsSoftwareCollector.RegistrationScope.Machine),
             new RegistrySource("denied", _ => throw new UnauthorizedAccessException(), WindowsSoftwareCollector.RegistrationScope.Machine),
             new RegistrySource("io-error", _ => throw new IOException(), WindowsSoftwareCollector.RegistrationScope.CurrentUser),
+            new RegistrySource("user-interrupted", _ => Interrupted(denied: true), WindowsSoftwareCollector.RegistrationScope.CurrentUser),
             new RegistrySource("interrupted", _ => Interrupted(), WindowsSoftwareCollector.RegistrationScope.Machine)
         ]).CollectAsync(default);
         Observation Outcome(string entity, string field) =>
@@ -652,7 +654,7 @@ internal static class WindowsSoftwareTests
             Outcome("denied", "registryViewOutcome").Value is "AccessDenied" &&
             Outcome("io-error", "readableSoftwareCount") is { Value: null, ValueStatus: "Unresolved" } &&
             Outcome("io-error", "registryViewOutcome").Value is "ReadError" &&
-            Outcome("software:currentUser", "sampledVersionCoverage").Value is "Unresolved",
+            Outcome("software:currentUser", "sampledVersionCoverage").Value is "Partial",
             "A completed empty view, access denial and a provider failure have distinct provenance");
         check(Outcome("interrupted", "readableSoftwareCount") is { Value: 1, ValueStatus: "Partial" } &&
             Outcome("interrupted", "entryLimitReached") is { Value: null, ValueStatus: "Unresolved" } &&
@@ -664,6 +666,11 @@ internal static class WindowsSoftwareTests
             Outcome("software:machine", "registryIncompleteViewCount").Value is 1 &&
             Outcome("software:machine", "registryDeniedBeforeEvidenceViewCount").Value is 1 &&
             Outcome("software:machine", "registryReadErrorBeforeEvidenceViewCount").Value is 0 &&
+            Outcome("software:machine", "registryReadErrorAfterEvidenceViewCount").Value is 1 &&
+            Outcome("software:machine", "registryDeniedAfterEvidenceViewCount").Value is 0 &&
+            Outcome("software:currentUser", "registryDeniedAfterEvidenceViewCount").Value is 1 &&
+            Outcome("software:currentUser", "registryReadErrorAfterEvidenceViewCount").Value is 0 &&
+            Outcome("software:currentUser", "sampledRegistrationsWithVersion") is { Value: 1, ValueStatus: "Partial" } &&
             Outcome("software:currentUser", "registryReadErrorBeforeEvidenceViewCount").Value is 1 &&
             Outcome("software:currentUser", "registryCompleteViewCount").Value is 0,
             "Machine and current-user coverage distinguish denied, interrupted, empty-complete and unreadable views.");

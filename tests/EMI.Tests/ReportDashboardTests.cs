@@ -170,9 +170,11 @@ internal static class ReportDashboardTests
                 Observation Registry(string scope, string field, int value) =>
                     new("software:" + scope, field, value, softwareSource, time);
                 var softwareRun = Run("08", "Installed software", new(RunStatus.Partial, "Synthetic registry evidence", [
-                    Registry("machine", "registryViewCount", 2),
+                    Registry("machine", "registryViewCount", 3),
                     Registry("machine", "registryCompleteViewCount", 1),
-                    Registry("machine", "registryIncompleteViewCount", 0),
+                    Registry("machine", "registryIncompleteViewCount", 1),
+                    Registry("machine", "registryDeniedAfterEvidenceViewCount", 0),
+                    Registry("machine", "registryReadErrorAfterEvidenceViewCount", 1),
                     Registry("machine", "registryDeniedBeforeEvidenceViewCount", 1),
                     Registry("currentUser", "registryViewCount", 1),
                     Registry("currentUser", "registryCompleteViewCount", 0),
@@ -196,7 +198,9 @@ internal static class ReportDashboardTests
                 string registryHtml = File.ReadAllText(Path.Combine(softwareDirectory.FullName, "index.html"));
                 check(registryHtml.Contains("Uninstall registry coverage by scope") &&
                     registryHtml.Contains("Complete views</th><td>1</td><td>0</td>") &&
-                    registryHtml.Contains("Incomplete views with evidence</th><td>0</td><td>Not recorded</td>") &&
+                    registryHtml.Contains("Incomplete views with evidence</th><td>1</td><td>Not recorded</td>") &&
+                    registryHtml.Contains("Access denied after partial evidence</th><td>0</td><td>Not recorded</td>") &&
+                    registryHtml.Contains("Read error after partial evidence</th><td>1</td><td>Not recorded</td>") &&
                     registryHtml.Contains("Access denied before evidence</th><td>1</td><td>Not recorded</td>"),
                     "Software scope grid distinguishes explicit zero from missing or conflicting coverage.");
                 check(registryHtml.Contains("Optional software source coverage") &&

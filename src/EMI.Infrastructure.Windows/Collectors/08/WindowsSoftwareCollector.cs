@@ -150,7 +150,9 @@ public sealed partial class WindowsSoftwareCollector : ICollector
                     Incomplete = prior.Incomplete + (!unreadable && sampleCoverage != "Complete" ? 1 : 0),
                     ReadError = prior.ReadError + (unreadable && sourceStatus == "Unresolved" ? 1 : 0),
                     NotOpened = prior.NotOpened + (unreadable && sourceStatus == "NotCollected" ? 1 : 0),
-                    Denied = prior.Denied + (unreadable && sourceStatus == "NotAccessible" ? 1 : 0)
+                    Denied = prior.Denied + (unreadable && sourceStatus == "NotAccessible" ? 1 : 0),
+                    DeniedWithEvidence = prior.DeniedWithEvidence + (!unreadable && sourceStatus == "NotAccessible" ? 1 : 0),
+                    ReadErrorWithEvidence = prior.ReadErrorWithEvidence + (!unreadable && sourceStatus == "Unresolved" ? 1 : 0)
                 };
             }
             observations.Add(new Observation(source.Path, "registrationSampleCoverage", sampleCoverage, source.Path, now,
@@ -187,6 +189,8 @@ public sealed partial class WindowsSoftwareCollector : ICollector
                 ("registryViewCount", evidenceViews + noEvidence),
                 ("registryCompleteViewCount", scope.Complete),
                 ("registryIncompleteViewCount", scope.Incomplete),
+                ("registryDeniedAfterEvidenceViewCount", scope.DeniedWithEvidence),
+                ("registryReadErrorAfterEvidenceViewCount", scope.ReadErrorWithEvidence),
                 ("registryDeniedBeforeEvidenceViewCount", scope.Denied),
                 ("registryReadErrorBeforeEvidenceViewCount", scope.ReadError),
                 ("registryNotOpenedViewCount", scope.NotOpened)
@@ -433,7 +437,7 @@ public sealed partial class WindowsSoftwareCollector : ICollector
         uint flags, nint type, char* data, ref uint bytes);
 
     private readonly record struct ScopeViewCounts(int Known, int Unavailable, int Complete, int Incomplete,
-        int ReadError, int NotOpened, int Denied);
+        int ReadError, int NotOpened, int Denied, int DeniedWithEvidence, int ReadErrorWithEvidence);
 
     internal enum RegistrationScope { Unspecified, Machine, CurrentUser }
 

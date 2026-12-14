@@ -46,6 +46,8 @@ public static partial class ReportWriter
             (total, "Registry views evaluated"),
             ("registryCompleteViewCount", "Complete views"),
             ("registryIncompleteViewCount", "Incomplete views with evidence"),
+            ("registryDeniedAfterEvidenceViewCount", "Access denied after partial evidence"),
+            ("registryReadErrorAfterEvidenceViewCount", "Read error after partial evidence"),
             ("registryDeniedBeforeEvidenceViewCount", "Access denied before evidence"),
             ("registryReadErrorBeforeEvidenceViewCount", "Read error before evidence"),
             ("registryNotOpenedViewCount", "Source key not opened")
