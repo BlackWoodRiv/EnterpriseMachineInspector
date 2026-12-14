@@ -9,7 +9,11 @@ public readonly record struct SuppliedIisTopologyLink(Guid Scope, Guid Snapshot,
     DateTimeOffset ObservedAt, SuppliedIisTopologyAssociation Association);
 public readonly record struct SuppliedIisRuntimeSample(Guid Scope, Guid Snapshot, Guid Pool,
     DateTimeOffset ObservedAt, IisWorkerSample Worker);
-public readonly record struct SuppliedIisLogWindow(ApprovedIisLogWindow Window, LogReadEvidence Coverage);
+public readonly record struct SuppliedIisLogWindow(ApprovedIisLogWindow Window, LogReadEvidence Coverage)
+{
+    // Acquisition time of the supplied aggregate, not a timestamp for an individual log entry.
+    public DateTimeOffset? CapturedAt { get; init; }
+}
 
 /// <summary>Correlates supplied, normalized IIS declarations and observations within one approved window.</summary>
 public static class ApprovedIisLogWindowReport
@@ -51,6 +55,8 @@ public static class ApprovedIisLogWindowReport
         };
 
         string logStatus;
+        string logCaptureCoverage = log is null ? "NotCollected" : "CaptureTimeNotSupplied";
+        DateTimeOffset? logCapturedAt = null;
         int? boundedCompleteCount = null;
         int? boundedPartialCount = null;
         if (log is not { } logSample) logStatus = "NotCollected";
@@ -60,10 +66,27 @@ public static class ApprovedIisLogWindowReport
             logStatus = window.Scope != approved.Scope || window.Snapshot != approved.Snapshot ||
                 window.Site != approved.Site || window.Pool != approved.Pool || window.LogSource != approved.LogSource
                 ? "ScopeMismatch" : "WindowMismatch";
+            logCaptureCoverage = "NotComparable";
         }
-        else if (logSample.Coverage.ObservedRecords > 100_000) logStatus = "LimitExceeded";
+        else if (logSample.CapturedAt is { } captured &&
+            (captured < approved.Start || captured > asOf ||
+                (logSample.Coverage.Window == LogWindowEvidence.Complete && captured < approved.End)))
+        {
+            logStatus = "CaptureTimeInconsistent";
+            logCaptureCoverage = "CaptureTimeInconsistent";
+        }
+        else if (logSample.Coverage.ObservedRecords > 100_000)
+        {
+            logStatus = "LimitExceeded";
+            logCaptureCoverage = "NotComparable";
+        }
         else
         {
+            if (logSample.CapturedAt is { } acceptedAt)
+            {
+                logCapturedAt = acceptedAt.ToUniversalTime();
+                logCaptureCoverage = "SuppliedCaptureTime";
+            }
             var outcome = ApplicationLogAccessCoverage.Classify(logSample.Coverage);
             // A successful supported read is evidence about access, not about coverage of the approved window.
             logStatus = logSample.Coverage is { Access: LogAccessAttempt.Readable, Format: LogFormatEvidence.Supported,
@@ -106,12 +129,15 @@ public static class ApprovedIisLogWindowReport
         Add("workerObservationCoverage", runtimeStatus, RuntimeSource,
             runtimeStatus is "RunningObserved" or "NoWorkerObserved" or "NotSampled" or "Unavailable"
                 ? runtime!.Value.ObservedAt.ToUniversalTime() : reportAt, "Observed");
-        Add("logWindowCoverage", logStatus, LogSource, reportAt, "Observed");
+        Add("logWindowCoverage", logStatus, LogSource, logCapturedAt ?? reportAt, "Observed");
+        Add("logAggregateCaptureCoverage", logCaptureCoverage, LogSource, reportAt, "Inferred");
+        if (logCapturedAt is { } captureAt)
+            Add("logAggregateCapturedAtUtc", captureAt, LogSource, captureAt, "Observed");
         if (boundedCompleteCount is { } count)
-            Add("observedWindowRecordCount", count, LogSource, reportAt, "Observed", unit: "count");
+            Add("observedWindowRecordCount", count, LogSource, logCapturedAt ?? reportAt, "Observed", unit: "count");
         if (boundedPartialCount is { } partialCount)
             Add("observedPartialRecordCount", partialCount,
-                "Approved aggregate sample only; not a complete window total", reportAt, "Observed",
+                "Approved aggregate sample only; not a complete window total", logCapturedAt ?? reportAt, "Observed",
                 unit: "count", valueStatus: "Partial");
         Add("temporalCorrelation", paired ? "ComparableEvidenceInApprovedWindow" : "MissingComparableEvidence",
             "Approved supplied evidence comparison", reportAt, "Inferred");

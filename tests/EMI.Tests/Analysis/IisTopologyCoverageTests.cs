@@ -765,6 +765,32 @@ internal static class IisTopologyCoverageTests
             Get(valid, "temporalCorrelation").Value is "ComparableEvidenceInApprovedWindow" &&
             Get(valid, "temporalCorrelationBasis").Value is "SuppliedEvidenceOnly",
             "Only the exact approved site, pool, log source and window can correlate independent observations.");
+        var laterReport = ApprovedIisLogWindowReport.Project(window, now.AddMinutes(2), topology, worker,
+            log with { CapturedAt = now.AddMinutes(1) });
+        check(Get(valid, "logAggregateCaptureCoverage").Value is "CaptureTimeNotSupplied" &&
+            laterReport.Status == RunStatus.Success &&
+            Get(laterReport, "logAggregateCapturedAtUtc") is { Value: DateTimeOffset capture } &&
+            capture == now.AddMinutes(1).ToUniversalTime() && capture.Offset == TimeSpan.Zero &&
+            Get(laterReport, "observedWindowRecordCount").ObservedAtUtc == capture,
+            "The supplied aggregate capture is separate from the report time, while legacy input remains explicitly unstamped.");
+        foreach (var invalidCapture in new[] { window.Start.AddTicks(-1), window.End.AddTicks(-1), now.AddTicks(1) })
+        {
+            var rejectedCapture = Project(topology, worker, log with { CapturedAt = invalidCapture });
+            check(rejectedCapture.Status == RunStatus.Partial &&
+                Get(rejectedCapture, "logWindowCoverage").Value is "CaptureTimeInconsistent" &&
+                Get(rejectedCapture, "workerObservationCoverage").Value is "RunningObserved" &&
+                rejectedCapture.Observations.All(o => o.Field is not ("observedWindowRecordCount" or "logAggregateCapturedAtUtc")),
+                "Out-of-window capture cannot substantiate a complete aggregate or suppress independent worker evidence.");
+        }
+        var compatiblePartial = Project(topology, worker, log with
+        {
+            CapturedAt = window.End.AddTicks(-1),
+            Coverage = log.Coverage with { Window = LogWindowEvidence.Partial }
+        });
+        check(compatiblePartial.Status == RunStatus.Partial &&
+            Get(compatiblePartial, "logAggregateCaptureCoverage").Value is "SuppliedCaptureTime" &&
+            Get(compatiblePartial, "observedPartialRecordCount").Value is 3,
+            "An in-window acquisition may substantiate a partial sample, not the complete window.");
         var limited = Project(topology, worker, log with { Coverage = new(LogAccessAttempt.AccessDenied) });
         var empty = Project(topology, worker with { Worker = IisWorkerSample.NoWorkerObserved },
             log with { Coverage = log.Coverage with { ObservedRecords = 0 } });
