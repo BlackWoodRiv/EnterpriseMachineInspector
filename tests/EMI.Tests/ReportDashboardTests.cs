@@ -169,7 +169,21 @@ internal static class ReportDashboardTests
             {
                 Observation Registry(string scope, string field, int value) =>
                     new("software:" + scope, field, value, softwareSource, time);
+                Observation RegistryView(string view, string field, object value, string status = "Present")
+                {
+                    string source = $@"Registry:{view}\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
+                    return new(source, field, value, source, time, ValueStatus: status);
+                }
                 var softwareRun = Run("08", "Installed software", new(RunStatus.Partial, "Synthetic registry evidence", [
+                    RegistryView("HKLM (64-bit view)", "registryViewOutcome", "ReadError"),
+                    RegistryView("HKLM (64-bit view)", "registrationSampleCoverage", "Partial"),
+                    RegistryView("HKLM (64-bit view)", "sampledRegistrations", 2, "Partial"),
+                    RegistryView("HKLM (32-bit view)", "registryViewOutcome", "EnumerationCompleted"),
+                    RegistryView("HKLM (32-bit view)", "registrationSampleCoverage", "Complete"),
+                    RegistryView("HKLM (32-bit view)", "sampledRegistrations", 0),
+                    RegistryView("HKCU", "registryViewOutcome", "SourceKeyNotOpened"),
+                    RegistryView("HKCU", "registrationSampleCoverage", "NotCollected"),
+                    RegistryView("HKCU", "sampledRegistrations", 99),
                     Registry("machine", "registryViewCount", 3),
                     Registry("machine", "registryCompleteViewCount", 1),
                     Registry("machine", "registryIncompleteViewCount", 1),
@@ -203,6 +217,11 @@ internal static class ReportDashboardTests
                     registryHtml.Contains("Read error after partial evidence</th><td>1</td><td>Not recorded</td>") &&
                     registryHtml.Contains("Access denied before evidence</th><td>1</td><td>Not recorded</td>"),
                     "Software scope grid distinguishes explicit zero from missing or conflicting coverage.");
+                check(registryHtml.Contains("Uninstall registry evidence by view") &&
+                    registryHtml.Contains("Machine (64-bit view)</th><td>Read error after partial evidence</td><td>Partial sample</td><td>2</td>") &&
+                    registryHtml.Contains("Machine (32-bit view)</th><td>Enumeration completed</td><td>Complete</td><td>0</td>") &&
+                    registryHtml.Contains("Current user</th><td>Source key not opened</td><td>No usable sample</td><td>Not recorded</td>"),
+                    "Per-view registry provenance retains complete zero and partial counts, but rejects a count for an unopened view.");
                 check(registryHtml.Contains("Optional software source coverage") &&
                     registryHtml.Contains("AppX / MSIX (current user)</th><td>Observed</td><td>0</td>") &&
                     registryHtml.Contains("Windows optional features</th><td>Partial: access denied</td><td>2</td>") &&

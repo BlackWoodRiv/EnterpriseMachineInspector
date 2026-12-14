@@ -11,6 +11,7 @@ public static partial class ReportWriter
     private static void AppendSoftwareScopeGrid(StringBuilder page, IReadOnlyList<Observation> rows, int moduleOrdinal)
     {
         AppendOptionalSoftwareSourceGrid(page, rows, moduleOrdinal);
+        AppendSoftwareRegistryViewGrid(page, rows, moduleOrdinal);
         const string machine = "software:machine", currentUser = "software:currentUser";
         const string total = "registryViewCount";
         const string source = "Bounded uninstall registrations across sampled registry views";
@@ -55,6 +56,70 @@ public static partial class ReportWriter
             page.Append("<tr><th scope=\"row\">").Append(label).Append("</th><td>")
                 .Append(Cell(machine, field)).Append("</td><td>").Append(Cell(currentUser, field)).Append("</td></tr>");
         CloseGrid(page);
+    }
+
+    private static void AppendSoftwareRegistryViewGrid(StringBuilder page, IReadOnlyList<Observation> rows, int moduleOrdinal)
+    {
+        const string prefix = "Registry:";
+        const string suffix = @"\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
+        var views = new (string Root, string Label)[]
+        {
+            ("HKLM (64-bit view)", "Machine (64-bit view)"),
+            ("HKLM (32-bit view)", "Machine (32-bit view)"),
+            ("HKCU", "Current user")
+        };
+        var fields = rows.Where(row => row.Entity == row.Source &&
+                row.Field is ("registryViewOutcome" or "registrationSampleCoverage" or "sampledRegistrations"))
+            .ToLookup(row => (row.Entity, row.Field));
+        if (!views.Any(view => fields.Contains((prefix + view.Root + suffix, "registryViewOutcome")))) return;
+
+        Observation? Find(string entity, string field)
+        {
+            var candidates = fields[(entity, field)].Take(2).ToArray();
+            return candidates.Length == 1 ? candidates[0] : null;
+        }
+
+        string? ReadText(string entity, string field) =>
+            Find(entity, field) is { ValueStatus: "Present" } row ? row.Value switch
+            {
+                string value => value,
+                JsonElement { ValueKind: JsonValueKind.String } j => j.GetString(),
+                _ => null
+            } : null;
+
+        OpenGrid(page, FormattableString.Invariant($"software-registry-views-{moduleOrdinal}"), "Uninstall registry evidence by view",
+            ["Source view", "Enumeration outcome", "Sample coverage", "Registrations sampled"]);
+        foreach (var (root, label) in views)
+        {
+            string entity = prefix + root + suffix;
+            string? observedOutcome = ReadText(entity, "registryViewOutcome");
+            string? observedCoverage = ReadText(entity, "registrationSampleCoverage");
+            (string outcome, string coverage, string? countStatus) = (observedOutcome, observedCoverage) switch
+            {
+                ("EnumerationCompleted", "Complete") => ("Enumeration completed", "Complete", "Present"),
+                ("EnumerationCompleted", "Partial") => ("Enumeration completed", "Partial: some registrations unavailable", "Partial"),
+                ("LimitReached", "Truncated") => ("Sample limit reached", "Partial sample", "Partial"),
+                ("AccessDenied", "Partial") => ("Access denied after partial evidence", "Partial sample", "Partial"),
+                ("ReadError", "Partial") => ("Read error after partial evidence", "Partial sample", "Partial"),
+                ("AccessDenied", "NotAccessible") => ("Access denied", "No usable sample", null),
+                ("ReadError", "Unresolved") => ("Read error", "No usable sample", null),
+                ("SourceKeyNotOpened", "NotCollected") => ("Source key not opened", "No usable sample", null),
+                _ => ("Not recorded", "Not recorded", null)
+            };
+            int? sampled = countStatus is not null &&
+                Find(entity, "sampledRegistrations") is { } count && count.ValueStatus == countStatus
+                ? count.Value switch
+                {
+                    int n when n >= 0 => n,
+                    JsonElement { ValueKind: JsonValueKind.Number } j when j.TryGetInt32(out int n) && n >= 0 => n,
+                    _ => null
+                } : null;
+            page.Append("<tr><th scope=\"row\">").Append(label).Append("</th><td>")
+                .Append(outcome).Append("</td><td>").Append(coverage).Append("</td><td>")
+                .Append(sampled?.ToString(CultureInfo.InvariantCulture) ?? "Not recorded").Append("</td></tr>");
+        }
+        CloseGrid(page);
+        page.Append("<p class=\"eyeline\">These are registrations in the recorded source views, not unique installations or a comparison between standard and elevated access.</p>");
     }
 
     private static void AppendOptionalSoftwareSourceGrid(StringBuilder page, IReadOnlyList<Observation> rows, int moduleOrdinal)
