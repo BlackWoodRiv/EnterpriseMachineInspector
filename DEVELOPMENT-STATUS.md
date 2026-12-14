@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| RPT-08-PER-VIEW-PROVENANCE-01 | Jarvis | 2026-12-14 08:30 UTC | DashboardSoftwareScope.cs and its synthetic report fixture; overlaps only registry HTML changes | No collection or native fixture changes |
 
 
 
@@ -78,6 +79,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| RPT-08-PER-VIEW-PROVENANCE-01 | In progress | Separate machine 32-bit, machine 64-bit and current-user uninstall view outcomes and evidence | Portable report fixture only |
 | PROC-10-OFFLINE-PROTOCOL-RATES-01 | Delivered; CI pending | Show independently averaged TCP and UDP send/receive rates in supplied JSON and HTML for complete fully classified observations only; overall averages do not require protocol classification | Six local Python ledger tests, smoke syntax and diff check passed; standard CI pending; no live trace or closure of 10.7 |
 | IIS-11-AGGREGATE-CAPTURE-TIME-01 | Delivered; three standard workflows green | Keep optional supplied aggregate acquisition time separate from report time, reject future or premature complete claims without discarding worker and topology evidence; legacy timestamps explicitly not supplied | Exact standard workflows 49236614546, 49236614557, 49236614555 passed; live acquisition and 11.7 remain open |
 | SW-08-REGISTRY-POST-EVIDENCE-CAUSE-01 | Delivered; three standard workflows green | Separate access denial and read failure after partial registry observations per machine/current-user scope, keeping accepted counts and pre-evidence outcomes distinct | Exact standard workflows 49231836591, 49231836581, 49231836697 passed; no additional native reads or closure of 08.7 |
