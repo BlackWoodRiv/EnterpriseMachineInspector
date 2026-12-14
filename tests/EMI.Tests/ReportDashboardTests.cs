@@ -235,7 +235,19 @@ internal static class ReportDashboardTests
                     new("software.approvedPortableMarkers", "sampledMarkerCount", 99,
                         "Attributes-only check of explicitly approved local executable markers", time)
                 ]));
-                ReportWriter.Write(report with { Runs = [softwareRun] }, softwareDirectory);
+                const string appxEntity = "software.currentUserAppx";
+                const string appxSource = "Local Get-AppxPackage, current user, Main/Framework/Resource/Bundle/Optional";
+                Observation Appx(string field, object value) => new(appxEntity, field, value, appxSource, time);
+                Observation[] split = [
+                    Appx("packageCoverage", "Observed"), Appx("registeredPackageCount", 3),
+                    Appx("registeredX86PackageCount", 0), Appx("registeredX64PackageCount", 2),
+                    Appx("registeredArmPackageCount", 0), Appx("registeredArm64PackageCount", 1),
+                    Appx("registeredNeutralPackageCount", 0), Appx("registeredOtherArchitecturePackageCount", 0)
+                ];
+                var verifiedSplit = Run("08", "Installed software", new(RunStatus.Partial, "Synthetic AppX", split));
+                var inconsistentSplit = Run("08", "Installed software", new(RunStatus.Partial, "Inconsistent AppX",
+                    [.. split.Where(x => x.Field != "registeredX64PackageCount"), Appx("registeredX64PackageCount", 99)]));
+                ReportWriter.Write(report with { Runs = [softwareRun, verifiedSplit, inconsistentSplit] }, softwareDirectory);
                 string registryHtml = File.ReadAllText(Path.Combine(softwareDirectory.FullName, "index.html"));
                 check(registryHtml.Contains("Uninstall registry coverage by scope") &&
                     registryHtml.Contains("Complete views</th><td>1</td><td>0</td>") &&
@@ -249,6 +261,12 @@ internal static class ReportDashboardTests
                     registryHtml.Contains("Machine (32-bit view)</th><td>Enumeration completed</td><td>Complete</td><td>0</td>") &&
                     registryHtml.Contains("Current user</th><td>Source key not opened</td><td>No usable sample</td><td>Not recorded</td>"),
                     "Per-view registry provenance retains complete zero and partial counts, but rejects a count for an unopened view.");
+                check(Regex.Matches(registryHtml, "<caption>AppX / MSIX registrations by architecture").Count == 1 &&
+                    Regex.Matches(registryHtml, "architecture split not verified").Count == 2 &&
+                    registryHtml.Contains("x86</th><td>0</td>") &&
+                    registryHtml.Contains("x64</th><td>2</td>") &&
+                    !registryHtml.Contains("x64</th><td>99</td>"),
+                    "AppX architecture appears only for a complete consistent partition; total-only and inconsistent evidence stays separate.");
                 check(registryHtml.Contains("Optional software source coverage") &&
                     registryHtml.Contains("AppX / MSIX (current user)</th><td>Observed</td><td>0</td>") &&
                     registryHtml.Contains("Windows optional features</th><td>Partial: access denied</td><td>2</td>") &&

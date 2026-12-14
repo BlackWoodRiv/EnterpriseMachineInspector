@@ -31,7 +31,6 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
-| RPT-08-APPX-ARCHITECTURE-EVIDENCE-01 | Jarvis | 2026-12-14 10:30 UTC | DashboardSoftwareScope and ReportDashboardTests; overlaps AppX report UI only | No collection or native fixture changes |
 
 
 
@@ -79,8 +78,8 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
-| RPT-08-APPX-ARCHITECTURE-EVIDENCE-01 | In progress | Present AppX registration counts by architecture only when the current-user total and full partition agree | Synthetic HTML tests only |
-| SVC-09-ORIGIN-SOURCE-SLOTS-01 | Delivered; CI pending | Distinguish omitted slots from explicit uncollected claims and render catalog and publisher evidence even without standard or elevated enumeration samples | Synthetic service and HTML fixtures only; 09.9 native access matrix remains open |
+| RPT-08-APPX-ARCHITECTURE-EVIDENCE-01 | Delivered; CI pending | Show current-user AppX architecture counts only for a complete partition reconciled to the approved sample total; don't manufacture zero from missing fields | Synthetic dashboard fixture only; no native access or 08.7 acceptance credit |
+| SVC-09-ORIGIN-SOURCE-SLOTS-01 | Delivered; three standard workflows green | Distinguish omitted slots from explicit uncollected claims and render catalog and publisher evidence even without standard or elevated enumeration samples | Synthetic service and HTML fixtures only; 09.9 native access matrix remains open |
 | RPT-11-APPROVED-CORRELATION-GRID-01 | Delivered; three standard workflows green | Present supplied IIS topology, worker observation, complete versus partial log totals and independent corroboration in a dedicated HTML grid | Synthetic module report only; no native log reads or 11.7 acceptance credit |
 | LOG-16-NLOG-XML-BUFFERING-01 | Delivered; three standard workflows green | Compare inert NLog XML file and archive declarations through up to two inline AsyncWrapper or BufferingWrapper layers, without resolving names or treating buffering alone as async | Synthetic manifest cases; native 16.4 remains open |
 | RPT-08-PER-VIEW-PROVENANCE-01 | Delivered; three standard workflows green | HTML reports fixed 32-bit, 64-bit and current-user uninstall view provenance individually, distinguishing zero, partial observations and unopened sources without new reads | Synthetic dashboard fixture added; 08.7 Windows access matrix remains open |

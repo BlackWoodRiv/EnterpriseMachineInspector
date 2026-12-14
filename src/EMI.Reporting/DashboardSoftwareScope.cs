@@ -11,6 +11,7 @@ public static partial class ReportWriter
     private static void AppendSoftwareScopeGrid(StringBuilder page, IReadOnlyList<Observation> rows, int moduleOrdinal)
     {
         AppendOptionalSoftwareSourceGrid(page, rows, moduleOrdinal);
+        AppendAppxArchitectureGrid(page, rows, moduleOrdinal);
         AppendSoftwareRegistryViewGrid(page, rows, moduleOrdinal);
         const string machine = "software:machine", currentUser = "software:currentUser";
         const string total = "registryViewCount";
@@ -120,6 +121,54 @@ public static partial class ReportWriter
         }
         CloseGrid(page);
         page.Append("<p class=\"eyeline\">These are registrations in the recorded source views, not unique installations or a comparison between standard and elevated access.</p>");
+    }
+
+    private static void AppendAppxArchitectureGrid(StringBuilder page, IReadOnlyList<Observation> rows, int moduleOrdinal)
+    {
+        const string entity = "software.currentUserAppx";
+        const string source = "Local Get-AppxPackage, current user, Main/Framework/Resource/Bundle/Optional";
+        var fields = rows.Where(row => row.Entity == entity && row.Source == source).ToLookup(row => row.Field);
+        object? Present(string field)
+        {
+            var candidates = fields[field].Take(2).ToArray();
+            return candidates is [{ ValueStatus: "Present" } row] ? row.Value : null;
+        }
+
+        int? Count(string field) => Present(field) switch
+        {
+            int n when n is >= 0 and <= 8192 => n,
+            JsonElement { ValueKind: JsonValueKind.Number } j when j.TryGetInt32(out int n) &&
+                n is >= 0 and <= 8192 => n,
+            _ => null
+        };
+
+        string? sample = Present("packageCoverage") switch
+        {
+            string value => value,
+            JsonElement { ValueKind: JsonValueKind.String } j => j.GetString(),
+            _ => null
+        };
+        if (sample != "Observed" || Count("registeredPackageCount") is not int total) return;
+        var slots = new (string Label, string Field)[]
+        {
+            ("x86", "registeredX86PackageCount"), ("x64", "registeredX64PackageCount"),
+            ("ARM", "registeredArmPackageCount"), ("ARM64", "registeredArm64PackageCount"),
+            ("Neutral", "registeredNeutralPackageCount"), ("Other architecture", "registeredOtherArchitecturePackageCount")
+        };
+        var parts = slots.Select(slot => Count(slot.Field)).ToArray();
+        if (parts.Any(part => !part.HasValue) || parts.Sum() != total)
+        {
+            page.Append("<p class=\"eyeline\">AppX / MSIX architecture split not verified for this total.</p>");
+            return;
+        }
+
+        OpenGrid(page, FormattableString.Invariant($"software-appx-architecture-{moduleOrdinal}"),
+            "AppX / MSIX registrations by architecture (current user)", ["Architecture", "Registrations"]);
+        for (int i = 0; i < slots.Length; i++)
+            page.Append("<tr><th scope=\"row\">").Append(slots[i].Label).Append("</th><td>")
+                .Append(parts[i].GetValueOrDefault().ToString(CultureInfo.InvariantCulture)).Append("</td></tr>");
+        CloseGrid(page);
+        page.Append("<p class=\"eyeline\">This split describes registrations in the current-user sample, not unique apps or all users.</p>");
     }
 
     private static void AppendOptionalSoftwareSourceGrid(StringBuilder page, IReadOnlyList<Observation> rows, int moduleOrdinal)
