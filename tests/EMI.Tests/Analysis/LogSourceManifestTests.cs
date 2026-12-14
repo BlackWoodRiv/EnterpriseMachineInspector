@@ -536,6 +536,14 @@ internal static class LogSourceManifestTests
         check(wrapped is { Coverage: "Evaluated", NLogFileTargets: 1, NLogAsyncFileTargets: 1,
             NLogExactMatches: 1, NLogArchiveRelativeHints: 1, RollingDeclarations: 1 },
             "A wrapped NLog file carries its own path and rollover declarations; a console wrapper does not");
+        foreach (string reference in new[] { "target-ref", "Wrapper-Target-Ref", "compound-target-ref" })
+        {
+            string mixed = """<nlog><targets><target name="earlier" type="File" fileName="synthetic.log"/><target type="AsyncWrapper"><target type="File" fileName="D:/EMI-Synthetic/synthetic.log"/>"""
+                + $"<{reference} name=\"earlier\"/>" + "</target></targets></nlog>";
+            check(Read(LogConfigurationFormat.Xml, mixed) is
+                { Coverage: "InvalidEvidence", NLogFileTargets: 0, NLogAsyncFileTargets: 0, NLogExactMatches: 0 },
+                "A mixed inline and referenced NLog wrapper cannot produce definitive file counts or exact matches.");
+        }
         check(Read(LogConfigurationFormat.Xml,
             """<nlog><targets><target type="AsyncWrapper"><target type="File"/><target type="File"/></target></targets></nlog>""")
             is { Coverage: "InvalidEvidence", NLogFileTargets: 0 },

@@ -259,6 +259,10 @@ public static class ApprovedLogConfigurationEvidence
                                         var fileTarget = target;
                                         if (asyncWrapper)
                                         {
+                                            // The literal-only comparison does not resolve named targets.
+                                            // https://github.com/NLog/NLog/blob/main/src/NLog/Config/LoggingConfigurationParser.cs
+                                            if (target.Elements().Any(child => IsNLogTargetReference(child.Name.LocalName)))
+                                                return Empty("InvalidEvidence");
                                             var children = target.Elements(section.Name.Namespace + "target").Take(2).ToArray();
                                             if (children.Length != 1 || !TryReadTargetType(children[0], xsi, out type))
                                                 return Empty("InvalidEvidence");
@@ -381,6 +385,11 @@ public static class ApprovedLogConfigurationEvidence
         return type.AsSpan(comma + 1).Trim().Equals("log4net", StringComparison.OrdinalIgnoreCase)
             ? type[..comma].Trim() : null;
     }
+
+    private static bool IsNLogTargetReference(string name) =>
+        name.Equals("target-ref", StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("wrapper-target-ref", StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("compound-target-ref", StringComparison.OrdinalIgnoreCase);
 
     private static bool TryReadTargetType(XElement target, XNamespace xsi, out string? type)
     {
