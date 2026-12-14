@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using EMI.Domain;
@@ -89,12 +90,12 @@ public static partial class ReportWriter
         }
 
         void Row(string label, string value) =>
-            page.Append("<tr><th scope=\"row\">").Append(Html(label)).Append("</th><td>")
-                .Append(Html(value)).Append("</td></tr>");
+            page.Append("<tr><th scope=\"row\">").Append(WebUtility.HtmlEncode(label)).Append("</th><td>")
+                .Append(WebUtility.HtmlEncode(value)).Append("</td></tr>");
 
         void Directions(string label, string sent, string received, string unit, bool completeMeasure) =>
-            page.Append("<tr><th scope=\"row\">").Append(Html(label)).Append("</th><td>")
-                .Append(Html(Metric(sent, unit, unit == "bytes", completeMeasure))).Append("</td><td>")
-                .Append(Html(Metric(received, unit, unit == "bytes", completeMeasure))).Append("</td></tr>");
+            page.Append("<tr><th scope=\"row\">").Append(WebUtility.HtmlEncode(label)).Append("</th><td>")
+                .Append(WebUtility.HtmlEncode(Metric(sent, unit, unit == "bytes", completeMeasure))).Append("</td><td>")
+                .Append(WebUtility.HtmlEncode(Metric(received, unit, unit == "bytes", completeMeasure))).Append("</td></tr>");
     }
 }
