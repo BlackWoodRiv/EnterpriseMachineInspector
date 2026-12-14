@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| PROC-10-OFFLINE-PROTOCOL-RATES-01 | Jarvis | 2026-12-14 | ScopedProcessTrafficCollector, DashboardProcessTraffic, ConsoleMenuSmoke; shared report overlap | All native adapters and other collectors |
 
 
 
@@ -78,6 +79,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| PROC-10-OFFLINE-PROTOCOL-RATES-01 | In progress | Emit directional TCP and UDP averages only for fully classified complete offline samples | No trace, endpoint, or live work |
 | IIS-11-AGGREGATE-CAPTURE-TIME-01 | Delivered; CI pending | Keep optional supplied aggregate acquisition time separate from report time, reject future or premature complete claims without discarding worker and topology evidence; legacy timestamps explicitly not supplied | Six local Python ledger tests and diff check passed; portable C# fixtures pending standard CI; live acquisition and 11.7 remain open |
 | SW-08-REGISTRY-POST-EVIDENCE-CAUSE-01 | Delivered; three standard workflows green | Separate access denial and read failure after partial registry observations per machine/current-user scope, keeping accepted counts and pre-evidence outcomes distinct | Exact standard workflows 49231836591, 49231836581, 49231836697 passed; no additional native reads or closure of 08.7 |
 | LOG-16-NLOG-XML-WRAPPER-REFERENCES-01 | Delivered; three standard workflows green | Reject literal-only XML NLog comparison when an AsyncWrapper mixes an inline declaration and a named reference; do not load or resolve referenced targets | Exact standard workflows 49227467039, 49227467047, 49227466962 passed; live discovery and 16.4 remain open |
