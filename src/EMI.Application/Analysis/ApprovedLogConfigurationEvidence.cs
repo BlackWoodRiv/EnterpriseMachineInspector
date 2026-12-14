@@ -255,15 +255,17 @@ public static class ApprovedLogConfigurationEvidence
                                     {
                                         if (!TryReadTargetType(target, xsi, out string? type))
                                             return Empty("InvalidEvidence");
-                                        bool asyncWrapper = type == "AsyncWrapper";
+                                        bool asyncWrapper = false;
+                                        int wrapperDepth = 0;
                                         var fileTarget = target;
-                                        if (asyncWrapper)
+                                        while (type is "AsyncWrapper" or "BufferingWrapper")
                                         {
-                                            // The literal-only comparison does not resolve named targets.
-                                            // https://github.com/NLog/NLog/blob/main/src/NLog/Config/LoggingConfigurationParser.cs
-                                            if (target.Elements().Any(child => IsNLogTargetReference(child.Name.LocalName)))
+                                            // Accept a bounded inline chain only; do not resolve named targets.
+                                            if (++wrapperDepth > 2) return Empty("LimitExceeded");
+                                            asyncWrapper |= type == "AsyncWrapper";
+                                            if (fileTarget.Elements().Any(child => IsNLogTargetReference(child.Name.LocalName)))
                                                 return Empty("InvalidEvidence");
-                                            var children = target.Elements(section.Name.Namespace + "target").Take(2).ToArray();
+                                            var children = fileTarget.Elements(section.Name.Namespace + "target").Take(2).ToArray();
                                             if (children.Length != 1 || !TryReadTargetType(children[0], xsi, out type))
                                                 return Empty("InvalidEvidence");
                                             fileTarget = children[0];

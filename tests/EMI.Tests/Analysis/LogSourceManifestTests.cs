@@ -536,6 +536,19 @@ internal static class LogSourceManifestTests
         check(wrapped is { Coverage: "Evaluated", NLogFileTargets: 1, NLogAsyncFileTargets: 1,
             NLogExactMatches: 1, NLogArchiveRelativeHints: 1, RollingDeclarations: 1 },
             "A wrapped NLog file carries its own path and rollover declarations; a console wrapper does not");
+        var bufferedXml = Read(LogConfigurationFormat.Xml,
+            """<nlog><targets><target type="BufferingWrapper"><target type="File" fileName="D:/EMI-Synthetic/synthetic.log"/></target><target type="AsyncWrapper"><target type="BufferingWrapper"><target type="File" fileName="synthetic.log" archiveEvery="Day"/></target></target></targets></nlog>""");
+        check(bufferedXml is { Coverage: "Evaluated", NLogFileTargets: 2, NLogAsyncFileTargets: 1,
+            NLogExactMatches: 1, RelativePathHints: 1, RollingDeclarations: 1 },
+            "NLog XML finds buffered file declarations; buffering alone does not count as an async wrapper.");
+        check(Read(LogConfigurationFormat.Xml,
+            """<nlog><targets><target type="BufferingWrapper"><target type="File"/><target-ref name="not-resolved"/></target></targets></nlog>""")
+            is { Coverage: "InvalidEvidence", NLogFileTargets: 0 },
+            "A buffering wrapper with a target reference does not produce definitive counts.");
+        check(Read(LogConfigurationFormat.Xml,
+            """<nlog><targets><target type="BufferingWrapper"><target type="AsyncWrapper"><target type="BufferingWrapper"><target type="File"/></target></target></target></targets></nlog>""")
+            is { Coverage: "LimitExceeded", NLogFileTargets: 0 },
+            "A deeper wrapper chain is outside the evaluation budget rather than a false zero file count.");
         foreach (string reference in new[] { "target-ref", "Wrapper-Target-Ref", "compound-target-ref" })
         {
             string mixed = """<nlog><targets><target name="earlier" type="File" fileName="synthetic.log"/><target type="AsyncWrapper"><target type="File" fileName="D:/EMI-Synthetic/synthetic.log"/>"""
