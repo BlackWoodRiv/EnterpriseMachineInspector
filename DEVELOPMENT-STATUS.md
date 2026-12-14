@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SW-08-REGISTRY-POST-EVIDENCE-CAUSE-01 | Jarvis | 2026-12-14 | WindowsSoftwareCollector, DashboardSoftwareScope and two test fixtures; shared report overlap | Other source providers and collectors |
 
 
 
@@ -78,6 +79,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| SW-08-REGISTRY-POST-EVIDENCE-CAUSE-01 | In progress | Distinguish access denial from I/O failure after observations by scope | Preserve current inventory and avoid further reads |
 | LOG-16-NLOG-XML-WRAPPER-REFERENCES-01 | Delivered; CI pending | Reject literal-only XML NLog comparison when an AsyncWrapper mixes an inline declaration and a named reference; do not load or resolve referenced targets | Six Python ledger tests and diff check passed; C# fixtures pending standard CI; live discovery and 16.4 remain open |
 | LOG-16-DIRECTORY-DECLARATION-DENOMINATORS-01 | Delivered; three standard workflows green | Compare per-framework declared sink counts against literal matches from approved directory metadata; async NLog is a subset, not a separate total | Exact standard workflows 49223614528, 49223614472, 49223614871 passed; no additional reads or closure of 16.4 |
 | SW-08-APPX-QUERY-INTERRUPTED-01 | Delivered; three standard workflows green | Report interrupted current-user AppX sample independently from approval expiry, timeout and caller cancellation; no registration count is inferred | Exact standard workflows 49219921366, 49219921358, 49219921354 passed; Windows standard/admin source acceptance and 08.7 remain open |
