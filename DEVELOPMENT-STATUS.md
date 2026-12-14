@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| RPT-10-TRAFFIC-GRID-BUILD-01 | Jarvis | 2026-12-14 | DashboardProcessTraffic.cs only; restore report compiler build | Other collectors and fixtures |
 
 
 
@@ -78,6 +79,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| RPT-10-TRAFFIC-GRID-BUILD-01 | In progress | Repair CI compiler regression in HTML table encoding | Standard CI only |
 | RPT-10-TRAFFIC-GRID-01 | Delivered; CI pending | Offline Module 10 HTML now separates sample completeness, event loss, attribution and directional total/TCP/UDP bytes; rates withheld for partial samples | Six local Python ledger tests, smoke syntax and diff check passed; compiled smoke pending standard CI; live ETW and 10.7 remain open |
 | PROC-10-OFFLINE-DIRECTIONAL-RATES-01 | Delivered (2026-12-14 03:00 UTC, Jarvis) | Complete supplied monotonic traffic windows report separate average transmit and receive bytes per second. Partial and unknown windows preserve byte evidence but expose no average or false zero. Synthetic and CLI regressions added; status generator 6/6, Python syntax and diff check passed. | Standard CI pending; criterion 10.7 remains open for endpoint and approved native acquisition. |
 | RPT-10-SUPPLIED-TRAFFIC-HTML-01 | Delivered (2026-12-14 02:30 UTC, Jarvis) | Optional module 10 stdin importer format renders the existing offline HTML dashboard to stdout with source restrictions and no machine identity, file writes, or integrity manifest. Default JSON unchanged; CLI smoke asserts rendering and rejection. Status generator 6/6, Python syntax and diff check passed. | Standard CI pending; criterion 10.7 remains open for endpoint and native collection. |
