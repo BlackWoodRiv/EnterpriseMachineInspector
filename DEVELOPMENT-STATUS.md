@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| IIS-11-AGGREGATE-CAPTURE-TIME-01 | Jarvis | 2026-12-14 | ApprovedIisLogWindowReport and IisTopologyCoverageTests | Other source providers and collectors |
 
 
 
@@ -78,6 +79,7 @@ Use one module-owned file or directory under `src/EMI.Infrastructure.Windows/Col
 
 | Task | Status | Deliverable | Gate |
 |---|---|---|---|
+| IIS-11-AGGREGATE-CAPTURE-TIME-01 | In progress | Separate supplied log capture time from report time and reject chronology inconsistent with complete coverage | Offline evidence only |
 | SW-08-REGISTRY-POST-EVIDENCE-CAUSE-01 | Delivered; CI pending | Separate access denial and read failure after partial registry observations per machine/current-user scope, keeping accepted counts and pre-evidence outcomes distinct | Six local Python ledger tests and diff check passed; standard CI pending; no additional native reads or closure of 08.7 |
 | LOG-16-NLOG-XML-WRAPPER-REFERENCES-01 | Delivered; three standard workflows green | Reject literal-only XML NLog comparison when an AsyncWrapper mixes an inline declaration and a named reference; do not load or resolve referenced targets | Exact standard workflows 49227467039, 49227467047, 49227466962 passed; live discovery and 16.4 remain open |
 | LOG-16-DIRECTORY-DECLARATION-DENOMINATORS-01 | Delivered; three standard workflows green | Compare per-framework declared sink counts against literal matches from approved directory metadata; async NLog is a subset, not a separate total | Exact standard workflows 49223614528, 49223614472, 49223614871 passed; no additional reads or closure of 16.4 |
