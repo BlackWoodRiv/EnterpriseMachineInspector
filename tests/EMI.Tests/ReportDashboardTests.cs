@@ -1,3 +1,4 @@
+using EMI.Application.Analysis;
 using EMI.Infrastructure.Windows.Collectors;
 using EMI.Infrastructure.Windows.Security;
 using System.Security.Cryptography;
@@ -163,6 +164,32 @@ internal static class ReportDashboardTests
                 !expiredLogHtml.Contains("NLog active file exact matches</th>") &&
                 !expiredLogHtml.Contains("Active file relative name hints</th>"),
                 "Dashboard separates directory observations and approved comparison; missing counts never imply zero.");
+            var iisDirectory = Directory.CreateTempSubdirectory("emi-iis-correlation-");
+            try
+            {
+                var window = new ApprovedIisLogWindow(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+                    Guid.NewGuid(), time.AddMinutes(-5), time);
+                var topology = new SuppliedIisTopologyLink(window.Scope, window.Snapshot, window.Site, window.Pool,
+                    window.LogSource, window.Start, SuppliedIisTopologyAssociation.Declared);
+                var worker = new SuppliedIisRuntimeSample(window.Scope, window.Snapshot, window.Pool,
+                    window.Start, IisWorkerSample.NoWorkerObserved);
+                var completeLog = new SuppliedIisLogWindow(window, new(LogAccessAttempt.Readable,
+                    LogFormatEvidence.Supported, LogWindowEvidence.Complete, 0));
+                Collection complete = ApprovedIisLogWindowReport.Project(window, time, topology, worker, completeLog);
+                Collection partial = ApprovedIisLogWindowReport.Project(window, time, topology, worker, completeLog with
+                    { Coverage = completeLog.Coverage with { Window = LogWindowEvidence.Partial, ObservedRecords = 2 } });
+                ReportWriter.Write(report with { Runs = [Run("11", "IIS", complete), Run("11", "IIS", partial)] }, iisDirectory);
+                string iisHtml = File.ReadAllText(Path.Combine(iisDirectory.FullName, "index.html"));
+                check(iisHtml.Contains("Approved IIS log and worker evidence") &&
+                    iisHtml.Contains("Complete-window records</th><td>0</td>") &&
+                    iisHtml.Contains("Complete-window records</th><td>Not recorded</td>") &&
+                    iisHtml.Contains("Partial-sample records (not a window total)</th><td>2</td>") &&
+                    iisHtml.Contains("Correlation basis</th><td>Supplied evidence only</td>") &&
+                    iisHtml.Contains("Correlation basis</th><td>Missing comparable evidence</td>") &&
+                    !iisHtml.Contains(window.LogSource.ToString(), StringComparison.OrdinalIgnoreCase),
+                    "The IIS dashboard keeps complete zero, positive partial coverage and corroboration separate without source identifiers.");
+            }
+            finally { iisDirectory.Delete(recursive: true); }
             const string softwareSource = "Bounded uninstall registrations across sampled registry views";
             var softwareDirectory = Directory.CreateTempSubdirectory("emi-software-scope-");
             try

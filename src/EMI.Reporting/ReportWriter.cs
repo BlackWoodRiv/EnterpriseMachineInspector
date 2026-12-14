@@ -913,6 +913,8 @@ public static partial class ReportWriter
                 AppendServiceScopeGrid(page, run.Result.Observations, i + 1);
             if (run.Collector.Id == "10")
                 AppendProcessTrafficGrid(page, run.Result.Observations, i + 1);
+            if (run.Collector.Id == "11")
+                AppendIisCorrelationGrid(page, run.Result.Observations, i + 1);
             if (run.Collector.Id == "16")
                 AppendLogDirectoryGrid(page, run.Result.Observations, i + 1);
             if (run.Result.Observations.Count == 0)
