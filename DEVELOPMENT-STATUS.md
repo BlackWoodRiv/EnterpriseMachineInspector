@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| SVC-09-PARTIAL-ORIGIN-SOURCE-01 | Jarvis | 2026-12-14 00:30 | Supplied service origin report and synthetic tests; no SCM source or UI changes | Modules 08, 10, 11, 14 and 16 independent |
 
 
 
