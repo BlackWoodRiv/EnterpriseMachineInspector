@@ -516,6 +516,18 @@ internal static class LogSourceManifestTests
             { SerilogAuditFileSinks: 1, SerilogAuditExactMatches: 0, UnresolvedPathDeclarations: 1 } &&
             Read(LogConfigurationFormat.Json, """{"Serilog":{"AuditTo":true}}""").Coverage == "InvalidEvidence",
             "Audit supports array declarations, preserves unresolved paths and rejects malformed groups");
+        var asyncGroups = Read(LogConfigurationFormat.Xml,
+            """<nlog xmlns="http://www.nlog-project.org/schemas/NLog.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><targets async="TRUE"><target xsi:type="File" fileName="D:/EMI-Synthetic/synthetic.log"/><target xsi:type="Console"/><target xsi:type="AsyncWrapper"><target xsi:type="File" fileName="synthetic.log"/></target></targets><targets async="false"><target xsi:type="File" fileName="another.log"/></targets></nlog>""");
+        check(asyncGroups is { Coverage: "Evaluated", NLogFileTargets: 3, NLogAsyncFileTargets: 2,
+            NLogExactMatches: 1, RelativePathHints: 1, UnmatchedLiteralDeclarations: 1 },
+            "NLog XML async applies only to its group, only to file targets, and does not double-count explicit wrappers");
+        check(Read(LogConfigurationFormat.Xml,
+                """<nlog><targets async="true"><target type="File" fileName="synthetic.log"/></targets><targets async="unknown"/></nlog>""")
+                is { Coverage: "InvalidEvidence", NLogFileTargets: 0, NLogAsyncFileTargets: 0 } &&
+            Read(LogConfigurationFormat.Xml,
+                """<nlog><targets async="true" Async="false"><target type="File"/></targets></nlog>""")
+                is { Coverage: "InvalidEvidence", NLogFileTargets: 0, NLogAsyncFileTargets: 0 },
+            "Invalid or ambiguous NLog XML async flags cannot yield partial file evidence");
         var wrapped = Read(LogConfigurationFormat.Xml,
             """<nlog xmlns="http://www.nlog-project.org/schemas/NLog.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><targets><target xsi:type="AsyncWrapper"><target xsi:type="File" fileName="D:/EMI-Synthetic/synthetic.log" archiveFileName="synthetic.log" archiveEvery="Day"/></target><target xsi:type="AsyncWrapper"><target xsi:type="Console"/></target></targets></nlog>""");
         check(wrapped is { Coverage: "Evaluated", NLogFileTargets: 1, NLogAsyncFileTargets: 1,

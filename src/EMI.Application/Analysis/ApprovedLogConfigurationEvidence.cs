@@ -242,29 +242,38 @@ public static class ApprovedLogConfigurationEvidence
                         {
                             if (section.Name.LocalName == "nlog")
                             {
-                                foreach (var target in section.Elements(section.Name.Namespace + "targets")
-                                    .SelectMany(x => x.Elements(section.Name.Namespace + "target")))
+                                foreach (var group in section.Elements(section.Name.Namespace + "targets"))
                                 {
-                                    if (!TryReadTargetType(target, xsi, out string? type))
+                                    var flags = group.Attributes().Where(attribute => !attribute.IsNamespaceDeclaration &&
+                                        attribute.Name.Namespace == XNamespace.None &&
+                                        attribute.Name.LocalName.Equals("async", StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+                                    bool asyncGroup = false;
+                                    if (flags.Length > 1 || flags.Length == 1 && !bool.TryParse(flags[0].Value, out asyncGroup))
                                         return Empty("InvalidEvidence");
-                                    bool asyncWrapper = type == "AsyncWrapper";
-                                    var fileTarget = target;
-                                    if (asyncWrapper)
+
+                                    foreach (var target in group.Elements(section.Name.Namespace + "target"))
                                     {
-                                        var children = target.Elements(section.Name.Namespace + "target").Take(2).ToArray();
-                                        if (children.Length != 1 || !TryReadTargetType(children[0], xsi, out type))
+                                        if (!TryReadTargetType(target, xsi, out string? type))
                                             return Empty("InvalidEvidence");
-                                        fileTarget = children[0];
+                                        bool asyncWrapper = type == "AsyncWrapper";
+                                        var fileTarget = target;
+                                        if (asyncWrapper)
+                                        {
+                                            var children = target.Elements(section.Name.Namespace + "target").Take(2).ToArray();
+                                            if (children.Length != 1 || !TryReadTargetType(children[0], xsi, out type))
+                                                return Empty("InvalidEvidence");
+                                            fileTarget = children[0];
+                                        }
+                                        if (type != "File") continue;
+                                        if (++nlog + log4net + serilog > MaximumDeclarations) return Empty("LimitExceeded");
+                                        if (asyncGroup || asyncWrapper) nlogAsync++;
+                                        if (Match((string?)fileTarget.Attribute("fileName"))) nlogExact++;
+                                        if (fileTarget.Attribute("archiveFileName") is { } archive)
+                                            MatchArchive(archive.Value);
+                                        if (IsRollingInterval((string?)fileTarget.Attribute("archiveEvery")) ||
+                                            Positive((string?)fileTarget.Attribute("archiveAboveSize")))
+                                            rolling++;
                                     }
-                                    if (type != "File") continue;
-                                    if (++nlog + log4net + serilog > MaximumDeclarations) return Empty("LimitExceeded");
-                                    if (asyncWrapper) nlogAsync++;
-                                    if (Match((string?)fileTarget.Attribute("fileName"))) nlogExact++;
-                                    if (fileTarget.Attribute("archiveFileName") is { } archive)
-                                        MatchArchive(archive.Value);
-                                    if (IsRollingInterval((string?)fileTarget.Attribute("archiveEvery")) ||
-                                        Positive((string?)fileTarget.Attribute("archiveAboveSize")))
-                                        rolling++;
                                 }
                             }
                             else if (section.Name == "log4net")
