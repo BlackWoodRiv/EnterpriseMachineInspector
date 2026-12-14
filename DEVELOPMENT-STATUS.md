@@ -31,6 +31,7 @@ Module 19 v2 implementation and remaining work are tracked in the [configuration
 
 | Task | Owner | Started (UTC) | Owned paths and conflict risk | Parallel work |
 |---|---|---|---|---|
+| PROC-10-OFFLINE-DIRECTIONAL-RATES-01 | Jarvis | 2026-12-14 03:00 | Supplied traffic collector, fixtures, CLI smoke and README only; no native capture, endpoints, parser changes or shared report markup | Other modules independent |
 
 
 
