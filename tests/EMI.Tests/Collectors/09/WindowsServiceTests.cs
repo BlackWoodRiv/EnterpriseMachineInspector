@@ -372,7 +372,7 @@ internal static class WindowsServiceTests
             string html = File.ReadAllText(Path.Combine(gridFolder.FullName, "index.html"));
             check(ReportValidator.LoadSnapshot(gridFolder).Validation.Valid &&
                 html.Contains("Approved service visibility and origin", StringComparison.Ordinal) &&
-                html.Contains("<th scope=\"row\">Selection 2</th><td>Other publisher declared</td><td>Not observed in sample</td><td>Observed</td><td>Observed under elevated access only</td>", StringComparison.Ordinal) &&
+                html.Contains("<th scope=\"row\">Selection 2</th><td>Other publisher declared</td><td>Evidence supplied</td><td>Evidence supplied</td><td>Not observed in sample</td><td>Observed</td><td>Observed under elevated access only</td>", StringComparison.Ordinal) &&
                 html.Contains("<td>No sample supplied</td><td>Observed</td><td>Incomplete evidence</td>", StringComparison.Ordinal) &&
                 html.Contains("Recorded observations", StringComparison.Ordinal) &&
                 new[] { scope, snapshot, service, other, third }.All(id =>
@@ -474,7 +474,7 @@ internal static class WindowsServiceTests
         var foreignPublisher = Project([catalog], [publisher with { Snapshot = foreign }]);
         check(Value(denied, "catalogListed") is false && Value(denied, "publisherCoverage") is "NotAccessible" &&
             Value(denied, "declaredOriginAssessment") is "Unresolved" &&
-            Value(foreignPublisher, "publisherCoverage") is "NotCollected" &&
+            Value(foreignPublisher, "publisherCoverage") is "SlotNotSupplied" &&
             Value(foreignPublisher, "declaredOriginAssessment") is "WindowsCatalogOnly",
             "No catalog listing is not third-party proof, and a foreign capture cannot corroborate an origin.");
 
@@ -498,8 +498,29 @@ internal static class WindowsServiceTests
             Value(withoutCatalog, "catalogCoverage") is "NotSupplied" &&
             Value(withoutCatalog, "publisherSourceCoverage") is "NotSupported" &&
             Value(withoutPublisher, "catalogSourceCoverage") is "NotAccessible" &&
-            Value(withoutPublisher, "publisherSourceCoverage") is "NotCollected",
+            Value(withoutPublisher, "publisherSourceCoverage") is "NoSlotsSupplied" &&
+            Value(withoutPublisher, "publisherCoverage") is "SlotNotSupplied",
             "Missing feed, unsupported source, access denied and an empty supplied feed are distinct.");
+
+        var explicitUncollected = Project([catalog], [publisher with
+            { Coverage = ServiceOriginCoverage.NotCollected, Value = null }]);
+        check(Value(explicitUncollected, "publisherSourceCoverage") is "NotCollected" &&
+            Value(explicitUncollected, "publisherCoverage") is "NotCollected",
+            "A declared uncollected slot remains distinct from an omitted slot in an otherwise supplied source.");
+        var originFolder = Directory.CreateTempSubdirectory("emi-origin-only-grid-");
+        try
+        {
+            var run = new CollectorRun(Guid.NewGuid(), new("09", "Windows services"), now, now, 0, foreignPublisher);
+            var scan = new ScanReport("0.1.0", "0.1.0", Guid.NewGuid(), "fixture", "custom", now, now,
+                foreignPublisher.Status, [run]);
+            ReportWriter.Write(scan, originFolder);
+            string html = File.ReadAllText(Path.Combine(originFolder.FullName, "index.html"));
+            check(html.Contains("Approved service visibility and origin", StringComparison.Ordinal) &&
+                html.Contains("<td>Windows catalog only</td><td>Evidence supplied</td><td>Selection omitted from supplied source</td><td>Not reported</td><td>Not reported</td><td>Not reported</td>",
+                    StringComparison.Ordinal) && !html.Contains(service.ToString(), StringComparison.OrdinalIgnoreCase),
+                "Origin-only input renders both sources without implying standard or elevated enumeration.");
+        }
+        finally { originFolder.Delete(recursive: true); }
 
         Guid second = Guid.NewGuid();
         var mixedSupport = ApprovedServiceOriginReport.Project(scope, snapshot, now, now, [service, second],

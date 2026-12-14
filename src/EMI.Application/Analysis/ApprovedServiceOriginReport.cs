@@ -134,8 +134,9 @@ public static class ApprovedServiceOriginReport
             string status = source.LimitExceeded ? "OutsideSourceBudget" : source.InvalidCardinality ? "InvalidSourceCardinality" :
                 source.Missing ? "NotSupplied" :
                 source.ScopeRejected != 0 || source.WindowRejected != 0 ? "Partial" :
-                states.Count == 1 && states.Single() is "NotSupported" or "NotAccessible" or "NotCollected" ? states.Single() :
+                states.Count == 1 && states.Single() is "NotSupported" or "NotAccessible" or "NotCollected" or "SlotNotSupplied" ? states.Single() :
                 states.SetEquals(["Present"]) ? "Complete" : "Partial";
+            if (status == "SlotNotSupplied") status = "NoSlotsSupplied";
             Add(name + "SourceCoverage", status);
             if (source.LimitExceeded)
                 Add(name + "SourceLimit", "OutsideSourceBudget");
@@ -164,7 +165,7 @@ public static class ApprovedServiceOriginReport
         if (source.Missing)
             return ("NotSupplied", default);
         if (!source.Rows.TryGetValue(service, out var candidates))
-            return (source.OutsideWindow.Contains(service) ? "OutsideCaptureWindow" : "NotCollected", default);
+            return (source.OutsideWindow.Contains(service) ? "OutsideCaptureWindow" : "SlotNotSupplied", default);
         if (candidates.Count != 1)
             return ("Ambiguous", default);
         var row = candidates.Values.Single();
