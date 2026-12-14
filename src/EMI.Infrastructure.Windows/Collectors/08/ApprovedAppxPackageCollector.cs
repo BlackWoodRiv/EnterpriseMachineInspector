@@ -51,7 +51,7 @@ public sealed class ApprovedAppxPackageCollector : ICollector
                 timeout.Token.ThrowIfCancellationRequested();
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-            { result = new("TimedOut"); }
+            { result = new(timeout.IsCancellationRequested ? "TimedOut" : "QueryInterrupted"); }
             catch (Exception ex) when (ex is UnauthorizedAccessException or Win32Exception { NativeErrorCode: 5 })
             { result = new("AccessDenied"); }
             catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException)

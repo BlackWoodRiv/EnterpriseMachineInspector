@@ -99,6 +99,7 @@ public static partial class ReportWriter
                 "Unsupported" => ("Not supported", null),
                 "Unavailable" => ("Source unavailable", null),
                 "TimedOut" => ("Timed out", null),
+                "QueryInterrupted" => ("Provider interrupted before a result", null),
                 "OutsideApprovalWindow" or "OutsideCaptureWindow" => ("Outside approval window", null),
                 "Ambiguous" or "InvalidEvidence" => ("Invalid or conflicting evidence", null),
                 _ => ("Not recorded", null)

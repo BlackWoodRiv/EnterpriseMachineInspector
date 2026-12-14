@@ -473,6 +473,27 @@ internal static class WindowsSoftwareTests
         var lateResult = await late.CollectAsync(default);
         check(lateResult.Observations.Any(o => o is { Field: "registeredPackageCount", Value: null, ValueStatus: "NotCollected" }),
             "AppX evidence captured at expiry is not retained.");
+        fixtureClock.Utc = now;
+        var interrupted = new ApprovedAppxPackageCollector(deniedBaseline, now, fixtureClock,
+            _ => Task.FromException<ApprovedAppxPackageCollector.Result>(new OperationCanceledException()));
+        var interruptedResult = await interrupted.CollectAsync(default);
+        check(interruptedResult.Status == RunStatus.AccessDenied && interruptedResult.ErrorCode == "RegistryAccessDenied" &&
+            interruptedResult.Observations.Any(o => o is { Field: "packageCoverage", Value: "QueryInterrupted" }) &&
+            interruptedResult.Observations.Any(o => o is { Field: "registeredPackageCount", Value: null, ValueStatus: "Unresolved" }),
+            "An independently interrupted AppX provider is not a timeout or a known zero and does not change baseline denial.");
+
+        fixtureClock.Utc = now;
+        using var callerCancellation = new CancellationTokenSource();
+        var callerCancelled = new ApprovedAppxPackageCollector(deniedBaseline, now, fixtureClock, linked =>
+        {
+            callerCancellation.Cancel();
+            return Task.FromCanceled<ApprovedAppxPackageCollector.Result>(linked);
+        });
+        bool propagated = false;
+        try { await callerCancelled.CollectAsync(callerCancellation.Token); }
+        catch (OperationCanceledException) { propagated = true; }
+        check(propagated && fixtureClock.Utc == now,
+            "Caller cancellation propagates without starting baseline collection or publishing interruption evidence.");
         foreach (int seconds in new[] { ApprovedAppxPackageCollector.MaximumSeconds - 1, ApprovedAppxPackageCollector.MaximumSeconds })
         {
             fixtureClock.Utc = now;
